@@ -19,11 +19,13 @@ If your shell uses a different PHP version, prefix the PHP and Composer commands
 On a **fresh checkout**, run these commands.
 
 ```sh
+cp .env.example .env
+# Set your local database, Redis and site settings before setup.
 composer setup
 composer dev
 ```
 
-Setup installs locked dependencies, copies the example environment if needed, generates an application key, migrates and seeds the database, and builds assets. The example environment uses SQLite and logs mail to storage/logs. For Herd, set APP_URL to the site’s exact HTTPS address.
+Setup installs locked dependencies, copies the example environment if needed, generates an application key, migrates and seeds the database, and builds assets. The example uses MySQL and Redis. Create the database and replace the example credentials first. For a lightweight setup, use SQLite with a local database file, remove DB_DATABASE, and set SESSION_DRIVER and QUEUE_CONNECTION to database. For Herd, set APP_URL to the site’s exact HTTPS address. The project version files select Node 24 and PHP 8.5.
 
 For an **existing installation**, preserve the application key and local environment. Use composer install, npm ci, php artisan migrate and npm run build. The bundled Predis client supports Redis sessions, queues and cache without a PHP extension.
 
