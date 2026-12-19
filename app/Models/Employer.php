@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\EmployerStatus;
+use App\Support\JobIdentity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,6 +34,16 @@ class Employer extends Model
 
     protected static function booted(): void
     {
+        static::updated(function (self $company): void {
+            if ($company->wasChanged('name')) {
+                $company->jobListings()->eachById(function (JobListing $job) use ($company) {
+                    JobListing::whereKey($job->id)->toBase()->update([
+                        'deduplication_key' => JobIdentity::key($job, $company->name),
+                    ]);
+                });
+            }
+        });
+
         static::creating(function (self $employer): void {
             $employer->slug ??= Str::limit(Str::slug($employer->name), 200, '').'-'.Str::lower(Str::ulid());
         });

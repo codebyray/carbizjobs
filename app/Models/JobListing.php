@@ -10,6 +10,7 @@ use App\Enums\PromotionType;
 use App\Enums\Workplace;
 use App\Models\Concerns\HasListingDetails;
 use App\Rules\PublicWebLink;
+use App\Support\JobIdentity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -108,6 +109,17 @@ class JobListing extends Model
 
     protected static function booted(): void
     {
+        static::saving(function (self $listing): void {
+            if (! $listing->deduplication_key || ($listing->exists && $listing->isDirty([
+                'title', 'city', 'state_code', 'workplace', 'eligible_states', 'employer_id',
+            ]))) {
+                $company = $listing->employer()->value('name');
+                if ($company) {
+                    $listing->deduplication_key = JobIdentity::key($listing, $company);
+                }
+            }
+        });
+
         // A new publication of a closed listing must not inherit paid placement.
         static::updated(function (self $listing): void {
             if ($listing->wasChanged('status') && $listing->getRawOriginal('status') === ListingStatus::Published->value) {

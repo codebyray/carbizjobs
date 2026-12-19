@@ -26,6 +26,11 @@
                             Companies
                         </flux:sidebar.item>
                     @endif
+                    @if (auth()->user()->can(['admin.access', 'settings.manage', 'jobs.moderate']))
+                        <flux:sidebar.item icon="arrow-path" :href="route('admin.feeds.index')" :current="request()->routeIs('admin.feeds.*')">
+                            Partner feeds
+                        </flux:sidebar.item>
+                    @endif
                     @if (auth()->user()->can(['admin.access', 'subscriptions.manage']))
                         <flux:sidebar.item icon="credit-card" :href="route('admin.orders.index')" :current="request()->routeIs('admin.orders.*')">
                             Upgrade orders

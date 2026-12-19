@@ -66,7 +66,7 @@ Each job category belongs to one automotive department. Both kinds of listing sh
 
 - A user can own multiple employers. Use the employer relationship to create direct listings and check ownership in every write action. The employer starts pending and listings start as drafts.
 - Use `JobListing::visible()` for public queries, counts and outbound links. Publication defaults to 30 days and requires an active employer for public visibility. Use `publicCompanyName()` and `publicLogoPath()` for confidential listings.
-- Use `ExternalJob::visible()` for partner results below direct listings. Sources default to disabled. External jobs need publication and expiry dates, and the importer must supply the same non-null deduplication key as a matching direct job for suppression. Each source has its own unique external IDs and import history.
+- Use `ExternalJob::visible()` for partner results below direct listings. Sources default to disabled. Imported jobs require publication and expiry dates. Matching uses company, title and location. Active direct listings take priority over partner copies. Each source has its own unique external IDs and import history.
 - A free listing needs no order. Each upgrade has a single order and at most one promotion. `JobListing::promoted(PromotionType::Featured)` checks the listing, payment, refund, cancellation and promotion window. Keep the original publication date when applying a bump.
 - Create clicks and bookmarks through the relevant job relationship. Each model checks for exactly one target when saved. Use a separate random visitor UUID for analytics. Never store an authentication session ID in this field.
 - Use Eloquent saves for validation and publication defaults. Bulk imports bypass model events and must validate records and set dates before writing.
@@ -89,7 +89,7 @@ Run `php artisan migrate` to add the moderation history table. Sign in with a ve
 3. Publish the job for 30 days or request changes. Closing a published job requires a reason. Employers see feedback in their portal and can edit and resubmit. Suspending a company blocks edits and hides its jobs immediately. Reinstatement restores only jobs with time left.
 4. Each decision records the reviewer, time, status change and feedback. If the underlying submission changes before a decision, the reviewer must check the refreshed details. Reviewers cannot decide their own submissions.
 
-Access requires `admin.access` and `employers.view`. Company decisions require `employers.update`. Job review requires `jobs.view` and `jobs.moderate`. Publication additionally requires `jobs.publish`. No email is sent by moderation. Provider feeds and alerts are planned for later phases.
+Access requires `admin.access` and `employers.view`. Company decisions require `employers.update`. Job review requires `jobs.view` and `jobs.moderate`. Publication additionally requires `jobs.publish`. No email is sent by moderation.
 
 ## Optional paid upgrades
 
@@ -114,6 +114,12 @@ Configure prices in cents with `HIGHLIGHTED_PRICE_CENTS`, `FEATURED_PRICE_CENTS`
 The signed [webhook](https://docs.stripe.com/webhooks) and server-side [Checkout Session retrieval](https://docs.stripe.com/checkout/fulfillment) share the same fulfillment checks. The browser return alone never marks an order paid. Leaving Checkout keeps the session resumable until it expires or is cancelled. The employer can reopen an order to check payment status. No subscription or recurring payment is created.
 
 Admins with `subscriptions.manage` can inspect Upgrade orders. If payment arrives after closure, during suspension, or when a placement can no longer be fulfilled, the order is flagged under Needs review. Check the payment ID in Stripe and issue a refund there if necessary. No refunds are sent automatically. Full refunds revoke placement and clear the alert. Partial refunds are recorded without removing the upgrade. The sample placements from `jobs:demo` are excluded from payment history.
+
+## Partner feeds
+
+See [Partner feed setup](docs/partner-feeds.md) for the approved dealership JSON format, USAJOBS eligibility, attribution and troubleshooting. Preview the federal feed with `php artisan jobs:sync usajobs --preview`. To publish eligible results, run `php artisan jobs:sync usajobs --enable` or use **Partner feeds** in the admin portal. Each source can be paused independently.
+
+Enabled feeds refresh every six hours when the Laravel scheduler runs. Use `php artisan schedule:work` locally and run `php artisan schedule:run` every minute in production. Imported jobs disappear after 36 hours without a successful refresh.
 
 ## Public board and local preview
 

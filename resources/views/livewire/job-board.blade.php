@@ -142,6 +142,9 @@
                                     <span class="job-count">{{ number_format($listings->total()) }}</span>
                                 </h2>
                             </div>
+                            @if ($kind === 'partner')
+                                <p class="mb-4 text-sm text-slate-600">These openings come from external sources. Follow the link in each listing to check details and apply.</p>
+                            @endif
                             <div class="job-list">
                                 @foreach ($listings as $job)
                                     <x-board.job :job="$job" wire:key="{{ $kind }}-{{ $job->id }}" />

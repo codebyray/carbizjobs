@@ -64,7 +64,7 @@ final class JobLocation
 
         // Never average two cities with the same name across state lines.
         $centers = $places->whereNotNull('latitude')->whereNotNull('longitude')
-            ->selectRaw('state_code, avg(latitude) as lat, avg(longitude) as lng')
+            ->selectRaw('state_code, min(city) as primary_city, avg(latitude) as lat, avg(longitude) as lng')
             ->groupBy('state_code')->limit(2)->get();
 
         if ($centers->count() !== 1) {
@@ -77,6 +77,8 @@ final class JobLocation
 
         $center = $centers->first();
         $this->state = $center->state_code;
+        // A city-only opening can match a ZIP's city without inventing a distance.
+        $this->city ??= mb_strtolower($center->primary_city);
         $this->nearby = $this->nearbyZips($center->lat, $center->lng);
         $this->summary = "within {$this->miles} miles of {$input}";
     }

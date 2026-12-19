@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\FeedController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\DashboardController;
@@ -81,6 +82,11 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
 
 Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')->name('admin.')
     ->middleware(['auth', 'verified', 'can:admin.access'])->controller(ModerationController::class)->group(function () {
+        Route::middleware(['can:settings.manage', 'can:jobs.moderate'])->group(function () {
+            Route::get('feeds', [FeedController::class, 'index'])->name('feeds.index');
+            Route::post('feeds/{slug}', [FeedController::class, 'update'])->middleware('throttle:10,1')->name('feeds.update');
+        });
+
         Route::get('orders', AdminOrderController::class)->middleware('can:subscriptions.manage')->name('orders.index');
         Route::get('/', 'dashboard')->name('dashboard');
         Route::get('login', fn () => to_route('admin.dashboard'));

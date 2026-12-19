@@ -41,7 +41,14 @@ class ExternalJob extends Model
         $query->whereNull('withdrawn_at')
             ->where('published_at', '<=', now())
             ->where('expires_at', '>', now())
-            ->whereHas('source', fn (Builder $q) => $q->where('is_enabled', true))
+            ->whereHas('source', fn (Builder $q) => $q->available())
+            // Retain the first active copy and automatically fall back if it disappears.
+            ->whereNotExists(fn ($other) => $other->selectRaw('1')->from('external_jobs as prior')
+                ->whereColumn('prior.deduplication_key', 'external_jobs.deduplication_key')
+                ->whereColumn('prior.id', '<', 'external_jobs.id')
+                ->whereNull('prior.withdrawn_at')
+                ->where('prior.published_at', '<=', now())->where('prior.expires_at', '>', now())
+                ->whereIn('prior.job_source_id', JobSource::available()->select('id')))
             ->whereNotExists(JobListing::visible()->selectRaw('1')
                 ->whereColumn('job_listings.deduplication_key', 'external_jobs.deduplication_key'));
     }
