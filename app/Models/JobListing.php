@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\EmployerStatus;
+use App\Enums\LinkType;
+use App\Enums\ListingStatus;
+use App\Enums\PayBasis;
+use App\Enums\PromotionType;
+use App\Enums\Workplace;
+use App\Models\Concerns\HasListingDetails;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
+
+#[Fillable([
+    'title', 'summary', 'description', 'job_category_id', 'employment_type_id',
+    'city', 'state_code', 'zip_code', 'eligible_states', 'workplace',
+    'apply_url', 'link_type', 'pay_min_cents', 'pay_max_cents', 'pay_basis',
+    'pay_notes', 'is_confidential',
+])]
+class JobListing extends Model
+{
+    use HasFactory, HasListingDetails, SoftDeletes;
+
+    public const DURATION_DAYS = 30;
+
+    protected $attributes = [
+        'status' => 'draft',
+        'workplace' => 'onsite',
+        'link_type' => 'apply',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'workplace' => Workplace::class,
+            'eligible_states' => 'array',
+            'link_type' => LinkType::class,
+            'pay_basis' => PayBasis::class,
+            'published_at' => 'datetime',
+            'expires_at' => 'datetime',
+            'status' => ListingStatus::class,
+            'is_confidential' => 'boolean',
+            'submitted_at' => 'datetime',
+            'reviewed_at' => 'datetime',
+        ];
+    }
+
+    public function employer(): BelongsTo
+    {
+        return $this->belongsTo(Employer::class);
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(JobOrder::class);
+    }
+
+    public function promotions(): HasManyThrough
+    {
+        return $this->hasManyThrough(JobPromotion::class, JobOrder::class);
+    }
+
+    // Set the initial term before the shared listing validation runs.
+    protected static function booting(): void
+    {
+        static::saving(function (self $listing): void {
+            if ($listing->status === ListingStatus::Published && $listing->isDirty('status')) {
+                $listing->published_at ??= now();
+                $listing->expires_at ??= $listing->published_at->addDays(self::DURATION_DAYS);
+            }
+        });
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $listing): void {
+            $listing->slug ??= Str::limit(Str::slug($listing->title), 200, '').'-'.Str::lower(Str::ulid());
+        });
+    }
+
+    #[Scope]
+    protected function visible(Builder $query): void
+    {
+        $query->where('job_listings.status', ListingStatus::Published)
+            ->where('published_at', '<=', now())
+            ->where('expires_at', '>', now())
+            ->whereHas('employer', fn (Builder $q) => $q->where('status', EmployerStatus::Active));
+    }
+
+    #[Scope]
+    protected function promoted(Builder $query, PromotionType $type): void
+    {
+        $query->whereHas('promotions', fn (Builder $q) => $q->active($type));
+    }
+
+    public function publicCompanyName(): string
+    {
+        return $this->is_confidential ? __('Confidential') : ($this->employer?->name ?? __('Unavailable'));
+    }
+
+    public function publicLogoPath(): ?string
+    {
+        return $this->is_confidential ? null : $this->employer?->logo_path;
+    }
+}

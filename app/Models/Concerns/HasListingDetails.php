@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Models\Concerns;
+
+use App\Enums\Workplace;
+use App\Models\EmploymentType;
+use App\Models\JobCategory;
+use App\Models\JobClick;
+use App\Models\SavedJob;
+use App\Models\State;
+use App\Models\ZipCode;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+
+trait HasListingDetails
+{
+    protected static function bootHasListingDetails(): void
+    {
+        static::saving(function (self $listing): void {
+            $remote = $listing->workplace === Workplace::Remote;
+            Validator::make([...$listing->getAttributes(), 'eligible_states' => $listing->eligible_states], [
+                'eligible_states' => [Rule::prohibitedIf(! $remote), 'nullable', 'array', 'list', 'min:1', 'max:51'],
+                'eligible_states.*' => ['string', 'regex:/^[A-Z]{2}$/', 'distinct', 'exists:states,code'],
+                'apply_url' => ['required', 'string', 'url:http,https', 'max:4096'],
+                'state_code' => [Rule::requiredIf(! $remote || filled($listing->zip_code)), 'nullable', 'regex:/^[A-Z]{2}$/'],
+                'zip_code' => ['nullable', 'regex:/^[0-9]{5}$/'],
+                'pay_min_cents' => ['nullable', 'integer', 'min:0'],
+                'pay_max_cents' => ['nullable', 'integer', 'min:'.($listing->pay_min_cents ?? 0)],
+                'expires_at' => ['nullable', 'date', Rule::when(filled($listing->published_at), 'after:published_at')],
+            ])->validate();
+        });
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(JobCategory::class, 'job_category_id');
+    }
+
+    public function employmentType(): BelongsTo
+    {
+        return $this->belongsTo(EmploymentType::class);
+    }
+
+    public function state(): BelongsTo
+    {
+        return $this->belongsTo(State::class, 'state_code');
+    }
+
+    public function zipCode(): BelongsTo
+    {
+        return $this->belongsTo(ZipCode::class, 'zip_code');
+    }
+
+    public function clicks(): HasMany
+    {
+        return $this->hasMany(JobClick::class);
+    }
+
+    public function saves(): HasMany
+    {
+        return $this->hasMany(SavedJob::class);
+    }
+}
