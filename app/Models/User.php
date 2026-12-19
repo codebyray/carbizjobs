@@ -47,6 +47,11 @@ class User extends Authenticatable implements MustVerifyEmail
             ->implode('');
     }
 
+    public function dashboardRoute(): string
+    {
+        return config('app.portal_domain') && $this->can('admin.access') ? 'admin.dashboard' : 'dashboard';
+    }
+
     public function employers(): HasMany
     {
         return $this->hasMany(Employer::class);

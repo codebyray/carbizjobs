@@ -1,0 +1,239 @@
+.board {
+    --ink: #101d33;
+    --blue: #0676d7;
+    --muted: #556579;
+    --line: #dce3ec;
+    color: var(--ink);
+    background: #f5f8fc;
+    font: 500 15px/1.5 'Instrument Sans', system-ui, sans-serif;
+}
+.board [x-cloak] { display: none !important }
+.board :is(button, select) { cursor: pointer }
+.board :focus-visible { outline: 3px solid #399fee; outline-offset: 3px }
+.board-wrap { width: min(1160px, 90%); margin: 0 auto }
+.board-header { position: relative; z-index: 5; background: white }
+.board-nav, .board-nav nav, .board-nav button, .board-actions, .board-button, .board-footer .board-wrap,
+.board-filters .board-wrap, .filter-options, .board-sort, .filter-select, .job-place, .job-meta, .section-head,
+.board h2, .rail-buttons, .board-search, .board-search label {
+    display: flex; align-items: center;
+}
+.board-nav { height: 78px; justify-content: space-between; font-weight: 600; gap: 24px }
+.board-brand { width: 248px; flex-shrink: 0 }
+.board-nav nav { gap: clamp(20px, 2.6vw, 40px); height: 100% }
+.board-nav nav > .current { display: grid; align-items: center; color: #076fc7; height: 100%; border-bottom: 3px solid #148bef; padding-top: 3px }
+.board-nav button { gap: 7px }
+.department-menu {
+    position: absolute; z-index: 3; top: calc(100% + 16px); left: 50%; transform: translateX(-50%);
+    background: white; display: grid; grid-template-columns: 1fr 1fr; padding: 10px; width: 480px;
+    border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 35px #071c3821;
+}
+.department-menu a { font-size: 14px; border-radius: 7px; padding: 10px 14px }
+.department-menu a:hover { background: #edf6ff }
+.board-nav :is(a, button):not(.board-button):hover, .board-clear { color: var(--blue) }
+.board-actions { gap: 25px }
+.board .board-button {
+    display: inline-flex; justify-content: center; align-items: center; background: var(--blue); color: white;
+    border-radius: 9px; gap: 8px; padding: 0 20px; min-height: 44px; font-weight: 600; transition: background .2s;
+}
+.board .board-button:hover { background: #055cb2 }
+.board-nav .mobile-only { display: none }
+.board-hero {
+    background-color: #071529;
+    background-image: linear-gradient(90deg, #071529 12%, #071529f5 28%, #07152980 52%, transparent 76%),
+        var(--hero-image);
+    background-repeat: no-repeat;
+    background-size: 100% 100%, max(78%, 870px) auto;
+    background-position: center, right 48%;
+    padding-block: 48px 52px;
+    color: white;
+}
+.board h1 { font-size: clamp(50px, 4.65vw, 68px); font-weight: 700; line-height: 1.04; letter-spacing: -.035em }
+.board h1 span { display: block; color: #65bbff }
+.board-hero p { margin: 16px 0 28px; font-size: 17px; line-height: 1.45; color: #e0eafa; font-weight: 400 }
+.board-search {
+    padding: 7px; background: white; border-radius: 13px; width: min(890px, 100%); box-shadow: 0 8px 25px #020d221f;
+}
+.board-search label { padding-inline: 16px; gap: 12px; flex: 1; min-width: 0; color: #647388 }
+.board-search label:first-child { flex: 1.25 }
+.board-search label + label { border-left: 1px solid #d3dce6 }
+.board-search svg { width: 22px; height: 22px; stroke-width: 1.8 }
+.board-search label.search-radius { position: relative; flex: 0 0 124px; padding: 0 }
+.search-radius select { appearance: none; background: transparent; width: 100%; font-size: 16px; height: 32px; padding: 0 16px; color: var(--ink) }
+.search-radius svg { position: absolute; right: 16px; pointer-events: none; width: 16px; height: 16px }
+.board-search input { color: var(--ink); width: 100%; height: 32px; min-width: 0; font-size: 16px }
+.board-search input::placeholder { color: #657187; opacity: 1 }
+.board-search input:focus { outline: none }
+.board-search label:focus-within { color: var(--blue); box-shadow: 0 2px var(--blue) }
+.board-search .board-button { min-height: 50px; padding: 0 26px; font-size: 16px }
+.board-filters { background: white; border-bottom: 1px solid var(--line); scroll-margin-top: 0 }
+.board-filters .board-wrap { gap: 16px; min-height: 80px; padding-block: 16px }
+.filter-options { gap: 10px }
+.filter-select, .board-sort { position: relative; gap: 6px; font-size: 14px }
+.filter-select { border: 1px solid #d9e1eb; background: white; border-radius: 9px; color: #253750; box-shadow: 0 1px 2px #15264108 }
+.filter-select svg { position: absolute; left: 13px; pointer-events: none; color: var(--muted); stroke-width: 1.7 }
+.filter-select svg:last-child, .board-sort svg { pointer-events: none; position: absolute; right: 12px; left: auto }
+.filter-select select, .board-sort select {
+    field-sizing: content; appearance: none; background: none; border: 0; padding: 0 36px 0 39px;
+    color: inherit; height: 39px; max-width: 220px; text-overflow: ellipsis; font-weight: 600;
+}
+.filter-select:is(:hover, .chosen, :focus-within) { border-color: #99c9f3; color: #0067bd; background: #f4faff }
+.board-sort { margin-left: auto; color: var(--muted) }
+.board-sort select { color: var(--ink); padding: 0 22px 0 0 }
+.board-sort svg { right: 0 }
+.board-clear { font-size: 14px; font-weight: 600 }
+.board-clear:hover { text-decoration: underline }
+.board-results { padding-block: 31px 72px; min-height: 380px }
+.search-summary { margin-bottom: 24px; color: var(--muted); overflow-wrap: anywhere }
+.board h2 { gap: 10px; font-size: 24px; letter-spacing: -.02em; font-weight: 700; line-height: 1.3 }
+.section-head { justify-content: space-between; margin-bottom: 18px }
+.rail-buttons { gap: 9px }
+.rail-buttons button, .dismiss {
+    display: grid; place-items: center; background: white; border: 1px solid #d7e0eb;
+    height: 35px; width: 35px; border-radius: 50%; color: #1c3552;
+}
+.rail-buttons svg { width: 17px; stroke-width: 2.25 }
+.rail-buttons button:disabled { color: #a5b2bf; cursor: default }
+.rail-buttons button:enabled:hover, .dismiss:hover { background: #e6f4ff; border-color: #b4daff }
+.featured-rail {
+    --gap: 18px;
+    display: grid; grid-auto-flow: column; gap: var(--gap); grid-auto-columns: calc((100% - 2 * var(--gap)) / 3);
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 6px;
+}
+.featured-rail::-webkit-scrollbar { display: none }
+.job-card {
+    position: relative; background: white; border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 2px 4px #0c1e3606; padding: 23px; display: grid; align-items: center;
+    transition: border-color .15s, background-color .15s;
+}
+.job-card:has(.job-title:is(:hover, :focus-visible)) { border-color: #74b6f1 }
+.job-title::after { position: absolute; inset: 0; content: ''; border-radius: 14px }
+.feature-card {
+    scroll-snap-align: start; grid-template-columns: 48px minmax(0,1fr) auto; grid-template-rows: auto auto auto 1fr;
+    column-gap: 13px; padding-bottom: 18px;
+}
+.company-icon { display: grid; place-items: center; height: 48px; width: 48px; border: 1px solid #e3e9f1; border-radius: 11px; color: #23528b; background: #f1f6fa; font-size: 17px; font-weight: 700; overflow: hidden }
+.company-icon:has(img) { background: white; border: none }
+.company-icon img { width: 100%; height: 100%; object-fit: contain }
+.job-title { text-align: left; font-size: 19px; font-weight: 700; line-height: 1.25; letter-spacing: -.025em; overflow-wrap: anywhere }
+.job-title:hover { color: #0068c3 }
+.company-name { font-size: 14px; font-weight: 500; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere }
+.company-name span { font-size: 13px; margin-left: 4px; color: #326b96 }
+.job-place { color: var(--muted); gap: 6px; font-size: 14px }
+.job-place svg { width: 17px; height: 17px; stroke-width: 1.7 }
+.job-meta { flex-wrap: wrap; gap: 7px }
+.job-meta span { background: #eff3f8; color: #405169; font-size: 13px; padding: 4px 10px; border-radius: 6px; font-weight: 600; overflow-wrap: anywhere }
+.job-meta .job-pay { background: #e9f7f2; color: #137456 }
+.job-card time { font-size: 13px; color: #647389; white-space: nowrap }
+.job-arrow { color: #647389; width: 19px; height: 19px; stroke-width: 1.8 }
+.feature-card .job-info { grid-column: 2 / -1 }
+.feature-card .job-place { grid-column: 1 / -1; margin: 19px 0 11px }
+.feature-card > .job-meta { grid-column: 1 / -1; align-self: start }
+.feature-card time { grid-column: 1/3; margin-top: 18px; align-self: end }
+.feature-card .job-arrow { justify-self: end; color: var(--blue); align-self: end }
+.job-section + .job-section, .feature-block + .job-section { margin-top: 35px }
+.job-list { display: grid; gap: 12px; margin-bottom: 20px }
+.job-row { grid-template-columns: 48px minmax(0,1.55fr) minmax(0,.95fr) minmax(0,1.35fr) auto 22px; gap: 20px; padding: 22px 24px }
+.job-count { font-size: 14px; background: #e5ecf5; color: #455672; padding: 3px 9px; border-radius: 7px; letter-spacing: 0 }
+.highlighted { background: #fffbed; border-color: #f1dfa0 }
+.empty-board { padding: 50px 10px; display: grid; justify-items: center; gap: 15px; text-align: center }
+.empty-board p { color: var(--muted) }
+.board-dialog { background: white; color: var(--ink); margin: auto; width: min(92%,550px); max-height: 86dvh; border-radius: 17px; box-shadow: 0 20px 50px #07152940; overflow-wrap: anywhere }
+.board-dialog::backdrop { background: #03132eb0 }
+.board-dialog > div { padding: clamp(22px,4vw,36px) }
+.board-dialog h2 { padding-right: 40px }
+.board-dialog p { margin-block: 16px; color: var(--muted); line-height: 1.65; white-space: pre-line }
+.board-dialog .board-clear { margin-left: 14px }
+.board-dialog .dismiss { position: absolute; right: 18px; top: 18px }
+.board-dialog .dismiss svg { width: 18px }
+.board-dialog .demo-note { background: #f2f6fa; border-radius: 10px; padding: 12px 16px; margin: 22px 0 0; font-size: 14px }
+.board-footer { color: #d3deed; background: #071529; font-size: 14px }
+.board-footer .board-wrap { gap: 26px; padding-block: 42px; flex-wrap: wrap }
+.board-footer span { margin-left: auto; color: #afbdd2 }
+.board-footer :is(a,button):hover { color: #65bbff }
+@supports not (field-sizing: content) {
+    .filter-select select { width: 158px }
+    .board-sort select { width: 82px }
+    .board-filters .board-wrap, .filter-options { flex-wrap: wrap }
+}
+@media (max-width: 1100px) {
+    .board-wrap { width: 92% }
+    .board-nav { font-size: 14px; gap: 12px }
+    .board-brand { width: 206px }
+    .board-actions { gap: 16px }
+    .board-hero { background-position: center, right -80px center }
+    .board-hero p { max-width: 470px }
+    .featured-rail { grid-auto-columns: calc((100% - var(--gap)) / 2) }
+    .board-filters .board-wrap { flex-wrap: wrap; gap: 8px }
+    .filter-options { flex-wrap: wrap; gap: 8px }
+    .job-row { grid-template-columns: 48px minmax(0,1.2fr) minmax(0,1fr) auto; gap: 8px 16px }
+    .job-row .company-icon, .job-row .job-info { grid-row: 1 / span 2 }
+    .job-row .job-place, .job-row > .job-meta { grid-column: 3 }
+    .job-row time { grid-column: 4; grid-row: 1 }
+    .job-row .job-arrow { justify-self: end }
+}
+@media (max-width: 890px) {
+    .board-nav { height: 70px; font-size: 15px }
+    .board-nav nav { display: none }
+    .board-nav nav.is-open { display: grid; gap: 18px; padding: 20px 5%; background: white; position: absolute; inset: 100% 0 auto; height: auto; border-top: 1px solid var(--line); box-shadow: 0 14px 22px #07152922; max-height: 80dvh; overflow-y: auto }
+    .board-nav nav > .current { border: 0 }
+    .board-nav .mobile-only { display: block }
+    .department-menu { position: static; transform: none; width: 100%; box-shadow: none; margin-top: 12px }
+    .board-hero { background-size: 100% 100%, auto 100%; background-position: center, left 12vw center }
+    .board-filters .board-wrap { gap: 12px }
+    .filter-select select { padding: 0 29px 0 33px; font-size: 13px }
+    .filter-select svg { left: 9px }
+    .filter-select svg:last-child { right: 8px }
+    .board-search label { padding: 0 9px; gap: 8px }
+    .board-search .board-button { padding-inline: 15px }
+    .board-search label.search-radius { flex-basis: 105px }
+    .search-radius select { padding-inline: 10px }
+    .search-radius svg { right: 9px }
+    .board-search input::placeholder { font-size: 14px }
+    .board-footer span { width: 100% }
+    .filter-select select { max-width: 180px }
+}
+@media (max-width: 735px) {
+    .board-wrap { width: 90% }
+    .board-brand { width: min(46vw,216px) }
+    .board-actions { gap: 13px; font-size: 14px }
+    .board-actions .board-button { display: none }
+    .board-nav { height: 64px }
+    .board-hero { padding-block: 36px 28px; background-image: linear-gradient(90deg, #071529e6 0%, #071529b3 40%, #07152940 100%), linear-gradient(0deg,#071529 30%,#0715298c 55%,transparent 76%),var(--hero-image); background-size: 100% 100%,100% 100%,auto 66%; background-position: center,center,55% top }
+    .board h1 { font-size: clamp(38px,8.6vw,50px); line-height: 1.08 }
+    .board-hero p { margin-block: 14px 20px; font-size: 15px; max-width: 320px }
+    .board-search { display: grid; padding: 9px; gap: 0; grid-template-columns: minmax(0,1fr) 100px }
+    .board-search label:first-child, .board-search .board-button { grid-column: 1 / -1 }
+    .board-search label.search-radius::before { content: ""; position: absolute; height: 55%; border-left: 1px solid var(--line) }
+    .search-radius select { height: 44px }
+    .search-radius svg { right: 4px }
+    .board-search label { height: 46px; padding-inline: 9px; gap: 10px }
+    .board-search label + label { border: 0; border-top: 1px solid var(--line) }
+    .board-search .board-button { min-height: 44px; margin-top: 6px }
+    .board-search svg { width: 19px }
+    .filter-options { width: 100%; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
+    .filter-select select { width: 100%; max-width: none; height: 37px }
+    .board-filters .board-wrap { gap: 10px; padding-bottom: 12px }
+    .board-sort select { height: 24px }
+    .featured-rail { grid-auto-columns: 100%; --gap: 12px }
+    .board-results { padding-block: 24px 44px }
+    .board h2 { font-size: 21px; gap: 7px }
+    .section-head { margin-bottom: 14px }
+    .job-section + .job-section, .feature-block + .job-section { margin-top: 26px }
+    .job-card { padding: 18px; column-gap: 12px }
+    .job-row { grid-template-columns: 44px minmax(0,1fr) auto; row-gap: 12px }
+    .job-row .company-icon, .job-row .job-info { grid-row: 1 }
+    .job-row .job-info { grid-column: 2 / -1 }
+    .job-row .job-place, .job-row > .job-meta { grid-column: 1/-1 }
+    .job-row time { grid-column: 1/3; grid-row: auto }
+    .company-icon { width: 44px; height: 44px }
+    .job-title { font-size: 18px }
+    .board-footer .board-wrap { gap: 18px; padding-block: 30px }
+    .board-footer a:first-child { width: 100% }
+}
+@media (max-width: 379px) {
+    .board-search { grid-template-columns: minmax(0, 1fr) }
+    .board-search label.search-radius::before { display: none }
+}
+@media (prefers-reduced-motion: reduce) {
+    .board * { transition: none }
+}

@@ -88,7 +88,11 @@ return [
 
     'prefix' => '',
 
-    'domain' => null,
+    'domain' => env('PORTAL_DOMAIN') ? 'app.'.env('PORTAL_DOMAIN') : null,
+
+    'redirects' => [
+        'logout' => env('PORTAL_DOMAIN') ? env('APP_URL') : '/',
+    ],
 
     /*
     |--------------------------------------------------------------------------

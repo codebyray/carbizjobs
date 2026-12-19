@@ -1,0 +1,69 @@
+.auth-page {
+    --color-accent: #0676d7;
+    --color-accent-content: #056ac1;
+    --color-accent-foreground: white;
+    background: white;
+    color: #101d33;
+}
+.auth-panel { display: none }
+.auth-form [data-flux-link] { font-weight: 600; text-decoration: none }
+.auth-form [data-flux-link]:hover { text-decoration: underline }
+.auth-form [data-flux-label] { color: #1d3047; font-weight: 600 }
+.auth-form input[data-flux-control] {
+    height: 46px;
+    border-radius: 9px;
+    font-size: 16px;
+}
+.auth-form input[data-flux-control]:not([aria-invalid="true"]) { border-color: #d2dce6 }
+.auth-form button[type="submit"][data-flux-button] {
+    min-height: 46px;
+    border-radius: 9px;
+    font-size: 16px;
+    font-weight: 600;
+}
+.auth-form button[type="submit"]:hover { --color-accent: #055cb2 }
+@media (width >= 64rem) {
+    .auth-page { display: grid; grid-template-columns: 1fr 1fr }
+    .auth-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        position: sticky;
+        top: 0;
+        height: 100svh;
+        min-height: 570px;
+        isolation: isolate;
+        background: #071529;
+        color: white;
+        padding: clamp(40px, 4vw, 76px) clamp(48px, 5vw, 100px);
+    }
+    .auth-photo {
+        position: absolute;
+        z-index: -1;
+        inset: auto 0 0;
+        width: 100%;
+        height: 59%;
+        object-fit: cover;
+        object-position: 81% center;
+        mask-image: linear-gradient(transparent, black 40%);
+    }
+    .auth-intro { margin-block: auto; padding-bottom: min(33svh, 32vw) }
+    .auth-intro h2 {
+        font-size: clamp(44px, min(4.4vw, 7.3svh), 84px);
+        line-height: 1.06;
+        font-weight: 700;
+        letter-spacing: -.035em;
+    }
+    .auth-intro span { color: #65bbff }
+    .auth-intro p {
+        color: #d6e4f4;
+        max-width: 26em;
+        font-size: clamp(16px, 1.25vw, 20px);
+        line-height: 1.6;
+        margin-top: 20px;
+    }
+}
+@media (width >= 64rem) and (height < 820px) {
+    .auth-page main { padding-block: 18px }
+    .auth-form { padding-block: 12px }
+}

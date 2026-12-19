@@ -17,7 +17,7 @@ test('verified accounts see the dashboard for their permissions', function (stri
     $this->seed(RolesAndPermissionsSeeder::class);
     $user = User::factory()->create()->assignRole($role);
 
-    $this->actingAs($user)->get(route('dashboard'))
+    $this->actingAs($user)->get(route($role === 'admin' ? 'admin.dashboard' : 'dashboard'))
         ->assertOk()
         ->assertSeeText($title)
         ->assertSee(route('profile.edit'))
@@ -27,3 +27,26 @@ test('verified accounts see the dashboard for their permissions', function (stri
     ['employer', 'Employer dashboard'],
     ['candidate', 'Candidate dashboard'],
 ]);
+
+test('the public board, accounts and admin area use the correct hosts', function () {
+    expect(route('home'))->toBe('https://carbizjobs.test')
+        ->and(route('login'))->toBe('https://app.carbizjobs.test/login')
+        ->and(route('admin.dashboard'))->toBe('https://admin.carbizjobs.test')
+        ->and(config('session.domain'))->toBe('carbizjobs.test');
+
+    $this->get('https://carbizjobs.test/register?role=employer')
+        ->assertRedirect(route('register', ['role' => 'employer']));
+    $this->get('https://app.carbizjobs.test')->assertRedirect(route('dashboard'));
+    $this->get(route('admin.dashboard'))->assertRedirect(route('login'));
+    $this->get('https://admin.carbizjobs.test/register')->assertNotFound();
+    $this->get('https://app.carbizjobs.test/jobs')->assertNotFound();
+
+    $this->seed(RolesAndPermissionsSeeder::class);
+    foreach (['employer', 'candidate'] as $role) {
+        $this->actingAs(User::factory()->create()->assignRole($role))
+            ->get(route('admin.dashboard'))->assertForbidden();
+    }
+
+    $this->actingAs(User::factory()->create()->assignRole('admin'))
+        ->get(route('dashboard'))->assertRedirect(route('admin.dashboard'));
+});

@@ -1,6 +1,6 @@
 # Car Business Jobs
 
-A U.S. automotive job board built with Laravel 13, Livewire 4, Flux, Tailwind CSS 4 and Fortify. The current foundation covers registration, email verification, account settings permission-based dashboard access and the job board data model.
+A U.S. automotive job board built with Laravel 13, Livewire 4, Flux, Tailwind CSS 4 and Fortify. The public board lists featured jobs first, then other direct listings and separately attributed partner listings. Accounts include email verification, settings and permission-based dashboards.
 
 ## Local development
 
@@ -55,7 +55,39 @@ Each job category belongs to one automotive department. Both kinds of listing sh
 - Create clicks and bookmarks through the relevant job relationship. Each model checks for exactly one target when saved. Use a separate random visitor UUID for analytics. Never store an authentication session ID in this field.
 - Use Eloquent saves for validation and publication defaults. Bulk imports bypass model events and must validate records and set dates before writing.
 
-Phase 2 provides storage and queries. Posting screens, feeds, payment processing, click collection and alert delivery are separate features.
+## Public board and local preview
+
+Search by keyword, department, job type, workplace and posting date. ZIP codes and unambiguous cities use a 25-mile radius by default. Distance is straight-line between ZIP coordinates, using the mean ZIP position for a city. Choose Exact for the entered ZIP or city. Add a state to disambiguate cities. State searches include eligible remote jobs. The board rechecks visibility before recording a click and redirecting to the employer or provider.
+
+Posting, moderation, payment collection, live provider feeds and alerts are still pending. The posting link currently leads to employer registration.
+
+After seeding reference data and roles, opt in to sample data locally with these commands.
+
+```sh
+php artisan users:demo
+php artisan jobs:demo
+```
+
+Open `storage/app/private/demo-logins.txt` for three verified accounts with generated passwords. Keep this file private. The preview employer owns 13 direct jobs including five featured and one highlighted. Four fictional partner jobs follow them. Sample application links are disabled. Running `jobs:demo` again refreshes the listings.
+
+Remove the examples in this order. Stop after the first command to retain the test accounts.
+
+```sh
+php artisan jobs:demo --remove
+php artisan users:demo --remove
+```
+
+### Optional subdomains
+
+With Herd, serve the project over HTTPS on all three hosts. Use the following local environment values.
+
+```dotenv
+APP_URL=https://carbizjobs.test
+PORTAL_DOMAIN=carbizjobs.test
+SESSION_SECURE_COOKIE=true
+```
+
+The main host serves the board. The app subdomain serves sign-in, registration, settings and candidate and employer dashboards. The admin subdomain requires a verified account with the admin.access permission. All three use one session cookie scoped to the parent domain. Enable this only when all subdomains are trusted. Omit PORTAL_DOMAIN for single-host development. Clear Laravel’s config and route caches after changing hosts.
 
 ## Checks
 

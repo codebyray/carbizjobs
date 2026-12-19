@@ -1,43 +1,48 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
-        @include('partials.head')
+        @include('partials.head', ['useAppearance' => false])
     </head>
-    <body class="min-h-screen bg-white antialiased dark:bg-linear-to-b dark:from-neutral-950 dark:to-neutral-900">
-        <div class="relative grid h-dvh flex-col items-center justify-center px-8 sm:px-0 lg:max-w-none lg:grid-cols-2 lg:px-0">
-            <div class="bg-muted relative hidden h-full flex-col p-10 text-white lg:flex dark:border-e dark:border-neutral-800">
-                <div class="absolute inset-0 bg-neutral-900"></div>
-                <a href="{{ route('home') }}" class="relative z-20 flex items-center text-lg font-medium" wire:navigate>
-                    <span class="flex h-10 w-10 items-center justify-center rounded-md">
-                        <x-app-logo-icon class="me-2 h-7 fill-current text-white" />
-                    </span>
-                    {{ config('app.name', 'Laravel') }}
+    <body class="auth-page antialiased">
+        <aside class="auth-panel">
+            <img class="auth-photo" src="{{ asset('images/automotive.webp') }}" alt="">
+            <a href="{{ route('home') }}" class="relative">
+                <img src="{{ asset('images/logo_white.png') }}" alt="Car Business Jobs" width="250" height="36">
+            </a>
+
+            <div class="auth-intro">
+                @if (request()->routeIs('register'))
+                    <h2>Find a job.<br><span>Build a team.</span></h2>
+                    <p>Choose Candidate to find automotive jobs or Employer to hire for your dealership or shop.</p>
+                @elseif (request()->routeIs('password.request', 'password.reset'))
+                    <h2>Get back into<br><span>your account.</span></h2>
+                    <p>Use the most recent link in your inbox. Each reset link expires after {{ config('auth.passwords.users.expire') }} minutes.</p>
+                @elseif (request()->routeIs('verification.notice'))
+                    <h2>Check your<br><span>inbox.</span></h2>
+                    <p>Open the link in your verification email to finish setting up your account.</p>
+                @elseif (request()->routeIs('two-factor.login', 'password.confirm'))
+                    <h2>Protect your<br><span>account.</span></h2>
+                    <p>This extra check helps keep your account secure. Keep your password and verification codes private.</p>
+                @else
+                    <h2>Find your next<br><span>automotive job.</span></h2>
+                    <p>Explore openings at dealerships and auto shops across the U.S. and apply directly with employers.</p>
+                @endif
+            </div>
+        </aside>
+
+        <main class="flex min-h-svh flex-col px-6 py-7 sm:px-12 lg:py-10">
+            <div class="flex items-center justify-between">
+                <a class="w-[min(55%,220px)] lg:hidden" href="{{ route('home') }}">
+                    <img src="{{ asset('images/logo.png') }}" alt="Car Business Jobs" width="220" height="32">
                 </a>
-
-                @php
-                    [$message, $author] = str(Illuminate\Foundation\Inspiring::quotes()->random())->explode('-');
-                @endphp
-
-                <div class="relative z-20 mt-auto">
-                    <blockquote class="space-y-2">
-                        <flux:heading size="lg">&ldquo;{{ trim($message) }}&rdquo;</flux:heading>
-                        <footer><flux:heading>{{ trim($author) }}</flux:heading></footer>
-                    </blockquote>
-                </div>
+                <a href="{{ route('home') }}#jobs" class="ml-auto inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#0676d7]">
+                    <flux:icon.arrow-left class="size-4" /> {{ __('Back to jobs') }}
+                </a>
             </div>
-            <div class="w-full lg:p-8">
-                <div class="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
-                    <a href="{{ route('home') }}" class="z-20 flex flex-col items-center gap-2 font-medium lg:hidden" wire:navigate>
-                        <span class="flex h-9 w-9 items-center justify-center rounded-md">
-                            <x-app-logo-icon class="size-9 fill-current text-black dark:text-white" />
-                        </span>
-
-                        <span class="sr-only">{{ config('app.name', 'Laravel') }}</span>
-                    </a>
-                    {{ $slot }}
-                </div>
+            <div class="auth-form mx-auto my-auto w-full max-w-[410px] py-9 lg:pb-16">
+                {{ $slot }}
             </div>
-        </div>
+        </main>
         @fluxScripts
     </body>
 </html>

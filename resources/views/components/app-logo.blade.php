@@ -1,17 +1,5 @@
-@props([
-    'sidebar' => false,
-])
-
-@if($sidebar)
-    <flux:sidebar.brand :name="config('app.name')" {{ $attributes }}>
-        <x-slot name="logo" class="flex aspect-square size-8 items-center justify-center rounded-md bg-accent-content text-accent-foreground">
-            <x-app-logo-icon class="size-5 fill-current text-white dark:text-black" />
-        </x-slot>
-    </flux:sidebar.brand>
-@else
-    <flux:brand :name="config('app.name')" {{ $attributes }}>
-        <x-slot name="logo" class="flex aspect-square size-8 items-center justify-center rounded-md bg-accent-content text-accent-foreground">
-            <x-app-logo-icon class="size-5 fill-current text-white dark:text-black" />
-        </x-slot>
-    </flux:brand>
-@endif
+@props(['sidebar' => false])
+<a {{ $attributes->class('inline-flex items-center') }}>
+    <img src="{{ asset('images/logo.png') }}" alt="Car Business Jobs" width="200" height="29" class="dark:hidden">
+    <img src="{{ asset('images/logo_white.png') }}" alt="Car Business Jobs" width="200" height="29" class="hidden dark:block">
+</a>

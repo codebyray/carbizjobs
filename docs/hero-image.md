@@ -1,0 +1,7 @@
+# Automotive header image
+
+The board and account pages share `public/images/automotive.webp`. The built-in imagegen tool generated the original PNG, which was converted to WebP for the site.
+
+## Generation prompt
+
+Photorealistic premium automotive photography for an ultra-wide website header, landscape 2.5:1 aspect. A moody dark navy blue modern performance sports coupe parked in a deep blue concrete indoor car showroom with soft shadowy beams. Tight, low angle three-quarter FRONT shot. The car points toward the lower left. Place the car in the RIGHT two thirds. The nose starts at 38% horizontal; luminous thin silver white LED headlight is the focal point at 65% horizontal and 49% vertical. Show the glossy sculpted hood, elegant raked windshield and side mirror, beautifully detailed dark multi-spoke front wheel on the far right; crop off most of the rear of the car past the right edge. Clean long soft white ceiling strip lights recede diagonally into background behind the car and reflect as elegant white highlights on rich metallic midnight blue paint. Highly realistic premium dealership advertising campaign, restrained, cinematic contrast, crystal-clear details of headlight and reflections, ink-blue shadows, no noise. The left third is empty dark navy shadow fading to near-black, for overlay text to be added separately. No people, no writing, no typography, no logos, no license plate, no graphics, no UI, no distracting elements. Just the photograph.
