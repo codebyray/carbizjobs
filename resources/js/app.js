@@ -1,4 +1,76 @@
 document.addEventListener('alpine:init', () => {
+    Alpine.data('filterGroup', (field, multiple, inline) => ({
+        open: false,
+        query: '',
+        draft: [],
+        current() {
+            return this.$wire[field].split(',').filter(Boolean);
+        },
+        toggle() {
+            this.draft = this.current();
+            this.query = '';
+            this.open = !this.open;
+            if (this.open) {
+                this.$nextTick(() => {
+                    this.$refs.choices.scrollIntoView({block: 'nearest'});
+                });
+            }
+        },
+        checked(value) {
+            return (inline ? this.current() : this.draft).includes(value);
+        },
+        choose(value) {
+            const values = inline ? this.current() : this.draft;
+            this.draft = !multiple ? [value]
+                : values.includes(value) ? values.filter(v => v !== value) : [...values, value];
+            if (inline) this.apply();
+        },
+        close() {
+            this.open = false;
+            this.$refs.trigger?.focus({preventScroll: true});
+        },
+        clearGroup() {
+            this.draft = [];
+            this.apply();
+        },
+        apply() {
+            this.$wire.$set(field, this.draft.join(','));
+            if (!inline) this.close();
+        },
+    }));
+
+    Alpine.data('locationPicker', () => ({
+        items: [],
+        index: -1,
+        request: 0,
+        timer: null,
+        dismiss() {
+            clearTimeout(this.timer);
+            this.request++;
+            this.items = [];
+            this.index = -1;
+        },
+        lookup(text) {
+            this.dismiss();
+            if (text.trim().length < 2) return;
+            const request = this.request;
+            this.timer = setTimeout(async () => {
+                const items = await this.$wire.suggestLocations(text);
+                if (request === this.request) this.items = items;
+            }, 220);
+        },
+        step(direction) {
+            if (!this.items.length) return;
+            const size = this.items.length;
+            this.index = this.index < 0 && direction < 0 ? size - 1 : (this.index + direction + size) % size;
+        },
+        select(item) {
+            this.dismiss();
+            this.$wire.$set('location', item.value, false);
+            this.$refs.input.focus();
+        },
+    }));
+
     Alpine.data('featureRail', () => ({
         first: true,
         last: false,

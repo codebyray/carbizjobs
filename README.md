@@ -71,7 +71,11 @@ Each job category belongs to one automotive department. Both kinds of listing sh
 
 ## Public board and local preview
 
-Search by keyword, department, job type, workplace and posting date. ZIP codes and unambiguous cities use a 25-mile radius by default. Distance is straight-line between ZIP coordinates, using the mean ZIP position for a city. Choose Exact for the entered ZIP or city. Add a state to disambiguate cities. State searches include eligible remote jobs. The board rechecks visibility before recording a click and redirecting to the employer or provider.
+The homepage uses checkbox menus with draft selections. Apply commits the choices and Cancel discards them. Find jobs opens the full `/jobs` sidebar with the same search. The old `/jobs/department/{slug}` links redirect to this board. Multiple choices within a group match any selected value. Different groups narrow the results together. Counts include featured, direct and eligible partner jobs once, and exclude the options selected within the group being counted.
+
+Search terms match across job titles, summaries, descriptions, cities, state codes, categories and public employer names. Use the pay filter to find jobs with numeric pay or a minimum starting rate in the selected unit. Hourly and annual amounts are kept separate. URLs preserve search and filter choices, for example `/jobs?department=service,technicians&states=CA,CO`.
+
+ZIP codes and unambiguous cities use a 25-mile radius by default. Distance is straight-line between ZIP coordinates, using the mean ZIP position for a city. Nearest sorts by distance within each listing section before pagination. Jobs with a matching city and no ZIP follow the measured results. Choose Exact for the entered ZIP or city. Add a state to disambiguate cities. State searches include eligible remote jobs. The board rechecks visibility before recording a click and redirecting to the employer or provider.
 
 Posting, moderation, payment collection, live provider feeds and alerts are still pending. The posting link currently leads to employer registration.
 

@@ -1,19 +1,19 @@
-<div x-data="{ menu: false, departments: false }" @keydown.escape.window="menu = departments = false">
-    <a href="#jobs" class="sr-only focus:not-sr-only">Skip to jobs</a>
+<div x-data="{ menu: false, departments: false, showFilters: false }" @keydown.escape.window="menu = departments = false">
+    <a href="#results" class="sr-only focus:not-sr-only">Skip to jobs</a>
     <header class="board-header">
         <div class="board-wrap board-nav">
             <a href="{{ route('home') }}" class="board-brand">
                 <img src="{{ asset('images/logo.png') }}" width="300" height="43" alt="Car Business Jobs">
             </a>
             <nav aria-label="Main" :class="{ 'is-open': menu }">
-                <a href="#jobs" class="current" @click="menu = false">Find jobs</a>
+                <a href="{{ route('jobs.index', $boardQuery) }}" class="current" @click="menu = false">Find jobs</a>
                 <div class="relative" @click.outside="departments = false" @focusout="if (!$el.contains($event.relatedTarget)) departments = false">
                     <button type="button" @click="departments = !departments" :aria-expanded="departments">
                         Departments <flux:icon.chevron-down class="size-4"/>
                     </button>
                     <div class="department-menu" x-cloak x-show="departments">
-                        @foreach($departments as $dept)
-                            <a href="{{ route('jobs.index', ['department' => $dept->slug]) }}#jobs">{{ $dept->name }}</a>
+                        @foreach($facets->options['department'] as $slug => $name)
+                            <a href="{{ route('jobs.index', ['department' => $slug]) }}">{{ $name }}</a>
                         @endforeach
                     </div>
                 </div>
@@ -36,120 +36,138 @@
         </div>
     </header>
 
+    @php
+        $total = $featured->count() + $direct->total() + $partners->total();
+        $labels = ['department' => 'Department', 'type' => 'Employment type', 'workplace' => 'Workplace',
+            'states' => 'States', 'category' => 'Category', 'pay' => 'Pay', 'posted' => 'Date posted'];
+        if ($allJobs) {
+            $labels = ['states' => 'States'] + $labels;
+        }
+    @endphp
+
     <main>
-        <section class="board-hero" style="--hero-image: url('{{ asset('images/automotive.webp') }}')">
-            <div class="board-wrap">
-                <h1>Find your next <span>automotive job.</span></h1>
-                <p>Explore openings at dealerships and auto shops across the U.S.</p>
-                <form role="search" wire:submit="search" class="board-search" @submit="$nextTick(() => $refs.results.scrollIntoView({ behavior: 'smooth' }))">
-                    <label>
-                        <flux:icon.magnifying-glass/>
-                        <input aria-label="Job title, keyword or company" type="search" wire:model="keywords" maxlength="100" placeholder="Job title, keyword, or company">
-                    </label>
-                    <label>
-                        <flux:icon.map-pin/>
-                        <input aria-label="City, state or ZIP code" type="search" wire:model="location" maxlength="100" placeholder="City, state, or ZIP code">
-                    </label>
-                    <label class="search-radius">
-                        <select wire:model.live="radius" aria-label="Search radius" title="Distance from a city or ZIP code">
-                            @foreach ($distances as $miles)
-                                <option value="{{ $miles }}" @selected((string) $miles === $radius)>{{ $miles ? $miles.' miles' : 'Exact' }}</option>
-                            @endforeach
-                        </select>
-                        <flux:icon.chevron-down />
-                    </label>
-                    <button class="board-button" type="submit">Search jobs</button>
-                </form>
-            </div>
-        </section>
-
-        <div id="jobs" x-ref="results" class="board-filters">
-            <div class="board-wrap">
-                <div class="filter-options">
-                    <x-board.select field="department" label="Department" icon="squares-2x2" :options="$departments->pluck('name','slug')" />
-                    <x-board.select field="type" label="Job type" icon="briefcase" :options="$types->pluck('name','slug')" />
-                    <x-board.select field="workplace" label="Workplace" icon="building-office-2" :options="['onsite' => 'On-site', 'hybrid' => 'Hybrid', 'remote' => 'Remote']" />
-                    <x-board.select field="posted" label="Date posted" icon="calendar-days" :options="[1 => 'Last 24 hours', 7 => 'Last 7 days', 30 => 'Last 30 days']" />
+        @unless ($allJobs)
+            <section class="board-hero" style="--hero-image: url('{{ asset('images/automotive.webp') }}')">
+                <div class="board-wrap">
+                    <h1>Find your next <span>automotive job.</span></h1>
+                    <p>Explore openings at dealerships and auto shops across the U.S.</p>
+                    <x-board.search :distances="$distances" :radius="$radius"/>
                 </div>
-                @if($filtered)
-                    <button class="board-clear" wire:click="clearFilters">Clear all</button>
-                @endif
-                <label class="board-sort">
-                    Sort by
-                    <select wire:model.live="sort" aria-label="Sort by">
-                        <option value="newest">Newest</option>
-                        <option value="oldest">Oldest</option>
-                    </select>
-                    <flux:icon.chevron-down class="size-4"/>
-                </label>
+            </section>
+        @else
+            <div class="board-wrap all-heading">
+                <h1>All jobs <span class="job-count">{{ number_format($total) }}</span></h1>
+                <button type="button" class="mobile-filters" @click="showFilters = !showFilters" :aria-expanded="showFilters">
+                    <flux:icon.adjustments-horizontal class="size-4"/> Filters
+                </button>
+                <x-board.sort :area="$area"/>
             </div>
-        </div>
+        @endunless
 
-        <div class="board-wrap board-results">
-            @php($total = $featured->count() + $direct->total() + $partners->total())
-            <div aria-live="polite" class="sr-only">{{ $total }} jobs found</div>
-            @if ($filtered)
-                <div class="search-summary">{{ $total }} {{ Str::plural('job', $total) }} found
-                    @if ($keywords !== '') for “{{ $keywords }}” @endif
-                    {{ $area->summary }}
-                    @if ($area->hint) <span class="block text-sm">{{ $area->hint }}</span> @endif
-                </div>
-            @endif
-
-            @if ($featured->isNotEmpty())
-                <section class="feature-block" aria-label="Featured jobs" x-data="featureRail" wire:key="featured-{{ implode('-', $featured->modelKeys()) }}">
-                    <div class="section-head">
-                        <h2><flux:icon.star variant="solid" class="size-6 text-amber-400"/> Featured jobs</h2>
-                        <div class="rail-buttons" x-cloak x-show="overflow">
-                            <button type="button" aria-label="Previous featured jobs" @click="slide(-1)" :disabled="first"><flux:icon.chevron-left/></button>
-                            <button type="button" aria-label="Next featured jobs" @click="slide(1)" :disabled="last"><flux:icon.chevron-right/></button>
+        <div @class(['board-wrap all-layout' => $allJobs])>
+            <aside id="jobs" aria-label="Job filters" class="{{ $allJobs ? 'filter-panel' : 'board-filters' }}" :class="{ 'expanded': showFilters }">
+                <div class="{{ $allJobs ? 'panel-controls' : 'board-wrap' }}">
+                    @if ($allJobs)
+                        <div class="panel-title">
+                            <h2>Filters</h2>
+                            @if ($filtered)<button class="board-clear" wire:click="clearFilters">Clear all</button>@endif
                         </div>
-                    </div>
-                    <div class="featured-rail" x-ref="rail" @resize.window.debounce="measure" @scroll.passive="measure">
-                        @foreach ($featured as $job)
-                            <x-board.job :job="$job" featured wire:key="featured-card-{{ $job->id }}" />
+                        <x-board.search :distances="$distances" :radius="$radius" sidebar/>
+                    @else
+                        <span class="filter-prefix">Filter by</span>
+                    @endif
+                    <div class="filter-options">
+                        @foreach ($labels as $field => $label)
+                            <x-board.select :field="$field" :label="$label" :facets="$facets" :sidebar="$allJobs"/>
                         @endforeach
                     </div>
-                </section>
-            @endif
+                    @if (!$allJobs)
+                        <x-board.sort :area="$area"/>
+                    @else
+                        <button type="button" class="board-button mobile-filters" @click="showFilters = false; $nextTick(() => $refs.results.scrollIntoView())">
+                            Show {{ $total }} {{ Str::plural('job', $total) }}
+                        </button>
+                    @endif
+                </div>
+            </aside>
 
-            @foreach (['direct' => $direct, 'partner' => $partners] as $kind => $listings)
-                @if ($listings->total())
-                    <section class="job-section" id="{{ $kind }}" wire:key="{{ $kind }}">
+            <div id="results" @class(['board-results', 'board-wrap' => !$allJobs]) x-ref="results">
+                <div aria-live="polite" class="sr-only">{{ $total }} {{ Str::plural('job', $total) }} found</div>
+                @if ($filtered)
+                    <div class="search-summary">
+                        <strong>{{ $total }} {{ Str::plural('job', $total) }} found</strong>
+                        @if ($keywords !== '')
+                            <button wire:click="removeFilter('keywords')" aria-label="Remove keyword {{ $keywords }}">“{{ $keywords }}” <flux:icon.x-mark/></button>
+                        @endif
+                        @if ($location !== '')
+                            <button wire:click="removeFilter('location')" aria-label="Remove location {{ $location }}">{{ $area->summary }} <flux:icon.x-mark/></button>
+                        @endif
+                        @foreach ($facets->selected as $field => $selections)
+                            @foreach ($selections as $value => $label)
+                                <button wire:key="remove-{{ $field }}-{{ $value }}" wire:click="removeFilter('{{ $field }}', '{{ $value }}')" aria-label="Remove {{ $label }}">
+                                    {{ $label }} <flux:icon.x-mark/>
+                                </button>
+                            @endforeach
+                        @endforeach
+                        <button class="board-clear" wire:click="clearFilters">Clear all</button>
+                        @if ($area->hint) <span class="w-full text-sm">{{ $area->hint }}</span> @endif
+                    </div>
+                @endif
+                @if ($featured->isNotEmpty())
+                    <section class="feature-block" aria-label="Featured jobs" x-data="featureRail" wire:key="featured-{{ implode('-', $featured->modelKeys()) }}">
                         <div class="section-head">
-                            <h2>{{ $kind === 'direct' ? 'Posted on Car Business Jobs' : 'From other job boards' }}
-                                <span class="job-count">{{ number_format($listings->total()) }}</span>
-                            </h2>
+                            <h2><flux:icon.star variant="solid" class="size-6 text-amber-400"/> Featured jobs</h2>
+                            <div class="rail-buttons" x-cloak x-show="overflow">
+                                <button type="button" aria-label="Previous featured jobs" @click="slide(-1)" :disabled="first"><flux:icon.chevron-left/></button>
+                                <button type="button" aria-label="Next featured jobs" @click="slide(1)" :disabled="last"><flux:icon.chevron-right/></button>
+                            </div>
                         </div>
-                        <div class="job-list">
-                            @foreach ($listings as $job)
-                                <x-board.job :job="$job" wire:key="{{ $kind }}-{{ $job->id }}" />
+                        <div class="featured-rail" x-ref="rail" @resize.window.debounce="measure" @scroll.passive="measure">
+                            @foreach ($featured as $job)
+                                <x-board.job :job="$job" featured wire:key="featured-card-{{ $job->id }}" />
                             @endforeach
                         </div>
-                        {{ $listings->links(data: ['scrollTo' => '#'.$kind]) }}
                     </section>
                 @endif
-            @endforeach
-            @if ($total === 0)
-                <section class="empty-board">
-                    <flux:icon.magnifying-glass class="size-9"/>
-                    <h2>{{ $filtered ? 'No jobs match your search' : 'No openings just yet' }}</h2>
-                    @if ($filtered)
-                        <p>Try a different job title or a wider location.</p>
-                        <button class="board-clear" wire:click="clearFilters">Clear search and filters</button>
-                    @else
-                        <p>Hiring for your team? Post your first opening for free.</p>
-                        <button class="board-button" @click="$refs.hiring.showModal()">For employers</button>
+
+                @foreach (['direct' => $direct, 'partner' => $partners] as $kind => $listings)
+                    @if ($listings->total())
+                        <section class="job-section" id="{{ $kind }}" wire:key="{{ $kind }}">
+                            <div class="section-head">
+                                <h2>{{ $kind === 'direct' ? 'Posted on Car Business Jobs' : 'From other job boards' }}
+                                    <span class="job-count">{{ number_format($listings->total()) }}</span>
+                                </h2>
+                            </div>
+                            <div class="job-list">
+                                @foreach ($listings as $job)
+                                    <x-board.job :job="$job" wire:key="{{ $kind }}-{{ $job->id }}" />
+                                @endforeach
+                            </div>
+                            {{ $listings->links(data: ['scrollTo' => '#'.$kind]) }}
+                        </section>
                     @endif
-                </section>
-            @endif
+                @endforeach
+                @if ($total === 0)
+                    <section class="empty-board">
+                        <flux:icon.magnifying-glass class="size-9"/>
+                        <h2>{{ $filtered ? 'No jobs match your search' : 'No openings just yet' }}</h2>
+                        @if ($filtered)
+                            <p>Try a different job title or a wider location.</p>
+                            <button class="board-clear" wire:click="clearFilters">Clear search and filters</button>
+                        @else
+                            <p>Hiring for your team? Post your first opening for free.</p>
+                            <button class="board-button" @click="$refs.hiring.showModal()">For employers</button>
+                        @endif
+                    </section>
+                @endif
+            </div>
         </div>
     </main>
 
     <footer class="board-footer">
         <div class="board-wrap">
             <a href="{{ route('home') }}"><img src="{{ asset('images/logo_white.png') }}" width="210" height="30" alt="Car Business Jobs"></a>
-            <a href="#jobs">Find jobs</a>
+            <a href="{{ route('jobs.index', $boardQuery) }}">Find jobs</a>
             <button @click="$refs.hiring.showModal()">For employers</button>
             @guest <a href="{{ route('register') }}">Create account</a> @endguest
             <span>© {{ now()->year }} Car Business Jobs</span>

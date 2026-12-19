@@ -12,7 +12,11 @@
             @if ($kind === 'partner') <span>via {{ $job->source->attribution ?: $job->source->name }}</span> @endif
         </div>
     </div>
-    <div class="job-place"><flux:icon.map-pin/> {{ $location }}</div>
+    <div class="job-place"><flux:icon.map-pin/> <span>{{ $location }}
+        @if ($job->distance_miles !== null)
+            <span class="miles-away">· {{ $job->distance_miles < 1 ? 'Under 1 mi' : number_format($job->distance_miles, 1).' mi' }}</span>
+        @endif
+    </span></div>
     <div class="job-meta">
         <span>{{ $job->employmentType->name }}</span>
         @if ($job->workplace === \App\Enums\Workplace::Hybrid) <span>Hybrid</span> @endif

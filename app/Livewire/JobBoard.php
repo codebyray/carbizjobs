@@ -3,13 +3,14 @@
 namespace App\Livewire;
 
 use App\Enums\PromotionType;
-use App\Models\Department;
-use App\Models\EmploymentType;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
+use App\Support\JobFacets;
 use App\Support\JobLocation;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -17,6 +18,9 @@ use Livewire\WithPagination;
 class JobBoard extends Component
 {
     use WithPagination;
+
+    #[Locked]
+    public bool $allJobs = false;
 
     #[Url(as: 'q')]
     public string $keywords = '';
@@ -31,7 +35,16 @@ class JobBoard extends Component
     public string $department = '';
 
     #[Url]
+    public string $category = '';
+
+    #[Url]
     public string $type = '';
+
+    #[Url]
+    public string $states = '';
+
+    #[Url]
+    public string $pay = '';
 
     #[Url]
     public string $workplace = '';
@@ -41,6 +54,8 @@ class JobBoard extends Component
 
     #[Url]
     public string $sort = 'newest';
+
+    private const FILTERS = ['department', 'category', 'type', 'states', 'workplace', 'posted', 'pay'];
 
     public function updated(string $name): void
     {
@@ -55,67 +70,99 @@ class JobBoard extends Component
         $this->resetPage('partnerPage');
     }
 
+    #[Renderless]
+    public function suggestLocations(string $term): array
+    {
+        return JobLocation::suggestions($term);
+    }
+
     public function search(): void
     {
-        $this->keywords = trim($this->keywords);
-        $this->location = trim($this->location);
+        $this->keywords = trim(mb_substr($this->keywords, 0, 100));
+        $this->location = trim(mb_substr($this->location, 0, 100));
+        $this->resetListingPages();
+    }
+
+    public function removeFilter(string $field, string $value = ''): void
+    {
+        if (in_array($field, self::FILTERS, true)) {
+            $this->$field = implode(',', array_diff(explode(',', $this->$field), [$value]));
+        } elseif (in_array($field, ['keywords', 'location'], true)) {
+            $this->reset($field);
+        }
         $this->resetListingPages();
     }
 
     public function clearFilters(): void
     {
-        $this->reset('keywords', 'location', 'radius', 'department', 'type', 'workplace', 'posted');
+        $this->reset('keywords', 'location', 'radius', 'sort', ...self::FILTERS);
         $this->resetListingPages();
     }
 
-    private function filter(Builder $jobs, JobLocation $location): Builder
+    private function filter(Builder $jobs, JobLocation $location, JobFacets $facets): Builder
     {
-        $term = trim(mb_substr($this->keywords, 0, 100));
         $location->apply($jobs);
 
-        if ($term !== '') {
-            $like = '%'.$term.'%';
-            $jobs->where(function (Builder $query) use ($like) {
-                $query->where('title', 'like', $like)->orWhere('summary', 'like', $like)
-                    ->orWhereHas('category', fn ($q) => $q->where('name', 'like', $like));
+        $terms = preg_split('/\s+/u', trim(mb_substr($this->keywords, 0, 100)), 8, PREG_SPLIT_NO_EMPTY);
+        foreach (array_unique($terms) as $term) {
+            $like = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $jobs->where(function (Builder $query) use ($like, $term) {
+                $query->whereRaw("title LIKE ? ESCAPE '!'", [$like])
+                    ->orWhereRaw("summary LIKE ? ESCAPE '!'", [$like])
+                    ->orWhereRaw("description LIKE ? ESCAPE '!'", [$like])
+                    ->orWhereRaw("city LIKE ? ESCAPE '!'", [$like])
+                    ->orWhere('state_code', strtoupper($term))
+                    ->orWhereHas('category', fn ($q) => $q->whereRaw("name LIKE ? ESCAPE '!'", [$like]));
                 if ($query->getModel() instanceof JobListing) {
                     $query->orWhere(fn ($q) => $q->where('is_confidential', false)
-                        ->whereHas('employer', fn ($q) => $q->where('name', 'like', $like)));
+                        ->whereHas('employer', fn ($q) => $q->whereRaw("name LIKE ? ESCAPE '!'", [$like])));
                 } else {
-                    $query->orWhere('company_name', 'like', $like);
+                    $query->orWhereRaw("company_name LIKE ? ESCAPE '!'", [$like]);
                 }
             });
         }
 
-        if (in_array($this->posted, ['1', '7', '30'], true)) {
-            $jobs->where('published_at', '>=', now()->subDays((int) $this->posted));
+        $facets->apply($jobs);
+        $jobs->select($jobs->getModel()->getTable().'.*');
+        if ($location->hasDistance()) {
+            $jobs->addSelect('nearby.distance_miles');
+            if ($this->sort === 'nearest') {
+                $jobs->orderByRaw('nearby.distance_miles IS NULL')->orderBy('nearby.distance_miles');
+            }
         }
 
-        return $jobs->when($this->department !== '', fn ($q) => $q->whereHas('category.department', fn ($q) => $q->whereSlug($this->department)))
-            ->when($this->type !== '', fn ($q) => $q->whereHas('employmentType', fn ($q) => $q->whereSlug($this->type)))
-            ->when($this->workplace !== '', fn ($q) => $q->where('workplace', $this->workplace))
-            ->orderBy('published_at', $this->sort === 'oldest' ? 'asc' : 'desc')
-            ->orderByDesc('id');
+        return $jobs->orderBy('published_at', $this->sort === 'oldest' ? 'asc' : 'desc')->orderByDesc('id');
     }
 
     public function render(): View
     {
         $location = new JobLocation($this->location, $this->radius);
-        $direct = $this->filter(JobListing::visible()->with(['employer', 'employmentType']), $location);
+        if ($this->sort === 'nearest' && ! $location->hasDistance()) {
+            $this->reset('sort');
+        }
+        $facets = new JobFacets($this->only(self::FILTERS));
+        $direct = $this->filter(JobListing::visible()->with(['employer', 'employmentType']), $location, $facets);
+        $partners = $this->filter(ExternalJob::visible()->with(['source', 'employmentType']), $location, $facets);
         $featured = fn (Builder $q) => $q->active(PromotionType::Featured);
 
+        $query = $this->only(self::FILTERS) + [
+            'q' => $this->keywords,
+            'location' => $this->location,
+            'radius' => $this->radius !== JobLocation::DEFAULT_MILES ? $this->radius : '',
+            'sort' => $this->sort !== 'newest' ? $this->sort : '',
+        ];
+
         return view('livewire.job-board', [
+            'boardQuery' => array_filter($query, fn ($value) => $value !== ''),
             'area' => $location,
             'distances' => JobLocation::DISTANCES,
-            'departments' => Department::where('is_active', true)->orderBy('sort_order')->get(),
-            'types' => EmploymentType::where('is_active', true)->orderBy('sort_order')->get(),
+            'facets' => $facets,
             'featured' => (clone $direct)->whereHas('promotions', $featured)->get(),
             'direct' => $direct->whereDoesntHave('promotions', $featured)
                 ->withExists(['promotions as highlighted' => fn (Builder $q) => $q->active(PromotionType::Highlighted)])
                 ->paginate(10, pageName: 'directPage'),
-            'partners' => $this->filter(ExternalJob::visible()->with(['source', 'employmentType']), $location)
-                ->paginate(10, pageName: 'partnerPage'),
-            'filtered' => collect([$this->keywords, $this->location, $this->department, $this->type, $this->workplace, $this->posted])->contains(fn ($value) => $value !== ''),
+            'partners' => $partners->paginate(10, pageName: 'partnerPage'),
+            'filtered' => $this->keywords !== '' || $this->location !== '' || array_filter($facets->selected),
         ]);
     }
 }

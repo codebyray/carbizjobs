@@ -13,7 +13,7 @@
     @livewireStyles
 </head>
 <body class="board antialiased">
-    <livewire:job-board />
+    <livewire:job-board :all-jobs="request()->routeIs('jobs.index')" />
     @livewireScripts
 </body>
 </html>

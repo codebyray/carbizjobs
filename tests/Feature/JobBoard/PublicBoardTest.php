@@ -34,9 +34,9 @@ test('sample board is ordered, searchable, filterable and removable without touc
 
     Livewire::test(JobBoard::class)
         ->set('keywords', 'technician')->call('search')
-        ->assertSee('4 jobs found')->assertSee('Diesel Technician')->assertSee('Service Manager')->assertDontSee('Automotive Detailer')
+        ->assertSee('4 jobs found')->assertSee('aria-label="Diesel Technician"', false)->assertSee('Service Manager')->assertDontSee('Automotive Detailer')
         ->set('location', 'Denver, CO')->call('search')->assertSee('1 job found')
-        ->assertDontSee('Diesel Technician')->assertSee('Summit Motor Group')
+        ->assertDontSee('aria-label="Diesel Technician"', false)->assertSee('Summit Motor Group')
         ->call('clearFilters')->set('department', 'service')->assertSee('4 jobs found')
         ->set('type', 'contract')->assertSee('Warranty Administrator')->assertSee('1 job found')
         ->set('workplace', 'remote')->assertSee('No jobs match')

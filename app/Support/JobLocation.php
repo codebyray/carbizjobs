@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\State;
 use App\Models\ZipCode;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 final class JobLocation
 {
@@ -18,7 +19,13 @@ final class JobLocation
 
     private ?string $city = null;
 
-    private ?array $zips = null;
+    private ?string $zip = null;
+
+    private array $aliases = [];
+
+    private ?Builder $nearby = null;
+
+    private int $miles;
 
     public string $summary = '';
 
@@ -31,29 +38,31 @@ final class JobLocation
             return;
         }
 
-        $miles = in_array($radius, array_map('strval', self::DISTANCES), true) ? (int) $radius : (int) self::DEFAULT_MILES;
+        $this->miles = in_array($radius, array_map('strval', self::DISTANCES), true) ? (int) $radius : (int) self::DEFAULT_MILES;
         $this->summary = 'in '.$input;
         if (preg_match('/^\d{5}$/', $input)) {
-            $this->zips = [$input];
+            $this->zip = $input;
             $places = ZipCode::whereKey($input);
         } else {
-            $this->state = $this->stateCode($input);
+            $this->state = self::stateCode($input);
             if ($this->state) {
                 return;
             }
 
-            [$city, $region] = array_pad(array_map('trim', explode(',', $input, 2)), 2, null);
-            $this->city = $city;
-            $this->state = $region ? ($this->stateCode($region) ?? strtoupper($region)) : null;
-            $places = ZipCode::whereRaw('lower(city) = ?', [mb_strtolower($city)])
-                ->when($this->state, fn ($query, $state) => $query->where('state_code', $state));
+            [$city, $region] = self::splitCity($input);
+            $this->city = mb_strtolower($city);
+            $this->state = $region;
+            $this->aliases = self::aliases($this->city, $region)->pluck('code')->all();
+            $places = ZipCode::where(function ($query) {
+                $query->whereRaw('lower(city) = ?', [$this->city])->orWhereIn('code', $this->aliases);
+            })->when($region, fn ($query) => $query->where('state_code', $region));
         }
 
-        if (! $miles) {
+        if (! $this->miles) {
             return;
         }
 
-        // Use one center per city and state. Never average two cities with the same name.
+        // Never average two cities with the same name across state lines.
         $centers = $places->whereNotNull('latitude')->whereNotNull('longitude')
             ->selectRaw('state_code, avg(latitude) as lat, avg(longitude) as lng')
             ->groupBy('state_code')->limit(2)->get();
@@ -68,51 +77,117 @@ final class JobLocation
 
         $center = $centers->first();
         $this->state = $center->state_code;
-        $this->zips = $this->nearbyZips($center->lat, $center->lng, $miles);
-        $this->summary = "within {$miles} miles of {$input}";
+        $this->nearby = $this->nearbyZips($center->lat, $center->lng);
+        $this->summary = "within {$this->miles} miles of {$input}";
+    }
+
+    public function hasDistance(): bool
+    {
+        return $this->nearby !== null;
     }
 
     public function apply(Builder $jobs): void
     {
-        if ($this->zips !== null) {
-            $jobs->where(function (Builder $query) {
-                $query->whereIn('zip_code', $this->zips);
-                if ($this->city !== null) {
-                    $query->orWhere(fn ($q) => $q->whereNull('zip_code')->where('state_code', $this->state)
-                        ->whereRaw('lower(city) = ?', [mb_strtolower($this->city)]));
-                }
-            });
+        if ($this->nearby) {
+            $jobs->leftJoinSub($this->nearby, 'nearby', 'nearby.code', '=', 'zip_code')
+                ->where(function (Builder $query) {
+                    $query->whereRaw('nearby.distance_miles <= CAST(? AS DECIMAL(10,4))', [$this->miles]);
+                    if ($this->city !== null) {
+                        $query->orWhere(fn ($q) => $q->whereNull('zip_code')->where('state_code', $this->state)
+                            ->whereRaw('lower(city) = ?', [$this->city]));
+                    }
+                });
+        } elseif ($this->zip !== null) {
+            $jobs->where('zip_code', $this->zip);
         } elseif ($this->city !== null) {
-            $jobs->whereRaw('lower(city) = ?', [mb_strtolower($this->city)])
+            $jobs->where(fn ($q) => $q->whereRaw('lower(city) = ?', [$this->city])->orWhereIn('zip_code', $this->aliases))
                 ->when($this->state, fn ($q, $state) => $q->where('state_code', $state));
         } elseif ($this->state) {
-            $jobs->where(fn ($q) => $q->where(fn ($local) => $local->where('workplace', '!=', 'remote')->where('state_code', $this->state))
-                ->orWhere(fn ($remote) => $remote->where('workplace', 'remote')
-                    ->where(fn ($areas) => $areas->whereNull('eligible_states')->orWhereJsonContains('eligible_states', $this->state))));
+            self::inStates($jobs, [$this->state]);
         }
     }
 
-    private function stateCode(string $value): ?string
+    public static function inStates(Builder $jobs, array $states): void
+    {
+        $jobs->where(fn ($q) => $q->where(fn ($local) => $local->where('workplace', '!=', 'remote')->whereIn('state_code', $states))
+            ->orWhere(fn ($remote) => $remote->where('workplace', 'remote')
+                ->where(function ($areas) use ($states) {
+                    $areas->whereNull('eligible_states');
+                    foreach ($states as $state) {
+                        $areas->orWhereJsonContains('eligible_states', $state);
+                    }
+                })));
+    }
+
+    private static function stateCode(string $value): ?string
     {
         return State::where('code', strtoupper($value))
             ->orWhereRaw('lower(name) = ?', [strtolower($value)])->value('code');
     }
 
-    private function nearbyZips(float $lat, float $lng, int $miles): array
+    private static function splitCity(string $input): array
     {
-        // Use the latitude index first, then the haversine formula for straight-line distance.
-        $angle = $miles / self::EARTH_MILES;
+        if (str_contains($input, ',')) {
+            [$city, $region] = array_map('trim', explode(',', $input, 2));
+
+            return [$city, $region === '' ? null : (self::stateCode($region) ?? strtoupper($region))];
+        }
+
+        if (preg_match('/^(.+)\s+([a-z]{2})$/i', $input, $match) && $code = self::stateCode($match[2])) {
+            return [trim($match[1]), $code];
+        }
+
+        return [$input, null];
+    }
+
+    private static function aliases(string $city, ?string $state): Collection
+    {
+        return ZipCode::whereJsonLength('aliases', '>', 0)
+            ->when($state, fn ($q) => $q->where('state_code', $state))
+            ->get(['code', 'aliases', 'state_code'])
+            ->filter(fn ($zip) => in_array($city, array_map('mb_strtolower', $zip->aliases), true));
+    }
+
+    public static function suggestions(string $term): array
+    {
+        $term = trim(mb_substr($term, 0, 100));
+        if (mb_strlen($term) < 2 || ! preg_match("/^[\p{L}0-9 .,’'-]+$/u", $term)) {
+            return [];
+        }
+
+        if (ctype_digit($term)) {
+            return ZipCode::where('code', 'like', $term.'%')->orderBy('code')->limit(6)->get()
+                ->map(fn ($zip) => ['value' => $zip->code, 'label' => "$zip->code · $zip->city, $zip->state_code"])->all();
+        }
+
+        [$city, $region] = self::splitCity($term);
+        $city = mb_strtolower($city);
+        $states = State::whereRaw('lower(name) like ?', [mb_strtolower($term).'%'])
+            ->orWhere('code', strtoupper($term))->orderBy('name')->limit(3)->pluck('name');
+        $cities = ZipCode::whereRaw('lower(city) like ?', [$city.'%'])
+            ->when($region, fn ($q) => $q->where('state_code', $region))
+            ->groupBy('city', 'state_code')->orderByRaw('lower(city) = ? desc', [$city])
+            ->orderByDesc('zip_count')->orderBy('city')->orderBy('state_code')
+            ->selectRaw('city, state_code, count(*) as zip_count')->limit(6)->get()
+            ->map(fn ($zip) => "$zip->city, $zip->state_code");
+
+        return $states->concat($cities)->take(6)
+            ->map(fn ($name) => ['label' => $name, 'value' => $name])->all();
+    }
+
+    private function nearbyZips(float $lat, float $lng): Builder
+    {
+        // Limit the scan by bounding box, then calculate great-circle miles before pagination.
+        $angle = $this->miles / self::EARTH_MILES;
         $delta = rad2deg($angle);
         $cosLat = cos(deg2rad($lat));
         $width = rad2deg(asin(sin($angle) / $cosLat));
-        $limit = sin($angle / 2) ** 2;
 
-        return ZipCode::query()->toBase()
-            ->whereBetween('latitude', [$lat - $delta, $lat + $delta])
-            ->whereBetween('longitude', [$lng - $width, $lng + $width])
-            ->get(['code', 'latitude', 'longitude'])
-            ->filter(fn ($zip) => sin(deg2rad($zip->latitude - $lat) / 2) ** 2
-                + $cosLat * cos(deg2rad($zip->latitude)) * sin(deg2rad($zip->longitude - $lng) / 2) ** 2 <= $limit)
-            ->pluck('code')->all();
+        return ZipCode::select('code')->selectRaw(
+            '? * ASIN(SQRT(POWER(SIN(RADIANS(latitude - ?) / 2), 2)
+                + ? * COS(RADIANS(latitude)) * POWER(SIN(RADIANS(longitude - ?) / 2), 2))) AS distance_miles',
+            [2 * self::EARTH_MILES, $lat, $cosLat, $lng]
+        )->whereBetween('latitude', [$lat - $delta, $lat + $delta])
+            ->whereBetween('longitude', [$lng - $width, $lng + $width]);
     }
 }
