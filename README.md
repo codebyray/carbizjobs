@@ -4,7 +4,17 @@ A U.S. automotive job board built with Laravel 13, Livewire 4, Flux, Tailwind CS
 
 ## Local development
 
-Use PHP 8.4.1 or newer in the 8.4 or 8.5 series, Composer 2, Node.js 22.12+ and npm. Enable PDO SQLite for the test suite. Install the matching PDO driver if using MySQL locally.
+Use the latest PHP 8.5 patch, Composer 2, Node.js 22.12+ and npm. Enable PDO SQLite for the test suite. Install the matching PDO driver if using MySQL locally.
+
+With **Laravel Herd**, run the following from this project directory to select PHP 8.5 for this site and check the active version.
+
+```sh
+herd isolate 8.5
+herd php -v
+herd composer --version
+```
+
+If your shell uses a different PHP version, prefix the PHP and Composer commands below with `herd`, for example `herd php artisan migrate` and `herd composer test`. When Herd serves the site, use `npm run dev` for frontend changes.
 
 On a **fresh checkout**, run these commands.
 
@@ -13,9 +23,13 @@ composer setup
 composer dev
 ```
 
-Setup installs locked dependencies, copies the example environment if needed, generates an application key, migrates and seeds the database, and builds assets. The example environment uses SQLite and logs mail to storage/logs. For Herd, set APP_URL to the site’s exact HTTPS address. Use npm run dev for frontend changes when Herd serves PHP.
+Setup installs locked dependencies, copies the example environment if needed, generates an application key, migrates and seeds the database, and builds assets. The example environment uses SQLite and logs mail to storage/logs. For Herd, set APP_URL to the site’s exact HTTPS address.
 
 For an **existing installation**, preserve the application key and local environment. Use composer install, npm ci, php artisan migrate and npm run build. The bundled Predis client supports Redis sessions, queues and cache without a PHP extension.
+
+## Production runtime
+
+Use PHP 8.5 for PHP-FPM, Composer, queue workers and scheduled tasks. Install the PDO driver for the production database. Run `composer check-platform-reqs --no-dev` after installing dependencies. Reload PHP-FPM and restart long-running workers when changing PHP versions.
 
 ## Access and permissions
 
@@ -99,4 +113,4 @@ composer audit --locked
 npm audit
 ```
 
-Composer test runs Pint and the Pest suite. Feature tests migrate an in-memory SQLite database. GitHub Actions checks formatting and runs the application tests on PHP 8.4 and 8.5.
+Composer test runs Pint and the Pest suite. Feature tests migrate an in-memory SQLite database. GitHub Actions checks formatting and runs the application tests on PHP 8.5.
