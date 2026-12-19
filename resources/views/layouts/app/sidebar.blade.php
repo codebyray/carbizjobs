@@ -16,6 +16,16 @@
                     <flux:sidebar.item icon="home" :href="route($dashboard)" :current="request()->routeIs($dashboard)">
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
+                    @if (auth()->user()->can(['admin.access', 'employers.view']))
+                        @if (auth()->user()->can(['jobs.moderate', 'jobs.view']))
+                            <flux:sidebar.item icon="clipboard-document-check" :href="route('admin.listings.index')" :current="request()->routeIs('admin.listings.*')">
+                                Review jobs
+                            </flux:sidebar.item>
+                        @endif
+                        <flux:sidebar.item icon="building-office" :href="route('admin.companies.index')" :current="request()->routeIs('admin.companies.*')">
+                            Companies
+                        </flux:sidebar.item>
+                    @endif
                     @can('employer-portal')
                         <flux:sidebar.item icon="plus-circle" :href="route('employer.listings.create')" :current="request()->routeIs('employer.listings.create')">
                             Post a job

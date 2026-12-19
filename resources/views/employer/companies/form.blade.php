@@ -14,7 +14,9 @@
             @if ($company->exists) @method('PUT') @endif
             <input name="posting" type="hidden" value="{{ (int) $posting }}">
             <section class="em-card em-fields">
-                @if ($company->status->value === 'active')
+                @if ($company->status->value === 'rejected')
+                    <div class="message error">{{ $company->latestReview?->notes ?? 'Revise your company profile before resubmitting.' }}</div>
+                @elseif ($company->status->value === 'active')
                     <div class="message">Changing the company name or logo hides this company’s listings until the new branding is approved.</div>
                 @endif
                 <label>Company name<input name="name" maxlength="150" required value="{{ old('name', $company->name) }}" autocomplete="organization" placeholder="Dealership or shop name"></label>
@@ -32,7 +34,7 @@
                 </div>
                 <x-employer.zip :model="$company"/>
             </section>
-            <button type="submit" class="em-btn primary">{{ $posting ? 'Save and continue to job' : 'Save company' }}</button>
+            <button type="submit" class="em-btn primary">{{ $company->status->value === 'rejected' ? 'Resubmit company for review' : ($posting ? 'Save and continue to job' : 'Save company') }}</button>
         </form>
     </div>
 </x-employer.layout>

@@ -33,7 +33,7 @@
                     @if ($job->status->value === 'published' && $job->employer->status->value !== 'active')
                         <small>Hidden pending company approval</small>
                     @elseif ($job->status->value === 'published' && $job->expires_at)
-                        <small>{{ $job->expires_at->isPast() ? 'Expired' : 'Expires' }} {{ $job->expires_at->format('M j, Y') }}</small>
+                        <small>{{ $job->effectiveStatus()->value === 'expired' ? 'Expired' : 'Expires' }} {{ $job->expires_at->format('M j, Y') }}</small>
                     @endif
                 </div>
                 <span class="em-clicks">{{ $job->clicks_count }} {{ Str::plural('click', $job->clicks_count) }}</span>

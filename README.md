@@ -78,7 +78,16 @@ Run `php artisan storage:link` once on each local installation to serve uploaded
 - Save and preview a draft. The preview opens the destination without recording a click. Submit for review at no charge. The 30-day term starts on publication.
 - Use `/dashboard` to filter by status, see outbound clicks, withdraw a pending job, or close a published job. Editing a rejected, expired or closed job returns it to draft. Resubmit it for review.
 
-The moderation interface, payments, provider feeds and alerts are planned for later phases. Submissions stay pending until reviewed.
+## Admin moderation
+
+Run `php artisan migrate` to add the moderation history table. Sign in with a verified administrator account. The admin dashboard opens at the root of the admin subdomain, or at `/admin` for a single-host installation. The queue shows the oldest five pending companies and jobs. Use Companies and Review jobs to search all records by status. Private drafts and partner jobs stay out of the queue.
+
+1. Open a pending company. Confirm its identity and contact details. Approve it or request changes with a reason. The employer can revise the rejected profile and resubmit from Companies.
+2. Review each job separately. Inspect the actual destination and the candidate preview. Preview clicks do not affect analytics. Only an active company can have a job published. The destination and taxonomy are checked again at publication.
+3. Publish the job for 30 days or request changes. Closing a published job requires a reason. Employers see feedback in their portal and can edit and resubmit. Suspending a company blocks edits and hides its jobs immediately. Reinstatement restores only jobs with time left.
+4. Each decision records the reviewer, time, status change and feedback. If the underlying submission changes before a decision, the reviewer must check the refreshed details. Reviewers cannot decide their own submissions.
+
+Access requires `admin.access` and `employers.view`. Company decisions require `employers.update`. Job review requires `jobs.view` and `jobs.moderate`. Publication additionally requires `jobs.publish`. No email is sent by moderation. Payments, provider feeds and alerts are planned for later phases.
 
 ## Public board and local preview
 

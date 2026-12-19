@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ListingStatus;
+use App\Models\JobListing;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,13 +19,12 @@ class DashboardController
         }
 
         $title = match (true) {
-            $user->can('admin.access') => __('Admin dashboard'),
             $user->can('employer.dashboard.view') => __('Employer dashboard'),
             $user->can('candidate.dashboard.view') => __('Candidate dashboard'),
             default => abort(403),
         };
 
-        if ($user->can('employer-portal') && ! $user->can('admin.access')) {
+        if ($user->can('employer-portal')) {
             abort_unless($user->can('jobs.own.view'), 403);
 
             return $this->employer($request, $title);
@@ -36,7 +36,7 @@ class DashboardController
     private function employer(Request $request, string $title): View
     {
         $jobs = $request->user()->jobListings();
-        $status = "case when job_listings.status = 'published' and job_listings.expires_at <= ? then 'expired' else job_listings.status end";
+        $status = JobListing::STATUS_SQL;
         $liveCount = (clone $jobs)->visible()->count();
         $counts = (clone $jobs)->toBase()->selectRaw($status.' as stage, count(*) as total', [now()])
             ->groupBy('stage')->pluck('total', 'stage');

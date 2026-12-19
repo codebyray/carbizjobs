@@ -9,6 +9,7 @@ use App\Enums\PayBasis;
 use App\Enums\PromotionType;
 use App\Enums\Workplace;
 use App\Models\Concerns\HasListingDetails;
+use App\Rules\PublicWebLink;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,7 +19,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 #[Fillable([
     'title', 'summary', 'description', 'job_category_id', 'employment_type_id',
@@ -31,6 +34,8 @@ class JobListing extends Model
     use HasFactory, HasListingDetails, SoftDeletes;
 
     public const DURATION_DAYS = 30;
+
+    public const STATUS_SQL = "case when job_listings.status = 'published' and job_listings.expires_at <= ? then 'expired' else job_listings.status end";
 
     protected $attributes = [
         'status' => 'draft',
@@ -57,6 +62,22 @@ class JobListing extends Model
     public function employer(): BelongsTo
     {
         return $this->belongsTo(Employer::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ModerationReview::class);
+    }
+
+    public function ensureReadyForReview(): void
+    {
+        Validator::validate(['apply_url' => $this->apply_url], ['apply_url' => ['required', new PublicWebLink]]);
+
+        if (! $this->category->is_active || ! $this->category->department->is_active || ! $this->employmentType->is_active) {
+            throw ValidationException::withMessages([
+                'category' => 'The job requires a current category and employment type.',
+            ]);
+        }
     }
 
     public function reviewer(): BelongsTo
@@ -109,7 +130,7 @@ class JobListing extends Model
 
     public function effectiveStatus(): ListingStatus
     {
-        return $this->status === ListingStatus::Published && $this->expires_at?->isPast()
+        return $this->status === ListingStatus::Published && $this->expires_at?->lessThanOrEqualTo(now())
             ? ListingStatus::Expired : $this->status;
     }
 

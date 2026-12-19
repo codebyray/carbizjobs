@@ -1,0 +1,70 @@
+@php
+    $status = $company->status->value;
+    $url = route('admin.companies.review', $company);
+@endphp
+<x-employer.layout title="Company review">
+    <div class="em-editor">
+        <a class="em-link" href="{{ route('admin.dashboard') }}">← Review queue</a>
+        <div class="em-heading">
+            <h1>Company review</h1>
+            <span class="em-badge {{ $status }}">{{ ucfirst($status) }}</span>
+        </div>
+        <section class="em-card em-fields">
+            <div class="em-row">
+                <x-employer.logo :company="$company"/>
+                <h2>{{ $company->name }}</h2>
+            </div>
+            <div class="em-pair">
+                <div>
+                    <strong>Account owner</strong>
+                    <p>{{ $company->user->name }}</p>
+                    <p>{{ $company->user->email }}</p>
+                </div>
+                <div>
+                    <strong>Contact details</strong>
+                    <p>{{ $company->phone ?? 'No phone provided' }}</p>
+                    <p>{{ $company->address }}</p>
+                    @if ($company->zip_code)
+                        <p>{{ $company->city }}, {{ $company->state_code }} {{ $company->zip_code }}</p>
+                    @endif
+                </div>
+            </div>
+            @if ($company->website)
+                <div>
+                    <strong>Company website</strong>
+                    <p><a class="em-link" target="_blank" rel="noopener noreferrer" href="{{ $company->website }}">{{ $company->website }} ↗</a></p>
+                </div>
+            @endif
+            <p class="whitespace-pre-line">{{ $company->description ?? 'No company description provided.' }}</p>
+        </section>
+        @can('employers.update')
+            @if ($company->user_id !== auth()->id() && $status !== 'rejected')
+                <section class="em-card em-fields">
+                    <h2>Company decision</h2>
+                    @if ($status === 'pending')
+                        <p>Approval restores any unexpired published jobs. New submissions still need job review.</p>
+                        <x-admin.decision :url="$url" :version="$version" action="approve" label="Approve company"/>
+                        <hr>
+                        <x-admin.decision :url="$url" :version="$version" action="reject" label="Request company changes" :feedback="true"/>
+                    @elseif ($status === 'active')
+                        <p>Suspending a company hides its jobs and blocks profile edits and new listings. Existing terms keep running.</p>
+                        <x-admin.decision :url="$url" :version="$version" action="suspend" label="Suspend company" :feedback="true"/>
+                    @elseif ($status === 'suspended')
+                        <p>Reinstating this company restores any published jobs that haven’t expired.</p>
+                        <x-admin.decision :url="$url" :version="$version" action="reinstate" label="Reinstate company"/>
+                    @endif
+                </section>
+            @endif
+        @endcan
+        @if ($status === 'rejected')
+            <div class="message">Waiting for the employer to correct and resubmit the company profile.</div>
+        @endif
+        @isset($jobs)
+            <h2 class="mb-4">Company jobs</h2>
+            <x-admin.listings :jobs="$jobs" empty="No jobs submitted yet."/>
+            {{ $jobs->links() }}
+        @endisset
+        <x-admin.history :reviews="$reviews"/>
+        <a class="em-link" href="{{ route('admin.companies.index') }}">All companies →</a>
+    </div>
+</x-employer.layout>

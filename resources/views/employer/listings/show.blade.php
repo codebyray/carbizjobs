@@ -7,9 +7,13 @@
             <span class="em-badge {{ $status->value }}">{{ $status->label() }}</span>
         </div>
         @if ($listing->employer->status->value !== 'active')
-            <div class="message">This company needs approval before its jobs can appear on the board.</div>
+            <div class="message">
+                <div>This company needs approval before its jobs can appear on the board.
+                    <a class="em-link" href="{{ route('employer.companies.index') }}">Check company status →</a>
+                </div>
+            </div>
         @endif
-        @if ($status->value === 'rejected' && $listing->review_notes)
+        @if (in_array($status->value, ['rejected', 'archived']) && $listing->review_notes)
             <div class="message error">{{ $listing->review_notes }}</div>
         @endif
         <x-board.job :job="$listing" :preview="true"/>

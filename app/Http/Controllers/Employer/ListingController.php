@@ -8,14 +8,11 @@ use App\Models\Department;
 use App\Models\EmploymentType;
 use App\Models\JobListing;
 use App\Models\State;
-use App\Rules\PublicWebLink;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 
 class ListingController
 {
@@ -84,13 +81,7 @@ class ListingController
         DB::transaction(function () use ($listing) {
             $job = JobListing::lockForUpdate()->findOrFail($listing->id);
             Gate::authorize('submit', $job);
-            Validator::validate(['apply_url' => $job->apply_url], ['apply_url' => ['required', new PublicWebLink]]);
-
-            if (! $job->category->is_active || ! $job->category->department->is_active || ! $job->employmentType->is_active) {
-                throw ValidationException::withMessages([
-                    'category' => 'Edit the draft to select a current category and employment type.',
-                ]);
-            }
+            $job->ensureReadyForReview();
 
             $job->forceFill(['status' => ListingStatus::Pending, 'submitted_at' => now()])->save();
         });

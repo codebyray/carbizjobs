@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -48,6 +49,16 @@ class Employer extends Model
         return Str::startsWith($this->logo_path, 'demo/')
             ? asset('images/'.$this->logo_path)
             : Storage::disk('public')->url($this->logo_path);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ModerationReview::class)->whereNull('job_listing_id');
+    }
+
+    public function latestReview(): HasOne
+    {
+        return $this->reviews()->one()->ofMany(['id' => 'max'], fn ($query) => $query->whereNull('job_listing_id'));
     }
 
     public function acceptsListings(): bool

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\ListingController;
@@ -66,10 +67,20 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     require __DIR__.'/settings.php';
 });
 
-if ($domain) {
-    Route::domain('admin.'.$domain)->group(function () {
-        Route::get('/', DashboardController::class)
-            ->middleware(['auth', 'verified', 'can:admin.access'])->name('admin.dashboard');
+Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')->name('admin.')
+    ->middleware(['auth', 'verified', 'can:admin.access'])->controller(ModerationController::class)->group(function () {
+        Route::get('/', 'dashboard')->name('dashboard');
         Route::get('login', fn () => to_route('admin.dashboard'));
+
+        Route::middleware('can:employers.view')->group(function () {
+            Route::get('companies', 'companies')->name('companies.index');
+            Route::get('companies/{company}', 'company')->name('companies.show');
+            Route::post('companies/{company}/review', 'reviewCompany')->middleware('can:employers.update')->name('companies.review');
+
+            Route::middleware(['can:jobs.view', 'can:jobs.moderate'])->group(function () {
+                Route::get('jobs', 'listings')->name('listings.index');
+                Route::get('jobs/{listing}', 'listing')->name('listings.show');
+                Route::post('jobs/{listing}/review', 'reviewListing')->name('listings.review');
+            });
+        });
     });
-}
