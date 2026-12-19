@@ -1,0 +1,123 @@
+.employer {
+    --ink: #101d33;
+    --blue: #066dc4;
+    --muted: #556579;
+    --line: #dce3ec;
+    --surface: white;
+    --soft: #f5f8fc;
+    --danger: #b42336;
+    max-width: 1040px;
+    margin: 0 auto;
+    color: var(--ink);
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+.dark .employer {
+    color-scheme: dark;
+    --ink: #f1f5fc;
+    --blue: #78c2ff;
+    --muted: #b4c0ce;
+    --line: #444c57;
+    --surface: #21242a;
+    --soft: #2c323c;
+    --danger: #ffa0a0;
+}
+.employer [x-cloak] { display: none !important }
+.employer :focus-visible { outline: 3px solid #399fee; outline-offset: 2px }
+.employer :is(button, select, input[type=checkbox]) { cursor: pointer }
+.employer :is(p, small, output, .em-clicks, .em-footer) { color: var(--muted); font-weight: 500 }
+.employer :is(h1, h2, strong) { font-weight: 700; line-height: 1.25; letter-spacing: -.025em }
+.employer h1 { font-size: clamp(26px, 3vw, 34px) }
+.employer h2 { font-size: 21px }
+.employer :is(.em-heading, .listing-line, .em-btn, .em-row, .em-footer, .em-check, .message, .job-meta, .board-button) {
+    display: flex; align-items: center; gap: 14px;
+}
+.em-heading, .em-row, .em-footer, .em-preview .job-meta { flex-wrap: wrap }
+.em-heading { justify-content: space-between; margin: 16px 0 24px }
+.em-heading p { margin-top: 6px }
+.em-kicker { text-transform: uppercase; font-size: 12px; font-weight: 700; letter-spacing: .1em; color: var(--blue); margin-bottom: 5px }
+.employer :is(.em-btn, .board-button) {
+    width: fit-content; min-height: 42px; gap: 7px; justify-content: center;
+    padding: 10px 17px; font-weight: 650; font-size: 14px; border-radius: 9px;
+    background: var(--surface); border: 1px solid var(--line);
+}
+.employer .em-btn:hover { background: var(--soft) }
+.employer :is(.em-btn.primary, .board-button) { color: white; background: #076fc7; border-color: transparent }
+.employer :is(.em-btn.primary, .board-button):hover { background: #045fab }
+.em-btn.danger { color: var(--danger) }
+.em-link, .em-footer a:hover { color: var(--blue); font-weight: 600 }
+.em-link:hover, .em-footer a:hover { text-decoration: underline }
+.em-card, .em-stats {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 15px;
+    margin-bottom: 20px; box-shadow: 0 3px 10px #101d3306;
+}
+.em-stats { display: grid; grid-template-columns: repeat(4, 1fr); padding: 20px 0; background: var(--soft) }
+.em-stats > div { display: grid; padding: 0 clamp(16px, 3vw, 36px); gap: 6px; color: var(--muted); font-size: 14px }
+.em-stats > div + div { border-left: 1px solid var(--line) }
+.em-stats strong { font-size: 28px; color: var(--ink) }
+.em-tabs { display: flex; gap: 22px; margin-bottom: 16px; padding: 4px; overflow-x: auto }
+.em-tabs a { flex: none; color: var(--muted); font-weight: 600; padding: 9px 0; border-bottom: 2px solid transparent }
+.em-tabs a:hover, .em-tabs [aria-current] { color: var(--blue); border-color: currentColor }
+.em-list { overflow: hidden }
+.listing-line { padding: 18px 22px }
+.listing-line + .listing-line { border-top: 1px solid var(--line) }
+a.listing-line:hover { background: var(--soft) }
+a.listing-line:focus-visible { outline-offset: -3px }
+.em-logo {
+    width: 44px; height: 44px; border-radius: 11px; border: 1px solid var(--line); background: white;
+    display: grid; place-items: center; flex-shrink: 0; object-fit: contain; padding: 4px; color: #066dc4; font-weight: 700;
+}
+.em-main { flex: 1; min-width: 0 }
+.em-main strong { font-size: 17px }
+.em-main p { margin-top: 4px; font-size: 14px }
+.em-status { display: grid; justify-items: start; width: 175px; gap: 5px }
+.em-badge {
+    font-size: 12px; font-weight: 650; white-space: nowrap; color: var(--muted);
+    padding: 4px 10px; border-radius: 20px; background: var(--soft);
+}
+.em-badge:is(.active, .published) { background: #d7f7e9; color: #006241 }
+.em-badge.pending { background: #fff1ce; color: #854d0e }
+.em-badge:is(.rejected, .suspended) { background: #ffe4e6; color: #a71331 }
+.em-badge.draft { background: #e2efff; color: #125ca7 }
+.em-clicks { width: 74px; font-size: 14px; text-align: end }
+.em-empty { display: grid; justify-items: center; padding: 56px 20px; gap: 14px; text-align: center }
+.em-empty svg { color: var(--blue) }
+.em-footer { gap: 24px; margin-top: 28px; font-size: 14px }
+.em-editor { max-width: 760px; margin: 12px auto 50px }
+.employer .message {
+    border-radius: 10px; background: var(--soft); border: 1px solid var(--line);
+    font-weight: 500; padding: 14px 18px; margin-bottom: 16px;
+}
+.employer .message.error { color: var(--danger); border-color: currentColor }
+.employer .message.success svg { color: #16aa80 }
+.em-fields, .em-preview { display: grid; padding: clamp(16px, 3vw, 28px); gap: 18px }
+.em-fields :is(label, .em-label) { font-size: 14px; font-weight: 600 }
+.em-fields :is(label, fieldset, .em-pair, .em-pair > div) { min-width: 0 }
+.em-fields :is(input:not([type=checkbox]), select, textarea, output) {
+    display: block; width: 100%; padding: 10px 12px; margin-top: 6px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--surface); font-weight: 450; font-size: 16px;
+}
+.em-fields output { background: var(--soft) }
+.em-fields input::file-selector-button { margin-right: 12px; font-weight: 600; cursor: pointer; color: var(--blue) }
+.em-fields small { display: block; margin-top: 6px; font-size: 13px }
+.em-fields .em-check { gap: 9px; font-weight: 500; cursor: pointer }
+.em-fields input[type=checkbox] { width: 17px; height: 17px; flex: none; accent-color: #0676d7 }
+.em-fields .em-link { width: fit-content; margin-top: -10px; font-size: 14px }
+.em-pair { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.em-states { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 14px; max-height: 240px; overflow-y: auto; margin-top: 12px; padding: 6px }
+.em-preview { gap: 12px }
+.em-preview .job-meta span { background: var(--soft); font-weight: 600; border-radius: 6px; padding: 6px 10px; font-size: 14px }
+.em-preview .job-pay { color: var(--blue) }
+.em-editor > p { margin: 12px 0 }
+.em-editor > .em-row { margin-top: 22px }
+@media (max-width: 760px) {
+    .em-tabs { flex-wrap: wrap; gap: 2px 16px }
+    .em-stats { grid-template-columns: 1fr 1fr; row-gap: 16px }
+    .em-stats > div:nth-child(3) { border: 0 }
+    .employer .listing-line { padding: 16px; gap: 12px; flex-wrap: wrap }
+    .em-main { flex-basis: calc(100% - 60px) }
+    .listing-line > svg { display: none }
+    .em-status { width: auto }
+    .em-clicks { margin-left: auto }
+    .em-pair { grid-template-columns: 1fr }
+}

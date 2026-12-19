@@ -107,6 +107,12 @@ class JobListing extends Model
         $query->whereHas('promotions', fn (Builder $q) => $q->active($type));
     }
 
+    public function effectiveStatus(): ListingStatus
+    {
+        return $this->status === ListingStatus::Published && $this->expires_at?->isPast()
+            ? ListingStatus::Expired : $this->status;
+    }
+
     public function publicCompanyName(): string
     {
         return $this->is_confidential ? __('Confidential') : ($this->employer?->name ?? __('Unavailable'));

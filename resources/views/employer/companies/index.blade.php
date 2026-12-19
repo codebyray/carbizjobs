@@ -1,0 +1,27 @@
+<x-employer.layout title="Companies">
+    <div class="em-heading">
+        <div><div class="em-kicker">Employer dashboard</div><h1>Companies</h1></div>
+        @can('company.own.update')
+            <a href="{{ route('employer.companies.create') }}" class="em-btn primary"><flux:icon.plus class="size-4"/> Add company</a>
+        @endcan
+    </div>
+    <section class="em-card em-list">
+        @forelse ($companies as $company)
+            <div class="listing-line">
+                <x-employer.logo :company="$company"/>
+                <div class="em-main">
+                    <strong>{{ $company->name }}</strong>
+                    <p>{{ $company->job_listings_count }} {{ Str::plural('listing', $company->job_listings_count) }}</p>
+                </div>
+                <span class="em-badge {{ $company->status->value }}">{{ ucfirst($company->status->value) }}</span>
+                @if ($company->acceptsListings() && auth()->user()->can('company.own.update'))
+                    <a href="{{ route('employer.companies.edit', $company) }}" class="em-link">Edit profile</a>
+                @endif
+            </div>
+        @empty
+            <div class="em-empty"><h2>No companies yet</h2><p>Add your dealership or shop to start posting jobs.</p></div>
+        @endforelse
+    </section>
+    {{ $companies->links() }}
+    <p>New companies are reviewed before their listings go live. You can submit jobs while your company is pending.</p>
+</x-employer.layout>

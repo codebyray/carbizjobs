@@ -28,7 +28,11 @@
                 @else
                     <a href="{{ route('login') }}">Sign in</a>
                 @endauth
-                <button type="button" class="board-button" @click="$refs.hiring.showModal()"><flux:icon.plus class="size-4"/> Post a job</button>
+                @can('employer-portal')
+                    <a class="board-button" href="{{ route('employer.listings.create') }}"><flux:icon.plus class="size-4"/> Post a job</a>
+                @else
+                    <button type="button" class="board-button" @click="$refs.hiring.showModal()"><flux:icon.plus class="size-4"/> Post a job</button>
+                @endcan
                 <button type="button" class="mobile-only" aria-label="Toggle navigation" :aria-expanded="menu" @click="menu = !menu">
                     <flux:icon.bars-3 class="size-6"/>
                 </button>
@@ -177,13 +181,16 @@
         <div>
             <button type="button" class="dismiss" aria-label="Close" @click="$refs.hiring.close()"><flux:icon.x-mark/></button>
             <h2 id="hiring-title">Hire automotive talent</h2>
-            <p>Create an employer account ahead of launch. You’ll be able to list jobs free for 30 days and link directly to your application or job details page.</p>
+            <p>Post for free and link directly to your application or job details page. Your 30 days start when your listing is approved and published.</p>
             @guest
                 <a class="board-button" href="{{ route('register', ['role' => 'employer']) }}">Create an employer account <flux:icon.arrow-right class="size-4"/></a>
                 <a class="board-clear" href="{{ route('login') }}">Sign in</a>
             @else
-                <p>Listing submission opens soon.</p>
-                <a class="board-button" href="{{ route(auth()->user()->dashboardRoute()) }}">Go to dashboard</a>
+                @can('employer-portal')
+                    <a class="board-button" href="{{ route('employer.listings.create') }}">Post a job</a>
+                @else
+                    <p>Sign in with an employer account to post a job.</p>
+                @endcan
             @endguest
         </div>
     </dialog>

@@ -35,7 +35,7 @@ Use PHP 8.5 for PHP-FPM, Composer, queue workers and scheduled tasks. Install th
 
 Public registration accepts employer and candidate accounts. A verified email and dashboard access permission are required for /dashboard. Administrators are assigned privately. No admin account or default password is created.
 
-The roles seeder gives employers permission to submit their own listings for review. Admins can moderate, publish and feature listings. Future listing policies must also check ownership. The jobs table belongs to the Laravel queue. Direct employment postings use job_listings.
+The roles seeder gives employers permission to submit their own listings for review. Admin permissions cover moderation, publication and featuring. Employer actions check both permissions and ownership. The jobs table belongs to the Laravel queue. Direct employment postings use job_listings.
 
 To apply the default web role permissions to an existing database, run the following command after reviewing the seeder. It replaces the permissions on admin, employer and candidate roles while preserving their user assignments.
 
@@ -69,6 +69,17 @@ Each job category belongs to one automotive department. Both kinds of listing sh
 - Create clicks and bookmarks through the relevant job relationship. Each model checks for exactly one target when saved. Use a separate random visitor UUID for analytics. Never store an authentication session ID in this field.
 - Use Eloquent saves for validation and publication defaults. Bulk imports bypass model events and must validate records and set dates before writing.
 
+## Free employer posting
+
+Run `php artisan storage:link` once on each local installation to serve uploaded company logos. Verified employers manage their own profiles at `/companies` on the app host. Start at `/jobs/create` to add a company and continue straight to the job editor. New companies and changes to a company name or logo require approval. Jobs for a company awaiting approval are hidden from the public board.
+
+- Select a category, employment type and workplace. On-site and hybrid jobs use a U.S. ZIP code. Remote jobs can be nationwide or limited to specific states. Pay is entered in dollars and stored in cents.
+- Provide a public application or job details URL. The confidential option hides the name and logo on the board. Review the text and destination link for identifying details.
+- Save and preview a draft. The preview opens the destination without recording a click. Submit for review at no charge. The 30-day term starts on publication.
+- Use `/dashboard` to filter by status, see outbound clicks, withdraw a pending job, or close a published job. Editing a rejected, expired or closed job returns it to draft. Resubmit it for review.
+
+The moderation interface, payments, provider feeds and alerts are planned for later phases. Submissions stay pending until reviewed.
+
 ## Public board and local preview
 
 The homepage uses checkbox menus with draft selections. Apply commits the choices and Cancel discards them. Find jobs opens the full `/jobs` sidebar with the same search. The old `/jobs/department/{slug}` links redirect to this board. Multiple choices within a group match any selected value. Different groups narrow the results together. Counts include featured, direct and eligible partner jobs once, and exclude the options selected within the group being counted.
@@ -76,8 +87,6 @@ The homepage uses checkbox menus with draft selections. Apply commits the choice
 Search terms match across job titles, summaries, descriptions, cities, state codes, categories and public employer names. Use the pay filter to find jobs with numeric pay or a minimum starting rate in the selected unit. Hourly and annual amounts are kept separate. URLs preserve search and filter choices, for example `/jobs?department=service,technicians&states=CA,CO`.
 
 ZIP codes and unambiguous cities use a 25-mile radius by default. Distance is straight-line between ZIP coordinates, using the mean ZIP position for a city. Nearest sorts by distance within each listing section before pagination. Jobs with a matching city and no ZIP follow the measured results. Choose Exact for the entered ZIP or city. Add a state to disambiguate cities. State searches include eligible remote jobs. The board rechecks visibility before recording a click and redirecting to the employer or provider.
-
-Posting, moderation, payment collection, live provider feeds and alerts are still pending. The posting link currently leads to employer registration.
 
 After seeding reference data and roles, opt in to sample data locally with these commands.
 

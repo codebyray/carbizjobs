@@ -4,11 +4,14 @@ namespace App\Models;
 
 use App\Enums\EmployerStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 #[Fillable(['name', 'website', 'logo_path', 'description', 'phone', 'address', 'city', 'state_code', 'zip_code'])]
@@ -32,6 +35,30 @@ class Employer extends Model
         static::creating(function (self $employer): void {
             $employer->slug ??= Str::limit(Str::slug($employer->name), 200, '').'-'.Str::lower(Str::ulid());
         });
+    }
+
+    private const ACCEPTING = [EmployerStatus::Active, EmployerStatus::Pending];
+
+    public function logoUrl(): ?string
+    {
+        if (! $this->logo_path) {
+            return null;
+        }
+
+        return Str::startsWith($this->logo_path, 'demo/')
+            ? asset('images/'.$this->logo_path)
+            : Storage::disk('public')->url($this->logo_path);
+    }
+
+    public function acceptsListings(): bool
+    {
+        return in_array($this->status, self::ACCEPTING, true);
+    }
+
+    #[Scope]
+    protected function accepting(Builder $query): void
+    {
+        $query->whereIn('status', self::ACCEPTING);
     }
 
     public function user(): BelongsTo

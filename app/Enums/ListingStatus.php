@@ -10,4 +10,16 @@ enum ListingStatus: string
     case Rejected = 'rejected';
     case Expired = 'expired';
     case Archived = 'archived';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Draft => 'Draft',
+            self::Pending => 'In review',
+            self::Published => 'Published',
+            self::Rejected => 'Needs changes',
+            self::Expired => 'Expired',
+            self::Archived => 'Closed',
+        };
+    }
 }

@@ -1,4 +1,23 @@
 document.addEventListener('alpine:init', () => {
+    Alpine.data('zipLookup', (endpoint, zip) => ({
+        zip,
+        place: '',
+        init() { this.lookup(); },
+        async lookup() {
+            const code = this.zip;
+            this.place = '';
+            if (!/^\d{5}$/.test(code)) return;
+            try {
+                const response = await fetch(endpoint + '/' + code, {headers: {Accept: 'application/json'}});
+                const location = await response.json();
+                if (code !== this.zip) return;
+                this.place = response.ok ? location.city + ', ' + location.state_code : 'ZIP code not found';
+            } catch {
+                if (code === this.zip) this.place = 'ZIP will be checked when you save';
+            }
+        },
+    }));
+
     Alpine.data('filterGroup', (field, multiple, inline) => ({
         open: false,
         query: '',

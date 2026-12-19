@@ -7,13 +7,12 @@ use App\Enums\Workplace;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\Component;
 
 class Job extends Component
 {
-    public function __construct(public JobListing|ExternalJob $job, public bool $featured = false) {}
+    public function __construct(public JobListing|ExternalJob $job, public bool $featured = false, public bool $preview = false) {}
 
     private function pay(): string
     {
@@ -47,22 +46,22 @@ class Job extends Component
         $job = $this->job;
         $direct = $job instanceof JobListing;
         $company = $direct ? $job->publicCompanyName() : $job->company_name;
-        $logo = $direct ? $job->publicLogoPath() : null;
+        $logo = $direct && $job->publicLogoPath() ? $job->employer->logoUrl() : null;
         $demo = parse_url($job->apply_url, PHP_URL_HOST) === 'carbizjobs.invalid';
         $location = $job->workplace === Workplace::Remote
             ? 'Remote · '.implode(', ', $job->eligible_states ?: ['U.S.'])
             : implode(', ', array_filter([$job->city, $job->state_code]));
 
-        return view('components.board.job', [
+        return view($this->preview ? 'components.employer.preview' : 'components.board.job', [
             'company' => $company,
             'initials' => Str::of($company)->explode(' ')->take(2)->map(fn ($word) => Str::substr($word, 0, 1))->implode(''),
-            'logo' => $logo ? ($demo ? asset('images/'.$logo) : Storage::disk('public')->url($logo)) : null,
+            'logo' => $logo,
             'pay' => $this->pay(),
             'location' => $location,
             'kind' => $direct ? 'direct' : 'partner',
             'demo' => $demo,
             'workplace' => $job->workplace === Workplace::Onsite ? 'On-site' : ucfirst($job->workplace->value),
-            'posted' => $job->published_at->shortAbsoluteDiffForHumans().' ago',
+            'posted' => $job->published_at ? $job->published_at->shortAbsoluteDiffForHumans().' ago' : null,
         ]);
     }
 }

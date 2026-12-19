@@ -16,6 +16,14 @@
                     <flux:sidebar.item icon="home" :href="route($dashboard)" :current="request()->routeIs($dashboard)">
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
+                    @can('employer-portal')
+                        <flux:sidebar.item icon="plus-circle" :href="route('employer.listings.create')" :current="request()->routeIs('employer.listings.create')">
+                            Post a job
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="building-office" :href="route('employer.companies.index')" :current="request()->routeIs('employer.companies.*')">
+                            Companies
+                        </flux:sidebar.item>
+                    @endcan
                     <flux:sidebar.item icon="briefcase" :href="route('home')">
                         {{ __('Find jobs') }}
                     </flux:sidebar.item>

@@ -1,0 +1,118 @@
+@php
+    $title = $listing->exists ? 'Edit job' : 'Post a job';
+    $selectedCompany = old('employer_id', $listing->employer_id ?? request()->integer('company'));
+    $selectedStates = (array) old('eligible_states', session()->hasOldInput() ? [] : $listing->eligible_states);
+@endphp
+<x-employer.layout :title="$title">
+    <div class="em-editor">
+        <a class="em-link" href="{{ route('dashboard') }}">← Job listings</a>
+        <div class="em-heading"><div>
+            <h1>{{ $title }}</h1>
+            <p>Free for 30 days from publication. You’ll preview your listing before submitting it for review.</p>
+        </div></div>
+        <form action="{{ $listing->exists ? route('employer.listings.update', $listing) : route('employer.listings.store') }}" method="POST">
+            @csrf
+            @if ($listing->exists) @method('PUT') @endif
+            <section class="em-card em-fields">
+                <h2>Job details</h2>
+                @if ($listing->exists)
+                    <input type="hidden" name="employer_id" value="{{ $listing->employer_id }}">
+                    <div class="em-row"><x-employer.logo :company="$listing->employer"/>{{ $listing->employer->name }}</div>
+                @else
+                    <label>Company
+                        <select name="employer_id" required>
+                            @foreach ($companies as $company)
+                                <option value="{{ $company->id }}" @selected($selectedCompany == $company->id)>{{ $company->name }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <a class="em-link" href="{{ route('employer.companies.create', ['posting' => 1]) }}">+ Add another company</a>
+                @endif
+                <label class="em-check">
+                    <input type="checkbox" name="is_confidential" value="1" @checked(old('is_confidential', ! session()->hasOldInput() && $listing->is_confidential))>
+                    Hide company name and logo on the job board
+                </label>
+                <label>Job title<input name="title" maxlength="150" required placeholder="Automotive Technician" value="{{ old('title', $listing->title) }}"></label>
+                <div class="em-pair">
+                    <label>Job category
+                        <select name="job_category_id" required>
+                            <option value="">Select a category</option>
+                            @foreach ($departments as $department)
+                                <optgroup label="{{ $department->name }}">
+                                    @foreach ($department->categories as $category)
+                                        <option value="{{ $category->id }}" @selected(old('job_category_id', $listing->job_category_id) == $category->id)>{{ $category->name }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
+                        </select>
+                    </label>
+                    <label>Employment type
+                        <select name="employment_type_id" required>
+                            <option value="">Select a type</option>
+                            @foreach ($types as $type)
+                                <option value="{{ $type->id }}" @selected(old('employment_type_id', $listing->employment_type_id) == $type->id)>{{ $type->name }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                </div>
+                <label>Summary (optional)<textarea name="summary" rows="2" maxlength="500" placeholder="What makes this role a good opportunity?">{{ old('summary', $listing->summary) }}</textarea></label>
+                <label>Description (optional)<textarea name="description" rows="6" maxlength="15000" placeholder="Responsibilities, qualifications and benefits">{{ old('description', $listing->description) }}</textarea></label>
+            </section>
+            <section class="em-card em-fields" x-data="{ workplace: @js(old('workplace', $listing->workplace->value)) }">
+                <h2>Location</h2>
+                <label>Workplace
+                    <select name="workplace" x-model="workplace" required>
+                        <option value="onsite">On-site</option>
+                        <option value="hybrid">Hybrid</option>
+                        <option value="remote">Remote</option>
+                    </select>
+                </label>
+                <fieldset x-show="workplace !== 'remote'" :disabled="workplace === 'remote'">
+                    <x-employer.zip :model="$listing" required/>
+                </fieldset>
+                <fieldset x-cloak x-show="workplace === 'remote'" :disabled="workplace !== 'remote'">
+                    <legend class="em-label">Eligible states</legend>
+                    <p>Leave all unchecked for nationwide remote jobs.</p>
+                    <div class="em-states">
+                        @foreach ($states as $state)
+                            <label class="em-check"><input type="checkbox" name="eligible_states[]" value="{{ $state->code }}" @checked(in_array($state->code, $selectedStates, true))>{{ $state->name }}</label>
+                        @endforeach
+                    </div>
+                </fieldset>
+            </section>
+            <section class="em-card em-fields">
+                <h2>Pay (optional)</h2>
+                <label>Pay basis
+                    <select name="pay_basis">
+                        <option value="">Select a pay basis</option>
+                        @foreach (\App\Enums\PayBasis::cases() as $basis)
+                            <option value="{{ $basis->value }}" @selected(old('pay_basis', $listing->pay_basis?->value) === $basis->value)>{{ ucfirst(str_replace('_', ' ', $basis->value)) }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <div class="em-pair">
+                    @foreach (['minimum' => $listing->pay_min_cents, 'maximum' => $listing->pay_max_cents] as $name => $cents)
+                        <label>{{ ucfirst($name) }} ($)<input type="number" min="0" step="0.01" max="9999999.99" name="{{ $name }}" value="{{ old($name, $cents === null ? '' : $cents / 100) }}"></label>
+                    @endforeach
+                </div>
+                <label>Pay notes<input name="pay_notes" maxlength="255" placeholder="Bonuses, commissions or incentives" value="{{ old('pay_notes', $listing->pay_notes) }}"></label>
+            </section>
+            <section class="em-card em-fields">
+                <h2>Where should candidates go?</h2>
+                <label>Link to
+                    <select name="link_type" required>
+                        <option value="apply">Application form</option>
+                        <option value="details" @selected(old('link_type', $listing->link_type->value) === 'details')>Job details page</option>
+                    </select>
+                </label>
+                <label>Web address<input type="url" name="apply_url" required maxlength="4096" placeholder="https://example.com/careers/technician" value="{{ old('apply_url', $listing->apply_url) }}">
+                    <small>Use a public link to this specific job. It opens in a new tab.</small>
+                </label>
+            </section>
+            <div class="em-row">
+                <button class="em-btn primary" type="submit">Save draft &amp; preview <flux:icon.arrow-right class="size-4"/></button>
+                <a class="em-link" href="{{ route('dashboard') }}">Cancel</a>
+            </div>
+        </form>
+    </div>
+</x-employer.layout>
