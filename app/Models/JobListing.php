@@ -108,6 +108,14 @@ class JobListing extends Model
 
     protected static function booted(): void
     {
+        // A new publication of a closed listing must not inherit paid placement.
+        static::updated(function (self $listing): void {
+            if ($listing->wasChanged('status') && $listing->getRawOriginal('status') === ListingStatus::Published->value) {
+                JobPromotion::whereIn('job_order_id', $listing->orders()->select('id'))
+                    ->whereNull('revoked_at')->where('ends_at', '>', now())->update(['revoked_at' => now()]);
+            }
+        });
+
         static::creating(function (self $listing): void {
             $listing->slug ??= Str::limit(Str::slug($listing->title), 200, '').'-'.Str::lower(Str::ulid());
         });

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Employer;
 
+use App\Actions\StartPromotion;
 use App\Enums\ListingStatus;
+use App\Enums\PromotionType;
 use App\Http\Requests\ListingRequest;
 use App\Models\Department;
 use App\Models\EmploymentType;
@@ -73,7 +75,17 @@ class ListingController
     {
         Gate::authorize('view', $listing);
 
-        return view('employer.listings.show', ['listing' => $listing->loadCount('clicks')]);
+        $offers = [];
+        $active = $listing->promotions()->active()->with('order')->get();
+        $pending = $listing->orders()->pending()->where('user_id', auth()->id())->first();
+        if (Gate::allows('promote', $listing) && ! $pending) {
+            foreach (PromotionType::cases() as $type) {
+                $offers[] = [$type, StartPromotion::unavailable($listing, $type, $active)];
+            }
+        }
+        $listing->loadCount('clicks');
+
+        return view('employer.listings.show', compact('listing', 'offers', 'active', 'pending'));
     }
 
     public function submit(JobListing $listing): RedirectResponse

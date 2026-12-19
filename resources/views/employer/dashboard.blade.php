@@ -3,6 +3,9 @@
         <div>
             <div class="em-kicker">{{ $title }}</div>
             <h1>Job listings</h1>
+            @if ($liveCount)
+                <p>Open a live listing to see optional upgrades.</p>
+            @endif
         </div>
         @can('jobs.own.create')
             <a class="em-btn primary" href="{{ route('employer.listings.create') }}"><flux:icon.plus class="size-4"/> Post a job</a>
@@ -27,6 +30,9 @@
                 <div class="em-main">
                     <strong>{{ $job->title }}</strong>
                     <p>{{ $job->employer->name }} · {{ $job->workplace->value === 'remote' ? 'Remote' : $job->city.', '.$job->state_code }}</p>
+                    @foreach ($job->promotions->unique('order.type.value') as $promotion)
+                        <small class="em-link">{{ $promotion->order->type->label() }}</small>
+                    @endforeach
                 </div>
                 <div class="em-status">
                     <span class="em-badge {{ $job->effectiveStatus()->value }}">{{ $job->effectiveStatus()->label() }}</span>

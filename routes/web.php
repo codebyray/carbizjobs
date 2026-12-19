@@ -1,11 +1,15 @@
 <?php
 
 use App\Http\Controllers\Admin\ModerationController;
+use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\ListingController;
+use App\Http\Controllers\Employer\OrderController;
 use App\Http\Controllers\JobOutboundController;
+use App\Http\Controllers\StripeWebhookController;
 use App\Models\Department;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 
 $domain = config('app.portal_domain');
@@ -42,6 +46,9 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('/', fn () => to_route('dashboard'));
     }
 
+    Route::post('stripe/webhook', StripeWebhookController::class)
+        ->withoutMiddleware(PreventRequestForgery::class)->name('stripe.webhook');
+
     Route::get('dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
     Route::middleware(['auth', 'verified', 'can:employer-portal'])->name('employer.')->group(function () {
         Route::get('locations/{zip}', [CompanyController::class, 'location'])->where('zip', '[0-9]{5}')->name('location');
@@ -52,6 +59,11 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::get('companies/{company}/edit', [CompanyController::class, 'form'])->name('edit');
             Route::put('companies/{company}', [CompanyController::class, 'save'])->name('update');
         });
+
+        Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
+        Route::get('orders/{order:reference}', [OrderController::class, 'show'])->middleware('throttle:30,1')->name('orders.show');
+        Route::post('orders/{order:reference}/cancel', [OrderController::class, 'cancel'])->middleware('throttle:10,1')->name('orders.cancel');
+        Route::post('jobs/{listing}/upgrades/{type}', [OrderController::class, 'checkout'])->middleware('throttle:10,1')->name('orders.checkout');
 
         Route::prefix('jobs')->name('listings.')->group(function () {
             Route::get('create', [ListingController::class, 'create'])->middleware('can:jobs.own.create')->name('create');
@@ -69,6 +81,7 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
 
 Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')->name('admin.')
     ->middleware(['auth', 'verified', 'can:admin.access'])->controller(ModerationController::class)->group(function () {
+        Route::get('orders', AdminOrderController::class)->middleware('can:subscriptions.manage')->name('orders.index');
         Route::get('/', 'dashboard')->name('dashboard');
         Route::get('login', fn () => to_route('admin.dashboard'));
 

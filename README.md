@@ -87,7 +87,31 @@ Run `php artisan migrate` to add the moderation history table. Sign in with a ve
 3. Publish the job for 30 days or request changes. Closing a published job requires a reason. Employers see feedback in their portal and can edit and resubmit. Suspending a company blocks edits and hides its jobs immediately. Reinstatement restores only jobs with time left.
 4. Each decision records the reviewer, time, status change and feedback. If the underlying submission changes before a decision, the reviewer must check the refreshed details. Reviewers cannot decide their own submissions.
 
-Access requires `admin.access` and `employers.view`. Company decisions require `employers.update`. Job review requires `jobs.view` and `jobs.moderate`. Publication additionally requires `jobs.publish`. No email is sent by moderation. Payments, provider feeds and alerts are planned for later phases.
+Access requires `admin.access` and `employers.view`. Company decisions require `employers.update`. Job review requires `jobs.view` and `jobs.moderate`. Publication additionally requires `jobs.publish`. No email is sent by moderation. Provider feeds and alerts are planned for later phases.
+
+## Optional paid upgrades
+
+Posting and approval stay free. From the employer dashboard open a published listing, choose an upgrade and use Stripe Checkout. Prices are one-time USD amounts. Each order stores the agreed price and duration.
+
+| Upgrade | Default price | Placement |
+| --- | --- | --- |
+| Highlighted | $9 | Gold background in matching direct results for 7 days |
+| Featured | $19 | Featured section above matching results for 7 days |
+| One-time bump | $5 | Moves a matching direct job up once in Newest order. Later postings can overtake it. |
+
+Configure prices in cents with `HIGHLIGHTED_PRICE_CENTS`, `FEATURED_PRICE_CENTS` and `BUMP_PRICE_CENTS`. The defaults are 900, 1900 and 500. A bump does not change publication dates, date filters, location sorting or expiry. Bumps have a 24-hour cooldown. Featured jobs cannot be bumped or highlighted. Highlighted jobs can be bumped. Seven-day placements require seven days plus an hour for checkout. Closing the job ends any active placements. A company suspension hides the job without extending its paid or free term.
+
+### Stripe setup
+
+1. Run `composer install` and `php artisan migrate`. Use `STRIPE_SECRET` for the server API key. The hosted flow doesn't require a publishable key in JavaScript.
+2. For local testing use an `sk_test_` key. Configure `STRIPE_CLI_WEBHOOK_SECRET` in the local, ignored `.env` with the signing secret from `stripe listen --print-secret` for the same sandbox. Run `php artisan config:clear` after changing configuration.
+3. Run `php artisan promotions:listen` in a second terminal during manual tests. The command uses the project's test key, checks that the CLI signing secret matches, and forwards events to the app host. Stop it with Ctrl+C. It requires the Stripe CLI and a local .test or localhost portal.
+4. As a demo employer, open a published job without a featured placement. Start checkout and use [Stripe test payment details](https://docs.stripe.com/testing). The paid order and placement should appear in Upgrade orders and on the board. Check the cancellation path and full refunds separately.
+5. For production configure the HTTPS endpoint `/stripe/webhook` on the **app host** for Stripe snapshot events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired` and `charge.refunded`. Set `STRIPE_WEBHOOK_SECRET` to that endpoint's signing secret. Live checkout requires a production environment, a live secret key and explicit `STRIPE_ALLOW_LIVE=true`. Keep test and production databases and keys separate.
+
+The signed [webhook](https://docs.stripe.com/webhooks) and server-side [Checkout Session retrieval](https://docs.stripe.com/checkout/fulfillment) share the same fulfillment checks. The browser return alone never marks an order paid. Leaving Checkout keeps the session resumable until it expires or is cancelled. The employer can reopen an order to check payment status. No subscription or recurring payment is created.
+
+Admins with `subscriptions.manage` can inspect Upgrade orders. If payment arrives after closure, during suspension, or when a placement can no longer be fulfilled, the order is flagged under Needs review. Check the payment ID in Stripe and issue a refund there if necessary. No refunds are sent automatically. Full refunds revoke placement and clear the alert. Partial refunds are recorded without removing the upgrade. The sample placements from `jobs:demo` are excluded from payment history.
 
 ## Public board and local preview
 

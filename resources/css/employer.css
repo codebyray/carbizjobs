@@ -121,3 +121,12 @@ a.listing-line:focus-visible { outline-offset: -3px }
     .em-clicks { margin-left: auto }
     .em-pair { grid-template-columns: 1fr }
 }
+
+.upgrade-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 14px; margin-top: 18px }
+.upgrade-option { display: grid; grid-template-rows: auto auto 1fr auto; gap: 12px; padding: 20px; border-top: 3px solid var(--blue) }
+.upgrade-option .em-row { gap: 8px }
+.upgrade-option .em-row svg { color: var(--blue) }
+.upgrade-option.upgrade-highlighted { border-top-color: #edab25 }
+.upgrade-option.upgrade-highlighted .em-row svg { color: #d6930e }
+.upgrade-option.upgrade-featured { background: var(--soft) }
+.upgrade-option .em-btn { width: 100% }

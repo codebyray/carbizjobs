@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Enums\PromotionType;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
+use App\Models\JobPromotion;
 use App\Support\JobFacets;
 use App\Support\JobLocation;
 use Illuminate\Contracts\View\View;
@@ -145,6 +146,19 @@ class JobBoard extends Component
         $partners = $this->filter(ExternalJob::visible()->with(['source', 'employmentType']), $location, $facets);
         $featured = fn (Builder $q) => $q->active(PromotionType::Featured);
 
+        $rail = (clone $direct)->whereHas('promotions', $featured);
+        $direct->whereDoesntHave('promotions', $featured);
+        if ($this->sort === 'newest') {
+            $bumps = JobPromotion::active(PromotionType::Bump)
+                ->join('job_orders', 'job_orders.id', '=', 'job_promotions.job_order_id')
+                ->selectRaw('job_orders.job_listing_id, max(job_promotions.starts_at) as bumped_at')
+                ->groupBy('job_orders.job_listing_id');
+            $direct->leftJoinSub($bumps, 'bumps', 'bumps.job_listing_id', '=', 'job_listings.id')
+                ->addSelect('bumps.bumped_at')
+                ->reorder()->orderByRaw('coalesce(bumps.bumped_at, job_listings.published_at) desc')
+                ->orderByDesc('bumps.bumped_at')->orderByDesc('job_listings.id');
+        }
+
         $query = $this->only(self::FILTERS) + [
             'q' => $this->keywords,
             'location' => $this->location,
@@ -157,8 +171,8 @@ class JobBoard extends Component
             'area' => $location,
             'distances' => JobLocation::DISTANCES,
             'facets' => $facets,
-            'featured' => (clone $direct)->whereHas('promotions', $featured)->get(),
-            'direct' => $direct->whereDoesntHave('promotions', $featured)
+            'featured' => $rail->get(),
+            'direct' => $direct
                 ->withExists(['promotions as highlighted' => fn (Builder $q) => $q->active(PromotionType::Highlighted)])
                 ->paginate(10, pageName: 'directPage'),
             'partners' => $partners->paginate(10, pageName: 'partnerPage'),

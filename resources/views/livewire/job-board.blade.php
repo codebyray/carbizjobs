@@ -182,6 +182,7 @@
             <button type="button" class="dismiss" aria-label="Close" @click="$refs.hiring.close()"><flux:icon.x-mark/></button>
             <h2 id="hiring-title">Hire automotive talent</h2>
             <p>Post for free and link directly to your application or job details page. Your 30 days start when your listing is approved and published.</p>
+            <p>After publication, you can pay once to highlight, feature or bump your job.</p>
             @guest
                 <a class="board-button" href="{{ route('register', ['role' => 'employer']) }}">Create an employer account <flux:icon.arrow-right class="size-4"/></a>
                 <a class="board-clear" href="{{ route('login') }}">Sign in</a>

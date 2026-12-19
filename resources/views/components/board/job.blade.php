@@ -9,6 +9,9 @@
     <div class="job-info">
         <h3><button class="job-title" type="button" @click="$refs.details.showModal()" aria-haspopup="dialog">{{ $job->title }}</button></h3>
         <div class="company-name">{{ $company }}
+            @if ($featured || $job->highlighted || $job->bumped_at)
+                <span class="paid-label">Promoted</span>
+            @endif
             @if ($kind === 'partner') <span>via {{ $job->source->attribution ?: $job->source->name }}</span> @endif
         </div>
     </div>

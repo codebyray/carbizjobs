@@ -13,6 +13,12 @@ class JobListingPolicy
         return $user->can('jobs.own.view') && $listing->employer?->user_id === $user->id;
     }
 
+    public function promote(User $user, JobListing $listing): bool
+    {
+        return $this->view($user, $listing) && $user->can('jobs.own.update')
+            && JobListing::visible()->whereKey($listing->id)->exists();
+    }
+
     public function update(User $user, JobListing $listing): bool
     {
         return $this->view($user, $listing) && $user->can('jobs.own.update')

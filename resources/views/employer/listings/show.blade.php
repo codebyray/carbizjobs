@@ -49,5 +49,6 @@
                 </form>
             @endcan
         </div>
+        @include('employer.listings.upgrades')
     </div>
 </x-employer.layout>

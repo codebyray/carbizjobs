@@ -322,3 +322,5 @@
 @media (width < 405px) {
     .all-heading .job-count { display: none }
 }
+
+.board .company-name .paid-label { font-size: 11px; font-weight: 650; color: #476482; margin-left: 5px }

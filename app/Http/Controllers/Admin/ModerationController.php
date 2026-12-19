@@ -7,6 +7,7 @@ use App\Enums\EmployerStatus;
 use App\Enums\ListingStatus;
 use App\Models\Employer;
 use App\Models\JobListing;
+use App\Models\JobOrder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,10 @@ class ModerationController
     public function dashboard(Request $request): View
     {
         $data = [];
+        if ($request->user()->can('subscriptions.manage')) {
+            $data['paymentsToReview'] = JobOrder::whereNotNull('review_reason')->count();
+        }
+
         if ($request->user()->can('employers.view')) {
             $pending = Employer::where('status', EmployerStatus::Pending);
             $data['companyCount'] = $pending->count();

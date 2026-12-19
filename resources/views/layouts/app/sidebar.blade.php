@@ -26,12 +26,20 @@
                             Companies
                         </flux:sidebar.item>
                     @endif
+                    @if (auth()->user()->can(['admin.access', 'subscriptions.manage']))
+                        <flux:sidebar.item icon="credit-card" :href="route('admin.orders.index')" :current="request()->routeIs('admin.orders.*')">
+                            Upgrade orders
+                        </flux:sidebar.item>
+                    @endif
                     @can('employer-portal')
                         <flux:sidebar.item icon="plus-circle" :href="route('employer.listings.create')" :current="request()->routeIs('employer.listings.create')">
                             Post a job
                         </flux:sidebar.item>
                         <flux:sidebar.item icon="building-office" :href="route('employer.companies.index')" :current="request()->routeIs('employer.companies.*')">
                             Companies
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="credit-card" :href="route('employer.orders.index')" :current="request()->routeIs('employer.orders.*')">
+                            Upgrade orders
                         </flux:sidebar.item>
                     @endcan
                     <flux:sidebar.item icon="briefcase" :href="route('home')">

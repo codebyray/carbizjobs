@@ -42,7 +42,7 @@ class DashboardController
             ->groupBy('stage')->pluck('total', 'stage');
         $filter = ListingStatus::tryFrom($request->string('status')->toString());
         $listings = $jobs->when($filter, fn ($q) => $q->whereRaw($status.' = ?', [now(), $filter->value]))
-            ->select('job_listings.*')->with('employer')->withCount('clicks')
+            ->select('job_listings.*')->with(['employer', 'promotions' => fn ($q) => $q->active()->with('order')])->withCount('clicks')
             ->orderByDesc('job_listings.updated_at')->orderByDesc('job_listings.id')->paginate(10)->withQueryString();
 
         return view('employer.dashboard', compact('title', 'listings', 'counts', 'liveCount', 'filter'));
