@@ -24,7 +24,7 @@
                             type="radio"
                             name="role"
                             value="employer"
-                            class="absolute inset-0 appearance-none focus:outline-none"
+                            class="absolute inset-0 appearance-none focus-visible:outline-2 focus-visible:rounded-lg focus-visible:outline-offset-4 focus-visible:outline-sky-500"
                             {{ old('role') === 'employer' ? 'checked' : '' }}
                             required
                         />
@@ -34,7 +34,7 @@
                                 {{ __('Employer') }}
                             </span>
                             <span class="mt-1 block text-sm text-zinc-600 dark:text-zinc-400">
-                                {{ __('Post jobs, manage listings, and review applicants.') }}
+                                {{ __('Post jobs for free and link to your application or job details.') }}
                             </span>
                         </div>
 
@@ -59,7 +59,7 @@
                             type="radio"
                             name="role"
                             value="candidate"
-                            class="absolute inset-0 appearance-none focus:outline-none"
+                            class="absolute inset-0 appearance-none focus-visible:outline-2 focus-visible:rounded-lg focus-visible:outline-offset-4 focus-visible:outline-sky-500"
                             {{ old('role') === 'candidate' ? 'checked' : '' }}
                             required
                         />
@@ -69,7 +69,7 @@
                                 {{ __('Candidate') }}
                             </span>
                             <span class="mt-1 block text-sm text-zinc-600 dark:text-zinc-400">
-                                {{ __('Search jobs, build your profile, and apply for positions.') }}
+                                {{ __('Find automotive jobs and apply on the employer’s site.') }}
                             </span>
                         </div>
 
