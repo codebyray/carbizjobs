@@ -12,5 +12,19 @@
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 @if ($useAppearance ?? true)
+    <script>
+        // Flux clears its preference for System. Only set the default on the first visit.
+        try {
+            if (!localStorage.getItem('cbj.appearance-initialized')) {
+                if (!localStorage.getItem('flux.appearance')) {
+                    localStorage.setItem('flux.appearance', 'light');
+                }
+                localStorage.setItem('cbj.appearance-initialized', '1');
+            }
+        } catch {}
+    </script>
     @fluxAppearance
+@else
+    {{-- Keep the split sign-in pages light without letting Flux clear the portal preference. --}}
+    <script>window.Flux = { applyAppearance() {} };</script>
 @endif

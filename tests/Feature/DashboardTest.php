@@ -20,6 +20,8 @@ test('verified accounts see the dashboard for their permissions', function (stri
     $this->actingAs($user)->get(route($role === 'admin' ? 'admin.dashboard' : 'dashboard'))
         ->assertOk()
         ->assertSeeText($title)
+        ->assertSeeInOrder(["localStorage.setItem('flux.appearance', 'light')", 'window.Flux.applyAppearance('], false)
+        ->assertDontSee('<html lang="en" class="dark">', false)
         ->assertSee('data-test="portal-page">Dashboard</span>', false)
         ->assertSee(route('profile.edit'))
         ->assertSee(route('security.edit'))
