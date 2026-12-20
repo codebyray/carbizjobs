@@ -19,7 +19,7 @@ final class SearchVisibility
             $response->headers->set('X-Robots-Tag', 'noindex, follow');
         }
 
-        if ($request->routeIs('candidates.*', 'candidate.profile.*', 'support.*', 'guest.support.*', 'admin.support.*')) {
+        if ($request->routeIs('candidates.*', 'candidate.profile.*', 'employer.shortlists.*', 'support.*', 'guest.support.*', 'admin.support.*')) {
             $response->headers->set('Cache-Control', 'private, no-store');
             $response->headers->set('Referrer-Policy', 'no-referrer');
         }

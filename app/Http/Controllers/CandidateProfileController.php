@@ -143,7 +143,7 @@ final class CandidateProfileController
 
     public function show(Request $request, string $handle): Response
     {
-        $profile = CandidateProfile::visibleTo($request->user())->where('handle', $handle)->firstOrFail();
+        $profile = CandidateProfile::visibleTo($request->user())->withBookmark($request->user())->where('handle', $handle)->firstOrFail();
 
         $response = response()->view('candidate.profile.show', ['profile' => $profile, 'preview' => false]);
         if (! $profile->canIndex()) {

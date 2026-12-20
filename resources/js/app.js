@@ -140,6 +140,37 @@ window.addEventListener('board-toast', (event) => showBoardToast(event.detail));
 
 document.addEventListener('submit', async (event) => {
     const form = event.target;
+    if (!form.matches('[data-save-candidate]')) return;
+    event.preventDefault();
+    const button = form.querySelector('button');
+    if (button.disabled) return;
+    button.disabled = true;
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST', body: new FormData(form), headers: {Accept: 'application/json'},
+        });
+        if (!response.ok || response.redirected) {
+            const message = response.status === 404
+                ? 'This profile is no longer available.'
+                : 'Unable to save this candidate. Refresh the page and try again.';
+            showBoardToast({message, error: true});
+            return;
+        }
+        const {message} = await response.json();
+        const saved = form.nextElementSibling;
+        saved.hidden = false;
+        form.remove();
+        saved.focus({preventScroll: true});
+        showBoardToast({message});
+    } catch {
+        showBoardToast({message: 'Unable to save this candidate. Please try again.', error: true});
+    } finally {
+        button.disabled = false;
+    }
+});
+
+document.addEventListener('submit', async (event) => {
+    const form = event.target;
     if (!form.matches('#article-feedback') || !event.submitter) return;
 
     event.preventDefault();

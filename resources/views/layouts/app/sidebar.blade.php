@@ -110,6 +110,7 @@
                                 Post a job
                             </flux:sidebar.item>
                         @endif
+                        <flux:sidebar.item icon="bookmark-square" :href="route('employer.shortlists.index')" :current="request()->routeIs('employer.shortlists.*')">Candidate shortlists</flux:sidebar.item>
                         @can('company.own.view')
                             <flux:sidebar.item icon="building-office" :href="route('employer.companies.index')" :current="request()->routeIs('employer.companies.*')">
                                 Companies

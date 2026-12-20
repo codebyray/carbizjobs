@@ -1,17 +1,17 @@
 @props(['title'])
 <x-layouts::app :title="$title">
     <div class="employer">
-        @php($actionError = request()->routeIs('admin.users.*', 'admin.roles.*', 'security.sessions', 'candidate.profile.*', 'admin.platform.*', 'admin.support.*', 'support.*') ? $errors->first() : null)
+        @php($actionError = request()->routeIs('admin.users.*', 'admin.roles.*', 'security.sessions', 'employer.shortlists.*', 'candidate.profile.*', 'admin.platform.*', 'admin.support.*', 'support.*') ? $errors->first() : null)
         @if (session('notice') || $actionError)
             <x-portal-toast :error="(bool) $actionError" :message="$actionError ?: session('notice')" />
         @endif
-        @if ($errors->any() && ! request()->routeIs('admin.users.*', 'admin.roles.*', 'security.sessions', 'candidate.profile.*', 'admin.platform.*', 'admin.support.*', 'support.*'))
+        @if ($errors->any() && ! request()->routeIs('admin.users.*', 'admin.roles.*', 'security.sessions', 'employer.shortlists.*', 'candidate.profile.*', 'admin.platform.*', 'admin.support.*', 'support.*'))
             <div role="alert" class="message error">
                 <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
             </div>
         @endif
         {{ $slot }}
-        @if (request()->routeIs('candidate.profile.*') || (request()->routeIs('admin.*') && ! request()->routeIs('admin.users.show', 'admin.users.index', 'admin.users.security')))
+        @if (request()->routeIs('employer.shortlists.*', 'candidate.profile.*') || (request()->routeIs('admin.*') && ! request()->routeIs('admin.users.show', 'admin.users.index', 'admin.users.security')))
             <x-admin.confirm-action/>
         @endif
     </div>

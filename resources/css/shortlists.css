@@ -1,0 +1,72 @@
+.candidate-bookmark :is(button, a:not([hidden])) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 44px; padding: 10px 16px; background: white; color: #075fae;
+    border: 1px solid #c1d9f5; border-radius: 9px; font-weight: 650; font-size: 15px; cursor: pointer;
+}
+.candidate-bookmark.compact :is(button,a:not([hidden])) { padding: 7px 11px; min-height: 36px; font-size: 14px }
+.candidate-bookmark a:not([hidden]), .candidate-bookmark button:hover { background: #eaf5ff }
+.candidate-bookmark button:disabled { opacity: .6; cursor: wait }
+.shortlist-layout {
+    display: grid; grid-template-columns: minmax(210px, 22%) minmax(0,1fr);
+    align-items: start; gap: 22px;
+}
+.shortlist-nav { display: grid; gap: 3px; padding: 12px; max-height: 65vh; overflow-y: auto }
+.shortlist-nav :is(a,button), .shortlist-layout button.em-link {
+    display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600;
+}
+.shortlist-nav :is(a,button) { padding: 10px 12px; border-radius: 9px }
+.shortlist-nav select { display: none }
+.shortlist-nav svg { flex: none }
+.shortlist-nav a:hover, .shortlist-nav button:hover { background: var(--subtle) }
+.shortlist-nav a[aria-current], .shortlist-tags a, .shortlist-count, .shortlist-initials {
+    color: var(--action); background: color-mix(in srgb, var(--action) 10%, var(--panel));
+}
+.shortlist-nav span { margin-left: auto; font-size: 13px }
+.shortlist-layout button.danger { color: var(--negative) }
+.shortlist-search {
+    padding: 18px 20px; display: grid; grid-template-columns: minmax(170px, 1fr) 160px 140px 145px auto;
+    align-items: center; gap: 10px; background: var(--subtle);
+}
+.shortlist-search label { position: relative; min-width: 0 }
+.shortlist-search svg { position: absolute; top: 13px; left: 12px; color: var(--secondary) }
+.shortlist-search :is(input, select) {
+    font-size: 14px; background: var(--panel); border: 1px solid var(--stroke); min-width: 0;
+    width: 100%; padding-inline: 10px; border-radius: 9px; height: 42px;
+}
+.shortlist-search input { padding-left: 36px }
+.shortlist-entry {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 16px; padding: 22px; border-top: 1px solid var(--stroke);
+}
+.shortlist-initials { width: 56px; height: 56px; display: grid; place-items: center; font-weight: 700; font-size: 19px; border-radius: 50% }
+.shortlist-entry h3 { font-size: 18px; line-height: 1.25; margin-bottom: 5px }
+.shortlist-entry h3 a { font-weight: 700 }
+.shortlist-tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px }
+.shortlist-tags a, .shortlist-count { font-size: 13px; font-weight: 650; padding: 3px 9px; border-radius: 7px }
+.shortlist-note { margin-top: 12px; display: flex; gap: 9px; font-size: 14px; color: var(--secondary); border-radius: 9px; background: var(--subtle); padding: 10px 12px }
+.shortlist-note svg { margin-top: 2px }
+.shortlist-actions { display: flex; flex-direction: column; gap: 12px; align-items: end }
+.shortlist-actions .em-btn { padding-inline: 12px }
+.shortlist-entry .account-dialog .em-check { display: flex; align-items: center }
+@media (max-width: 1430px) {
+    .shortlist-search { grid-template-columns: 1fr 1fr 1fr auto }
+    .shortlist-search label { grid-column: 1/-1 }
+}
+@media (max-width: 1199px) {
+    .shortlist-layout { grid-template-columns: minmax(0,1fr); gap: 16px }
+    .shortlist-layout aside .portal-section-title { display: none }
+    .shortlist-nav { grid-template-columns: minmax(0,1fr) auto; padding: 10px }
+    .shortlist-nav a { display: none }
+    .shortlist-nav select {
+        display: block; width: 100%; min-width: 0; padding: 8px 12px;
+        border: 1px solid var(--stroke); border-radius: 9px; background: var(--subtle);
+        color: var(--text); font-size: 14px; font-weight: 600;
+    }
+}
+@media (max-width: 680px) {
+    .shortlist-search { grid-template-columns: repeat(2,minmax(0, 1fr)); padding: 14px; gap: 8px }
+    .shortlist-search .em-btn { width: 100% }
+    .shortlist-entry { grid-template-columns: auto minmax(0,1fr); padding: 16px; gap: 12px }
+    .shortlist-entry > img, .shortlist-initials { width: 42px; height: 42px; font-size: 16px }
+    .shortlist-actions { grid-column: 1/-1; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between }
+}

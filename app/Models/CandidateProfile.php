@@ -4,9 +4,11 @@ namespace App\Models;
 
 use App\Enums\EmployerStatus;
 use App\Enums\UserStatus;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 final class CandidateProfile extends Model
@@ -35,6 +37,35 @@ final class CandidateProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function saves(): HasMany
+    {
+        return $this->hasMany(SavedCandidate::class);
+    }
+
+    #[Scope]
+    protected function withBookmark(Builder $query, ?User $viewer): void
+    {
+        if ($viewer?->can('employer-portal')) {
+            $query->withExists(['saves as is_saved' => fn ($save) => $save->where('user_id', $viewer->id)]);
+        }
+    }
+
+    #[Scope]
+    protected function matching(Builder $query, string $search): void
+    {
+        // Never match hidden work history, private notes or account details.
+        foreach (preg_split('/\s+/u', $search, 8, PREG_SPLIT_NO_EMPTY) as $term) {
+            $query->where(function ($q) use ($term) {
+                foreach (['display_name', 'headline', 'city', 'state_code', 'skills', 'specialties', 'target_roles', 'credentials', 'handle'] as $column) {
+                    $value = $column === 'handle' ? ltrim($term, '@') : $term;
+                    if ($value !== '') {
+                        $q->orWhereRaw("$column LIKE ? ESCAPE '!'", ['%'.strtr($value, ['!' => '!!', '%' => '!%', '_' => '!_']).'%']);
+                    }
+                }
+            });
+        }
     }
 
     public static function approvedEmployer(?User $viewer): bool

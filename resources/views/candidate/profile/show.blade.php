@@ -32,9 +32,14 @@
                         <div class="mt-2 flex items-center gap-2 text-slate-200"><flux:icon.map-pin class="size-4"/>{{ $profile->location() }}</div>
                     @endif
                 </div>
-                @if ($public)
-                    <a href="{{ $profile->url() }}" data-copy-profile data-candidate class="board-button"><flux:icon.link class="size-4"/> Copy profile link</a>
-                @endif
+                @unless ($preview)
+                    <div class="flex flex-wrap gap-3">
+                        <x-board.save-candidate :profile="$profile"/>
+                        @if ($public)
+                            <a href="{{ $profile->url() }}" data-copy-profile data-candidate class="board-button"><flux:icon.link class="size-4"/> Copy profile link</a>
+                        @endif
+                    </div>
+                @endunless
             </div>
         </section>
         <div class="board-wrap company-results grid items-start gap-6 wrap-anywhere lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

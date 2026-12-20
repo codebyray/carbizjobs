@@ -30,18 +30,10 @@ final class CandidateDirectoryController
             ->when($city !== '', fn ($q) => $q->whereRaw("city LIKE ? ESCAPE '!'", [$escape($city)]))
             ->when($availability !== '', fn ($q) => $q->where('availability', $availability))
             ->when($workplace !== '', fn ($q) => $q->where('workplace', $workplace));
-        // Only explicitly displayed fields participate. Never match hidden history or account information.
-        foreach (preg_split('/\s+/u', $search, 8, PREG_SPLIT_NO_EMPTY) as $term) {
-            $profiles->where(function ($q) use ($escape, $term) {
-                foreach (['display_name', 'headline', 'skills', 'specialties', 'target_roles', 'credentials', 'handle'] as $column) {
-                    $q->orWhereRaw("$column LIKE ? ESCAPE '!'", [$escape($column === 'handle' ? ltrim($term, '@') : $term)]);
-                }
-            });
-        }
 
         return view('candidate.profile.directory', [
-            'profiles' => $profiles->select('handle', 'display_name', 'headline', 'city', 'state_code', 'skills', 'photo', 'visibility', 'availability', 'workplace')
-                ->orderBy('display_name')->orderBy('id')->paginate(12)->withQueryString(),
+            'profiles' => $profiles->matching($search)->select('id', 'user_id', 'handle', 'display_name', 'headline', 'city', 'state_code', 'skills', 'photo', 'visibility', 'availability', 'workplace')
+                ->withBookmark($request->user())->orderBy('display_name')->orderBy('id')->paginate(12)->withQueryString(),
             'states' => State::orderBy('name')->pluck('name', 'code'),
             'filters' => compact('search', 'city', 'state', 'workplace', 'availability'),
         ]);

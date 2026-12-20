@@ -16,6 +16,12 @@ The candidate chooses a display name and optional city and state. The public vie
 
 Photos require PHP GD with JPEG, PNG and WebP support. The app stores only a cropped, re-encoded JPEG on the private local disk. A request for the image checks current access before serving it. Changing visibility does not move or duplicate files.
 
+## Employer shortlists
+
+A verified employer can save a visible profile from the directory or a direct link. **Candidate shortlists** at `/shortlists` on the app host belongs to that employer’s individual account. A candidate can appear in multiple lists with one private, encrypted note. Deleting a list keeps its candidates. Removing a candidate deletes the bookmark, memberships and note.
+
+Saving stores a reference to the profile. The app checks the current audience and account eligibility for results, list counts and edits. Directory discovery only controls whether someone appears in the directory. When profile access is withdrawn, saved details and notes are hidden. They reappear if the same profile becomes accessible again. Deleting the profile removes its bookmarks and notes.
+
 ## Follow-up
 
 Before expanding discovery, consider candidate-controlled contact requests, individual blocking and a dedicated report action. The support form currently accepts concerns.

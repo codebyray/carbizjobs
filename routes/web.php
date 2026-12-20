@@ -26,6 +26,7 @@ use App\Http\Controllers\Employer\AnalyticsController;
 use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\ListingController;
 use App\Http\Controllers\Employer\OrderController;
+use App\Http\Controllers\Employer\ShortlistController;
 use App\Http\Controllers\EmployerFollowController;
 use App\Http\Controllers\HelpCenterController;
 use App\Http\Controllers\JobAlertController;
@@ -62,6 +63,8 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('/jobs/category/{category}/{state?}', JobDirectoryController::class)->name('jobs.category');
     Route::get('candidates', CandidateDirectoryController::class)->name('candidates.index');
     Route::get('candidates/@{handle}', [CandidateProfileController::class, 'show'])->where('handle', '[a-z0-9-]{3,32}')->name('candidates.show');
+    Route::put('candidates/@{handle}/save', [ShortlistController::class, 'save'])->where('handle', '[a-z0-9-]{3,32}')
+        ->middleware(['auth', 'verified', 'can:employer-portal', 'throttle:40,1,shortlist-save-'])->name('candidates.save');
     Route::get('candidates/@{handle}/photo', [CandidateProfileController::class, 'photo'])->where('handle', '[a-z0-9-]{3,32}')->name('candidates.photo');
     // On single-host sites, /companies belongs to the employer account.
     Route::get($domain ? '/companies' : '/hiring-companies', CompanyDirectoryController::class)->name('companies.index');
@@ -200,6 +203,15 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     });
 
     Route::middleware(['auth', 'verified', 'can:employer-portal'])->name('employer.')->group(function () {
+        Route::prefix('shortlists')->name('shortlists.')->controller(ShortlistController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('lists', 'createList')->middleware('throttle:30,1,shortlist-create-')->name('create');
+            Route::patch('lists/{list}', 'renameList')->whereNumber('list')->name('rename');
+            Route::delete('lists/{list}', 'deleteList')->whereNumber('list')->name('delete');
+            Route::patch('candidates/{saved}', 'update')->whereNumber('saved')->name('update');
+            Route::delete('candidates/{saved}', 'remove')->whereNumber('saved')->name('remove');
+        });
+
         Route::get('analytics', AnalyticsController::class)->middleware('can:jobs.own.view')->name('analytics');
         Route::get('locations/{zip}', [CompanyController::class, 'location'])->where('zip', '[0-9]{5}')->name('location');
         Route::get('companies', [CompanyController::class, 'index'])->middleware('can:company.own.view')->name('companies.index');

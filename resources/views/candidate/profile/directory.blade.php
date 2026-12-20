@@ -75,7 +75,10 @@
                         </div>
                         <footer class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 text-sm font-semibold">
                             <span class="text-emerald-700">{{ CandidateProfile::AVAILABILITY[$profile->availability] ?? '' }}</span>
-                            <a class="text-blue-700" href="{{ $profile->url() }}">View profile →</a>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <x-board.save-candidate :profile="$profile" compact/>
+                                <a class="text-blue-700" href="{{ $profile->url() }}">View profile →</a>
+                            </div>
                         </footer>
                     </article>
                 @empty
