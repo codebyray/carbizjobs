@@ -10,6 +10,12 @@ Visit `/notifications/preferences` to manage inbox and email independently. Both
 - **Administrators** receive requests to review companies, listings, job reports and payments needing attention, plus failed provider imports. Each recipient needs the relevant review permissions. Preview imports do not create notices.
 - **Candidates** receive updates for active saved searches and employers they follow. The existing daily or weekly digest handles email. The matching search opens from the inbox. Pausing a search or following its confirmed unsubscribe link pauses both channels for that search. Muting both channels still advances the search window.
 
+## Application follow-ups
+
+The hourly `notifications:remind` command checks candidate follow-ups from 9 a.m. Eastern on the chosen date and catches up on missed days. The dashboard shows the first three outstanding dates, including past dates until the candidate clears or reschedules them. Each scheduled date gets at most one reminder per entry. Clearing the date, rejecting, archiving or deleting the entry stops pending delivery. Moving the follow-up to a new date schedules another check.
+
+Inbox and email are independently controlled by **Application follow-up reminders**. A muted reminder is marked processed. The notification links to the candidate-owned record and excludes the job, employer, private label and notes. Application date defaults to the current Eastern date when the candidate selects Applied and leaves it blank.
+
 ## Employer follows
 
 Follows are job alerts with an employer ID and a unique candidate and employer pair. The candidate’s saved search pages only access rows without an employer ID. A follow remains manageable when a profile goes offline. Only newly published, active, non-confidential direct openings qualify. Demo jobs and partner imports are excluded. The signed pause link requires confirmation and keeps the follow. Resuming starts a fresh window.
@@ -26,7 +32,7 @@ Apply migrations, use a persistent queue connection and configure the mail trans
 | --- | --- |
 | `php artisan notifications:remind --dry-run` | Count deadline events in the current windows before deduplication and recipient preferences. |
 | `php artisan notifications:deliver --dry-run` | Count pending portal emails without dispatching them. |
-| `php artisan notifications:remind` | Hourly. Create reminders near seven days, one day and expiration, plus timed placement end notices. Skip local samples and one-time bumps. |
+| `php artisan notifications:remind` | Hourly. Process candidate follow-ups and create listing reminders near seven days, one day and expiration, plus timed placement end notices. Skip local samples and one-time bumps. |
 | `php artisan notifications:deliver` | Every minute. Queue pending messages. Workers check verification, topic access and email preferences again. |
 | `php artisan notifications:deliver --retry` | Include failed deliveries after correcting the cause. Add `--dry-run` first to see the count. |
 | `php artisan jobs:alerts --dry-run` | Count candidate searches due for their independent digest check. |

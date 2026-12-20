@@ -56,6 +56,9 @@
                 </button>
             @endif
             <a class="board-clear mt-4 inline-block" href="{{ $job->publicUrl() }}">View listing</a>
+            @if (auth()->user()?->can(['candidate-portal', 'applications.own.view']))
+                <a class="board-clear mt-4 inline-block" rel="nofollow" href="{{ route('candidate.applications.track', [$kind, $job->id]) }}">Track application</a>
+            @endif
         </div>
     </dialog>
 </article>

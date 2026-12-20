@@ -83,6 +83,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
             'applications.own.create',
             'applications.own.view',
+            'applications.own.update',
             'applications.own.withdraw',
 
             'job-alerts.own.view',

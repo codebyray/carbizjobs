@@ -151,6 +151,14 @@ Enabled feeds refresh every six hours when the Laravel scheduler runs. Use `php 
 
 Run `php artisan migrate` before deploying the portal changes. Restart the queue workers and keep the scheduler running. The bell on verified accounts opens the latest four updates. The full inbox supports unread filtering, marking individual items read or unread and marking everything read. The inbox and email preferences are separate for each available topic. See [Portal notifications and job lifecycle](docs/notifications.md) for delivery, retries, moderation, reports and analytics.
 
+## Candidate application tracker
+
+Run `php artisan migrate` and restart the queue workers. Existing bookmarks start as Saved on the app host at `/applications`. The migration adds the update permission to the existing candidate role. A full role reset is unnecessary.
+
+Verified candidates can start tracking from a direct or stored partner listing without bookmarking it. Only the candidate confirms an application. Opening an external link leaves their status unchanged. Tracking never submits or withdraws an application with an employer. The active view includes Saved, Applied, Interviewing and Offer. Rejected and Archived entries remain accessible through their status filters.
+
+Unbookmarking removes an untouched Saved entry. Once a candidate edits the record, it survives unbookmarking and listing removal. Deleting a tracker entry leaves the bookmark in place. The tracker uses only currently visible job details. Private labels and notes are encrypted with the app key, so candidates can name a job for future reference without retaining provider data. Preserve the key when deploying or restoring a backup.
+
 ## Following employers
 
 Verified candidates can follow a company from the directory, its public profile or a named direct job. Manage follows at `/following` on the app host. The dashboard shows the three most recent follows. Weekly checks are the default. Candidates can choose daily checks, pause an individual employer or unfollow it. Notification preferences control inbox and email separately from saved searches.

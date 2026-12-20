@@ -57,9 +57,11 @@
                         </flux:sidebar.item>
                     @endif
                     @can('candidate-portal')
-                        <flux:sidebar.item icon="building-office" icon:trailing="arrow-up-right" :href="route('companies.index')" :current="false">Browse companies</flux:sidebar.item>
                         @can('jobs.saved.view')
                             <flux:sidebar.item icon="bookmark" :href="route('candidate.saved')" :current="request()->routeIs('candidate.saved')">Saved jobs</flux:sidebar.item>
+                        @endcan
+                        @can('applications.own.view')
+                            <flux:sidebar.item icon="clipboard-document-list" :href="route('candidate.applications.index')" :current="request()->routeIs('candidate.applications.*')">Applications</flux:sidebar.item>
                         @endcan
                         @can('job-alerts.own.view')
                             <flux:sidebar.item icon="heart" :href="route('candidate.following.index')" :current="request()->routeIs('candidate.following.*')">Following</flux:sidebar.item>
@@ -90,7 +92,10 @@
                     <flux:sidebar.item icon="cog-6-tooth" :href="route('profile.edit')" :current="request()->routeIs('profile.edit', 'security.edit', 'appearance.edit')">Settings</flux:sidebar.item>
                 </div>
             </nav>
-            <div class="portal-board-link">
+            <div class="portal-board-link portal-nav-group">
+                @can('candidate-portal')
+                    <flux:sidebar.item icon="building-office" icon:trailing="arrow-up-right" :href="route('companies.index')" :current="false">Browse companies</flux:sidebar.item>
+                @endcan
                 <flux:sidebar.item icon="briefcase" icon:trailing="arrow-up-right" :href="route('jobs.index')" :current="false">Find jobs</flux:sidebar.item>
             </div>
         </flux:sidebar>

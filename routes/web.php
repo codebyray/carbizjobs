@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\FeedController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProviderController;
+use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\CandidateController;
 use App\Http\Controllers\CompanyDirectoryController;
 use App\Http\Controllers\CompanyProfileController;
@@ -102,6 +103,15 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('saved-jobs', [CandidateController::class, 'saved'])->middleware('can:jobs.saved.view')->name('saved');
         Route::match(['put', 'delete'], 'saved-jobs/{kind}/{id}', [CandidateController::class, 'bookmark'])
             ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('bookmark');
+        Route::prefix('applications')->controller(ApplicationController::class)->middleware('can:applications.own.view')->name('applications.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('track/{kind}/{id}', 'track')->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('track');
+            Route::post('track/{kind}/{id}', 'store')->whereIn('kind', ['direct', 'partner'])->whereNumber('id')
+                ->middleware(['can:applications.own.create', 'throttle:30,1'])->name('store');
+            Route::get('{id}', 'edit')->whereNumber('id')->name('edit');
+            Route::patch('{id}', 'update')->whereNumber('id')->middleware('can:applications.own.update')->name('update');
+            Route::delete('{id}', 'destroy')->whereNumber('id')->middleware('can:applications.own.withdraw')->name('destroy');
+        });
         Route::prefix('following')->controller(EmployerFollowController::class)->middleware('can:job-alerts.own.view')->name('following.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('{company}', 'profile')->whereNumber('company')->name('profile');

@@ -26,6 +26,14 @@
                 @include('candidate.saved-list', ['compact' => true])
             </section>
         @endcan
+        @can('applications.own.view')
+            @if ($followUps->isNotEmpty())
+                <section class="portal-section col-span-full order-first">
+                    <x-portal.section-title icon="calendar-days" title="Application follow-ups" :href="route('candidate.applications.index')" action="View tracker"/>
+                    @include('candidate.application-list', ['applications' => $followUps, 'today' => now(App\Models\JobApplication::TIMEZONE)->toDateString()])
+                </section>
+            @endif
+        @endcan
         @can('job-alerts.own.view')
             <section class="portal-section">
                 <x-portal.section-title icon="envelope" title="Job alerts" :href="route('candidate.alerts.index')" action="Manage alerts"/>

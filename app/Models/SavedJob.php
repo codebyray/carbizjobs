@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\TargetsJob;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 #[Fillable(['user_id'])]
@@ -23,7 +24,13 @@ class SavedJob extends Model
             'direct' => JobListing::class, 'partner' => ExternalJob::class, default => abort(404),
         };
         if ($save) {
-            $model::visible()->findOrFail($id)->saves()->firstOrCreate(['user_id' => auth()->id()]);
+            DB::transaction(function () use ($model, $id) {
+                $job = $model::visible()->findOrFail($id);
+                $bookmark = $job->saves()->firstOrCreate(['user_id' => auth()->id()]);
+                if ($bookmark->wasRecentlyCreated && auth()->user()->can(['applications.own.view', 'applications.own.create'])) {
+                    auth()->user()->applications()->firstOrCreate(JobApplication::target($job), ['saved_job_id' => $bookmark->id]);
+                }
+            });
         } else {
             auth()->user()->savedJobs()->where($kind === 'direct' ? 'job_listing_id' : 'external_job_id', $id)->delete();
         }

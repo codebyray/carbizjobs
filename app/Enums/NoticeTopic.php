@@ -10,6 +10,7 @@ enum NoticeTopic: string
     case Listings = 'listings';
     case Expiration = 'expiration';
     case Upgrades = 'upgrades';
+    case FollowUp = 'application_follow_up';
     case Following = 'following';
     case Matches = 'matches';
     case CompanyQueue = 'company_queue';
@@ -25,6 +26,7 @@ enum NoticeTopic: string
             self::Listings => 'Job submissions and decisions',
             self::Expiration => 'Listing expiration reminders',
             self::Upgrades => 'Upgrade receipts, refunds and expiration',
+            self::FollowUp => 'Application follow-up reminders',
             self::Following => 'New jobs at followed employers',
             self::Matches => 'New matches for saved searches',
             self::CompanyQueue => 'Companies awaiting review',
@@ -45,6 +47,7 @@ enum NoticeTopic: string
             self::Companies => $user->can(['employer-portal', 'company.own.view']),
             self::Listings, self::Expiration => $user->can(['employer-portal', 'jobs.own.view']),
             self::Upgrades => $user->can('employer-portal'),
+            self::FollowUp => $user->can(['candidate-portal', 'applications.own.view']),
             self::Matches, self::Following => $user->can(['candidate-portal', 'job-alerts.own.view']),
             self::CompanyQueue => $user->can(['admin.access', 'employers.view']),
             self::JobQueue => $user->can(['admin.access', 'employers.view', 'jobs.view', 'jobs.moderate']),

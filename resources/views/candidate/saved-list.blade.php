@@ -18,6 +18,11 @@
                 @endif
                 <small>Saved {{ $item->created_at->format('M j, Y') }}</small>
             </div>
+            @if ($job && ! ($compact ?? false) && auth()->user()->can('applications.own.view'))
+                <a class="em-btn" href="{{ route('candidate.applications.track', [$kind, $id]) }}">
+                    <flux:icon.clipboard-document-list class="size-4"/> Track application
+                </a>
+            @endif
             @can('jobs.saved.delete')
                 <form action="{{ route('candidate.bookmark',[$kind,$id]) }}" method="POST">
                     @csrf @method('DELETE')

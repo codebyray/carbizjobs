@@ -1,0 +1,42 @@
+.application-select { display: none }
+.application-tabs a { display: inline-flex; align-items: center; gap: 6px }
+.application-tabs a span {
+    font-size: 12px; line-height: 1.5; min-width: 22px; text-align: center; border-radius: 6px;
+    padding: 1px 5px; background: color-mix(in srgb, currentColor 10%, var(--panel));
+}
+.application-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) 15% 15% 17% 16px;
+    align-items: center; gap: 12px; padding: 18px 22px; font-size: 14px;
+}
+.application-row + .application-row { border-top: 1px solid var(--stroke) }
+.application-columns { padding-block: 11px; font-size: 13px; font-weight: 650; background: var(--subtle); color: var(--secondary) }
+a.application-row:hover { background: var(--subtle) }
+a.application-row:focus-visible { outline-offset: -3px }
+.application-job { display: flex; gap: 14px; align-items: center }
+.application-row .em-badge { justify-self: start }
+.application-date, .application-row > svg { color: var(--secondary); font-weight: 550 }
+.application-date > span { position: absolute; clip-path: inset(50%) }
+.application-due { color: var(--warning); font-weight: 650 }
+.application-reminder { display: grid; grid-template-columns: minmax(160px, 1fr) 2fr; align-items: center; gap: 20px }
+@media (max-width: 1160px) {
+    .application-row { grid-template-columns: minmax(0, 1fr) 128px 105px 124px 16px; gap: 8px }
+}
+@media (max-width: 960px) {
+    .application-columns { display: none }
+    .application-columns + .application-row { border-top: 0 }
+    a.application-row { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 16px }
+    .application-job { grid-column: 1 / -1; gap: 12px }
+    .application-date { display: grid; gap: 4px }
+    .application-date > span { position: static; clip-path: none; font-size: 12px; color: var(--secondary) }
+    .application-row > svg { grid-area: 2 / 2; justify-self: end }
+    .application-date:last-of-type { grid-column: 2; text-align: right }
+    .application-date.application-no-date { display: none }
+    .application-no-date + .application-date:last-of-type { grid-column: 1 / -1; text-align: left }
+    .application-date:has(+ .application-no-date) { grid-column: 1 / -1 }
+}
+@media (max-width: 600px) {
+    .application-reminder { grid-template-columns: minmax(0, 1fr); gap: 10px }
+    .portal .application-tabs { display: none }
+    .application-select { display: block; margin-bottom: 15px }
+    .portal .application-select select { width: 100%; font-size: 16px }
+}
