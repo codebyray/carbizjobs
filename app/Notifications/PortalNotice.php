@@ -8,6 +8,7 @@ use App\Enums\NoticeTopic;
 use App\Enums\SupportAction;
 use App\Models\ContactRequest;
 use App\Models\Employer;
+use App\Models\Interview;
 use App\Models\JobListing;
 use App\Models\JobReport;
 use App\Models\MessageReport;
@@ -43,6 +44,9 @@ final class PortalNotice extends Notification
                 'pause' => MessageReport::paused()->where('sender_id', $user->id)->whereKey($this->details['context']['report'])->exists(),
                 'restore' => ! $user->messagingPauseUntil(),
             },
+            NoticeTopic::Interviews => Interview::visibleTo($user)->whereKey($parameters['interview'])
+                ->where('revision', $this->details['context']['revision'])
+                ->where(fn ($q) => $q->whereIn('status', ['declined', 'cancelled'])->orWhere('active_until', '>', now()))->exists(),
             NoticeTopic::Messages => ContactRequest::conversationsFor($user)->whereKey($parameters['contact'])
                 ->whereHas('messages', fn ($q) => $q->unreadBy($user)->whereKey($this->details['context']['message_id']))->exists(),
             NoticeTopic::Inquiries => ContactRequest::receivedBy($user)->find($parameters['request'])?->canAccept() ?? false,

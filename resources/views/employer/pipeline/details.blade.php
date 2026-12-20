@@ -16,6 +16,15 @@
             <a class="em-link" href="{{ route('messages.show', $conversation) }}"><flux:icon.chat-bubble-left-right class="size-4"/> Messages</a>
         @endif
     </div>
+    @if ($interview)
+        <a class="em-btn" href="{{ route('interviews.show', $interview) }}"><flux:icon.calendar-days class="size-4"/> Interview · {{ $interview->label() }}</a>
+    @elseif (auth()->user()->can('applications.own.update') && !in_array($card->stage, [\App\Enums\HiringStage::Hired, \App\Enums\HiringStage::Rejected]))
+        @if ($conversation)
+            <a class="em-btn primary" href="{{ route('interviews.create', $card) }}"><flux:icon.calendar-days class="size-4"/> Schedule interview</a>
+        @else
+            <p class="dialog-help">To schedule an interview, the candidate must accept a contact request from this company.</p>
+        @endif
+    @endif
     @can('applications.own.update')
         <form data-note method="POST" action="{{ route('employer.pipeline.update', $card) }}">
             @csrf @method('PATCH')

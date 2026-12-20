@@ -97,6 +97,9 @@ class AppServiceProvider extends ServiceProvider
         });
         Event::listen(ScheduledTaskFailed::class, fn ($event) => PlatformSignals::task($event->task, false));
 
+        Gate::define('use-interviews', fn (User $user) => $user->can(['use-messages', 'applications.own.view'])
+            && ($user->can(['employer-portal', 'jobs.own.view']) || $user->can(['candidate-portal', 'profile.own.view'])));
+
         Gate::define('use-messages', fn (User $user) => $user->hasVerifiedEmail() && ($user->can('employer-portal') || $user->can(['candidate-portal', 'profile.own.view'])));
 
         Gate::define('candidate-portal', fn (User $user) => $user->status === UserStatus::Active && $user->hasVerifiedEmail() && $user->hasRole('candidate') && $user->can('candidate.dashboard.view'));

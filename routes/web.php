@@ -32,6 +32,7 @@ use App\Http\Controllers\Employer\PipelineController;
 use App\Http\Controllers\Employer\ShortlistController;
 use App\Http\Controllers\EmployerFollowController;
 use App\Http\Controllers\HelpCenterController;
+use App\Http\Controllers\InterviewController;
 use App\Http\Controllers\JobAlertController;
 use App\Http\Controllers\JobDirectoryController;
 use App\Http\Controllers\JobOutboundController;
@@ -147,6 +148,18 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::post('{ticket}/reply', 'reply')->middleware('throttle:10,1,support-reply-')->name('reply');
         Route::get('{ticket}/files/{message}/{file}', 'file')->whereNumber(['message', 'file'])->name('file');
     });
+
+    Route::middleware(['auth', 'verified', 'can:use-interviews'])->prefix('interviews')->name('interviews.')
+        ->where(['entry' => '[0-9]+', 'interview' => '[0-9]+'])->controller(InterviewController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('{interview}', 'show')->name('show');
+            Route::get('{interview}/calendar.ics', 'calendar')->name('calendar');
+            Route::patch('{interview}', 'update')->middleware('throttle:20,1,interview-update-')->name('update');
+            Route::middleware(['can:employer-portal', 'can:jobs.own.view', 'can:applications.own.update'])->group(function () {
+                Route::get('schedule/{entry}', 'create')->name('create');
+                Route::post('schedule/{entry}', 'store')->middleware('throttle:10,1,interview-send-')->name('store');
+            });
+        });
 
     Route::middleware(['auth', 'verified', 'can:use-messages'])->prefix('messages')->name('messages.')
         ->where(['contact' => '[0-9]+'])->controller(PrivateMessageController::class)->group(function () {

@@ -65,3 +65,17 @@ Open **Hiring → Recruiting pipeline** at `/pipeline` on the app host. Verified
 - Filter by company, position and stage, or search visible profile fields. The board shows the ten most recently updated entries per stage. **View all** opens the filtered list, which shows 20 entries per page.
 - Select **Activity** for encrypted private notes and stage history. A link to messages appears only for an accessible conversation at that company. Removing an entry permanently deletes its notes and history for that position.
 - A hidden profile, suspended account or loss of company approval prevents access. Deleting a profile or position deletes its entries and activity. An outdated edit requires a refresh before retrying.
+
+## Interview scheduling
+
+Employers start from **Schedule** on a recruiting pipeline card or **Schedule interview** in its Activity dialog. Use a candidate who accepted a contact request from the company that owns the position. Hired and rejected cards cannot start a new invitation. Both participants can manage appointments from **Account → Interviews** on the app host at `/interviews`.
+
+1. Choose video, phone or in person, a duration of 15 to 120 minutes and up to three start times within the next year. The candidate sees the company and position even for a confidential listing. Use an existing HTTPS meeting link for video. The candidate sees the host before confirmation and the full link afterward.
+2. Choose a US time zone, including supported territories. The browser suggests a zone and shows the viewer’s local equivalent on the details page. Times are stored in UTC. Skipped and repeated daylight saving times are rejected.
+3. Candidates can choose a time, decline, or ask for other times. Use Messages to discuss availability. Proposed times do not reserve a slot. Confirmation checks both participants for conflicting Car Business Jobs appointments.
+4. Either person can cancel before the start. The employer can offer replacement times and the candidate can request them. The current booking remains in place until a replacement is confirmed or the meeting is cancelled. A new meeting type, location or duration requires a new invitation. Only one active invitation or appointment is allowed per pipeline entry.
+5. Use **Calendar (.ics)** to download a confirmed upcoming appointment. The file contains private meeting details. After rescheduling, update the calendar event or download it again. Remove cancelled events manually. External calendar sync and meeting creation are outside this workflow.
+
+Interview changes leave private pipeline stages, notes and candidate applications untouched. Removing a pipeline entry requires closing any active interview first. History remains available to the original participants while they retain access to the conversation and listing. Closing the conversation or blocking the employer revokes interview access. A messaging pause prevents new invitations, offers, requests and confirmations. Declines and cancellations remain available.
+
+The existing inbox and email preferences include **Interview invitations and schedule changes**. Notifications omit meeting details. Pending mail checks access and the current revision before delivery. Both participants need application viewing permission, and changes require application update permission. Employers also need access to their own jobs. Meeting locations, phone instructions and video links are encrypted in storage.

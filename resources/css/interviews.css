@@ -1,0 +1,24 @@
+.iv-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr); gap: 22px; align-items: start }
+.iv-grid > .em-fields, .iv-form { grid-template-columns: minmax(0, 1fr) }
+.iv-date { display: grid; align-content: center; justify-items: center; background: var(--soft); color: var(--blue); width: 58px; height: 62px; border-radius: 12px; font-size: 13px; font-weight: 600 }
+.iv-date strong { font-size: 21px }
+.iv-summary { display: grid; justify-items: end; gap: 4px }
+.iv-info, .iv-time, .iv-input { display: flex; align-items: center; gap: 12px }
+.iv-time, .iv-callout { padding: 16px; background: var(--soft); border-radius: 12px }
+.iv-time { flex-wrap: wrap }
+.iv-time > svg, .iv-info svg, .iv-item > svg { color: var(--blue); flex: none }
+.iv-time time { flex: 1 1 195px }
+.iv-time small:empty { display: none }
+.iv-change { border-block: 1px solid var(--line); padding-block: 16px }
+.iv-input { display: grid; grid-template-columns: 150px minmax(0, 1fr); margin-top: 10px }
+.iv-input input { min-width: 0; text-align: left }
+@media (max-width: 900px) {
+    .iv-grid { grid-template-columns: minmax(0, 1fr); gap: 0 }
+}
+@media (max-width: 630px) {
+    .iv-input { grid-template-columns: minmax(0, 1fr); gap: 0 }
+    .iv-item.listing-line { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; padding: 16px }
+    .iv-date { width: 48px; height: 54px }
+    .iv-summary { grid-row: 2; grid-column: 2/-1; justify-items: start }
+    .iv-time form, .iv-time .em-btn { width: 100% }
+}

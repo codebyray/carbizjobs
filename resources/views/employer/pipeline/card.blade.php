@@ -36,6 +36,11 @@
         <button type="button" data-details="{{ route('employer.pipeline.show', $card) }}" aria-haspopup="dialog" class="em-link">
             <flux:icon.clock class="size-4"/> Activity @if ($card->notes_count) · {{ $card->notes_count }} {{ Str::plural('note', $card->notes_count) }} @endif
         </button>
+        @if ($card->interview_id)
+            <a class="em-link inline-flex items-center gap-1" href="{{ route('interviews.show', $card->interview_id) }}"><flux:icon.calendar-days class="size-4"/> Interview</a>
+        @elseif ($card->connection_id && auth()->user()->can('applications.own.update') && !in_array($card->stage, [\App\Enums\HiringStage::Hired, \App\Enums\HiringStage::Rejected]))
+            <a class="em-link inline-flex items-center gap-1" href="{{ route('interviews.create', $card) }}"><flux:icon.calendar-days class="size-4"/> Schedule</a>
+        @endif
         <small title="{{ $card->updated_at->format('M j, Y H:i T') }}">{{ $card->updated_at->isCurrentMinute() ? 'Just now' : $card->updated_at->diffForHumans(short: true) }}</small>
     </div>
 </article>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employer;
 use App\Enums\EmployerStatus;
 use App\Enums\HiringStage;
 use App\Models\ContactRequest;
+use App\Models\Interview;
 use App\Models\PipelineEntry;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
@@ -58,6 +59,14 @@ final class PipelineController
         $counts = (clone $query)->groupBy('stage')->selectRaw('stage, count(*) as total')->toBase()->pluck('total', 'stage');
         $query->withCount(['activities as notes_count' => fn ($q) => $q->whereNotNull('note')])->latest('updated_at')->latest('id');
 
+        $query->addSelect([
+            'interview_id' => Interview::visibleTo($viewer)->select('id')->whereColumn('pipeline_entry_id', 'pipeline_entries.id')
+                ->where('active_until', '>', now())->limit(1),
+            'connection_id' => ContactRequest::conversationsFor($viewer)->select('id')->where('sender_id', $viewer->id)
+                ->whereColumn('candidate_profile_id', 'pipeline_entries.candidate_profile_id')
+                ->whereColumn('employer_id', 'pipeline_entries.employer_id')->limit(1),
+        ]);
+
         if ($board) {
             // Bound each lane independently, so one busy stage cannot hide all other stages.
             $entries = new Collection;
@@ -98,7 +107,9 @@ final class PipelineController
             ->where('candidate_profile_id', $card->candidate_profile_id)->where('employer_id', $card->employer_id)
             ->latest('id')->value('id');
 
-        return view('employer.pipeline.details', compact('card', 'history', 'conversation'));
+        $interview = Interview::visibleTo($viewer)->where('pipeline_entry_id', $entry)->where('active_until', '>', now())->first();
+
+        return view('employer.pipeline.details', compact('card', 'history', 'conversation', 'interview'));
     }
 
     public function store(Request $request): RedirectResponse|JsonResponse
@@ -168,7 +179,11 @@ final class PipelineController
     {
         $data = $request->validate(['revision' => 'required|integer|min:1']);
         DB::transaction(function () use ($request, $entry, $data) {
-            $this->lockedEntry($request->user(), $entry, (int) $data['revision'])->delete();
+            $card = $this->lockedEntry($request->user(), $entry, (int) $data['revision']);
+            if (Interview::visibleTo($request->user())->where('pipeline_entry_id', $entry)->where('active_until', '>', now())->exists()) {
+                throw ValidationException::withMessages(['entry' => 'Cancel the active interview before removing this candidate.']);
+            }
+            $card->delete();
         });
 
         return response()->json(['message' => 'Candidate removed from this position.']);

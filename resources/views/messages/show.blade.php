@@ -78,6 +78,9 @@
             </section>
             <section class="em-card pm-context">
                 <h2>Conversation settings</h2>
+                @can('use-interviews')
+                    <a class="em-btn" href="{{ route('interviews.index') }}"><flux:icon.calendar-days class="size-4"/> Interviews</a>
+                @endcan
                 <form method="post" action="{{ route('messages.update', $thread->id) }}" data-archive>
                     @csrf @method('PATCH')
                     <input type="hidden" name="action" value="{{ $archived ? 'restore' : 'archive' }}">
@@ -85,7 +88,7 @@
                 </form>
                 <small>New messages return this conversation to your inbox.</small>
                 @if ($canReply)
-                    <form method="post" action="{{ route('messages.update', $thread->id) }}" data-confirm="Both of you will lose access to this conversation. The request will close and cannot be reopened.">
+                    <form method="post" action="{{ route('messages.update', $thread->id) }}" data-confirm="Both of you will lose access to this conversation and its interviews. The request will close and cannot be reopened.">
                         @csrf @method('PATCH')
                         <input type="hidden" name="action" value="end">
                         <button class="em-btn danger"><flux:icon.x-circle class="size-4"/> End conversation</button>

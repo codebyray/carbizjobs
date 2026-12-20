@@ -132,6 +132,9 @@
                 @if (auth()->user()->hasVerifiedEmail())
                     <div class="portal-nav-group">
                         <h2>Account</h2>
+                        @can('use-interviews')
+                            <flux:sidebar.item icon="calendar-days" :href="route('interviews.index')" :current="request()->routeIs('interviews.*')">Interviews</flux:sidebar.item>
+                        @endcan
                         @can('use-messages')
                             @php($unreadThreads = \App\Models\ContactRequest::conversationsFor(auth()->user())->archivedFor(auth()->user(), false)->whereHas('messages', fn ($q) => $q->unreadBy(auth()->user()))->count())
                             <flux:sidebar.item icon="chat-bubble-left-right" :href="route('messages.index')" :current="request()->routeIs('messages.*')">

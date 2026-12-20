@@ -18,6 +18,7 @@ enum NoticeTopic: string
     case FollowUp = 'application_follow_up';
     case MessageReports = 'message_reports';
     case MessageSafety = 'message_safety';
+    case Interviews = 'interviews';
     case Messages = 'private_messages';
     case Inquiries = 'employer_inquiries';
     case InquiryResponses = 'inquiry_responses';
@@ -46,6 +47,7 @@ enum NoticeTopic: string
             self::FollowUp => 'Application follow-up reminders',
             self::MessageReports => 'Private message review queue',
             self::MessageSafety => 'Message report decisions and sending limits',
+            self::Interviews => 'Interview invitations and schedule changes',
             self::Messages => 'Private messages',
             self::Inquiries => 'Employer contact requests',
             self::InquiryResponses => 'Candidate responses to contact requests',
@@ -80,6 +82,7 @@ enum NoticeTopic: string
             self::Companies => $user->can(['employer-portal', 'company.own.view']),
             self::Listings, self::Expiration, self::WeeklyPerformance => $user->can(['employer-portal', 'jobs.own.view']),
             self::MessageReports => $user->can(['admin.access', 'messages.moderate']),
+            self::Interviews => $user->can('use-interviews'),
             self::MessageSafety, self::Messages => $user->can('use-messages'),
             self::Inquiries => $user->can(['candidate-portal', 'profile.own.view']),
             self::InquiryResponses, self::Upgrades => $user->can('employer-portal'),
