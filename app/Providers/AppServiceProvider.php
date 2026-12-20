@@ -4,10 +4,14 @@ namespace App\Providers;
 
 use App\Enums\UserStatus;
 use App\Models\User;
+use App\Services\AccountSecurity;
 use App\Services\PlatformSignals;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\EloquentUserProvider;
+use Illuminate\Auth\Events\CurrentDeviceLogout;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +23,8 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
+use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
+use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 
 class AppServiceProvider extends ServiceProvider
@@ -49,11 +55,35 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(ValidTwoFactorAuthenticationCodeProvided::class, function ($event) {
             abort_unless($event->user->status === UserStatus::Active
                 && session()->pull('login.version', 0) === (int) $event->user->moderation_version, 403);
+            request()->attributes->set('verified_login', $event->user->id);
+        });
+
+        Event::listen(TwoFactorAuthenticationConfirmed::class, function ($event) {
+            session()->put('security_verified', $event->user->id);
+        });
+
+        Event::listen(Failed::class, function (Failed $event) {
+            if ($event->guard === 'web' && request()->routeIs('login.store')) {
+                AccountSecurity::failed($event->user, 'failed');
+            }
+        });
+
+        Event::listen(TwoFactorAuthenticationFailed::class, fn ($event) => AccountSecurity::failed($event->user, 'challenge-failed'));
+
+        Event::listen([Logout::class, CurrentDeviceLogout::class], function ($event) {
+            if ($event->guard === 'web') {
+                AccountSecurity::end($event->user);
+            }
         });
 
         Event::listen(Login::class, function (Login $event) {
             if ($event->guard === 'web' && $event->user instanceof User) {
-                session()->put('account_version', (int) $event->user->moderation_version);
+                $outcome = match (true) {
+                    Auth::guard('web')->viaRemember() => 'remembered',
+                    request()->attributes->get('verified_login') === $event->user->id => 'two-factor',
+                    default => 'login',
+                };
+                AccountSecurity::start($event->user, $outcome);
                 // Keep the profile update timestamp unchanged.
                 DB::table('users')->where('id', $event->user->id)->update(['last_login_at' => now()]);
             }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountSecurityController;
 use App\Http\Controllers\Admin\AnalyticsController as AdminAnalyticsController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\FeedController;
@@ -29,6 +30,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StripeWebhookController;
+use App\Http\Middleware\RequireStaffTwoFactor;
 use App\Models\Department;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
@@ -184,7 +186,7 @@ Route::domain($domain)->get('/companies/{slug}', [CompanyProfileController::clas
     ->where('slug', '[a-z0-9-]+')->name('companies.show');
 
 Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')->name('admin.')
-    ->middleware(['auth', 'verified', 'can:admin.access'])->controller(ModerationController::class)->group(function () {
+    ->middleware(['auth', 'verified', 'can:admin.access', RequireStaffTwoFactor::class])->controller(ModerationController::class)->group(function () {
         Route::middleware('can:audit.view')->prefix('audit-log')->name('audit.')->group(function () {
             Route::get('/', [AuditController::class, 'index'])->name('index');
             Route::get('{event}', [AuditController::class, 'show'])->whereNumber('event')->name('show');
@@ -203,6 +205,13 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
 
         Route::middleware('can:users.view')->prefix('users')->name('users.')->group(function () {
             Route::get('/', [AdminUserController::class, 'index'])->name('index');
+            Route::middleware('can:users.security')->controller(AccountSecurityController::class)->group(function () {
+                Route::get('sign-ins', 'history')->name('history');
+                Route::get('{user}/security', 'show')->whereNumber('user')->name('security');
+                Route::post('{user}/security/{action}', 'change')->whereNumber('user')
+                    ->whereIn('action', ['session-revoked', 'sessions-revoked', 'two-factor-required', 'two-factor-optional'])
+                    ->middleware('throttle:20,1')->name('security.change');
+            });
             Route::get('{user}', [AdminUserController::class, 'show'])->whereNumber('user')->name('show');
             Route::get('{user}/roles', [RoleController::class, 'assignments'])->whereNumber('user')
                 ->middleware('can:roles.manage')->name('roles');

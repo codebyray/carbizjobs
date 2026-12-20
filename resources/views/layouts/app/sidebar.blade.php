@@ -113,7 +113,7 @@
                     @if (auth()->user()->hasVerifiedEmail())
                         <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')">Notifications</flux:sidebar.item>
                     @endif
-                    <flux:sidebar.item icon="cog-6-tooth" :href="route('profile.edit')" :current="request()->routeIs('profile.edit', 'security.edit', 'appearance.edit')">Settings</flux:sidebar.item>
+                    <flux:sidebar.item icon="cog-6-tooth" :href="route('profile.edit')" :current="request()->routeIs('profile.edit', 'security.edit', 'security.sessions', 'appearance.edit')">Settings</flux:sidebar.item>
                 </div>
             </nav>
             <div class="portal-board-link portal-nav-group">

@@ -115,6 +115,9 @@ final class ManageStaffAccess
             foreach ($add as $role) {
                 $account->assignRole($role);
             }
+            if (! $account->can('admin.access')) {
+                $account->staff_two_factor_required = false;
+            }
             $account->moderation_version++;
             $account->setRememberToken(null);
             Password::deleteToken($account);

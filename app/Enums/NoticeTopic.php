@@ -6,6 +6,7 @@ use App\Models\User;
 
 enum NoticeTopic: string
 {
+    case Security = 'security';
     case AccountStatus = 'account_status';
     case Companies = 'companies';
     case Listings = 'listings';
@@ -26,6 +27,7 @@ enum NoticeTopic: string
     public function label(): string
     {
         return match ($this) {
+            self::Security => 'Account security',
             self::AccountStatus => 'Account status',
             self::Companies => 'Company decisions',
             self::Listings => 'Job submissions and decisions',
@@ -59,6 +61,7 @@ enum NoticeTopic: string
         }
 
         return match ($this) {
+            self::Security => true,
             self::Companies => $user->can(['employer-portal', 'company.own.view']),
             self::Listings, self::Expiration, self::WeeklyPerformance => $user->can(['employer-portal', 'jobs.own.view']),
             self::Upgrades => $user->can('employer-portal'),
@@ -76,7 +79,7 @@ enum NoticeTopic: string
 
     public function enabled(User $user, string $channel): bool
     {
-        if ($this === self::AccountStatus) {
+        if (in_array($this, [self::AccountStatus, self::Security], true)) {
             return true;
         }
 
@@ -85,6 +88,6 @@ enum NoticeTopic: string
 
     public static function forUser(User $user, bool $includeRequired = false): array
     {
-        return array_filter(self::cases(), fn (self $topic) => ($includeRequired || $topic !== self::AccountStatus) && $topic->allowed($user));
+        return array_filter(self::cases(), fn (self $topic) => ($includeRequired || ! in_array($topic, [self::AccountStatus, self::Security], true)) && $topic->allowed($user));
     }
 }

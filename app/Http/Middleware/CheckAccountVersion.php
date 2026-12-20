@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\AccountSecurity;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,7 +15,7 @@ final class CheckAccountVersion
         // A session that predates a restriction must not work again after reinstatement.
         $guard = Auth::guard('web');
         if ($request->session()->has($guard->getName()) && ($user = $guard->user())
-            && $request->session()->get('account_version', 0) !== (int) $user->moderation_version) {
+            && ! AccountSecurity::valid($user)) {
             $guard->logoutCurrentDevice();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

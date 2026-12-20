@@ -4,6 +4,9 @@
             <h1>Users</h1>
             <p>Find an account, check access and help with sign-in.</p>
         </div>
+        @can('users.security')
+            <a class="em-btn" href="{{ route('admin.users.history') }}"><flux:icon.clock class="size-4"/> Sign-in history</a>
+        @endcan
     </div>
 
     <div class="portal-metrics user-counts">

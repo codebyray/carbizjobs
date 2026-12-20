@@ -1,0 +1,22 @@
+.security-policy, .security-sessions { margin-bottom: 22px }
+.security-policy, .security-row, .security-empty { padding: 18px 22px }
+.security-policy { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; justify-content: space-between }
+.security-row {
+    display: grid; align-items: center; gap: 14px; overflow-wrap: anywhere;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 170px;
+    font-size: 14px; font-weight: 550;
+}
+.security-row + .security-row { border-top: 1px solid var(--stroke) }
+.security-row small { display: block; color: var(--secondary); font-size: 13px; font-weight: 500 }
+.security-row > :last-child:nth-child(4) { justify-self: end }
+.security-filter { display: flex; gap: 3px; background: var(--subtle); padding: 4px; border-radius: 10px }
+.security-filter a { padding: 6px 10px; color: var(--secondary); border-radius: 7px }
+.security-filter a[aria-current], .security-filter a:hover { background: var(--panel); color: var(--action); box-shadow: 0 1px 4px #062b501a }
+@media (max-width: 1160px) {
+    .security-row { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .security-row > :last-child:nth-child(4) { justify-self: start }
+}
+@media (max-width: 580px) {
+    .security-row { grid-template-columns: minmax(0, 1fr); gap: 10px }
+    .security-policy, .security-row, .security-empty { padding: 16px }
+}

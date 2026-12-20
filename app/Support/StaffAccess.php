@@ -15,6 +15,7 @@ final class StaffAccess
         'User support' => [
             'users.view' => 'View user accounts',
             'users.update' => 'Send password reset and verification emails',
+            'users.security' => 'Review sign-ins and revoke user sessions',
             'users.moderate' => 'Moderate accounts and read private notes',
             'candidates.view' => 'View candidate activity counts',
             'applications.view' => 'View tracked application counts',
@@ -36,6 +37,7 @@ final class StaffAccess
 
     public const REQUIRES = [
         'users.update' => ['users.view'],
+        'users.security' => ['users.view'],
         'users.moderate' => ['users.view'],
         'candidates.view' => ['users.view'],
         'applications.view' => ['candidates.view'],

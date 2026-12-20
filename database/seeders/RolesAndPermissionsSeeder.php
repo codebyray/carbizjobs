@@ -20,6 +20,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'users.create',
             'users.update',
             'users.moderate',
+            'users.security',
             'users.delete',
 
             'employers.view',

@@ -11,6 +11,9 @@
         <div class="em-row">
             <span class="platform-context">User #{{ $account->id }}</span>
             <span class="em-badge {{ $account->status->value }}">{{ $account->status->name }}</span>
+            @can('users.security')
+                <a class="em-btn" href="{{ route('admin.users.security', $account) }}"><flux:icon.shield-check class="size-4"/> Security &amp; sessions</a>
+            @endcan
             @can('audit.view')
                 <a class="em-btn" href="{{ route('admin.audit.index', ['subject' => 'user:'.$account->id]) }}"><flux:icon.clock class="size-4"/> Audit history</a>
             @endcan

@@ -85,6 +85,16 @@ Run `php artisan migrate` and build the assets. The migration grants `audit.view
 - Encrypted comments and before-and-after values are excluded from search. Only selected settings and import counts are logged. Credentials, password reset links, raw provider responses and reporter text are excluded. Account names and job titles are resolved from current records, with identifiers retained after deletion. The log has no edit or delete controls.
 - The log covers administrative decisions and support outcomes, including failed mail and manual import attempts, plus automatic suspension expiry. Viewing pages, rejected authorization checks and invalid form submissions do not create events.
 
+### Account security and sessions
+
+Run `php artisan migrate` and rebuild the assets. The migration grants `users.security` to the existing admin role. Keep the scheduler and notification worker running. No session driver change is needed.
+
+- **Users → Sign-in history** shows the last 90 days of successful sign-ins, remembered sign-ins, failed passwords and failed second factors. Unknown accounts have no stored identifier. **Users → User details → Security & sessions** shows the account’s active sessions. These screens require `admin.access`, `users.view` and `users.security`. Grant this permission only to staff who need access to IP addresses.
+- Admin actions require a confirmation and a private audit reason. Only another full admin with `roles.manage` can change a staff account. Requiring 2FA is opt-in per verified staff member. Policy changes sign out all devices. A required account must complete enrollment or a two-factor challenge for admin access. Making 2FA optional preserves existing enrollment.
+- **Settings → Security → Review sessions and sign-ins** requires recent password confirmation and lets a user revoke another session. Revoking one session clears the shared remember token. Other active sessions stay open. Changing the password ends all other sessions. A forgotten-password reset or admin sign-out ends every session.
+- An independent record ID in the Laravel session links each device to a database record. Revocations apply on the next authenticated request. Existing sessions appear on first use. There is no historical backfill. Devices show the first observed IP, stored encrypted, and a coarse browser and operating system label. The registry stores no passwords, raw user agents, session cookies or 2FA codes. Activity timestamps refresh at most once a minute. Daily cleanup marks idle sessions expired and deletes records older than 90 days except active sessions.
+- Verified active users receive inbox and queued email alerts for admin security actions, unfamiliar browser and operating system combinations after the first recorded sign-in, and five failed attempts within 15 minutes. Repeat failure alerts have a one-hour cooldown. Device labels cannot distinguish two computers using the same browser and operating system. Security alerts are required.
+
 ## Job board data
 
 New installations seed the roles and job board reference tables during setup. Existing installations can apply just the job board changes without resetting role permissions.

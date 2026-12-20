@@ -2,6 +2,7 @@
 
 use App\Actions\ModerateAccount;
 use App\Models\JobSource;
+use App\Models\LoginActivity;
 use App\Services\PlatformHealth;
 use App\Services\PlatformSignals;
 use Illuminate\Foundation\Inspiring;
@@ -14,6 +15,8 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::call(fn () => PlatformSignals::record('scheduler'))->everyMinute()->name('health:heartbeat');
+
+Schedule::call(fn () => LoginActivity::pruneHistory())->name('accounts:prune-history')->daily()->withoutOverlapping();
 
 Schedule::command('admins:weekly-digest')->name('admins:weekly-digest')->timezone('America/New_York')->weeklyOn(1, '08:00')->withoutOverlapping();
 

@@ -39,6 +39,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'last_login_at' => 'datetime',
             'status' => UserStatus::class,
             'moderation_version' => 'integer',
+            'staff_two_factor_required' => 'boolean',
             'suspended_until' => 'datetime',
             'password' => 'hashed',
             'notification_preferences' => 'array',
@@ -57,6 +58,24 @@ class User extends Authenticatable implements MustVerifyEmail
             ->take(2)
             ->map(fn ($word) => Str::substr($word, 0, 1))
             ->implode('');
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (User $user) {
+            // Covers Fortify's direct disable and force-replace endpoints as well as Livewire.
+            if ($user->staff_two_factor_required && $user->getRawOriginal('two_factor_confirmed_at')
+                && ($user->isDirty('two_factor_secret') || ! $user->two_factor_confirmed_at)) {
+                abort(403);
+            }
+        });
+
+        static::updated(function (User $user) {
+            if ($user->wasChanged('moderation_version')) {
+                LoginActivity::where('user_id', $user->id)->where('version', '<', $user->moderation_version)
+                    ->whereNull('ended_at')->update(['ended_at' => now(), 'end_reason' => 'Access changed']);
+            }
+        });
     }
 
     public function dashboardRoute(): string

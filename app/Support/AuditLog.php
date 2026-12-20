@@ -18,6 +18,10 @@ final class AuditLog
         'Sign-in support' => [
             'password-reset' => 'Password reset link', 'verification' => 'Verification email',
         ],
+        'Account security' => [
+            'session-revoked' => 'Session revoked', 'sessions-revoked' => 'All sessions revoked',
+            'two-factor-required' => 'Staff 2FA required', 'two-factor-optional' => 'Staff 2FA made optional',
+        ],
         'Accounts' => [
             'suspend' => 'Account suspended', 'ban' => 'Account banned', 'reinstate' => 'Account reinstated',
             'expired' => 'Suspension expired', 'note' => 'Private note added',
@@ -64,6 +68,7 @@ final class AuditLog
         foreach (self::AREAS as $area => $actions) {
             $abilities = match ($area) {
                 'Sign-in support' => ['users.view', 'users.update'],
+                'Account security' => ['users.view', 'users.security'],
                 'Accounts' => ['users.view', 'users.moderate'],
                 'Access' => ['roles.manage'],
                 'Companies' => ['employers.view'],

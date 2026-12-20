@@ -76,6 +76,8 @@ test('a successful login is recorded without editing the profile and failed atte
     $this->post(route('login.store'), ['email' => $this->owner->email, 'password' => 'password'])->assertSessionHasNoErrors();
     expect($this->owner->fresh()->last_login_at->equalTo(now()))->toBeTrue()
         ->and($this->owner->fresh()->updated_at->equalTo($this->owner->updated_at))->toBeTrue();
+    // View the account from a separate admin session.
+    $this->flushSession();
     $this->actingAs($this->admin)->get(route('admin.users.show', $this->owner))->assertSee('16:25 UTC');
 });
 
