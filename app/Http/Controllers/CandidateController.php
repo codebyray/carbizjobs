@@ -43,19 +43,12 @@ final class CandidateController
         $save = $request->isMethod('put');
         SavedJob::setForCandidate($kind, $id, $save);
 
-        $redirect = $request->input('return_to') === 'listing' ? to_route('jobs.show', [$kind, $id]) : back();
+        $redirect = back();
+        if ($request->input('return_to') === 'listing') {
+            $query = $kind === 'direct' ? JobListing::visible() : ExternalJob::visible();
+            $redirect = redirect()->to($query->findOrFail($id)->publicUrl());
+        }
 
         return $redirect->with('notice', $save ? 'Job saved.' : 'Job removed from your saved list.');
-    }
-
-    public function show(Request $request, string $kind, int $id): View
-    {
-        $query = $kind === 'direct' ? JobListing::visible()->with('employer') : ExternalJob::visible()->with('source');
-        if ($request->user()?->can(['candidate-portal', 'jobs.saved.view'])) {
-            $query->withExists(['saves as is_saved' => fn ($q) => $q->where('user_id', $request->user()->id)]);
-        }
-        $job = $query->with('employmentType')->findOrFail($id);
-
-        return view('candidate.job', compact('job', 'kind'));
     }
 }

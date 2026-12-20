@@ -79,7 +79,7 @@ final class SendJobAlert implements ShouldBeUnique, ShouldQueue
                         'place' => $job->city ? $job->city.', '.$job->state_code : 'Remote · '.implode(', ', $job->eligible_states ?: ['US']),
                         'source' => $kind === 'partner' ? ($job->source->attribution ?: $job->source->name) : null,
                         'affiliate' => $kind === 'partner' && $job->source->isAffiliate(),
-                        'url' => route('jobs.show', [$kind, $job->id]),
+                        'url' => $job->publicUrl(),
                     ];
                 }
                 if (count($matches) === 10) {

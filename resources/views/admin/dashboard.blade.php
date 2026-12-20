@@ -43,8 +43,4 @@
         </div>
         <x-admin.listings :jobs="$jobs" empty="No jobs awaiting review."/>
     @endisset
-    <div class="em-footer">
-        <a href="{{ route('profile.edit') }}">Profile</a>
-        <a href="{{ route('security.edit') }}">Security</a>
-    </div>
 </x-employer.layout>

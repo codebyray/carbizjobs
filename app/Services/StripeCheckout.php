@@ -18,7 +18,7 @@ class StripeCheckout
         $test = str_starts_with((string) config('promotions.stripe_secret'), 'sk_test_');
 
         return str_starts_with((string) config('promotions.webhook_secret'), 'whsec_')
-            && ($test || (self::live() && app()->isProduction() && config('promotions.allow_live')));
+            && (($test && ! app()->isProduction()) || (self::live() && app()->isProduction() && config('promotions.allow_live')));
     }
 
     private function client(): StripeClient

@@ -32,11 +32,17 @@ final class JobFacets
 
     private array $typeById;
 
+    private array $types;
+
+    private array $totals = [];
+
     public function __construct(array $values)
     {
         $departments = Department::where('is_active', true)->orderBy('sort_order')
             ->with(['categories' => fn ($q) => $q->orderBy('sort_order')])->get();
-        $types = EmploymentType::where('is_active', true)->orderBy('sort_order')->get();
+        $types = EmploymentType::orderBy('sort_order')->get();
+        $this->types = $types->keyBy('id')->all();
+        $types = $types->where('is_active', true);
         $this->typeById = $types->pluck('slug', 'id')->all();
         $categories = [];
         foreach ($departments as $department) {
@@ -103,8 +109,22 @@ final class JobFacets
         }
     }
 
+    public function attachEmploymentTypes(iterable $jobs): void
+    {
+        foreach ($jobs as $job) {
+            $job->setRelation('employmentType', $this->types[$job->employment_type_id]);
+        }
+    }
+
+    public function totalFor(string $model): int
+    {
+        return $this->totals[$model];
+    }
+
     private function countOptions(Builder $jobs): void
     {
+        $model = $jobs->getModel()::class;
+        $this->totals[$model] = 0;
         $columns = ['job_category_id', 'employment_type_id', 'workplace', 'state_code', 'eligible_states'];
         $groups = $jobs->toBase()->select($columns)->selectRaw('count(*) as total')->groupBy($columns)->cursor();
 
@@ -124,6 +144,10 @@ final class JobFacets
                 if ($this->selected[$field] && ! array_intersect(array_keys($this->selected[$field]), $values)) {
                     $misses[] = $field;
                 }
+            }
+            // Each group represents distinct listings, even for a remote role eligible in several states.
+            if (! $misses) {
+                $this->totals[$model] += (int) $row->total;
             }
             foreach ($keys as $field => $values) {
                 if (! $misses || $misses === [$field]) {

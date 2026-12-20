@@ -10,8 +10,11 @@ use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\ListingController;
 use App\Http\Controllers\Employer\OrderController;
 use App\Http\Controllers\JobAlertController;
+use App\Http\Controllers\JobDirectoryController;
 use App\Http\Controllers\JobOutboundController;
+use App\Http\Controllers\JobPageController;
 use App\Http\Controllers\LiveJobOutboundController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Models\Department;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -19,7 +22,18 @@ use Illuminate\Support\Facades\Route;
 
 $domain = config('app.portal_domain');
 
+Route::get('/robots.txt', function () use ($domain) {
+    $public = ! $domain || request()->getHost() === $domain;
+    $rules = $public ? "Allow: /\nDisallow: /jobs/*/out\nSitemap: ".route('sitemap') : 'Disallow: /';
+
+    return response("User-agent: *\n".$rules."\n")->header('Content-Type', 'text/plain');
+})->name('robots');
+
 Route::domain($domain)->group(function () use ($domain) {
+    Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+    Route::get('/sitemaps/jobs-{page}.xml', SitemapController::class)->where('page', '[1-9][0-9]{0,6}')->name('sitemap.jobs');
+    Route::get('/jobs/in/{state}/{city?}', JobDirectoryController::class)->name('jobs.place');
+    Route::get('/jobs/category/{category}/{state?}', JobDirectoryController::class)->name('jobs.category');
     Route::view('/', 'welcome')->name('home');
     Route::view('/jobs', 'welcome')->name('jobs.index');
     Route::get('/jobs/department/{department}', function (string $department) {
@@ -35,7 +49,11 @@ Route::domain($domain)->group(function () use ($domain) {
 
         return to_route('jobs.index', ['department' => $active->slug] + request()->query());
     })->name('jobs.department');
-    Route::get('/jobs/{kind}/{id}', [CandidateController::class, 'show'])
+    Route::get('/jobs/{slug}-{id}', [JobPageController::class, 'show'])
+        ->where('slug', '[a-z0-9-]+')->whereNumber('id')->name('jobs.listing');
+    Route::get('/jobs/partner/{slug}-{id}', [JobPageController::class, 'show'])
+        ->where('slug', '[a-z0-9-]+')->whereNumber('id')->defaults('kind', 'partner')->name('jobs.partner');
+    Route::get('/jobs/{kind}/{id}', [JobPageController::class, 'legacy'])
         ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('jobs.show');
     Route::post('/jobs/live/{slug}/out', LiveJobOutboundController::class)->middleware('throttle:30,1')->name('jobs.live.out');
     Route::get('/jobs/{kind}/{id}/out', JobOutboundController::class)

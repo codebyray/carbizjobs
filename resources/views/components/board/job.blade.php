@@ -1,13 +1,14 @@
 <article x-data {{ $attributes->class(['job-card', 'feature-card' => $featured, 'job-row' => !$featured, 'highlighted' => $job->highlighted]) }}>
     <div class="company-icon" aria-hidden="true">
         @if($logo)
-            <img src="{{ $logo }}" width="48" height="48" alt="">
+            <img src="{{ $logo }}" width="48" height="48" loading="lazy" decoding="async" alt="">
         @else
             {{ $initials }}
         @endif
     </div>
     <div class="job-info">
-        <h3><button class="job-title" type="button" @click="$refs.details.showModal()" aria-haspopup="dialog">{{ $job->title }}</button></h3>
+        <h3><a class="job-title" href="{{ $job->publicUrl() }}" aria-haspopup="dialog"
+            @click="if (!$event.metaKey && !$event.ctrlKey && !$event.shiftKey && !$event.altKey) { $event.preventDefault(); $refs.details.showModal() }">{{ $job->title }}</a></h3>
         <div class="company-name">{{ $company }}
             @if ($featured || $job->highlighted || $job->bumped_at)
                 <span class="paid-label">Promoted</span>
@@ -48,9 +49,8 @@
                     wire:click="setSaved('{{ $kind }}', {{ $job->id }}, {{ $job->is_saved ? 'false' : 'true' }})">
                     {{ $job->is_saved ? 'Remove saved job' : 'Save job' }}
                 </button>
-            @elseif (auth()->guest())
-                <a class="board-clear mt-4 inline-block" href="{{ route('jobs.show',[$kind,$job->id]) }}">View listing</a>
             @endif
+            <a class="board-clear mt-4 inline-block" href="{{ $job->publicUrl() }}">View listing</a>
         </div>
     </dialog>
 </article>

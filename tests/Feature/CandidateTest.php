@@ -47,14 +47,14 @@ test('candidates bookmark direct and stored partner jobs on the board and reopen
         ->call('setSaved', 'partner', $partner->id, true);
     expect(SavedJob::count())->toBe(2);
     $this->get(route('dashboard'))->assertOk()->assertSee('Recently saved')->assertSee('Confidential')->assertDontSee($job->employer->name);
-    $this->get(route('candidate.saved'))->assertSee($partner->title)->assertSee('Confidential')->assertDontSee($job->employer->name);
-    $this->get(route('jobs.show', ['direct', $job->id]))->assertOk()->assertSee('Remove saved job')->assertDontSee($job->employer->name)
+    $this->get(route('candidate.saved'))->assertSee($partner->title)->assertSee($partner->publicUrl())->assertSee($job->publicUrl())->assertSee('Confidential')->assertDontSee($job->employer->name);
+    $this->get($job->publicUrl())->assertOk()->assertSee('Remove saved job')->assertDontSee($job->employer->name)
         ->assertSee(route('jobs.out', ['direct', $job->id]))->assertDontSee($job->apply_url);
-    $this->get(route('jobs.show', ['partner', $partner->id]))->assertOk()->assertSee('Automotive Service Advisor');
-    $this->put(route('candidate.bookmark', ['partner', $partner->id]), ['return_to' => 'listing'])->assertRedirect(route('jobs.show', ['partner', $partner->id]));
+    $this->get($partner->publicUrl())->assertOk()->assertSee('Automotive Service Advisor');
+    $this->put(route('candidate.bookmark', ['partner', $partner->id]), ['return_to' => 'listing'])->assertRedirect($partner->publicUrl());
     $this->assertDatabaseCount('job_clicks', 0);
     $partner->source->forceFill(['is_enabled' => false])->save();
-    $this->get(route('jobs.show', ['partner', $partner->id]))->assertNotFound();
+    $this->get($partner->publicUrl())->assertNotFound();
     $this->get(route('candidate.saved'))->assertSee('Listing unavailable')->assertDontSee($partner->title);
     $this->delete(route('candidate.bookmark', ['partner', $partner->id]))->assertRedirect();
     Livewire::test(JobBoard::class)->call('setSaved', 'direct', $job->id, false);
@@ -161,10 +161,10 @@ test('daily digest follows board visibility, includes newly imported jobs and do
             ->and($mail->matches[1]['source'])->toBe('The Jobs API');
         $message = $mail->toMail($this->candidate);
         $html = (string) $message->render();
-        expect($html)->toContain('logo_white.png', 'New jobs for you', 'Unsubscribe from this alert', route('jobs.show', ['partner', $partner->id]))
+        expect($html)->toContain('logo_white.png', 'New jobs for you', 'Unsubscribe from this alert', $partner->publicUrl())
             ->not->toContain($direct->employer->name, $partner->apply_url, 'DealerByNet');
         $text = (string) app(Markdown::class)->renderText($message->markdown, $message->data());
-        expect($text)->toContain('Partner Technician', 'Unsubscribe', route('jobs.show', ['direct', $direct->id]));
+        expect($text)->toContain('Partner Technician', 'Unsubscribe', $direct->publicUrl());
 
         return true;
     });

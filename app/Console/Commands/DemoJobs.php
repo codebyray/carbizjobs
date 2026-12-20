@@ -26,7 +26,7 @@ class DemoJobs extends Command
 
     public const OWNER = 'preview@carbizjobs.invalid';
 
-    private const SOURCE = 'cbj-local-preview';
+    public const SOURCE = 'cbj-local-preview';
 
     private const JOBS = [
         // Title, employer, ZIP, category, pay range in dollars, placement, optional work setting and job type.

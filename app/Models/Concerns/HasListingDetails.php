@@ -6,12 +6,14 @@ use App\Enums\Workplace;
 use App\Models\EmploymentType;
 use App\Models\JobCategory;
 use App\Models\JobClick;
+use App\Models\JobListing;
 use App\Models\SavedJob;
 use App\Models\State;
 use App\Models\ZipCode;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 trait HasListingDetails
@@ -31,6 +33,27 @@ trait HasListingDetails
                 'expires_at' => ['nullable', 'date', Rule::when(filled($listing->published_at), 'after:published_at')],
             ])->validate();
         });
+    }
+
+    public function publicSlug(): string
+    {
+        $place = $this->workplace === Workplace::Remote ? 'remote-us' : $this->city.' '.$this->state_code;
+        $title = rtrim(Str::limit(Str::slug($this->title), 110, ''), '-');
+
+        return Str::slug(($title ?: 'automotive-job').' '.$place);
+    }
+
+    public function publicUrl(): string
+    {
+        return route($this instanceof JobListing ? 'jobs.listing' : 'jobs.partner', [
+            'slug' => $this->publicSlug(),
+            'id' => $this->getKey(),
+        ]);
+    }
+
+    public function isSample(): bool
+    {
+        return strtolower((string) parse_url($this->apply_url, PHP_URL_HOST)) === 'carbizjobs.invalid';
     }
 
     public function category(): BelongsTo

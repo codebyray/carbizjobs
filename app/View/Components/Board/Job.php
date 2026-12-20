@@ -47,7 +47,7 @@ class Job extends Component
         $direct = $job instanceof JobListing;
         $company = $direct ? $job->publicCompanyName() : $job->company_name;
         $logo = $direct && $job->publicLogoPath() ? $job->employer->logoUrl() : null;
-        $demo = parse_url($job->apply_url, PHP_URL_HOST) === 'carbizjobs.invalid';
+        $demo = $job->isSample();
         $location = $job->workplace === Workplace::Remote
             ? 'Remote · '.implode(', ', $job->eligible_states ?: ['U.S.'])
             : implode(', ', array_filter([$job->city, $job->state_code]));

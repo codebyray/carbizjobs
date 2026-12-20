@@ -29,6 +29,10 @@ Setup installs locked dependencies, copies the example environment if needed, ge
 
 For an **existing installation**, preserve the application key and local environment. Use composer install, npm ci, php artisan migrate and npm run build. The bundled Predis client supports Redis sessions, queues and cache without a PHP extension.
 
+## Search and launch
+
+See the [launch checklist](docs/launch.md) for release checks, public job URLs, indexing rules and rollback. Run `php artisan jobs:launch-check` to inspect production prerequisites without changing data. A local installation with demo credentials and Vite running will intentionally fail this production check.
+
 ## Production runtime
 
 Use PHP 8.5 for PHP-FPM, Composer, queue workers and scheduled tasks. Install the PDO driver for the production database. Run `composer check-platform-reqs --no-dev` after installing dependencies. Reload PHP-FPM and restart long-running workers when changing PHP versions.

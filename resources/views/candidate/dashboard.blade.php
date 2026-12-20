@@ -15,8 +15,4 @@
         <div class="em-heading"><h2>Job alerts</h2><a class="em-link" href="{{ route('candidate.alerts.index') }}">Manage alerts →</a></div>
         @include('candidate.alert-list',['compact'=>true])
     @endcan
-    <div class="em-footer">
-        <a href="{{ route('profile.edit') }}">Profile</a>
-        <a href="{{ route('security.edit') }}">Security</a>
-    </div>
 </x-employer.layout>

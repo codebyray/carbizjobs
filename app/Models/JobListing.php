@@ -143,6 +143,13 @@ class JobListing extends Model
     }
 
     #[Scope]
+    protected function discoverable(Builder $query): void
+    {
+        $query->visible()->whereRaw("lower(apply_url) not like '%://carbizjobs.invalid/%'")
+            ->whereRaw("lower(apply_url) not like '%://carbizjobs.invalid'");
+    }
+
+    #[Scope]
     protected function promoted(Builder $query, PromotionType $type): void
     {
         $query->whereHas('promotions', fn (Builder $q) => $q->active($type));

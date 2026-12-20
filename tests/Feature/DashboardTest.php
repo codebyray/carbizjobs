@@ -21,7 +21,12 @@ test('verified accounts see the dashboard for their permissions', function (stri
         ->assertOk()
         ->assertSeeText($title)
         ->assertSee(route('profile.edit'))
-        ->assertSee(route('security.edit'));
+        ->assertSee(route('security.edit'))
+        ->assertSee(route('appearance.edit'))
+        ->assertSeeText('My profile')->assertSeeText('Account security')
+        ->assertSeeText($role === 'admin' ? 'Internal' : ucfirst($role))
+        ->assertSeeInOrder(['data-test="portal-topbar"', 'data-test="appearance-menu-button"', 'data-test="user-menu-button"', 'data-test="logout-button"'], false)
+        ->assertDontSee('sidebar-menu-button');
 })->with([
     ['admin', 'Admin dashboard'],
     ['employer', 'Employer dashboard'],

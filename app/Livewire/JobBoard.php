@@ -134,8 +134,8 @@ class JobBoard extends Component
             $this->reset('sort');
         }
         $facets = new JobFacets($this->only(JobSearch::FILTERS));
-        $direct = JobSearch::filter(JobListing::visible()->with(['employer', 'employmentType']), $location, $facets, $this->keywords, $this->sort);
-        $partners = JobSearch::filter(ExternalJob::visible()->with(['source', 'employmentType']), $location, $facets, $this->keywords, $this->sort);
+        $direct = JobSearch::filter(JobListing::visible(), $location, $facets, $this->keywords, $this->sort);
+        $partners = JobSearch::filter(ExternalJob::visible()->with('source'), $location, $facets, $this->keywords, $this->sort);
         $featured = fn (Builder $q) => $q->active(PromotionType::Featured);
 
         if (auth()->user()?->can(['candidate-portal', 'jobs.saved.view'])) {
@@ -164,17 +164,26 @@ class JobBoard extends Component
             'sort' => $this->sort !== 'newest' ? $this->sort : '',
         ];
 
+        $featuredJobs = $rail->get();
+        $directJobs = $direct
+            ->withExists(['promotions as highlighted' => fn (Builder $q) => $q->active(PromotionType::Highlighted)])
+            ->paginate(10, pageName: 'directPage', total: max(0, $facets->totalFor(JobListing::class) - $featuredJobs->count()));
+        $partnerJobs = $partners->paginate(10, pageName: 'partnerPage', total: $facets->totalFor(ExternalJob::class));
+
+        $visibleDirect = $featuredJobs->concat($directJobs->items());
+        $visibleDirect->load('employer');
+        $facets->attachEmploymentTypes($visibleDirect);
+        $facets->attachEmploymentTypes($partnerJobs);
+
         return view('livewire.job-board', [
             'liveProviders' => JobSource::liveProviders(),
             'boardQuery' => array_filter($query, fn ($value) => $value !== ''),
             'area' => $location,
             'distances' => JobLocation::DISTANCES,
             'facets' => $facets,
-            'featured' => $rail->get(),
-            'direct' => $direct
-                ->withExists(['promotions as highlighted' => fn (Builder $q) => $q->active(PromotionType::Highlighted)])
-                ->paginate(10, pageName: 'directPage'),
-            'partners' => $partners->paginate(10, pageName: 'partnerPage'),
+            'featured' => $featuredJobs,
+            'direct' => $directJobs,
+            'partners' => $partnerJobs,
             'filtered' => $this->keywords !== '' || $this->location !== '' || array_filter($facets->selected),
         ]);
     }
