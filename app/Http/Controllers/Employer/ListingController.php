@@ -12,6 +12,8 @@ use App\Models\JobListing;
 use App\Models\ListingView;
 use App\Models\State;
 use App\Services\BoardNotices;
+use App\Services\ListingInsights;
+use App\Support\EmployerQuality;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -88,7 +90,11 @@ class ListingController
         $listing->loadCount(['clicks', 'saves', 'views']);
         $clickRate = ListingView::clickRate($listing);
 
-        return view('employer.listings.show', compact('listing', 'offers', 'active', 'pending', 'clickRate'));
+        $quality = EmployerQuality::listing($listing);
+        $insight = ListingInsights::forJobs([$listing])[$listing->id] ?? null;
+        $suggested = $insight && $active->isEmpty() && $quality->score >= 90 ? $insight->upgrade($offers) : null;
+
+        return view('employer.listings.show', compact('quality', 'insight', 'suggested', 'listing', 'offers', 'active', 'pending', 'clickRate'));
     }
 
     public function submit(JobListing $listing): RedirectResponse

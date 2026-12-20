@@ -151,6 +151,23 @@ Enabled feeds refresh every six hours when the Laravel scheduler runs. Use `php 
 
 Run `php artisan migrate` before deploying the portal changes. Restart the queue workers and keep the scheduler running. The bell on verified accounts opens the latest four updates. The full inbox supports unread filtering, marking individual items read or unread and marking everything read. The inbox and email preferences are separate for each available topic. See [Portal notifications and job lifecycle](docs/notifications.md) for delivery, retries, moderation, reports and analytics.
 
+## Employer listing quality and recommendations
+
+Run `php artisan migrate` and `npm run build`. The job and company editors estimate completeness while you type. The dashboard and previews calculate the saved scores from the current fields. The scores are private and advisory. They do not affect submission, moderation, price or search placement.
+
+- A listing earns 20 points for the role, 10 for location, 10 for a destination link, 20 for pay with a positive minimum or maximum, 20 for a description of at least 40 words, 10 for an eight-word or longer summary and 10 for role-specific benefits. Benefits are optional public text, one per line, up to 1,500 characters. Company benefits are never copied into jobs automatically.
+- A company earns 20 points for an introduction of at least 20 words, 15 for a logo, 5 for a cover photo and 10 each for name, business type, culture, benefits, website and location. Changing the name, website, logo or cover still triggers review.
+
+`ListingInsights` uses rolling seven-day windows independently of the selected analytics chart period. Only active companies and live jobs at least seven days into their current publication qualify. The first matching rule wins.
+
+| Signal | Trigger | Suggested action |
+| --- | --- | --- |
+| No outbound clicks | At least 15 distinct viewers and zero clicks | Test the destination and clarify next steps |
+| Few listing views | At least 50 impressions, fewer than five unique viewers per 100 impressions and zero clicks | Review title, category and pay. Consider Highlighted |
+| Visibility down | At least 14 days live, at least 40 impressions in the previous week and a drop of 50% or more | Check location and share the job. Consider a bump, or Featured with at least five recent clicks |
+
+The listing preview suggests a paid option only at 90% completeness or higher, with no active promotion or pending checkout, and only when the existing checkout rules allow that option. Suggestions never create orders. Outbound clicks do not measure completed applications.
+
 ## Employer analytics
 
 Run `php artisan migrate`, build the assets and keep the scheduler running. Verified employers with access to their listings can open **Analytics** at `/analytics` on the app host. The dashboard compares the last 7, 30 or 90 UTC calendar days including today with the preceding period, using absolute changes. Filter by company or select a job to see its own charts. The listing preview retains its lifetime counters.

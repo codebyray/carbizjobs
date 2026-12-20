@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ListingStatus;
 use App\Models\JobListing;
+use App\Services\ListingInsights;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,6 +56,8 @@ class DashboardController
             ->select('job_listings.*')->with(['employer', 'promotions' => fn ($q) => $q->active()->with('order')])->withCount(['views', 'clicks', 'saves'])
             ->orderByDesc('job_listings.updated_at')->orderByDesc('job_listings.id')->paginate(10)->withQueryString();
 
-        return view('employer.dashboard', compact('title', 'listings', 'counts', 'liveCount', 'filter', 'live', 'search'));
+        $insights = ListingInsights::forJobs($listings->items());
+
+        return view('employer.dashboard', compact('insights', 'title', 'listings', 'counts', 'liveCount', 'filter', 'live', 'search'));
     }
 }

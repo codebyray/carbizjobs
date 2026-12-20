@@ -17,6 +17,11 @@
             <div class="message error">{{ $listing->review_notes }}</div>
         @endif
         <x-board.job :job="$listing" :preview="true"/>
+        <x-employer.quality :quality="$quality" title="Listing quality"
+            :edit="auth()->user()->can('update', $listing) ? route('employer.listings.edit', $listing) : null"/>
+        @if ($insight)
+            <x-employer.insight :insight="$insight" :suggested="$suggested"/>
+        @endif
         <div class="em-heading">
             <h2>Lifetime performance</h2>
             <a class="em-link" href="{{ route('employer.analytics', ['listing' => $listing->id]) }}">View analytics →</a>

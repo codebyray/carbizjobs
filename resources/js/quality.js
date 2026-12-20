@@ -1,0 +1,50 @@
+// Only check field completeness in the browser. The existing server rules validate the submitted form.
+document.addEventListener('alpine:init', () => {
+    Alpine.data('qualityMeter', checks => ({
+        done: {},
+        words: {},
+        wordHint(key) {
+            const count = this.words[key] ?? 0;
+            const target = checks[key].words;
+            return count + (count === 1 ? ' word' : ' words') + (count < target ? ' · Aim for at least ' + target : '');
+        },
+        score: 0,
+        nextTip: '',
+        init() {
+            this.$nextTick(() => this.updateQuality());
+        },
+        updateQuality() {
+            const fields = this.$root.elements;
+            const value = name => fields.namedItem(name)?.value.trim() ?? '';
+            const complete = (key, check) => {
+                if (check.words) {
+                    this.words[key] = (value(key).match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu) ?? []).length;
+                    return this.words[key] >= check.words;
+                }
+                switch (key) {
+                    case 'role':
+                        return !!(value('title') && value('job_category_id') && value('employment_type_id'));
+                    case 'location':
+                        return value('workplace') === 'remote' || /^\d{5}$/.test(value('zip_code'));
+                    case 'pay':
+                        return !!value('pay_basis') && Math.max(Number(value('minimum')), Number(value('maximum'))) > 0;
+                    case 'logo':
+                    case 'cover':
+                        return !!value(key) || (check.done && !fields.namedItem('remove_' + key)?.checked);
+                    default:
+                        return !!value(key);
+                }
+            };
+
+            let score = 0;
+            let next;
+            for (const [key, check] of Object.entries(checks)) {
+                this.done[key] = complete(key, check);
+                if (this.done[key]) score += check.points;
+                else next ??= check.tip;
+            }
+            this.score = score;
+            this.nextTip = next ?? 'All checks complete.';
+        },
+    }));
+});

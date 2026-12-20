@@ -40,6 +40,10 @@ final class JobPosting
             },
         ];
 
+        if (filled($job->benefits)) {
+            $data['jobBenefits'] = $job->benefits;
+        }
+
         if ($job->workplace === Workplace::Remote) {
             $data['jobLocationType'] = 'TELECOMMUTE';
             $data['applicantLocationRequirements'] = $job->eligible_states

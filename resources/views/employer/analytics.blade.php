@@ -111,7 +111,14 @@
             </section>
         </div>
         @if ($listing)
-            <a class="em-link" href="{{ route('employer.listings.show', $listing) }}">Manage listing →</a>
+            @if ($insight)
+                <x-employer.insight :insight="$insight"/>
+            @endif
+            <div class="em-row">
+                <x-employer.completeness label="Listing" :quality="App\Support\EmployerQuality::listing($listing)"/>
+                <a class="em-link" href="{{ route('employer.listings.show', $listing) }}#quality">Review recommendations →</a>
+                <a class="em-link" href="{{ route('employer.listings.show', $listing) }}">Manage listing →</a>
+            </div>
         @else
             <section class="portal-section">
                 <header class="portal-section-title">

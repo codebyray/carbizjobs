@@ -1,0 +1,61 @@
+.quality-badges, .quality-badge, .quality-flag, .quality-insight h2, .quality-panel summary, .quality-check {
+    display: flex; align-items: center; gap: 8px;
+}
+.quality-badges { flex-wrap: wrap; margin-top: 7px; gap: 6px 14px }
+.quality-badge, .quality-flag { font-size: 13px; font-weight: 600; gap: 6px; color: var(--secondary) }
+.quality-badge > span, .quality-ring {
+    --fill: var(--action);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    background: conic-gradient(var(--fill) var(--completion), var(--stroke) 0);
+    border-radius: 50%;
+}
+.quality-badge > span { width: 14px; height: 14px }
+.quality-badge > span::after { content: ''; border-radius: 50%; background: var(--panel); width: 8px; height: 8px }
+.quality-badge.complete { color: var(--positive) }
+.quality-badge.complete > span { --fill: var(--positive) }
+.quality-flag { color: var(--warning) }
+.quality-next, .quality-back { display: inline-block; color: var(--action); font-size: 14px; font-weight: 600 }
+.quality-next { margin-top: 7px }
+.quality-back { margin-left: auto }
+.quality-back:hover, .quality-next:hover { text-decoration: underline }
+.portal .em-editor :is(section, label, #quality, #profile-location)[id] { scroll-margin-top: 95px }
+.quality-panel summary { list-style: none; padding: 18px 22px; gap: 16px; cursor: pointer; border-radius: 14px }
+.quality-panel summary::-webkit-details-marker { display: none }
+.quality-panel summary:hover { background: var(--subtle) }
+.quality-panel summary > svg { margin-left: auto; color: var(--action); flex-shrink: 0 }
+.quality-panel[open] .quality-tip { display: none }
+.quality-panel[open] summary > svg { transform: rotate(180deg) }
+.quality-ring { width: 60px; height: 60px }
+.quality-ring strong { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--panel); font-size: 16px }
+.quality-panel summary > span:nth-child(2) strong { font-size: 18px }
+.quality-tip { display: block; font-size: 14px; color: var(--secondary); margin-top: 4px }
+.quality-checks { display: flex; flex-direction: column; padding: 0 22px; font-size: 14px }
+.quality-checks > p { padding-bottom: 16px }
+.quality-check { border-top: 1px solid var(--stroke); padding: 14px 0; gap: 12px }
+.quality-check p { margin-top: 3px }
+.quality-points { color: var(--action); white-space: nowrap; margin-left: auto; font-weight: 600; font-size: 13px }
+.quality-tick { flex-shrink: 0; border-radius: 50%; border: 2px solid var(--stroke); color: transparent }
+.quality-check.done { order: 1; padding: 11px 0 }
+.quality-check.done .quality-tick { background: var(--positive); border-color: var(--positive); color: var(--panel) }
+.quality-check.done .quality-points { color: var(--positive) }
+.quality-check.done :is(p, a) { display: none }
+.quality-insight { padding: 20px 22px }
+.quality-insight svg { color: var(--warning) }
+.quality-insight p { margin-top: 6px; line-height: 1.55 }
+.quality-insight > div { border-top: 1px solid var(--stroke); margin-top: 14px; padding-top: 14px }
+.quality-insight .em-link { margin-top: 8px; display: inline-block }
+@media (max-width: 620px) {
+    .quality-panel summary { display: grid; grid-template-columns: auto 1fr auto; padding: 14px; gap: 10px }
+    .quality-ring { width: 51px; height: 51px }
+    .quality-ring strong { width: 43px; height: 43px; font-size: 14px }
+    .quality-tip { font-size: 13px }
+    .quality-checks { padding: 0 14px }
+    .quality-check { display: grid; grid-template-columns: auto 1fr auto; gap: 8px }
+    .quality-check > div { grid-column: 2; grid-row: 1 / span 2 }
+    .quality-check .em-link { grid-column: 3; text-align: right }
+    .quality-tick { align-self: start }
+    .quality-back { margin-left: 0 }
+    .quality-insight { padding: 16px }
+}

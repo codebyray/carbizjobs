@@ -15,6 +15,14 @@
                 <div class="em-main">
                     <strong>{{ $company->name }}</strong>
                     <p>{{ $company->job_listings_count }} {{ Str::plural('listing', $company->job_listings_count) }}</p>
+                    @php($profile = App\Support\EmployerQuality::company($company))
+                    <div class="quality-badges">
+                        <x-employer.completeness label="Profile" :quality="$profile"/>
+                    </div>
+                    @if ($profile->missing && $company->status->value !== 'suspended' && auth()->user()->can('company.own.update'))
+                        @php($first = array_values($profile->missing)[0])
+                        <a class="quality-next" href="{{ route('employer.companies.edit', $company) }}#{{ $first['anchor'] }}">Next step · {{ $first['label'] }} →</a>
+                    @endif
                     <div class="em-row mt-2 text-sm">
                         @if ($company->public_openings_exists)
                             <a class="em-link" href="{{ $company->publicUrl() }}">View public profile ↗</a>

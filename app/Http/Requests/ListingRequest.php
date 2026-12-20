@@ -33,6 +33,7 @@ class ListingRequest extends FormRequest
             'employment_type_id' => ['required', 'integer', Rule::exists('employment_types', 'id')->where('is_active', true)],
             'summary' => ['nullable', 'string', 'max:500'],
             'description' => ['nullable', 'string', 'max:15000'],
+            'benefits' => ['nullable', 'string', 'max:1500'],
             'is_confidential' => ['sometimes', 'boolean'],
             'workplace' => ['required', Rule::enum(Workplace::class)],
             'zip_code' => [Rule::excludeIf($remote), 'required', 'string', 'regex:/^\d{5}$/', 'exists:zip_codes,code'],

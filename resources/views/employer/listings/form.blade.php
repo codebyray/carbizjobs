@@ -1,5 +1,6 @@
 @php
     $title = $listing->exists ? 'Edit job' : 'Post a job';
+    $quality = App\Support\EmployerQuality::listing($listing);
     $selectedCompany = old('employer_id', $listing->employer_id ?? request()->integer('company'));
     $selectedStates = (array) old('eligible_states', session()->hasOldInput() ? [] : $listing->eligible_states);
 @endphp
@@ -16,9 +17,11 @@
             <a href="#pay">Pay</a>
             <a href="#destination">Application link</a>
         </nav>
-        <form action="{{ $listing->exists ? route('employer.listings.update', $listing) : route('employer.listings.store') }}" method="POST">
+        <form x-data="qualityMeter(@js($quality->checks))" @input.debounce.100ms="updateQuality()" @change="updateQuality()"
+              action="{{ $listing->exists ? route('employer.listings.update', $listing) : route('employer.listings.store') }}" method="POST">
             @csrf
             @if ($listing->exists) @method('PUT') @endif
+            <x-employer.quality :quality="$quality" title="Listing quality" live/>
             <section id="details" class="em-card em-fields">
                 <h2>Job details</h2>
                 @if ($listing->exists)
@@ -61,8 +64,16 @@
                         </select>
                     </label>
                 </div>
-                <label>Summary (optional)<textarea name="summary" rows="2" maxlength="500" placeholder="What makes this role a good opportunity?">{{ old('summary', $listing->summary) }}</textarea></label>
-                <label>Description (optional)<textarea name="description" rows="6" maxlength="15000" placeholder="Responsibilities, qualifications and benefits">{{ old('description', $listing->description) }}</textarea></label>
+                <label id="job-summary">Summary (optional)<textarea name="summary" rows="2" maxlength="500" placeholder="What makes this role a good opportunity?">{{ old('summary', $listing->summary) }}</textarea>
+                    <small x-text="wordHint('summary')"></small>
+                </label>
+                <label id="job-description">Description (optional)<textarea name="description" rows="6" maxlength="15000" placeholder="Responsibilities, schedule and qualifications">{{ old('description', $listing->description) }}</textarea>
+                    <small x-text="wordHint('description')"></small>
+                </label>
+                <label id="job-benefits">Benefits for this role (optional)
+                    <textarea name="benefits" rows="3" maxlength="1500" placeholder="Paid ASE training&#10;Tool allowance&#10;Health coverage">{{ old('benefits', $listing->benefits) }}</textarea>
+                    <small>List one benefit per line. Include only benefits available for this position.</small>
+                </label>
             </section>
             <section id="location" class="em-card em-fields" x-data="{ workplace: @js(old('workplace', $listing->workplace->value)) }">
                 <h2>Location</h2>
@@ -118,6 +129,7 @@
             <div class="em-row">
                 <button class="em-btn primary" type="submit">Save draft &amp; preview <flux:icon.arrow-right class="size-4"/></button>
                 <a class="em-link" href="{{ route('dashboard') }}">Cancel</a>
+                <a class="quality-back" href="#quality" @click="$refs.quality.open = true">Listing quality <b x-text="score + '%'">{{ $quality->score }}%</b> ↑</a>
             </div>
         </form>
     </div>

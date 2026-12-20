@@ -1,4 +1,5 @@
 @php
+    $quality = App\Support\EmployerQuality::company($company);
     $posting = old('posting', request()->boolean('posting'));
     $title = $company->exists ? 'Edit company' : 'Add your company';
 @endphp
@@ -9,11 +10,13 @@
             <h1>{{ $title }}</h1>
             <p>{{ $posting ? 'Set up a company profile once, then create your first free job listing.' : 'Use this profile across your job listings.' }}</p>
         </div></div>
-        <form method="POST" enctype="multipart/form-data" action="{{ $company->exists ? route('employer.companies.update', $company) : route('employer.companies.store') }}">
+        <form x-data="qualityMeter(@js($quality->checks))" @input.debounce.100ms="updateQuality()" @change="updateQuality()"
+              method="POST" enctype="multipart/form-data" action="{{ $company->exists ? route('employer.companies.update', $company) : route('employer.companies.store') }}">
             @csrf
             @if ($company->exists) @method('PUT') @endif
             <input name="posting" type="hidden" value="{{ (int) $posting }}">
-            <section class="em-card em-fields">
+            <x-employer.quality :quality="$quality" title="Profile completeness" live/>
+            <section id="profile" class="em-card em-fields">
                 @if ($company->status->value === 'rejected')
                     <div class="message error">{{ $company->latestReview?->notes ?? 'Revise your company profile before resubmitting.' }}</div>
                 @elseif ($company->status->value === 'active')
@@ -33,11 +36,11 @@
                     </select>
                     <small>Helps candidates filter the company directory. You can leave this blank and still appear in searches.</small>
                 </label>
-                <label>Website (optional)<input type="url" name="website" value="{{ old('website', $company->website) }}" placeholder="https://example.com"></label>
+                <label id="website">Website (optional)<input type="url" name="website" value="{{ old('website', $company->website) }}" placeholder="https://example.com"></label>
                 @if ($company->logo_path)
-                    <div class="em-row"><x-employer.logo :company="$company"/><label class="em-check"><input type="checkbox" name="remove_logo" value="1"> Remove current logo</label></div>
+                    <div class="em-row"><x-employer.logo :company="$company"/><label class="em-check"><input type="checkbox" name="remove_logo" value="1" @checked(old('remove_logo'))> Remove current logo</label></div>
                 @endif
-                <label>Logo (optional)<input type="file" name="logo" accept="image/png,image/jpeg,image/webp">
+                <label id="logo">Logo (optional)<input type="file" name="logo" accept="image/png,image/jpeg,image/webp">
                     <small>PNG, JPG or WebP up to 2 MB. Square images work best.</small>
                 </label>
                 @if ($company->cover_path)
@@ -46,19 +49,21 @@
                         <label class="em-check"><input type="checkbox" name="remove_cover" value="1" @checked(old('remove_cover'))> Remove current cover</label>
                     </div>
                 @endif
-                <label>Cover photo (optional)<input type="file" name="cover" accept="image/png,image/jpeg,image/webp">
+                <label id="cover">Cover photo (optional)<input type="file" name="cover" accept="image/png,image/jpeg,image/webp">
                     <small>Choose a wide PNG, JPG or WebP up to 4 MB. Use at least 800 × 240 pixels. Keep the subject near the center.</small>
                 </label>
-                <x-employer.zip :model="$company"/>
+                <div id="profile-location"><x-employer.zip :model="$company"/></div>
                 <small>Only the city and state appear on your profile. Keep private contact information out of the text and photos.</small>
             </section>
             <section class="em-card em-fields">
                 <h2>Working here</h2>
-                <label>About the company (optional)<textarea name="description" rows="3" maxlength="3000">{{ old('description', $company->description) }}</textarea></label>
-                <label>Workplace culture (optional)
+                <label id="about">About the company (optional)<textarea name="description" rows="3" maxlength="3000">{{ old('description', $company->description) }}</textarea>
+                    <small x-text="wordHint('description')"></small>
+                </label>
+                <label id="culture">Workplace culture (optional)
                     <textarea name="culture" rows="4" maxlength="2000" placeholder="How does your team work together? What training or career paths do you offer?">{{ old('culture', $company->culture) }}</textarea>
                 </label>
-                <label>Benefits (optional)
+                <label id="benefits">Benefits (optional)
                     <textarea name="benefits" rows="4" maxlength="1500" placeholder="Paid ASE training&#10;Tool allowance&#10;Health and dental coverage">{{ old('benefits', $company->benefits) }}</textarea>
                     <small>List one benefit per line.</small>
                 </label>
@@ -73,7 +78,10 @@
                     <label>Address (optional)<input name="address" maxlength="255" value="{{ old('address', $company->address) }}"></label>
                 </div>
             </section>
-            <button type="submit" class="em-btn primary">{{ $company->status->value === 'rejected' ? 'Resubmit company for review' : ($posting ? 'Save and continue to job' : 'Save company') }}</button>
+            <div class="em-row">
+                <button type="submit" class="em-btn primary">{{ $company->status->value === 'rejected' ? 'Resubmit company for review' : ($posting ? 'Save and continue to job' : 'Save company') }}</button>
+                <a class="quality-back" href="#quality" @click="$refs.quality.open = true">Profile completeness <b x-text="score + '%'">{{ $quality->score }}%</b> ↑</a>
+            </div>
         </form>
     </div>
 </x-employer.layout>

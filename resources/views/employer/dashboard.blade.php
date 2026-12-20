@@ -28,6 +28,12 @@
                     <div class="em-main">
                         <strong>{{ $job->title }}</strong>
                         <p>{{ $job->employer->name }} · {{ $job->workplace->value === 'remote' ? 'Remote' : $job->city.', '.$job->state_code }}</p>
+                        <div class="quality-badges">
+                            <x-employer.completeness label="Listing" :quality="App\Support\EmployerQuality::listing($job)"/>
+                            @isset($insights[$job->id])
+                                <span class="quality-flag"><flux:icon.arrow-trending-down class="size-4"/> {{ $insights[$job->id]->label }}</span>
+                            @endisset
+                        </div>
                         @foreach ($job->promotions->unique('order.type.value') as $promotion)
                             <small class="em-link">{{ $promotion->order->type->label() }}</small>
                         @endforeach

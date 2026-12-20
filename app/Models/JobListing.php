@@ -28,7 +28,7 @@ use Illuminate\Validation\ValidationException;
     'title', 'summary', 'description', 'job_category_id', 'employment_type_id',
     'city', 'state_code', 'zip_code', 'eligible_states', 'workplace',
     'apply_url', 'link_type', 'pay_min_cents', 'pay_max_cents', 'pay_basis',
-    'pay_notes', 'is_confidential',
+    'pay_notes', 'benefits', 'is_confidential',
 ])]
 class JobListing extends Model
 {

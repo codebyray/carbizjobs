@@ -1,5 +1,15 @@
 @if($job->summary)<p>{{ $job->summary }}</p>@endif
 @if($job->description)<p class="whitespace-pre-line">{{ $job->description }}</p>@endif
+@if ($kind === 'direct' && filled($job->benefits))
+    <div class="mt-4">
+        <strong>Benefits</strong>
+        <ul class="mt-1 list-disc ps-5">
+            @foreach (preg_split('/\R/u', $job->benefits) as $benefit)
+                @if (filled($benefit))<li>{{ trim($benefit) }}</li>@endif
+            @endforeach
+        </ul>
+    </div>
+@endif
 @if($job->pay_notes && $job->pay_notes !== $pay)<p>{{ $job->pay_notes }}</p>@endif
 @if ($kind === 'partner')
     <p>Listed via {{ $job->source->attribution ?: $job->source->name }} · Checked {{ $job->last_seen_at->format('M j, Y') }}</p>

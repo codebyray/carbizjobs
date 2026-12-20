@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Employer;
 
 use App\Services\EmployerAnalytics;
 use App\Services\ListingEvents;
+use App\Services\ListingInsights;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -27,6 +28,7 @@ final class AnalyticsController
         $analytics = new EmployerAnalytics($owner, $days, $scope?->id, $listing?->id);
 
         return view('employer.analytics', $analytics->report() + [
+            'insight' => $listing ? (ListingInsights::forJobs([$listing])[$listing->id] ?? null) : null,
             'metrics' => EmployerAnalytics::METRICS,
             'sourceLabels' => ListingEvents::SOURCES,
             'days' => $days, 'start' => $analytics->start, 'end' => $analytics->end->subDay(),
