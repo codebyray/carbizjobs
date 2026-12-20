@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\UserStatus;
 use App\Models\ExternalJob;
 use App\Models\JobCategory;
 use App\Models\JobListing;
@@ -54,7 +55,7 @@ final class LaunchCheck extends Command
                     && ! User::where('email', 'like', '%@carbizjobs.invalid')->exists()
                     && ! JobListing::where('apply_url', 'like', '%://carbizjobs.invalid/%')->exists()
                     && ! ExternalJob::where('apply_url', 'like', '%://carbizjobs.invalid/%')->exists();
-                $checks['Verified administrator account'] = User::whereNotNull('email_verified_at')
+                $checks['Verified administrator account'] = User::where('status', UserStatus::Active)->whereNotNull('email_verified_at')
                     ->whereHas('roles', fn ($q) => $q->where('name', 'admin'))->where('email', 'not like', '%@carbizjobs.invalid')->exists();
                 $checks['Enabled providers configured and stored feeds fresh'] = JobSource::where('is_enabled', true)->where('slug', '!=', DemoJobs::SOURCE)->get()
                     ->every(fn (JobSource $source) => isset(config('job-feeds')[$source->slug]) && $source->ready()

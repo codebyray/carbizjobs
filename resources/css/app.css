@@ -15,6 +15,7 @@
 @import "./search-intelligence.css";
 @import "./health.css";
 @import "./weekly.css";
+@import "./admin-users.css";
 @import "./quality.css";
 @import '../../vendor/livewire/flux/dist/flux.css';
 

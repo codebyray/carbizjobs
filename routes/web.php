@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\FeedController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProviderController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\CandidateController;
 use App\Http\Controllers\CompanyDirectoryController;
@@ -182,6 +183,14 @@ Route::domain($domain)->get('/companies/{slug}', [CompanyProfileController::clas
 
 Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')->name('admin.')
     ->middleware(['auth', 'verified', 'can:admin.access'])->controller(ModerationController::class)->group(function () {
+        Route::middleware('can:users.view')->prefix('users')->name('users.')->group(function () {
+            Route::get('/', [AdminUserController::class, 'index'])->name('index');
+            Route::get('{user}', [AdminUserController::class, 'show'])->whereNumber('user')->name('show');
+            Route::post('{user}/support/{action}', [AdminUserController::class, 'support'])
+                ->whereNumber('user')->whereIn('action', ['verification', 'password-reset'])
+                ->middleware(['can:users.update', 'throttle:10,1'])->name('support');
+        });
+
         Route::get('analytics', AdminAnalyticsController::class)->middleware('can:reports.view')->name('analytics');
         Route::get('analytics/weekly', [AdminAnalyticsController::class, 'weekly'])
             ->middleware('can:reports.view')->name('analytics.weekly');

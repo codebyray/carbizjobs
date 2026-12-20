@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\NoticeTopic;
+use App\Enums\UserStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -24,6 +25,8 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable, TwoFactorAuthenticatable;
 
+    protected $attributes = ['status' => 'active'];
+
     /**
      * Get the attributes that should be cast.
      *
@@ -33,6 +36,8 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'status' => UserStatus::class,
             'password' => 'hashed',
             'notification_preferences' => 'array',
             'recommendation_preferences' => 'encrypted:array',

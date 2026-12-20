@@ -1,0 +1,69 @@
+.user-directory .portal-filter select { min-width: 0 }
+.user-row {
+    display: grid; align-items: center; gap: 12px;
+    grid-template-columns: minmax(0, 2.5fr) minmax(90px, 1fr) 100px 108px 105px 118px 16px;
+    padding: 15px 22px; border-top: 1px solid var(--stroke); font-size: 14px;
+}
+.user-labels { background: var(--subtle); color: var(--secondary); padding-block: 10px; font-size: 13px; font-weight: 600 }
+.user-record { font-weight: 550 }
+.user-record:hover, .user-record:focus-visible { background: var(--subtle) }
+.user-directory .user-record:focus-visible { outline-offset: -3px }
+.user-record:hover strong, .user-record:hover > svg { color: var(--action) }
+.user-record .em-badge { justify-self: start }
+.portal .em-badge.banned { color: var(--negative) }
+.user-identity, .user-verification, .user-event, .user-support summary { display: flex; gap: 12px; align-items: center; min-width: 0 }
+.user-identity > div { min-width: 0 }
+.user-identity strong { font-size: 16px }
+.user-identity p, .user-event p { margin-top: 3px; font-size: 13px }
+.user-avatar {
+    flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px;
+    background: color-mix(in srgb, var(--action) 11%, var(--panel)); color: var(--action);
+    font-weight: 700; font-size: 14px;
+}
+.user-avatar.large { width: 60px; height: 60px; border-radius: 16px; font-size: 22px }
+.user-verification { color: var(--positive); gap: 5px }
+.user-verification.pending { color: var(--warning) }
+.user-date, .user-record > svg, .user-facts dt { color: var(--secondary) }
+.user-date small { display: none }
+.user-details { font-size: 14px }
+.user-facts { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px; padding: 22px }
+.user-facts dt { font-size: 13px; font-weight: 550 }
+.user-facts dd { margin-top: 4px; font-weight: 650 }
+.user-support { padding: 20px 22px; display: grid; gap: 14px }
+.user-support details { border: 1px solid var(--stroke); border-radius: 10px }
+.user-support summary { padding: 13px; cursor: pointer; font-weight: 650; color: var(--action); gap: 9px }
+.user-support summary::-webkit-details-marker { display: none }
+.user-support summary svg { flex: none }
+.user-support details[open] summary svg:last-child { transform: rotate(180deg) }
+.user-support form { display: grid; gap: 14px; padding: 14px; background: var(--subtle); border-radius: 0 0 10px 10px }
+.user-event { justify-content: space-between; flex-wrap: wrap; padding: 16px 22px }
+.user-event + .user-event { border-top: 1px solid var(--stroke) }
+@media (max-width: 990px), (min-width: 1024px) and (max-width: 1300px) {
+    .user-directory .portal-filter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto auto; gap: 10px }
+    .user-directory .portal-filter label { grid-column: 1/-1 }
+    .user-directory .portal-filter select { grid-row: 2; width: 100% }
+    .user-row { grid-template-columns: minmax(0, 2fr) 1fr 95px 100px 16px }
+    .user-labels span:nth-child(n+5) { display: none }
+    .user-date { font-size: 13px; grid-column: span 2 }
+    .user-date small { display: inline; font-size: 13px; margin-right: 5px }
+    .user-record > svg { grid-area: 1 / -2 / 3 / -1 }
+}
+@media (max-width: 700px) {
+    .user-directory .portal-filter { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .user-directory .portal-filter select { grid-row: auto; padding-inline: 7px }
+    .user-directory .portal-filter button { width: 100% }
+    .user-directory .portal-filter button:last-child { grid-column: 1/-1 }
+    .user-counts .portal-metric { flex-direction: row; align-items: center }
+    .user-counts .portal-metric strong { font-size: 21px }
+    .user-counts .metric-symbol { width: 28px; height: 28px }
+    .user-labels { display: none }
+    .user-record { grid-template-columns: 1fr auto auto; gap: 12px 8px; padding: 16px; position: relative; font-size: 13px }
+    .user-record > svg { position: absolute; inset: 28px 16px auto auto; grid-area: auto }
+    .user-record .user-identity { grid-column: 1/-1; padding-right: 21px }
+    .user-date { grid-column: 1/-1 }
+    .user-record .user-date:last-of-type { margin-top: -9px }
+    .user-facts { gap: 16px 12px; padding: 16px }
+    .user-facts div:last-child:nth-child(odd) { grid-column: 1/-1 }
+    .user-support, .user-event { padding: 16px }
+    .user-avatar.large { width: 48px; height: 48px; font-size: 18px }
+}

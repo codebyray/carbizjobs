@@ -25,7 +25,11 @@
                     <div class="em-pair">
                         <div>
                             <strong>Account owner</strong>
-                            <p>{{ $company->user->name }}</p>
+                            @can('users.view')
+                                <p><a class="em-link" href="{{ route('admin.users.show', $company->user) }}">{{ $company->user->name }} →</a></p>
+                            @else
+                                <p>{{ $company->user->name }}</p>
+                            @endcan
                             <p>{{ $company->user->email }}</p>
                         </div>
                         <div>

@@ -36,6 +36,9 @@
                     @if (auth()->user()->can(['admin.access', 'reports.view']))
                         <flux:sidebar.item icon="chart-bar" :href="route('admin.analytics')" :current="request()->routeIs('admin.analytics', 'admin.analytics.*')">Analytics</flux:sidebar.item>
                     @endif
+                    @if (auth()->user()->can(['admin.access', 'users.view']))
+                        <flux:sidebar.item icon="users" :href="route('admin.users.index')" :current="request()->routeIs('admin.users.*')">Users</flux:sidebar.item>
+                    @endif
                     @if (auth()->user()->can(['admin.access', 'employers.view']))
                         @if (auth()->user()->can(['jobs.moderate', 'jobs.view']))
                             <flux:sidebar.item icon="clipboard-document-check" :href="route('admin.listings.index')" :current="request()->routeIs('admin.listings.*')">

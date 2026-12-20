@@ -2,11 +2,15 @@
 
 namespace App\Providers;
 
+use App\Enums\UserStatus;
 use App\Models\User;
 use App\Services\PlatformSignals;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\EloquentUserProvider;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -14,6 +18,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -31,6 +36,21 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        Auth::provider('active-users', fn ($app, $config) => (new EloquentUserProvider($app['hash'], $config['model']))
+            ->withQuery(fn ($query) => $query->where('status', UserStatus::Active)));
+
+        // Fortify looks up the challenged user directly when completing the second step.
+        Event::listen(ValidTwoFactorAuthenticationCodeProvided::class, function ($event) {
+            abort_unless($event->user->status === UserStatus::Active, 403);
+        });
+
+        Event::listen(Login::class, function (Login $event) {
+            if ($event->guard === 'web' && $event->user instanceof User) {
+                // Keep the profile update timestamp unchanged.
+                DB::table('users')->where('id', $event->user->id)->update(['last_login_at' => now()]);
+            }
+        });
 
         Queue::looping(PlatformSignals::worker(...));
         Event::listen(ScheduledTaskFinished::class, function ($event) {

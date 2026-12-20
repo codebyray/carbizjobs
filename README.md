@@ -49,6 +49,15 @@ To apply the default web role permissions to an existing database, run the follo
 php artisan db:seed --class=RolesAndPermissionsSeeder
 ```
 
+## User management
+
+Run `php artisan migrate` before serving the updated login and admin routes. Rebuild the configuration cache on deployments that use it. Existing users start active. Successful web logins, including registration sign-in and remembered logins, record the latest UTC timestamp. Older logins cannot be reconstructed. Suspended and banned accounts remain visible to staff and are excluded from authentication. The directory displays account status without changing it.
+
+- Verified staff with `admin.access` and `users.view` can open **Users** at `/users` on the admin host or `/admin/users` in single-host mode. Search by name, email or numeric ID and filter by role, status or verification. The summary links show site-wide counts.
+- Company and submitted job links require the same permissions as their review pages. Candidate activity is limited to counts with `candidates.view`. Tracked job counts also require `applications.view`. Application notes, search terms and alert contents stay private.
+- Staff also need `users.update` for email actions and recent support history. Confirm the account address before sending. Laravel sends the usual verification or password reset email directly to the stored address. Requests are limited to ten per minute per staff member and one per minute per recipient and link type. The password broker also enforces its own cooldown.
+- The audit table retains the actor and subject identifiers, action, outcome and timestamps. It stores no email bodies, credentials or reset tokens. Sent means the mail transport accepted the request. The profile shows the five latest requests.
+
 ## Job board data
 
 New installations seed the roles and job board reference tables during setup. Existing installations can apply just the job board changes without resetting role permissions.
