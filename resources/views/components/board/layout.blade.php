@@ -18,6 +18,7 @@
         <x-board.header/>
     @endunless
     {{ $slot }}
+    <x-board.toasts/>
     @livewireScripts
 </body>
 </html>

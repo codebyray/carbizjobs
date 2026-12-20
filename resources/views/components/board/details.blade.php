@@ -1,11 +1,11 @@
 <h2>{{ $job->title }}</h2>
-<p>
+<p class="preview-byline">
     @if ($companyUrl)
         <a class="company-link" href="{{ $companyUrl }}">{{ $company }}</a>
     @else
         {{ $company }}
     @endif
-    · {{ $location }}
+    <span>· {{ $location }}</span>
 </p>
 <div class="job-meta">
     <span>{{ $job->employmentType->name }}</span>

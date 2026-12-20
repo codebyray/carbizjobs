@@ -84,7 +84,6 @@
                                 </a>
                                 <x-board.follow :company="$company" from="directory" :filters="$filters + ['page' => $companies->currentPage()]"/>
                             </div>
-                            @if (session('followCompany') === $company->id)<x-board.follow-notice/>@endif
                             <ul>
                                 @foreach ($company->publicOpenings as $job)
                                     <li>

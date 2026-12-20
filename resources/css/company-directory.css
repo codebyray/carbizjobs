@@ -66,10 +66,7 @@
     .follow-heading .follow-button svg { display: none }
 }
 .careers-banner .follow-action { margin-inline-start: auto }
-.follow-message { color: #144d7c; background: #e9f5ff; padding: 12px 16px; border-radius: 10px; margin-block: 18px }
-.follow-message a { font-weight: 650; text-decoration: underline }
 .company-card:target { scroll-margin-top: 16px }
-.company-card:target .follow-message { margin-block: 0 12px; font-size: 14px }
 @media (max-width: 620px) {
     .careers-banner .follow-action { margin-inline-start: 0 }
 }

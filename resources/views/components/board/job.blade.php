@@ -37,28 +37,33 @@
     <time datetime="{{ $job->published_at->toAtomString() }}" title="{{ $job->published_at->format('M j, Y') }}">{{ $posted }}</time>
     @if (isset($job->is_saved) && auth()->user()->can($job->is_saved ? 'jobs.saved.delete' : 'jobs.saved.create'))
         <button type="button" class="job-save" aria-pressed="{{ $job->is_saved ? 'true' : 'false' }}"
-            aria-label="{{ $job->is_saved ? 'Remove saved job' : 'Save job' }} · {{ $job->title }}"
-            title="{{ $job->is_saved ? 'Remove saved job' : 'Save job' }}"
+            aria-label="{{ $saveLabel }} · {{ $job->title }}"
+            title="{{ $saveLabel }}"
             wire:click="setSaved('{{ $kind }}', {{ $job->id }}, {{ $job->is_saved ? 'false' : 'true' }})" wire:loading.attr="disabled">
             <flux:icon.bookmark :variant="$job->is_saved ? 'solid' : 'outline'" class="size-5"/>
         </button>
     @else
         <flux:icon.arrow-up-right class="job-arrow"/>
     @endif
-    <dialog wire:ignore.self class="board-dialog" x-ref="details" @click.self="$el.close()" aria-label="{{ $job->title }}">
+    <dialog wire:ignore.self class="board-dialog" x-ref="details" @close="$el.querySelector('.portal-toast')?.remove()" @click.self="$el.close()" aria-label="{{ $job->title }}">
         <div>
             <button type="button" class="dismiss" aria-label="Close" @click="$refs.details.close()"><flux:icon.x-mark/></button>
             @include('components.board.details')
-            @if (isset($job->is_saved) && auth()->user()->can($job->is_saved ? 'jobs.saved.delete' : 'jobs.saved.create'))
-                <button type="button" class="board-clear mt-4" wire:loading.attr="disabled"
-                    wire:click="setSaved('{{ $kind }}', {{ $job->id }}, {{ $job->is_saved ? 'false' : 'true' }})">
-                    {{ $job->is_saved ? 'Remove saved job' : 'Save job' }}
-                </button>
-            @endif
-            <a class="board-clear mt-4 inline-block" href="{{ $job->publicUrl() }}">View listing</a>
-            @if (auth()->user()?->can(['candidate-portal', 'applications.own.view']))
-                <a class="board-clear mt-4 inline-block" rel="nofollow" href="{{ route('candidate.applications.track', [$kind, $job->id]) }}">Track application</a>
-            @endif
+            <div class="preview-actions" role="group" aria-label="Job actions">
+                <a @class(['job-action', 'preview-view', 'is-primary' => $demo]) href="{{ $job->publicUrl() }}">
+                    <flux:icon.document-text class="size-4"/> View listing
+                </a>
+                @if (isset($job->is_saved) && auth()->user()->can($job->is_saved ? 'jobs.saved.delete' : 'jobs.saved.create'))
+                    <x-board.save-button :saved="$job->is_saved" :label="$saveLabel" type="button" wire:loading.attr="disabled"
+                        wire:click="setSaved('{{ $kind }}', {{ $job->id }}, {{ $job->is_saved ? 'false' : 'true' }})"/>
+                @endif
+                @if (auth()->user()?->can(['candidate-portal', 'applications.own.view']))
+                    <a class="job-action" rel="nofollow" href="{{ route('candidate.applications.track', [$kind, $job->id]) }}">
+                        <flux:icon.clipboard-document-list class="size-4"/> Track application
+                    </a>
+                @endif
+                <x-board.report-link :job="$job" :kind="$kind"/>
+            </div>
         </div>
     </dialog>
 </article>

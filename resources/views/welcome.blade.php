@@ -14,4 +14,5 @@
     </x-slot:head>
 
     <livewire:job-board :all-jobs="request()->routeIs('jobs.index', 'jobs.department')" :department-slug="$department->slug ?? null" />
+    <x-board.report-dialog/>
 </x-board.layout>

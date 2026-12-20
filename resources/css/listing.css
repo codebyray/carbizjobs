@@ -6,7 +6,7 @@
     color: white; padding-block: 26px 46px;
 }
 .listing-back, .listing-heading, .listing-byline, .listing-byline span, .listing-company-actions,
-.listing-facts dt, .listing-actions dl div, .listing-save, .listing-share, .listing-share a, .listing-related a {
+.listing-facts dt, .listing-actions dl div, .listing-related a {
     display: flex; align-items: center; gap: 8px;
 }
 .listing-back { color: #baddff; font-size: 14px; width: fit-content }
@@ -16,7 +16,7 @@
 .listing-byline { flex-wrap: wrap; gap: 6px 20px; font-size: 17px; margin-top: 10px; color: #e0ecfd }
 .listing-byline a { color: #80cbff; font-weight: 650 }
 .listing svg { flex: none }
-.listing a:not(.board-button, .listing-save, .follow-button):hover { text-decoration: underline; text-underline-offset: 3px }
+.listing a:not(.board-button, .job-action, .follow-button):hover { text-decoration: underline; text-underline-offset: 3px }
 .listing-grid {
     display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(320px, 31%);
     gap: 22px 28px; padding-block: 32px 58px;
@@ -38,13 +38,12 @@
 .listing-actions dl div { justify-content: space-between; align-items: baseline }
 .listing-actions dd { font-weight: 600; text-align: right }
 .listing-actions .demo-note { font-size: 14px; margin: 0; padding: 12px 15px; background: #edf6ff; border-radius: 9px; line-height: 1.5 }
-.listing-save { width: 100%; min-height: 44px; justify-content: center; border: 1px solid #bfcfe1; border-radius: 9px; font-weight: 600 }
-.listing-save:hover { background: #f1f8ff; color: #066ac4; border-color: #83bbed }
-.listing-share { flex-wrap: wrap; justify-content: space-between; font-size: 14px; margin-top: 7px }
-.listing-actions .board-clear { order: 1; border-top: 1px solid var(--line); padding-top: 14px; margin-top: 6px; color: var(--muted) }
+.listing-actions .job-action { width: 100% }
+.listing-share { display: flex; flex-wrap: wrap; gap: 10px }
+.listing-share .job-action { flex: 1 0 auto; width: auto; color: #066ac4 }
 .listing-secondary { display: grid; gap: 22px }
 .listing-company-actions, .listing-related a { justify-content: space-between; gap: 14px; margin-top: 18px; flex-wrap: wrap }
-.listing-company-actions > a:first-child, .listing-related a, .listing-more a, .listing-share a { color: #066ac4; font-weight: 600 }
+.listing-company-actions > a:first-child, .listing-related a, .listing-more a { color: #066ac4; font-weight: 600 }
 .listing-related a { flex-wrap: nowrap; padding-top: 16px; border-top: 1px solid var(--line) }
 .listing-related p { font-size: 14px; font-weight: 500; margin-top: 4px }
 .listing-more { display: flex; flex-wrap: wrap; gap: 10px 21px; padding-top: 8px; font-size: 14px }

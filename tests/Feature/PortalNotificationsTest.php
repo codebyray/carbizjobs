@@ -184,10 +184,14 @@ test('analytics count each viewer once and exclude owner, staff and bot previews
 test('visitors can report public jobs once per day and administrators triage without auto-hiding', function () {
     $url = route('jobs.report', ['direct', $this->job->id]);
     $this->get($url)->assertOk()->assertSee('Report a job');
+    $this->withCookie(config('session.cookie'), session()->getId());
     $this->post($url, ['reason' => 'other'])->assertSessionHasErrors('details');
+    $this->get($url)->assertSee('aria-invalid="true"', false)->assertDontSee('message error');
     foreach ([1, 2] as $i) {
         $this->post($url, ['reason' => 'broken', 'details' => 'Broken link'])->assertRedirect($this->job->publicUrl());
     }
+    $this->get($this->job->publicUrl())->assertSeeInOrder(['portal-toast', 'Your report was sent', 'Dismiss notification'])
+        ->assertDontSee('follow-message')->assertDontSee('Manage follows');
     $report = JobReport::sole();
     expect($this->admin->inbox()->sole()->topic)->toBe('reports')->and(JobListing::visible()->count())->toBe(1);
     $review = route('admin.reports.resolve', $report);
@@ -200,10 +204,28 @@ test('visitors can report public jobs once per day and administrators triage wit
     $this->get(route('admin.reports.index', ['reviewed' => 1]))->assertSee('Resolved');
 });
 
+test('report dialogs validate and submit in place without a redirect or a second confirmation on reload', function () {
+    $url = route('jobs.report', ['direct', $this->job->id]);
+    foreach ([route('home'), route('jobs.index'), $this->job->publicUrl()] as $page) {
+        $response = $this->get($page)->assertOk()->assertSee('data-report-job=', false)
+            ->assertSee('href="'.$url.'"', false)->assertSee('aria-controls="job-report"', false);
+        expect(substr_count($response->getContent(), 'id="job-report"'))->toBe(1);
+    }
+
+    $this->postJson($url, ['reason' => 'other'])->assertUnprocessable()->assertJsonValidationErrors('details');
+    $this->assertDatabaseCount('job_reports', 0);
+    $this->postJson($url, ['reason' => 'broken'])->assertOk()
+        ->assertExactJson(['message' => 'Thank you. Your report was sent to our review team.'])
+        ->assertSessionMissing('notice');
+    $this->assertDatabaseCount('job_reports', 1);
+    expect($this->admin->inbox()->sole()->topic)->toBe('reports');
+});
+
 test('reports recheck visibility and handle deleted partner listings', function () {
     $partner = ExternalJob::factory()->for(JobSource::factory()->create(['is_enabled' => true]), 'source')->create($this->remote + ['title' => 'Shop Manager']);
     $url = route('jobs.report', ['partner', $partner->id]);
-    $this->actingAs($this->candidate)->post($url, ['reason' => 'scam'])->assertRedirect();
+    $this->get($partner->publicUrl())->assertSee('data-report-job=', false)->assertSee('href="'.$url.'"', false);
+    $this->actingAs($this->candidate)->postJson($url, ['reason' => 'scam'])->assertOk()->assertJsonStructure(['message']);
     $partner->delete();
     $this->post($url, ['reason' => 'broken'])->assertNotFound();
     $this->actingAs($this->admin)->get(route('admin.reports.index'))->assertOk()->assertSee('Listing removed');

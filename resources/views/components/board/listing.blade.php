@@ -27,11 +27,6 @@
     </div>
 </header>
 <div class="board-wrap">
-    @if (session('followCompany'))
-        <x-board.follow-notice/>
-    @elseif (session('notice'))
-        <div role="status" class="follow-message">{{ session('notice') }}</div>
-    @endif
     <div class="listing-grid">
         <section class="listing-panel listing-overview">
             <h2>Job overview</h2>
@@ -78,21 +73,24 @@
                         @csrf @method($job->is_saved ? 'DELETE' : 'PUT')
                         <input type="hidden" name="return_to" value="listing">
                         <input type="hidden" name="via" value="{{ $via }}">
-                        <button class="listing-save"><flux:icon.bookmark class="size-4" :variant="$job->is_saved ? 'solid' : 'outline'"/>{{ $job->is_saved ? 'Remove saved job' : 'Save job' }}</button>
+                        <x-board.save-button :saved="$job->is_saved" :label="$saveLabel" type="submit"/>
                     </form>
                 @endcan
             @elseif (auth()->guest())
-                <a class="listing-save" href="{{ route('login') }}"><flux:icon.bookmark class="size-4"/>Sign in to save jobs</a>
+                <a class="job-action" href="{{ route('login') }}"><flux:icon.bookmark class="size-4"/>Sign in to save jobs</a>
             @endif
             @if (auth()->user()?->can(['candidate-portal', 'applications.own.view']))
-                <a class="listing-save" href="{{ route('candidate.applications.track', [$kind, $job->id]) }}" rel="nofollow">
+                <a class="job-action" href="{{ route('candidate.applications.track', [$kind, $job->id]) }}" rel="nofollow">
                     <flux:icon.clipboard-document-list class="size-4"/> Track application
                 </a>
             @endif
             <div class="listing-share">
-                <a href="{{ $job->publicUrl() }}" data-copy-job><flux:icon.link class="size-4"/><span aria-live="polite">Copy link</span></a>
-                @if (isset($job->is_saved))<a href="{{ route('candidate.saved') }}">View saved jobs →</a>@endif
+                <a class="job-action" href="{{ $job->publicUrl() }}" data-copy-job><flux:icon.link class="size-4"/> Copy link</a>
+                @if (isset($job->is_saved))
+                    <a class="job-action" href="{{ route('candidate.saved') }}"><flux:icon.bookmark-square class="size-4"/> View saved jobs</a>
+                @endif
             </div>
+            <x-board.report-link :job="$job" :kind="$kind"/>
         </aside>
 
         <div class="listing-secondary">

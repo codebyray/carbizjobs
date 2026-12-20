@@ -64,6 +64,23 @@ test('only verified candidates can follow publicly hiring companies and manage t
     $this->assertDatabaseCount('job_alerts', 0);
 });
 
+test('public follow and unfollow actions show a single dismissible toast with a management link', function (string $from) {
+    $this->actingAs($this->candidate);
+    $url = match ($from) {
+        'directory' => route('companies.index'),
+        'profile' => $this->company->publicUrl(),
+        'listing' => $this->opening->publicUrl(),
+    };
+    $data = ['from' => $from, 'job' => $this->opening->id];
+    foreach (['put' => 'Following West Coast Motors.', 'delete' => 'Employer unfollowed.'] as $method => $message) {
+        $this->{$method}($this->url, $data)->assertRedirect();
+        $this->get($url)->assertOk()->assertDontSee('follow-message')
+            ->assertSeeInOrder(['portal-toast', $message, $this->index, 'Manage follows', 'Dismiss notification'])
+            ->assertSeeTextInOrder([$message, 'Manage follows']);
+        $this->get($url)->assertDontSee($message)->assertDontSee('Manage follows');
+    }
+})->with(['directory', 'profile', 'listing']);
+
 test('a confidential job cannot reveal an employer or allow a new follow', function () {
     $this->actingAs($this->candidate);
     $this->opening->update(['is_confidential' => true]);

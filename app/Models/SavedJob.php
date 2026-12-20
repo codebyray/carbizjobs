@@ -40,6 +40,11 @@ class SavedJob extends Model
         }
     }
 
+    public static function notice(bool $saved): string
+    {
+        return $saved ? 'Job saved.' : 'Job removed from your saved list.';
+    }
+
     public function listing(): JobListing|ExternalJob|null
     {
         return $this->job_listing_id ? $this->jobListing : $this->externalJob;

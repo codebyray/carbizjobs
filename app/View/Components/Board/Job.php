@@ -39,6 +39,7 @@ class Job extends Component
             'kind' => $direct ? 'direct' : 'partner',
             'via' => $this->standalone ? ListingEvents::source(request()) : 'search',
             'demo' => $demo,
+            'saveLabel' => ($job->is_saved ?? false) ? 'Remove saved job' : 'Save job',
             'workplace' => $job->workplace === Workplace::Onsite ? 'On-site' : ucfirst($job->workplace->value),
             'posted' => $job->published_at ? $job->published_at->shortAbsoluteDiffForHumans().' ago' : null,
         ]);

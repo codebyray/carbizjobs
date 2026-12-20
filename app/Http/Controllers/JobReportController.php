@@ -9,6 +9,7 @@ use App\Models\JobListing;
 use App\Models\JobReport;
 use App\Services\NoticeCenter;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,7 @@ final class JobReportController
         return view('report', compact('kind', 'job'));
     }
 
-    public function store(Request $request, string $kind, int $id): RedirectResponse
+    public function store(Request $request, string $kind, int $id): RedirectResponse|JsonResponse
     {
         $job = $this->target($kind, $id);
         $values = $request->validate([
@@ -47,7 +48,11 @@ final class JobReportController
             }
         });
 
-        return redirect()->to($job->publicUrl())->with('notice', 'Thank you. Your report was sent to our review team.');
+        $message = 'Thank you. Your report was sent to our review team.';
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message])
+            : redirect()->to($job->publicUrl())->with('notice', $message);
     }
 
     public function index(Request $request): View

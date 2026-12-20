@@ -58,6 +58,6 @@ final class CandidateController
             $redirect = redirect()->to($query->findOrFail($id)->publicUrl());
         }
 
-        return $redirect->with('notice', $save ? 'Job saved.' : 'Job removed from your saved list.');
+        return $redirect->with('notice', SavedJob::notice($save));
     }
 }

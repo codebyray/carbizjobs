@@ -135,10 +135,11 @@
                         <p class="my-3 text-sm">Search this partner using your keywords, location and radius. Other board filters do not apply.</p>
                         @if ($provider->isAffiliate())<p class="mb-3 text-sm">Sponsored results. We may earn a referral fee for clicks or applications.</p>@endif
                         <button type="button" class="board-button" :disabled="busy"
-                            @click="busy=true; result=null; try { result=await $wire.searchPartner(@js($provider->slug)) } catch { result={error:'Search unavailable.'} } finally { busy=false }"
+                            @click="busy=true; result=null; try { result=await $wire.searchPartner(@js($provider->slug)) } catch { result={error:'Search unavailable.'} } finally { busy=false }
+                                if (result?.error) $dispatch('board-toast', { message: result.error, error: true })"
                             x-text="busy ? 'Searching…' : 'Search partner jobs'">Search partner jobs</button>
                         <div aria-live="polite" class="mt-3">
-                            <p x-text="result?.error || (result?.jobs?.length === 0 ? 'No additional results.' : '')"></p>
+                            <p x-text="result?.jobs?.length === 0 ? 'No additional results.' : ''"></p>
                             <template x-for="item in result?.jobs || []" :key="item.ticket">
                                 <form method="POST" target="_blank" rel="noopener noreferrer" action="{{ route('jobs.live.out',$provider->slug) }}" class="my-3 rounded-xl border border-slate-200 bg-white p-5">
                                     @csrf

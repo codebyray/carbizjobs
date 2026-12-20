@@ -41,23 +41,31 @@ test('candidates bookmark direct and stored partner jobs on the board and reopen
     $job = JobListing::factory()->published()->create(['is_confidential' => true]);
     $partner = ExternalJob::factory()->for(JobSource::factory()->create(['is_enabled' => true]), 'source')->create(['title' => 'Automotive Service Advisor']);
     $this->actingAs($this->candidate);
-    Livewire::test(JobBoard::class)->assertSee('Save job')
-        ->call('setSaved', 'direct', $job->id, true)->assertSee('Remove saved job')
+    Livewire::test(JobBoard::class)->assertSeeHtmlInOrder(['preview-actions', 'View listing', 'Save job', 'Track application', 'Report this job'])
         ->call('setSaved', 'direct', $job->id, true)
-        ->call('setSaved', 'partner', $partner->id, true);
+        ->assertSeeHtmlInOrder(['title="Remove saved job"', 'preview-actions', 'job-save-action', 'Remove saved job'])
+        ->assertDontSee('Unsave job')
+        ->assertDispatched('board-toast', message: 'Job saved.')
+        ->call('setSaved', 'direct', $job->id, true)
+        ->call('setSaved', 'partner', $partner->id, true)
+        ->assertDispatched('board-toast', message: 'Job saved.');
     expect(SavedJob::count())->toBe(2);
     $this->get(route('dashboard'))->assertOk()->assertSee('Recently saved')->assertSee('Confidential')->assertDontSee($job->employer->name);
     $this->get(route('candidate.saved'))->assertSee($partner->title)->assertSee($partner->publicUrl())->assertSee($job->publicUrl())->assertSee('Confidential')->assertDontSee($job->employer->name);
-    $this->get($job->publicUrl())->assertOk()->assertSee('Remove saved job')->assertDontSee($job->employer->name)
+    $this->get($job->publicUrl())->assertOk()->assertSeeInOrder(['job-save-action', 'Remove saved job', 'Track application', 'Copy link', 'View saved jobs', 'job-report-action', 'Report this job'])
+        ->assertDontSee($job->employer->name)
         ->assertSee(route('jobs.out', ['direct', $job->id]))->assertDontSee($job->apply_url);
     $this->get($partner->publicUrl())->assertOk()->assertSee('Automotive Service Advisor');
     $this->put(route('candidate.bookmark', ['partner', $partner->id]), ['return_to' => 'listing'])->assertRedirect($partner->publicUrl());
+    $this->get($partner->publicUrl())->assertSeeInOrder(['portal-toast', 'Job saved.', 'Dismiss notification'])
+        ->assertDontSee('follow-message')->assertDontSee('Manage follows');
     $this->assertDatabaseCount('job_clicks', 0);
     $partner->source->forceFill(['is_enabled' => false])->save();
     $this->get($partner->publicUrl())->assertNotFound();
     $this->get(route('candidate.saved'))->assertSee('Listing unavailable')->assertDontSee($partner->title);
     $this->delete(route('candidate.bookmark', ['partner', $partner->id]))->assertRedirect();
-    Livewire::test(JobBoard::class)->call('setSaved', 'direct', $job->id, false);
+    Livewire::test(JobBoard::class)->call('setSaved', 'direct', $job->id, false)
+        ->assertDispatched('board-toast', message: 'Job removed from your saved list.');
     expect(SavedJob::count())->toBe(0);
 });
 

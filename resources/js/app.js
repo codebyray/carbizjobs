@@ -1,4 +1,5 @@
 import './impressions';
+import './job-report';
 import './quality';
 import './platform-analytics';
 
@@ -116,17 +117,35 @@ document.addEventListener('alpine:init', () => {
     }));
 });
 
+function showBoardToast({message, error = false, copyUrl}) {
+    const template = document.getElementById(error ? 'board-error-toast' : 'board-toast');
+    if (!template) return;
+
+    const toast = template.content.firstElementChild.cloneNode(true);
+    toast.querySelector('[data-toast-text]').textContent = message;
+    if (copyUrl) {
+        const input = toast.querySelector('input');
+        input.value = copyUrl;
+        input.hidden = false;
+    }
+
+    // An open modal makes the rest of the document inert, including fixed elements.
+    const dialog = document.querySelector('.report-dialog[open]') ?? document.querySelector('.board-dialog[open]');
+    document.querySelector('.board .portal-toast')?.remove();
+    (dialog ?? document.body).append(toast);
+}
+
+window.addEventListener('board-toast', (event) => showBoardToast(event.detail));
+
 document.addEventListener('click', async (event) => {
     const link = event.target.closest?.('[data-copy-profile], [data-copy-job]');
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
     event.preventDefault();
-    const label = link.querySelector('span');
     try {
         await navigator.clipboard.writeText(link.href);
-        label.textContent = 'Copied!';
-        setTimeout(() => { label.textContent = 'Copy link'; }, 2200);
+        showBoardToast({message: link.hasAttribute('data-copy-job') ? 'Job link copied.' : 'Company link copied.'});
     } catch {
-        window.prompt('Copy this link', link.href);
+        showBoardToast({message: 'Select and copy the link below.', error: true, copyUrl: link.href});
     }
 });

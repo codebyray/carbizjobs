@@ -192,6 +192,7 @@ class JobBoard extends Component
     public function setSaved(string $kind, int $id, bool $save): void
     {
         SavedJob::setForCandidate($kind, $id, $save, 'search');
+        $this->dispatch('board-toast', message: SavedJob::notice($save));
     }
 
     private function boardQuery(): array

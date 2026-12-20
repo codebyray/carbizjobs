@@ -43,12 +43,11 @@
                 </nav>
                 @unless ($preview)
                     <a class="careers-share" href="{{ $company->publicUrl() }}" data-copy-profile>
-                        <flux:icon.link class="size-4"/><span aria-live="polite">Copy link</span>
+                        <flux:icon.link class="size-4"/><span>Copy link</span>
                     </a>
                 @endunless
             </div>
         </div>
-        <div class="board-wrap"><x-board.follow-notice/></div>
         <div class="board-wrap careers-body">
             <section id="openings" aria-labelledby="openings-heading">
                 <h2 id="openings-heading">Open positions</h2>
