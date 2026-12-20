@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class SupportController
@@ -150,6 +151,20 @@ final class SupportController
                 ->orderBy('title')->get() : collect();
 
         return view('support.show', compact('guest', 'staff', 'ticket', 'messages', 'agents', 'links', 'replies'));
+    }
+
+    public function rate(Request $request, SupportTicket $ticket): RedirectResponse
+    {
+        $this->authorizeThread($request, $ticket);
+        $data = $request->validate(['rating' => 'required|integer|between:1,5', 'revision' => 'required|integer|min:1']);
+        $saved = SupportTicket::whereKey($ticket->id)->whereNotNull('verified_at')
+            ->whereIn('status', ['resolved', 'closed'])->whereNull('rating')
+            ->where('revision', $data['revision'])->update(['rating' => $data['rating'], 'rated_at' => now()]);
+        if (! $saved) {
+            throw ValidationException::withMessages(['rating' => 'This request has changed or already has a rating. Reload to see the latest status.']);
+        }
+
+        return to_route($ticket->guest() ? 'guest.support.show' : 'support.show', $ticket)->with('notice', 'Thank you for rating your support experience.');
     }
 
     public function reply(Request $request, SupportTicket $ticket, TicketDesk $desk): RedirectResponse

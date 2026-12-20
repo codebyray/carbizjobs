@@ -20,6 +20,10 @@
             ['Answered', number_format($answered), 'At least one staff reply'],
             ['Average first reply', $average, 'From verification to first reply'],
             ['Resolved or closed', number_format($resolved), $received ? round(100 * $resolved / $received).'% of requests' : 'No requests in range'],
+            ['Open', number_format($open), 'Status is open'],
+            ['Unresolved', number_format($received - $resolved), 'Open, in progress or waiting'],
+            ['Average resolution time', $resolution, 'From verification to resolution or closure'],
+            ['Satisfaction', $satisfaction, number_format($ratings).' ratings from requesters'],
         ] as [$label, $value, $description])
             <div class="em-card support-stat"><span>{{ $label }}</span><strong>{{ $value }}</strong><small>{{ $description }}</small></div>
         @endforeach
@@ -61,4 +65,25 @@
             </div>
         </section>
     </div>
+    <section class="portal-section">
+        <header class="portal-section-title"><h2><flux:icon.book-open class="size-5"/> Help article effectiveness</h2><span class="platform-context">Votes cast in {{ $days }} days</span></header>
+        <div class="support-table">
+            <table>
+                <thead><tr><th>Published article</th><th>Yes</th><th>No</th><th>Helpful</th></tr></thead>
+                <tbody>
+                    @forelse ($articles as $article)
+                        <tr>
+                            <th><a class="em-link" href="{{ $article->publicUrl() }}">{{ $article->title }}</a></th>
+                            <td data-label="Yes">{{ $article->helpful }}</td>
+                            <td data-label="No">{{ $article->total - $article->helpful }}</td>
+                            <td data-label="Helpful">{{ $article->total ? round(100 * $article->helpful / $article->total).'%' : 'No votes' }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4">No published articles yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        {{ $articles->links() }}
+    </section>
 </x-employer.layout>

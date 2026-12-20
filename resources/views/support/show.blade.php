@@ -65,6 +65,27 @@
                     @endif
                 </div>
             @endif
+            @if (!$staff && in_array($ticket->status, ['resolved','closed'], true))
+                <section class="em-card em-fields">
+                    @if ($ticket->rating)
+                        <p>Thank you for rating your support experience {{ $ticket->rating }} out of 5.</p>
+                    @else
+                        <form method="POST" action="{{ route($prefix.'rate', $ticket) }}">
+                            @csrf
+                            <input type="hidden" name="revision" value="{{ $ticket->revision }}">
+                            <fieldset>
+                                <legend class="font-semibold">How satisfied were you with the support you received?</legend>
+                                <p class="my-2 text-sm">Choose a rating from 1 (very dissatisfied) to 5 (very satisfied).</p>
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach (range(1, 5) as $score)
+                                        <button class="em-btn" name="rating" value="{{ $score }}" aria-label="{{ $score }} out of 5">{{ $score }} <flux:icon.star class="size-4 text-amber-500"/></button>
+                                    @endforeach
+                                </div>
+                            </fieldset>
+                        </form>
+                    @endif
+                </section>
+            @endif
             @if (!$closed || $staff)
                 <section class="em-card" x-data="{ note: @js($closed || old('mode') === 'note') }">
                     @if ($staff && !$closed)

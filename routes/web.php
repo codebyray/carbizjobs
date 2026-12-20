@@ -71,6 +71,7 @@ Route::domain($domain)->group(function () use ($domain) {
         Route::post('requests/{ticket}/access', 'confirm')->middleware('throttle:10,1,support-confirm-')->name('confirm');
         Route::post('requests/{ticket}/resend', 'resend')->middleware('throttle:3,1,support-resend-')->name('resend');
         Route::get('requests/{ticket}', 'show')->name('show');
+        Route::post('requests/{ticket}/rating', 'rate')->middleware('throttle:10,1,support-rating-')->name('rate');
         Route::post('requests/{ticket}/reply', 'reply')->middleware('throttle:10,1,support-reply-')->name('reply');
         Route::get('requests/{ticket}/files/{message}/{file}', 'file')->whereNumber(['message', 'file'])->name('file');
     });
@@ -127,6 +128,7 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('create', 'create')->name('create');
         Route::post('/', 'store')->middleware('throttle:5,1,support-store-')->name('store');
         Route::get('{ticket}', 'show')->name('show');
+        Route::post('{ticket}/rating', 'rate')->middleware('throttle:10,1,support-rating-')->name('rate');
         Route::post('{ticket}/reply', 'reply')->middleware('throttle:10,1,support-reply-')->name('reply');
         Route::get('{ticket}/files/{message}/{file}', 'file')->whereNumber(['message', 'file'])->name('file');
     });
