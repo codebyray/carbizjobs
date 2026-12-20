@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\UserStatus;
 use App\Models\JobAlert;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -135,7 +136,8 @@ final class RuntimeHealth
 
     private function alerts(): array
     {
-        $count = JobAlert::where('is_enabled', true)->where('next_check_at', '<=', now()->subMinutes(30))->count();
+        $count = JobAlert::where('is_enabled', true)
+            ->whereRelation('user', 'status', UserStatus::Active)->where('next_check_at', '<=', now()->subMinutes(30))->count();
 
         return [
             'label' => 'Candidate alerts', 'state' => $count ? 'Overdue' : 'Healthy',

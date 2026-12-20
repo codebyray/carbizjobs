@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 
 class AppServiceProvider extends ServiceProvider
@@ -40,13 +41,19 @@ class AppServiceProvider extends ServiceProvider
         Auth::provider('active-users', fn ($app, $config) => (new EloquentUserProvider($app['hash'], $config['model']))
             ->withQuery(fn ($query) => $query->where('status', UserStatus::Active)));
 
+        Event::listen(TwoFactorAuthenticationChallenged::class, function ($event) {
+            session()->put('login.version', (int) $event->user->moderation_version);
+        });
+
         // Fortify looks up the challenged user directly when completing the second step.
         Event::listen(ValidTwoFactorAuthenticationCodeProvided::class, function ($event) {
-            abort_unless($event->user->status === UserStatus::Active, 403);
+            abort_unless($event->user->status === UserStatus::Active
+                && session()->pull('login.version', 0) === (int) $event->user->moderation_version, 403);
         });
 
         Event::listen(Login::class, function (Login $event) {
             if ($event->guard === 'web' && $event->user instanceof User) {
+                session()->put('account_version', (int) $event->user->moderation_version);
                 // Keep the profile update timestamp unchanged.
                 DB::table('users')->where('id', $event->user->id)->update(['last_login_at' => now()]);
             }
@@ -60,9 +67,9 @@ class AppServiceProvider extends ServiceProvider
         });
         Event::listen(ScheduledTaskFailed::class, fn ($event) => PlatformSignals::task($event->task, false));
 
-        Gate::define('candidate-portal', fn (User $user) => $user->hasVerifiedEmail() && $user->hasRole('candidate') && $user->can('candidate.dashboard.view'));
+        Gate::define('candidate-portal', fn (User $user) => $user->status === UserStatus::Active && $user->hasVerifiedEmail() && $user->hasRole('candidate') && $user->can('candidate.dashboard.view'));
 
-        Gate::define('employer-portal', fn (User $user) => $user->hasRole('employer') && $user->can('employer.dashboard.view'));
+        Gate::define('employer-portal', fn (User $user) => $user->status === UserStatus::Active && $user->hasRole('employer') && $user->can('employer.dashboard.view'));
     }
 
     /**

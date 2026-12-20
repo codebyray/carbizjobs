@@ -7,6 +7,7 @@ use App\Enums\LinkType;
 use App\Enums\ListingStatus;
 use App\Enums\PayBasis;
 use App\Enums\PromotionType;
+use App\Enums\UserStatus;
 use App\Enums\Workplace;
 use App\Models\Concerns\HasListingDetails;
 use App\Rules\PublicWebLink;
@@ -154,7 +155,8 @@ class JobListing extends Model
         $query->where('job_listings.status', ListingStatus::Published)
             ->where('published_at', '<=', now())
             ->where('expires_at', '>', now())
-            ->whereHas('employer', fn (Builder $q) => $q->where('status', EmployerStatus::Active));
+            ->whereHas('employer', fn (Builder $q) => $q->where('status', EmployerStatus::Active)
+                ->whereHas('user', fn (Builder $owner) => $owner->where('status', UserStatus::Active)));
     }
 
     #[Scope]

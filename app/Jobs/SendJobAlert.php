@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Enums\NoticeTopic;
+use App\Enums\UserStatus;
 use App\Models\JobAlert;
 use App\Models\User;
 use App\Notifications\JobAlertMatches;
@@ -45,6 +46,9 @@ final class SendJobAlert implements ShouldBeUnique, ShouldQueue
             $user = User::lockForUpdate()->find($userId);
             $alert = JobAlert::where('user_id', $userId)->lockForUpdate()->find($this->alertId);
             if (! $alert?->is_enabled || ! $alert->next_check_at || $alert->next_check_at->isFuture()) {
+                return;
+            }
+            if ($user && $user->status !== UserStatus::Active) {
                 return;
             }
             if (! $user?->can(['candidate-portal', 'job-alerts.own.view', 'job-alerts.own.create'])) {

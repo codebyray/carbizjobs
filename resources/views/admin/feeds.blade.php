@@ -66,7 +66,7 @@
                 @else
                     <p>Enable only after the publisher approves your use of its jobs.</p>
                 @endif
-                <form class="em-row" method="POST" action="{{ route('admin.feeds.update', $slug) }}"
+                <form data-confirm="{{ $name }}" class="em-row" method="POST" action="{{ route('admin.feeds.update', $slug) }}"
                     x-data="{ busy: false }" @submit="busy = true" :aria-busy="busy">
                     @csrf
                     @if ($source->ready() && !($enabled && $live))

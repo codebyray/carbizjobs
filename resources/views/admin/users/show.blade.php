@@ -11,6 +11,9 @@
         <div class="em-row">
             <span class="platform-context">User #{{ $account->id }}</span>
             <span class="em-badge {{ $account->status->value }}">{{ $account->status->name }}</span>
+            @if (isset($history) && $account->status === \App\Enums\UserStatus::Active)
+                <x-admin.account-action action="password-reset" :account="$account" :filters="$filters"/>
+            @endif
         </div>
     </div>
 
@@ -70,35 +73,72 @@
                 </section>
             @endisset
         </div>
-        @isset($history)
+        @if (isset($history) || isset($moderation))
             <div>
-                <section class="portal-section">
-                    <header class="portal-section-title"><h2><flux:icon.shield-check class="size-5"/> Sign-in support</h2></header>
-                    <div class="user-support">
-                        @if ($account->status === \App\Enums\UserStatus::Active)
-                            <p>Send a link to the account email so the user can complete the request.</p>
-                            @foreach (['verification' => 'Resend verification email', 'password-reset' => 'Send password reset link'] as $action => $label)
-                                @continue($action === 'verification' && $account->hasVerifiedEmail())
-                                <details name="support-action">
-                                    <summary>
-                                        <flux:icon :icon="$action === 'verification' ? 'envelope' : 'key'" class="size-5"/>
-                                        {{ $label }}
-                                        <flux:icon.chevron-down class="ms-auto size-4"/>
-                                    </summary>
-                                    <form method="POST" action="{{ route('admin.users.support', ['user' => $account, 'action' => $action] + $filters) }}">
-                                        @csrf
-                                        <p>Send {{ $action === 'verification' ? 'a verification email' : 'a password reset link' }} to <strong>{{ $account->email }}</strong>?</p>
-                                        <button type="submit" class="em-btn primary">Confirm and send</button>
-                                    </form>
-                                </details>
-                            @endforeach
-                        @else
-                            <p>Support emails are available only for active accounts.</p>
+                @isset($moderation)
+                    <section class="portal-section">
+                        <header class="portal-section-title">
+                            <h2><flux:icon.shield-check class="size-5"/> Account moderation</h2>
+                        </header>
+                        <div class="user-support">
+                            @if ($canModerate)
+                                <p>{{ match ($account->status) {
+                                    \App\Enums\UserStatus::Active => 'Suspend access temporarily or ban the account indefinitely.',
+                                    \App\Enums\UserStatus::Suspended => $account->suspended_until
+                                        ? 'Suspended until '.$account->suspended_until->format('M j, Y · H:i T').'.'
+                                        : 'Suspended until an administrator restores access.',
+                                    \App\Enums\UserStatus::Banned => 'This account is banned. Only an administrator can restore access.',
+                                } }}</p>
+                                <div class="em-row">
+                                    @if ($account->status === \App\Enums\UserStatus::Active)
+                                        <x-admin.account-action action="suspend" :account="$account" :filters="$filters"/>
+                                    @else
+                                        <x-admin.account-action action="reinstate" :account="$account" :filters="$filters"/>
+                                    @endif
+                                    @if ($account->status !== \App\Enums\UserStatus::Banned)
+                                        <x-admin.account-action action="ban" :account="$account" :filters="$filters"/>
+                                    @endif
+                                </div>
+                            @else
+                                <p>You cannot change the status of this account.</p>
+                            @endif
+                        </div>
+                    </section>
+                    <section class="portal-section" id="moderation">
+                        <header class="portal-section-title">
+                            <h2><flux:icon.lock-closed class="size-5"/> Moderation history</h2>
+                            <x-admin.account-action action="note" :account="$account" :filters="$filters"/>
+                        </header>
+                        @forelse ($moderation as $event)
+                            <div class="user-event">
+                                <div>
+                                    <strong>{{ match ($event->action) {
+                                        'note' => 'Private note', 'expired' => 'Suspension expired',
+                                        'suspend' => 'Suspended'.($event->suspended_until ? ' until '.$event->suspended_until->format('M j, Y · H:i T') : ''),
+                                        'ban' => 'Banned', 'reinstate' => 'Reinstated',
+                                    } }}</strong>
+                                    <p>{{ $event->action === 'expired' ? 'System' : ($event->actor?->name ?? 'Former administrator') }} · {{ $event->created_at->format('M j, Y · H:i T') }}</p>
+                                    <div class="mt-2 whitespace-pre-wrap">{{ $event->comment }}</div>
+                                </div>
+                            </div>
+                        @empty
+                            <p class="user-event">No status changes or private notes yet.</p>
+                        @endforelse
+                        @if ($moderation->hasPages())
+                            <div class="p-4">{{ $moderation->fragment('moderation')->links() }}</div>
                         @endif
-                    </div>
-                </section>
+                    </section>
+                @endisset
+                @isset($history)
                 <section class="portal-section">
                     <header class="portal-section-title"><h2><flux:icon.clock class="size-5"/> Recent support requests</h2></header>
+                    @if ($account->status !== \App\Enums\UserStatus::Active)
+                        <p class="user-event">Support emails are available only for active accounts.</p>
+                    @elseif (! $account->hasVerifiedEmail())
+                        <div class="user-event">
+                            <x-admin.account-action action="verification" :account="$account" :filters="$filters"/>
+                        </div>
+                    @endif
                     @forelse ($history as $event)
                         <div class="user-event">
                             <div>
@@ -116,7 +156,8 @@
                         <p class="user-event">No support emails requested yet.</p>
                     @endforelse
                 </section>
+                @endisset
             </div>
-        @endisset
+        @endif
     </div>
 </x-employer.layout>

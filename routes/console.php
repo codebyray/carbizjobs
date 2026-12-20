@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\ModerateAccount;
 use App\Models\JobSource;
 use App\Services\PlatformHealth;
 use App\Services\PlatformSignals;
@@ -20,6 +21,8 @@ Schedule::command('employers:weekly-digest')->name('employers:weekly-digest')->t
 
 Schedule::command('notifications:remind')->name('notifications:remind')->hourly()->withoutOverlapping();
 
+Schedule::call(fn () => app(ModerateAccount::class)->expireDue())
+    ->name('accounts:reinstate')->everyMinute()->withoutOverlapping(5);
 Schedule::command('notifications:deliver')->name('notifications:deliver')->everyMinute()->withoutOverlapping(5);
 
 Schedule::command('jobs:alerts')->name('jobs:alerts')->everyFifteenMinutes()->withoutOverlapping();

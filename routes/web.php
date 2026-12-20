@@ -189,6 +189,9 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
             Route::post('{user}/support/{action}', [AdminUserController::class, 'support'])
                 ->whereNumber('user')->whereIn('action', ['verification', 'password-reset'])
                 ->middleware(['can:users.update', 'throttle:10,1'])->name('support');
+            Route::post('{user}/moderation/{action}', [AdminUserController::class, 'moderate'])
+                ->whereNumber('user')->whereIn('action', ['suspend', 'ban', 'reinstate', 'note'])
+                ->middleware(['can:users.moderate', 'throttle:20,1'])->name('moderate');
         });
 
         Route::get('analytics', AdminAnalyticsController::class)->middleware('can:reports.view')->name('analytics');

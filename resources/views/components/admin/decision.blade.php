@@ -1,5 +1,5 @@
-@props(['url', 'version', 'action', 'label', 'feedback' => false])
-<form method="POST" action="{{ $url }}" class="grid gap-3">
+@props(['subject', 'url', 'version', 'action', 'label', 'feedback' => false])
+<form data-confirm="{{ $subject }}" method="POST" action="{{ $url }}" class="grid gap-3">
     @csrf
     <input type="hidden" name="action" value="{{ $action }}">
     <input type="hidden" name="version" value="{{ $version }}">

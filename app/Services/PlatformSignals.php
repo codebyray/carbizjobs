@@ -12,6 +12,7 @@ final class PlatformSignals
 {
     // Display name, cadence and maximum age in minutes, including a grace period.
     public const TASKS = [
+        'accounts:reinstate' => ['Suspension expiry', 'Every minute', 5],
         'notifications:deliver' => ['Portal email', 'Every minute', 5],
         'jobs:alerts' => ['Job alerts', 'Every 15 minutes', 35],
         'notifications:remind' => ['Reminders', 'Hourly', 125],

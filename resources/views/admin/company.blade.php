@@ -71,15 +71,15 @@
                             <h2>Company decision</h2>
                             @if ($status === 'pending')
                                 <p>Approval restores any unexpired published jobs. New submissions still need job review.</p>
-                                <x-admin.decision :url="$url" :version="$version" action="approve" label="Approve company"/>
+                                <x-admin.decision :subject="$company->name" :url="$url" :version="$version" action="approve" label="Approve company"/>
                                 <hr>
-                                <x-admin.decision :url="$url" :version="$version" action="reject" label="Request company changes" :feedback="true"/>
+                                <x-admin.decision :subject="$company->name" :url="$url" :version="$version" action="reject" label="Request company changes" :feedback="true"/>
                             @elseif ($status === 'active')
                                 <p>Suspending a company hides its jobs and blocks profile edits and new listings. Existing terms keep running.</p>
-                                <x-admin.decision :url="$url" :version="$version" action="suspend" label="Suspend company" :feedback="true"/>
+                                <x-admin.decision :subject="$company->name" :url="$url" :version="$version" action="suspend" label="Suspend company" :feedback="true"/>
                             @elseif ($status === 'suspended')
                                 <p>Reinstating this company restores any published jobs that haven’t expired.</p>
-                                <x-admin.decision :url="$url" :version="$version" action="reinstate" label="Reinstate company"/>
+                                <x-admin.decision :subject="$company->name" :url="$url" :version="$version" action="reinstate" label="Reinstate company"/>
                             @endif
                         </section>
                     @endif

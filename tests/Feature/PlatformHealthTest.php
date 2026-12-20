@@ -91,6 +91,7 @@ test('the actual schedule updates its heartbeat and task failure clears after a 
     Schedule::call(fn () => true)->name('notifications:deliver')->everyMinute();
     $this->artisan('schedule:run')->assertSuccessful();
     $this->assertDatabaseHas('platform_signals', ['name' => 'scheduler']);
+    $this->assertDatabaseHas('platform_signals', ['name' => 'accounts:reinstate', 'successful' => true]);
     $this->assertDatabaseHas('platform_signals', ['name' => 'notifications:deliver', 'successful' => true]);
     $task = collect(Schedule::events())->firstWhere('description', 'jobs:alerts');
     event(new ScheduledTaskFailed($task, new RuntimeException('secret error')));
@@ -185,6 +186,7 @@ test('new incidents on the same day alert independently and use the correct deli
     $this->travel(5)->minutes();
     PlatformSignals::record('scheduler');
     PlatformSignals::record('notifications:deliver');
+    PlatformSignals::record('accounts:reinstate');
     $this->health->notify();
     $this->health->notify();
 

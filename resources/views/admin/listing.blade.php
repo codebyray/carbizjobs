@@ -54,17 +54,17 @@
                             <h2>Job decision</h2>
                             @if ($company->status->value === 'active')
                                 @can('jobs.publish')
-                                    <x-admin.decision :url="$url" :version="$version" action="publish" label="Publish free for 30 days"/>
+                                    <x-admin.decision :subject="$job->title" :url="$url" :version="$version" action="publish" label="Publish free for 30 days"/>
                                     <hr>
                                 @endcan
                             @endif
-                            <x-admin.decision :url="$url" :version="$version" action="reject" label="Request job changes" :feedback="true"/>
+                            <x-admin.decision :subject="$job->title" :url="$url" :version="$version" action="reject" label="Request job changes" :feedback="true"/>
                         </section>
                     @elseif ($status === 'published')
                         <section class="em-card em-fields">
                             <h2>Remove from the board</h2>
                             <p>The employer can edit and resubmit the closed job for another review.</p>
-                            <x-admin.decision :url="$url" :version="$version" action="close" label="Close listing" :feedback="true"/>
+                            <x-admin.decision :subject="$job->title" :url="$url" :version="$version" action="close" label="Close listing" :feedback="true"/>
                         </section>
                     @endif
                 @endif

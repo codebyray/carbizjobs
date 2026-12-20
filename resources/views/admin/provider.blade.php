@@ -15,7 +15,7 @@
         <a href="#settings">Settings</a><a href="#performance">Clicks &amp; revenue</a>
         @unless ($live)<a href="#inventory">Listings</a>@endunless
     </nav>
-    <form class="em-card em-fields" action="{{ route('admin.feeds.settings',$slug) }}" method="POST" id="settings">
+    <form data-confirm="{{ $source->name }}" class="em-card em-fields" action="{{ route('admin.feeds.settings',$slug) }}" method="POST" id="settings">
         @csrf @method('PUT')
         <h2>{{ $live ? 'Live search' : 'Import settings' }}</h2>
         <div class="em-pair">
@@ -93,7 +93,7 @@
             <p>No provider activity yet.</p>
         @endforelse
         @can('subscriptions.manage')
-            <form method="POST" action="{{ route('admin.feeds.revenue',$slug) }}" class="em-row">
+            <form data-confirm="{{ $source->name }}" method="POST" action="{{ route('admin.feeds.revenue',$slug) }}" class="em-row">
                 @csrf @method('PUT')
                 <label>Statement month<input required type="month" name="month" value="{{ now('UTC')->format('Y-m') }}" max="{{ now('UTC')->format('Y-m') }}"></label>
                 <label>Monthly total (USD)<input required type="number" min="0" step="0.01" name="revenue" placeholder="0.00"></label>
@@ -119,7 +119,7 @@
                             <small>{{ $job->category->name }} · {{ $job->clicks_count }} clicks · <a class="em-link" href="{{ $job->source_url }}" target="_blank" rel="noopener noreferrer">Original posting ↗</a></small>
                         </div>
                         <span class="em-badge">{{ $job->hidden_at ? 'Hidden' : ($job->withdrawn_at ? 'Withdrawn' : ($job->expires_at->isPast() ? 'Expired' : 'Imported')) }}</span>
-                        <form method="POST" action="{{ route('admin.feeds.visibility',[$slug,$job->id]) }}">
+                        <form data-confirm="{{ $job->title }} · {{ $job->company_name }}" method="POST" action="{{ route('admin.feeds.visibility',[$slug,$job->id]) }}">
                             @csrf @method('PUT')
                             <button class="em-btn" name="hidden" value="{{ $job->hidden_at ? 0 : 1 }}">{{ $job->hidden_at ? 'Restore' : 'Hide' }}</button>
                         </form>

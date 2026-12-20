@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\ModerateAccount;
 use App\Actions\SendAccountLink;
 use App\Enums\ListingStatus;
 use App\Enums\UserStatus;
@@ -98,7 +99,33 @@ final class UserController
                 ->whereIn('action', ['verification', 'password-reset'])->latest('id')->limit(5)->get();
         }
 
+        if ($admin->can('users.moderate')) {
+            $data['canModerate'] = ModerateAccount::canChangeStatus($admin, $user);
+            $data['moderation'] = AdminAuditEvent::whereMorphedTo('subject', $user)->with('actor:id,name')
+                ->whereIn('action', ['suspend', 'ban', 'reinstate', 'expired', 'note'])
+                ->latest('id')->paginate(5, ['*'], 'history')->withQueryString();
+        }
+
         return view('admin.users.show', $data);
+    }
+
+    public function moderate(Request $request, User $user, string $action, ModerateAccount $moderate): RedirectResponse
+    {
+        $data = $request->validate([
+            'comment' => ['required', 'string', 'max:1000'],
+            'version' => [Rule::requiredIf($action !== 'note'), 'integer', 'min:0'],
+            'days' => [Rule::requiredIf($action === 'suspend'), 'integer', Rule::in(ModerateAccount::DURATIONS)],
+        ], [], ['comment' => $action === 'note' ? 'note' : 'reason']);
+
+        $moderate->handle($request->user(), $user, $action, $data);
+
+        return to_route('admin.users.show', ['user' => $user] + $request->only(self::FILTERS))
+            ->with('notice', match ($action) {
+                'note' => 'Private note saved.',
+                'suspend' => 'Account suspended.',
+                'ban' => 'Account banned.',
+                'reinstate' => 'Account reinstated.',
+            });
     }
 
     public function support(Request $request, User $user, string $action, SendAccountLink $send): RedirectResponse

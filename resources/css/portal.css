@@ -339,3 +339,20 @@
     .metric-symbol svg { width: 19px }
     .portal .portal-filter .em-link { text-align: center; padding: 6px 0 }
 }
+
+.portal-toast {
+    --accent: var(--positive);
+    position: fixed; z-index: 100; top: 76px; right: 16px;
+    width: min(390px, calc(100vw - 32px)); display: flex; gap: 12px; align-items: center;
+    padding: 14px 12px 14px 16px; background: var(--panel); color: var(--text);
+    border: 1px solid var(--stroke); border-left: 4px solid var(--accent); border-radius: 12px;
+    box-shadow: 0 10px 32px #07152924, 0 2px 7px #07152910;
+    overflow-wrap: anywhere; font-size: 14px; font-weight: 600;
+}
+.portal-toast[hidden] { display: none }
+.portal-toast.is-error { --accent: var(--negative) }
+.portal-toast > svg { color: var(--accent); flex: none }
+.portal-toast button, .account-dialog header button {
+    margin-left: auto; border-radius: 8px; padding: 7px; color: var(--secondary); cursor: pointer;
+}
+.portal-toast button:hover, .account-dialog header button:hover { background: var(--subtle); color: var(--text) }

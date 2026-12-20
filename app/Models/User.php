@@ -38,6 +38,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'status' => UserStatus::class,
+            'moderation_version' => 'integer',
+            'suspended_until' => 'datetime',
             'password' => 'hashed',
             'notification_preferences' => 'array',
             'recommendation_preferences' => 'encrypted:array',
@@ -65,7 +67,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function inbox(): MorphMany
     {
         return $this->notifications()->where('inbox', true)
-            ->whereIn('topic', array_column(NoticeTopic::forUser($this), 'value'))->orderByDesc('id');
+            ->whereIn('topic', array_column(NoticeTopic::forUser($this, includeRequired: true), 'value'))->orderByDesc('id');
     }
 
     public function employers(): HasMany

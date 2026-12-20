@@ -11,7 +11,7 @@
 .user-record:hover strong, .user-record:hover > svg { color: var(--action) }
 .user-record .em-badge { justify-self: start }
 .portal .em-badge.banned { color: var(--negative) }
-.user-identity, .user-verification, .user-event, .user-support summary { display: flex; gap: 12px; align-items: center; min-width: 0 }
+.user-identity, .user-verification, .user-event { display: flex; gap: 12px; align-items: center; min-width: 0 }
 .user-identity > div { min-width: 0 }
 .user-identity strong { font-size: 16px }
 .user-identity p, .user-event p { margin-top: 3px; font-size: 13px }
@@ -30,12 +30,33 @@
 .user-facts dt { font-size: 13px; font-weight: 550 }
 .user-facts dd { margin-top: 4px; font-weight: 650 }
 .user-support { padding: 20px 22px; display: grid; gap: 14px }
-.user-support details { border: 1px solid var(--stroke); border-radius: 10px }
-.user-support summary { padding: 13px; cursor: pointer; font-weight: 650; color: var(--action); gap: 9px }
-.user-support summary::-webkit-details-marker { display: none }
-.user-support summary svg { flex: none }
-.user-support details[open] summary svg:last-child { transform: rotate(180deg) }
-.user-support form { display: grid; gap: 14px; padding: 14px; background: var(--subtle); border-radius: 0 0 10px 10px }
+.user-event > div, .account-dialog { min-width: 0; overflow-wrap: anywhere }
+.portal .em-btn.suspend-action { color: var(--warning) }
+.portal .em-btn.danger, .portal .em-btn.suspend-action { border-color: color-mix(in srgb, currentColor 30%, var(--stroke)) }
+.portal .account-dialog {
+    width: min(468px, calc(100vw - 28px)); max-height: calc(100dvh - 32px); margin: auto;
+    padding: 0; border: 1px solid var(--stroke); border-radius: 18px; color: var(--text);
+    background: var(--panel); box-shadow: 0 24px 80px #00112a55; font-size: 14px; text-align: left;
+}
+.account-dialog::backdrop { background: #03132bb0; backdrop-filter: blur(3px) }
+body:has(.account-dialog[open]) { overflow: hidden }
+.account-dialog header, .account-dialog footer { display: flex; align-items: center; gap: 12px; padding: 18px 22px }
+.account-dialog header { border-bottom: 1px solid var(--stroke) }
+.portal .account-dialog h2 { font-size: 19px; line-height: 1.2; letter-spacing: -.03em; font-weight: 700 }
+.account-dialog .dialog-content { display: grid; gap: 16px; padding: 20px 22px; grid-template-columns: minmax(0, 1fr) }
+.account-dialog .dialog-account { border-radius: 10px; padding: 12px 14px; background: var(--subtle) }
+.portal .account-dialog p { margin: 0; font-size: 14px; color: var(--secondary); line-height: 1.5; font-weight: 500 }
+.portal .account-dialog .dialog-help { font-size: 13px; margin-top: -8px }
+.account-dialog label { display: grid; gap: 7px; font-weight: 650 }
+.account-dialog :is(textarea, select) {
+    padding: 10px 12px; color: var(--text); background: var(--panel); border-radius: 9px;
+    width: 100%; font-weight: 500; border: 1px solid var(--stroke); resize: vertical;
+}
+.account-dialog footer { background: var(--subtle); border-top: 1px solid var(--stroke); justify-content: flex-end; flex-wrap: wrap }
+.account-dialog .user-avatar.restrict { color: var(--negative); background: color-mix(in srgb, var(--negative) 9%, var(--panel)) }
+.portal .employer .account-dialog .em-btn.restrict { background: #b4233c }
+.portal .employer .account-dialog .em-btn.restrict:hover { background: #951b30 }
+.account-dialog button:disabled { opacity: .65; cursor: wait }
 .user-event { justify-content: space-between; flex-wrap: wrap; padding: 16px 22px }
 .user-event + .user-event { border-top: 1px solid var(--stroke) }
 @media (max-width: 990px), (min-width: 1024px) and (max-width: 1300px) {

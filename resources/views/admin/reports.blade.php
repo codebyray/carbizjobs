@@ -28,7 +28,7 @@
             @if ($report->reviewed_at)
                 <p>{{ ucfirst($report->resolution) }} by {{ $report->reviewer?->name ?? 'Former reviewer' }} · {{ $report->reviewed_at->format('M j, Y') }}</p>
             @else
-                <form method="POST" action="{{ route('admin.reports.resolve',$report) }}" class="em-row">
+                <form data-confirm="Report #{{ $report->id }} · {{ $job?->title ?? 'Listing removed' }}" method="POST" action="{{ route('admin.reports.resolve',$report) }}" class="em-row">
                     @csrf @method('PATCH')
                     <button class="em-btn primary" name="resolution" value="resolved">Mark resolved</button>
                     <button class="em-btn" name="resolution" value="dismissed">Dismiss</button>
