@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Services\PlatformAnalytics;
 use App\Services\RevenueAnalytics;
+use App\Services\SearchIntelligence;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -12,6 +13,11 @@ final class AnalyticsController
     public function __invoke(Request $request): View
     {
         return view('admin.analytics', (new PlatformAnalytics($this->days($request)))->report());
+    }
+
+    public function search(Request $request): View
+    {
+        return view('admin.search', (new SearchIntelligence($this->days($request)))->report());
     }
 
     public function revenue(Request $request): View

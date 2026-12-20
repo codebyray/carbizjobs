@@ -1,0 +1,40 @@
+.demand-value { display: flex; gap: 6px 10px; align-items: baseline; flex-wrap: wrap }
+.demand-value small { color: var(--secondary); font-weight: 600 }
+.search-intelligence .analytics-panels { grid-template-columns: minmax(0, 1.8fr) minmax(340px, 1fr) }
+.search-intelligence .demand-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start }
+.search-intelligence .portal-section-title { row-gap: 12px }
+.search-intelligence .portal-section-title h2 { min-height: 32px }
+.search-intelligence .platform-chart .activity-plot { height: 224px }
+.search-markets p, .demand-empty { padding: 16px 22px; color: var(--secondary); font-size: 14px; line-height: 1.55 }
+.search-markets p { background: var(--subtle) }
+.demand-empty { padding-block: 36px; text-align: center }
+.market-line { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 22px; font-size: 14px }
+.market-line + .market-line, .demand-row + .demand-row { border-top: 1px solid var(--stroke) }
+.market-line small { display: block; font-size: 13px; color: var(--secondary) }
+.market-line b { font-size: 17px; color: var(--action) }
+.demand-switch { display: flex; padding: 3px; background: var(--subtle); border-radius: 9px }
+.demand-switch button { padding: 5px 10px; font-size: 13px; font-weight: 600; color: var(--secondary); border-radius: 7px }
+.demand-switch button[aria-pressed=true] { color: white; background: #076fc7 }
+.demand-row {
+    display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 72px 88px 64px;
+    gap: 12px; padding: 15px 22px; font-size: 14px; text-align: right; overflow-wrap: anywhere;
+}
+.demand-row > :first-child, .gap-row > :nth-child(2) { text-align: left }
+.gap-row { grid-template-columns: 2fr 1.6fr repeat(3, 1fr) }
+.demand-head { padding-block: 12px; font-size: 13px; color: var(--secondary); background: var(--subtle); font-weight: 600 }
+.demand-row small { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+@media (max-width: 940px), (min-width: 1024px) and (max-width: 1250px) {
+    .search-intelligence .analytics-panels { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 720px) {
+    .search-intelligence .platform-chart .activity-plot { height: 155px }
+    .search-intelligence .portal-section-title h2 { min-height: 0 }
+    .market-line, .search-markets p, .demand-empty { padding-inline: 16px }
+    .demand-row { padding: 14px; gap: 8px; grid-template-columns: minmax(0, 1fr) 61px 55px 43px; font-size: 13px }
+    .demand-head { font-size: 12px; padding-block: 9px }
+    .gap-row { text-align: left; grid-template-columns: repeat(3, 1fr) }
+    .gap-row.demand-head { display: none }
+    .gap-row > :first-child { grid-column: 1/3 }
+    .gap-row > :nth-child(2) { text-align: right; color: var(--secondary) }
+    .gap-row small { display: block; position: static; width: auto; height: auto; clip-path: none; color: var(--secondary); font-size: 12px; font-weight: 500 }
+}

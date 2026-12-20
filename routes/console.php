@@ -25,6 +25,10 @@ Schedule::call(function () {
     }
 })->dailyAt('03:40')->name('listing-events:prune')->withoutOverlapping();
 
+Schedule::call(fn () => DB::table('search_daily_totals')
+    ->where('day', '<', now('UTC')->subDays(179)->toDateString())->delete())
+    ->dailyAt('03:45')->name('search-demand:prune')->withoutOverlapping();
+
 Schedule::command('jobs:sync')->everySixHours()->withoutOverlapping(45);
 
 Schedule::call(function () {

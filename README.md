@@ -186,6 +186,16 @@ Open **Analytics → Revenue** on the admin host. Verified administrators need b
 - Conversion measures the share of distinct direct listings published or renewed in the period that received a paid upgrade in the period. Employer conversion groups those same listings by company. Both measures exclude fully refunded orders and payments under review.
 - Repeat purchases count every qualifying purchase after the company’s first, even when that first purchase predates the selected range. The five top employers are ranked by net spend on those qualifying orders, including first purchases. Orders without a listing still contribute to the financial totals but cannot be attributed to a company.
 
+### Search intelligence
+
+Run `php artisan migrate` and rebuild assets. Verified administrators with `reports.view` can open **Analytics → Search intelligence** on the admin host. Measurement starts after deployment. Private recommendation history is never imported.
+
+- Submitted searches, applied filters and filtered board visits count once per distinct search per session within five minutes. Sorting, pagination, blank searches, admin sessions, recognized crawlers and prefetch requests are excluded. A temporary cache key suppresses refreshes. The daily counters store no visitor, session, IP, ZIP code or free-text search fields.
+- Result counts use the board totals before pagination, including featured jobs once, ordinary direct listings and visible stored imports. Separate live partner lookups are excluded. The figures describe what the board returned at search time, including any local demo listings.
+- Selected job categories take precedence over matching role names and known synonyms. Each search contributes to at most one category, department, state and city. ZIP codes roll up to directory cities. Ambiguous locations, multiple selections and unknown keywords may contribute only to broader groups. State rankings include cities. Statewide market rows cover state-only demand.
+- Rankings require five searches. The no-results list requires five unsuccessful searches with the same recognized role or area grouping. Markets require ten searches with at least half returning zero to two jobs. They rank by that count. Narrow filters and radius choices can also limit matches.
+- Keep the scheduler running. `search-demand:prune` retains 180 UTC dates for consecutive 90-day comparisons.
+
 ## Employer analytics
 
 Run `php artisan migrate`, build the assets and keep the scheduler running. Verified employers with access to their listings can open **Analytics** at `/analytics` on the app host. The dashboard compares the last 7, 30 or 90 UTC calendar days including today with the preceding period, using absolute changes. Filter by company or select a job to see its own charts. The listing preview retains its lifetime counters.

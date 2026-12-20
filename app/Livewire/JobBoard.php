@@ -11,6 +11,7 @@ use App\Models\ListingView;
 use App\Models\SavedJob;
 use App\Services\Feeds\LiveJobSearch;
 use App\Services\RecommendationHistory;
+use App\Services\SearchDemand;
 use App\Support\JobFacets;
 use App\Support\JobLocation;
 use App\Support\JobSearch;
@@ -26,6 +27,9 @@ use Livewire\WithPagination;
 class JobBoard extends Component
 {
     use WithPagination;
+
+    // Request-local so pagination, bookmarks and incidental renders cannot log another search.
+    private bool $measureSearch = false;
 
     #[Locked]
     public bool $allJobs = false;
@@ -68,6 +72,9 @@ class JobBoard extends Component
 
     public function mount(?string $departmentSlug = null): void
     {
+        $this->measureSearch = request()->routeIs('home', 'jobs.index', 'jobs.department')
+            && ! request()->hasAny(['directPage', 'partnerPage']);
+
         if ($departmentSlug !== null) {
             $this->departmentPage = true;
             $this->department = $departmentSlug;
@@ -76,6 +83,9 @@ class JobBoard extends Component
 
     public function updated(string $name): void
     {
+        if (in_array($name, JobSearch::FILTERS, true) || ($name === 'radius' && trim($this->location) !== '')) {
+            $this->measureSearch = true;
+        }
         if (! str_starts_with($name, 'paginators.')) {
             $this->resetListingPages();
         }
@@ -93,6 +103,7 @@ class JobBoard extends Component
         // A change of landing page needs a new heading, canonical URL and search metadata.
         $filters = $this->boardQuery();
         if ($this->departmentPage || JobSearch::boardRoute($filters) === 'jobs.department') {
+            $this->measureSearch = false;
             $this->redirect(JobSearch::url($filters));
         }
     }
@@ -130,6 +141,7 @@ class JobBoard extends Component
 
     public function search(): void
     {
+        $this->measureSearch = true;
         $this->keywords = trim(mb_substr($this->keywords, 0, 100));
         $this->location = trim(mb_substr($this->location, 0, 100));
 
@@ -145,8 +157,10 @@ class JobBoard extends Component
     public function removeFilter(string $field, string $value = ''): void
     {
         if (in_array($field, JobSearch::FILTERS, true)) {
+            $this->measureSearch = true;
             $this->$field = implode(',', array_diff(explode(',', $this->$field), [$value]));
         } elseif (in_array($field, ['keywords', 'location'], true)) {
+            $this->measureSearch = true;
             $this->reset($field);
         }
         $this->resetListingPages();
@@ -230,6 +244,12 @@ class JobBoard extends Component
         $visibleDirect->load('employer');
         $facets->attachEmploymentTypes($visibleDirect);
         $facets->attachEmploymentTypes($partnerJobs);
+
+        if ($this->measureSearch) {
+            $this->measureSearch = false;
+            SearchDemand::record($facets, $location, $this->keywords, $this->radius,
+                $featuredJobs->count() + $directJobs->total() + $partnerJobs->total());
+        }
 
         return view('livewire.job-board', [
             'liveProviders' => JobSource::liveProviders(),

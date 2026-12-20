@@ -30,6 +30,8 @@ final class JobFacets
 
     private array $departmentByCategory = [];
 
+    private array $categoryDepartments = [];
+
     private array $typeById;
 
     private array $types;
@@ -50,6 +52,7 @@ final class JobFacets
                 $this->departmentByCategory[$category->id] = $department->slug;
                 if ($category->is_active) {
                     $categories[$category->slug] = $category->name;
+                    $this->categoryDepartments[$category->slug] = $department->name;
                 }
             }
         }
@@ -66,6 +69,11 @@ final class JobFacets
         ];
 
         $this->selectFilters($values);
+    }
+
+    public function departmentFor(string $category): ?string
+    {
+        return $this->categoryDepartments[$category] ?? null;
     }
 
     public function forSearch(array $values): self

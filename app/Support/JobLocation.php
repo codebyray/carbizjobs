@@ -25,6 +25,10 @@ final class JobLocation
 
     private ?Builder $nearby = null;
 
+    private ?Builder $places = null;
+
+    private ?array $market = null;
+
     private int $miles;
 
     public string $summary = '';
@@ -46,6 +50,8 @@ final class JobLocation
         } else {
             $this->state = self::stateCode($input);
             if ($this->state) {
+                $this->market = [$this->state, ''];
+
                 return;
             }
 
@@ -58,6 +64,7 @@ final class JobLocation
             })->when($region, fn ($query) => $query->where('state_code', $region));
         }
 
+        $this->places = clone $places;
         if (! $this->miles) {
             return;
         }
@@ -77,10 +84,23 @@ final class JobLocation
 
         $center = $centers->first();
         $this->state = $center->state_code;
+        $this->market = [$center->state_code, $center->primary_city];
         // A city-only opening can match a ZIP's city without inventing a distance.
         $this->city ??= mb_strtolower($center->primary_city);
         $this->nearby = $this->nearbyZips($center->lat, $center->lng);
         $this->summary = "within {$this->miles} miles of {$input}";
+    }
+
+    /** Return only directory values, including for exact ZIP and alias searches. */
+    public function market(): ?array
+    {
+        if ($this->market || ! $this->places) {
+            return $this->market;
+        }
+
+        $cities = (clone $this->places)->select('state_code', 'city')->distinct()->limit(2)->get();
+
+        return $cities->count() === 1 ? [$cities->first()->state_code, $cities->first()->city] : null;
     }
 
     public function hasDistance(): bool

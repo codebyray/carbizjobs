@@ -15,7 +15,7 @@
                 </span>
             </template>
         </div>
-        <p class="activity-empty" x-cloak x-show="empty" x-text="'No ' + metric.label.toLowerCase() + ' in this period'"></p>
+        <p class="activity-empty" x-cloak x-show="empty" @unless(isset($emptyMessage)) x-text="'No ' + metric.label.toLowerCase() + ' in this period'" @endunless>{{ $emptyMessage ?? '' }}</p>
         <input class="sr-only" type="range" min="0" max="{{ $days - 1 }}" value="{{ $days - 1 }}"
             :aria-label="'Inspect daily ' + metric.label.toLowerCase()" :aria-valuetext="caption + ' · ' + values.join(', ')"
             @focus="point = Number($el.value)" @input="point = Number($el.value)" @blur="point = null">
