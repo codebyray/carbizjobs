@@ -1,18 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <x-board.meta :title="'Automotive companies hiring now'.($companies->currentPage() > 1 ? ' · Page '.$companies->currentPage() : '')"
-        description="Find automotive employers hiring across the US. Search by company, job title, location or business type and explore current openings."
-        :canonical="$canonical" :indexable="$indexable"/>
-    <link rel="icon" href="{{ asset('images/icon.svg') }}">
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700&display=swap" rel="stylesheet">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="board antialiased">
-    <x-board.company-header/>
+<x-board.layout>
+    <x-slot:head>
+        <x-board.meta :title="'Automotive companies hiring now'.($companies->currentPage() > 1 ? ' · Page '.$companies->currentPage() : '')"
+            description="Find automotive employers hiring across the US. Search by company, job title, location or business type and explore current openings."
+            :canonical="$canonical" :indexable="$indexable"/>
+    </x-slot:head>
+
     <main class="company-directory">
         <section class="board-hero" style="--hero-image: url('{{ asset('images/automotive.webp') }}')">
             <div class="board-wrap">
@@ -117,5 +109,4 @@
             @endif
         </section>
     </main>
-</body>
-</html>
+</x-board.layout>

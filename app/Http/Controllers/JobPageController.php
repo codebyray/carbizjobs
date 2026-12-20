@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Workplace;
-use App\Models\Department;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\ListingView;
@@ -49,8 +48,6 @@ final class JobPageController
 
         $links = $indexable ? JobDirectory::links($job) : [];
 
-        $departments = Department::where('is_active', true)->orderBy('sort_order')->pluck('name', 'slug');
-
-        return view('candidate.job', compact('departments', 'links', 'job', 'kind', 'title', 'description', 'posting', 'indexable', 'related'));
+        return view('candidate.job', compact('links', 'job', 'kind', 'title', 'description', 'posting', 'indexable', 'related'));
     }
 }

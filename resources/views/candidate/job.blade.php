@@ -1,21 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <x-board.meta :title="$title" :description="$description" :canonical="$job->publicUrl()" :indexable="$indexable" />
-    @if ($posting)
-        <script type="application/ld+json">{!! Illuminate\Support\Js::encode($posting) !!}</script>
-    @endif
-    <link rel="icon" href="{{ asset('images/icon.svg') }}">
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700&display=swap" rel="stylesheet">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @livewireStyles
-</head>
-<body class="board antialiased">
-    <a href="#listing" class="sr-only focus:not-sr-only">Skip to job</a>
-    <x-board.header :departments="$departments"/>
+<x-board.layout>
+    <x-slot:head>
+        <x-board.meta :title="$title" :description="$description" :canonical="$job->publicUrl()" :indexable="$indexable" />
+        @if ($posting)
+            <script type="application/ld+json">{!! Illuminate\Support\Js::encode($posting) !!}</script>
+        @endif
+    </x-slot:head>
+
+    <x-slot:skipLink><a href="#listing" class="sr-only focus:not-sr-only">Skip to job</a></x-slot:skipLink>
     <main id="listing" class="listing">
         <x-board.job :job="$job" standalone>
             @if ($related->isNotEmpty())
@@ -43,6 +34,4 @@
         </x-board.job>
     </main>
     <x-board.footer/>
-    @livewireScripts
-</body>
-</html>
+</x-board.layout>

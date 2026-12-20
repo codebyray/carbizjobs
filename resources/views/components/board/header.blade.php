@@ -1,4 +1,3 @@
-@props(['departments', 'boardQuery' => []])
 <header class="board-header" x-data="{ menu: false, departments: false }"
     @keydown.escape.window="menu = departments = false" @click.outside="menu = departments = false">
     <div class="board-wrap board-nav">
@@ -6,8 +5,8 @@
             <img src="{{ asset('images/logo.png') }}" width="300" height="43" alt="Car Business Jobs">
         </a>
         <nav aria-label="Main" :class="{ 'is-open': menu }">
-            <a href="{{ App\Support\JobSearch::url($boardQuery) }}" class="current" @click="menu = false">Find jobs</a>
-            <a href="{{ route('companies.index') }}">Companies</a>
+            <a href="{{ App\Support\JobSearch::url($boardQuery) }}" @if ($section === 'jobs') aria-current="page" @endif @click="menu = false">Find jobs</a>
+            <a href="{{ route('companies.index') }}" @if ($section === 'companies') aria-current="page" @endif>Companies</a>
             <div class="relative" @click.outside="departments = false" @focusout="if (!$el.contains($event.relatedTarget)) departments = false">
                 <button type="button" @click="departments = !departments" :aria-expanded="departments">
                     Departments <flux:icon.chevron-down class="size-4"/>
@@ -18,7 +17,7 @@
                     @endforeach
                 </div>
             </div>
-            <a href="{{ route('employers') }}">For employers</a>
+            <a href="{{ route('employers') }}" @if ($section === 'employers') aria-current="page" @endif>For employers</a>
             @guest
                 <a class="mobile-only" href="{{ route('register') }}">Create account</a>
             @endguest

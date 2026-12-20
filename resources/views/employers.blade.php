@@ -8,21 +8,13 @@
         ? route('register', ['role' => 'employer'])
         : (auth()->user()->can(['employer-portal', 'jobs.own.create']) ? route('employer.listings.create') : null);
 @endphp
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <x-board.meta title="Post an automotive job for free" :canonical="route('employers')"
-        :description="'Hire technicians, service advisors, sales staff and more across the US. Post for '.$days.' days free and link directly to your application or job details page.'"/>
-    <link rel="icon" href="{{ asset('images/icon.svg') }}">
-    <link rel="preload" href="{{ asset('images/automotive.webp') }}" as="image">
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700&display=swap" rel="stylesheet">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="board antialiased">
-    <x-board.company-header/>
+<x-board.layout>
+    <x-slot:head>
+        <x-board.meta title="Post an automotive job for free" :canonical="route('employers')"
+            :description="'Hire technicians, service advisors, sales staff and more across the US. Post for '.$days.' days free and link directly to your application or job details page.'"/>
+        <link rel="preload" href="{{ asset('images/automotive.webp') }}" as="image">
+    </x-slot:head>
+
     <main class="hiring">
         <section class="board-hero" style="--hero-image: url('{{ asset('images/automotive.webp') }}')">
             <div class="board-wrap">
@@ -177,5 +169,4 @@
         </section>
     </main>
     <x-board.footer/>
-</body>
-</html>
+</x-board.layout>

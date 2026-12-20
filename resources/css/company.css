@@ -87,5 +87,4 @@
     .careers-tools .board-wrap { column-gap: 6px; font-size: 13px }
     .careers-tools .careers-share { padding: 6px; font-size: 13px }
     .careers-tools .careers-count { padding-inline: 5px }
-    .board-header:has(+ .careers) .board-actions { gap: 8px; font-size: 13px }
 }

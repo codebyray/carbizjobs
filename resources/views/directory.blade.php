@@ -1,20 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <x-board.meta :title="$heading.($page > 1 ? ' · Page '.$page : '')" :canonical="$canonical"
-        :description="$heading.'. Browse current openings posted directly by employers and apply on their websites.'" />
-    <link rel="icon" href="{{ asset('images/icon.svg') }}">
-    @vite(['resources/css/app.css','resources/js/app.js'])
-</head>
-<body class="board antialiased">
-    <header class="board-header">
-        <div class="board-wrap board-nav">
-            <a class="board-brand" href="{{ route('home') }}"><img src="{{ asset('images/logo.png') }}" width="300" height="43" alt="Car Business Jobs"></a>
-            <a class="board-clear" href="{{ route('jobs.index') }}">All jobs</a>
-        </div>
-    </header>
+<x-board.layout>
+    <x-slot:head>
+        <x-board.meta :title="$heading.($page > 1 ? ' · Page '.$page : '')" :canonical="$canonical"
+            :description="$heading.'. Browse current openings posted directly by employers and apply on their websites.'" />
+    </x-slot:head>
+
     <main class="employer em-editor px-5 pt-6">
         <div class="em-heading">
             <div>
@@ -37,5 +26,4 @@
         </section>
         {{ $jobs->links() }}
     </main>
-</body>
-</html>
+</x-board.layout>

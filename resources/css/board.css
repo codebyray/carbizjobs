@@ -20,7 +20,7 @@
 .board-nav { height: 78px; justify-content: space-between; font-weight: 600; gap: 24px }
 .board-brand { width: 248px; flex-shrink: 0 }
 .board-nav nav { gap: clamp(20px, 2.6vw, 40px); height: 100% }
-.board-nav nav > .current { display: grid; align-items: center; color: #076fc7; height: 100%; border-bottom: 3px solid #148bef; padding-top: 3px }
+.board-nav nav > [aria-current] { display: grid; align-items: center; color: #076fc7; height: 100%; border-bottom: 3px solid #148bef; padding-top: 3px }
 .board-nav button { gap: 7px }
 .department-menu {
     position: absolute; z-index: 3; top: calc(100% + 16px); left: 50%; transform: translateX(-50%);
@@ -201,11 +201,17 @@
     .job-row time { grid-column: 4; grid-row: 1 }
     .job-row .job-arrow { justify-self: end }
 }
+@media (min-width: 891px) and (max-width: 1140px) {
+    .board-nav nav { gap: 16px }
+    .board-nav .board-brand { width: 190px }
+    .board-nav .board-actions { gap: 12px }
+    .board-nav .board-button { padding-inline: 14px }
+}
 @media (max-width: 890px) {
     .board-nav { height: 70px; font-size: 15px }
     .board-nav nav { display: none }
     .board-nav nav.is-open { display: grid; gap: 18px; padding: 20px 5%; background: white; position: absolute; inset: 100% 0 auto; height: auto; border-top: 1px solid var(--line); box-shadow: 0 14px 22px #07152922; max-height: 80dvh; overflow-y: auto }
-    .board-nav nav > .current { border: 0 }
+    .board-nav nav > [aria-current] { border: 0 }
     .board-nav .mobile-only { display: block }
     .department-menu { position: static; transform: none; width: 100%; box-shadow: none; margin-top: 12px }
     .board-hero { background-size: 100% 100%, auto 100%; background-position: center, left 12vw center }

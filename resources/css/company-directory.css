@@ -1,4 +1,3 @@
-.company-nav [aria-current] { color: #066dc4 }
 .company-directory .board-hero {
     padding-block: clamp(32px, 4vw, 54px);
     background-position: center, right center;
@@ -95,12 +94,6 @@
 .company-empty { padding: 52px 20px; text-align: center; display: grid; justify-items: center; gap: 14px }
 .company-empty svg { color: var(--blue) }
 .company-empty p { color: var(--muted); margin-bottom: 6px }
-@media (min-width: 891px) and (max-width: 1140px) {
-    .board-nav nav { gap: 16px }
-    .board-nav .board-brand { width: 190px }
-    .board-nav .board-actions { gap: 12px }
-    .board-nav .board-button { padding-inline: 14px }
-}
 @media (max-width: 1020px) {
     .company-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
     .company-search label { padding-inline: 10px }
@@ -138,11 +131,4 @@
 @media (max-width: 365px) {
     .company-search label:nth-child(2) { gap: 6px; padding-inline: 6px }
     .company-search input::placeholder { font-size: 14px }
-}
-@media (max-width: 640px) {
-    .company-nav .board-brand { width: min(42vw, 190px) }
-    .company-nav .board-actions { font-size: 13px; gap: 12px }
-    .company-nav .employers-nav, .company-nav .board-actions [aria-current],
-    .company-nav .board-actions:not(:has([aria-current])) > a:first-child,
-    .company-nav .board-actions:has(.employers-nav[aria-current]) > a:nth-child(2) { display: none }
 }
