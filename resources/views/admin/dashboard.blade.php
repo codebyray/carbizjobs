@@ -91,6 +91,9 @@
                     @can('users.view')
                         <a class="em-btn" href="{{ route('admin.users.index') }}"><flux:icon.users class="size-5"/> Find a user</a>
                     @endcan
+                    @can('audit.view')
+                        <a class="em-btn" href="{{ route('admin.audit.index') }}"><flux:icon.clock class="size-5"/> Audit log</a>
+                    @endcan
                     @can('roles.manage')
                         <a class="em-btn" href="{{ route('admin.roles.index') }}"><flux:icon.shield-check class="size-5"/> Roles &amp; permissions</a>
                     @endcan

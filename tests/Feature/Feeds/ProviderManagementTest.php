@@ -2,6 +2,7 @@
 
 use App\Actions\SyncJobFeed;
 use App\Livewire\JobBoard;
+use App\Models\AdminAuditEvent;
 use App\Models\ExternalJob;
 use App\Models\JobSource;
 use App\Models\ProviderMonth;
@@ -133,6 +134,9 @@ test('admin rules limit eligibility, override category and preserve a manual hid
     $this->get(route('jobs.out', ['partner', $job->id]))->assertNotFound();
     $this->get(route('admin.feeds.show', ['thejobsapi', 'hidden' => 1]))->assertOk()->assertSee('Restore');
     $this->put($visibility, ['hidden' => 0])->assertRedirect();
+    $hidden = AdminAuditEvent::whereAction('listing-hide')->sole();
+    expect($hidden->change_set['Hidden'])->toBe([false, true])
+        ->and(AdminAuditEvent::whereAction('listing-restore')->sole()->change_set['Hidden'])->toBe([true, false]);
     expect(ExternalJob::visible()->count())->toBe(1);
     $this->put($save, ['employers' => 'Rocky Mountain Motors'] + $this->settings)->assertSessionHasNoErrors();
     expect(ExternalJob::visible()->count())->toBe(0);

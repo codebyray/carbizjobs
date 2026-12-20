@@ -1,0 +1,127 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\AdminAuditEvent;
+use App\Models\Employer;
+use App\Models\ExternalJob;
+use App\Models\JobListing;
+use App\Models\JobReport;
+use App\Models\JobSource;
+use App\Models\ProviderMonth;
+use App\Models\User;
+use Spatie\Permission\Models\Role;
+
+final class AuditLog
+{
+    public const AREAS = [
+        'Sign-in support' => [
+            'password-reset' => 'Password reset link', 'verification' => 'Verification email',
+        ],
+        'Accounts' => [
+            'suspend' => 'Account suspended', 'ban' => 'Account banned', 'reinstate' => 'Account reinstated',
+            'expired' => 'Suspension expired', 'note' => 'Private note added',
+        ],
+        'Access' => [
+            'role-created' => 'Role created', 'role-updated' => 'Role updated',
+            'role-deleted' => 'Role deleted', 'roles-assigned' => 'Staff roles changed',
+        ],
+        'Companies' => [
+            'company-approve' => 'Company approved', 'company-reject' => 'Company changes requested',
+            'company-suspend' => 'Company suspended', 'company-reinstate' => 'Company reinstated',
+        ],
+        'Job listings' => [
+            'job-publish' => 'Job published', 'job-reject' => 'Job changes requested', 'job-close' => 'Job closed',
+        ],
+        'Reports' => ['report-resolved' => 'Report resolved', 'report-dismissed' => 'Report dismissed'],
+        'Partner feeds' => [
+            'feed-preview' => 'Feed preview', 'feed-sync' => 'Feed sync', 'feed-enable' => 'Enable feed',
+            'feed-pause' => 'Pause feed', 'feed-settings' => 'Provider settings saved',
+            'listing-hide' => 'Partner job hidden', 'listing-restore' => 'Partner job restored',
+        ],
+        'Revenue' => ['feed-revenue' => 'Monthly revenue saved'],
+    ];
+
+    public const OUTCOMES = [
+        'completed' => 'Completed', 'sent' => 'Sent', 'failed' => 'Failed', 'throttled' => 'Rate limited',
+        'inactive' => 'Inactive account', 'verified' => 'Already verified', 'pending' => 'Pending',
+    ];
+
+    public const TYPES = [
+        'user' => User::class, 'role' => Role::class, 'company' => Employer::class,
+        'job' => JobListing::class, 'report' => JobReport::class, 'feed' => JobSource::class,
+        'partner-job' => ExternalJob::class, 'statement' => ProviderMonth::class,
+    ];
+
+    public static function actions(): array
+    {
+        return array_merge(...array_values(self::AREAS));
+    }
+
+    public static function permittedActions(User $viewer): array
+    {
+        $result = [];
+        foreach (self::AREAS as $area => $actions) {
+            $abilities = match ($area) {
+                'Sign-in support' => ['users.view', 'users.update'],
+                'Accounts' => ['users.view', 'users.moderate'],
+                'Access' => ['roles.manage'],
+                'Companies' => ['employers.view'],
+                'Job listings' => ['employers.view', 'jobs.view', 'jobs.moderate'],
+                'Reports' => ['reports.view', 'jobs.moderate'],
+                'Partner feeds' => ['settings.manage', 'jobs.moderate'],
+                'Revenue' => ['settings.manage', 'jobs.moderate', 'subscriptions.manage'],
+            };
+            if ($viewer->can($abilities)) {
+                $result += $actions;
+            }
+        }
+        if (! $viewer->can('users.view')) {
+            unset($result['roles-assigned']);
+        }
+
+        return array_keys($result);
+    }
+
+    public static function describe(AdminAuditEvent $event, array $permitted): array
+    {
+        $allowed = in_array($event->action, $permitted, true);
+        $type = array_search($event->subject_type, self::TYPES, true) ?: 'record';
+        $id = $event->subject_id;
+        $identifier = str($type)->headline().' '.($id ? '#'.$id : '(configured)');
+        $subject = $allowed ? $event->subject : null;
+        $name = $allowed ? match ($type) {
+            'user', 'company' => $subject?->name,
+            'role' => $event->reference ?? $subject?->name,
+            'job', 'partner-job' => $subject?->title,
+            'feed', 'statement' => $event->reference,
+            default => null,
+        } : null;
+        $actor = $event->actor?->name ?? ($event->action === 'expired' ? 'System' : 'Former administrator');
+        $label = self::actions()[$event->action] ?? 'Administrative action';
+        $outcome = self::OUTCOMES[$event->outcome] ?? 'Unknown';
+        $tone = match ($event->outcome) {
+            'completed', 'sent' => 'active',
+            'failed' => 'rejected',
+            default => 'pending',
+        };
+
+        return compact('type', 'identifier', 'name', 'actor', 'label', 'outcome', 'tone', 'allowed');
+    }
+
+    public static function link(AdminAuditEvent $event): ?string
+    {
+        if (in_array($event->subject_type, [JobSource::class, ProviderMonth::class, ExternalJob::class], true)) {
+            return isset(config('job-feeds')[$event->reference]) ? route('admin.feeds.show', $event->reference) : null;
+        }
+
+        return match (true) {
+            $event->subject instanceof User => route('admin.users.show', $event->subject_id),
+            $event->subject instanceof Role => route('admin.roles.show', $event->subject_id),
+            $event->subject instanceof Employer => route('admin.companies.show', $event->subject_id),
+            $event->subject instanceof JobListing => route('admin.listings.show', $event->subject_id),
+            $event->subject instanceof JobReport => route('admin.reports.index', ['report' => $event->subject_id]),
+            default => null,
+        };
+    }
+}

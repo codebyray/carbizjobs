@@ -76,6 +76,15 @@ Open **Administration → Roles & permissions** at `/roles` on the admin host or
 - Managers cannot edit their own assignments or a role they hold, grant access they lack, remove an account’s last role or delete an assigned role. Changing a user’s staff assignments ends their sessions and invalidates outstanding password reset links. The user must sign in again.
 - Each write requires a reason and a confirmation in the UI. Changes and reasons are recorded in the encrypted audit comment. The role directory shows recent role changes, and each account’s access page shows its recent assignments.
 
+### Administrator audit log
+
+Run `php artisan migrate` and build the assets. The migration grants `audit.view` to the existing admin role and imports saved company and job decisions and closed reports with their original review times. Existing support, moderation and access events remain in place. Administrator feed actions, provider settings, visibility and revenue changes are recorded going forward. Scheduled feed imports remain in import history.
+
+- Open **Administration → Audit log** at `/audit-log` on the admin host or `/admin/audit-log` in single-host mode. Search actions, names, job titles and numeric IDs. Filter by administrator or system, area, action, outcome and inclusive UTC dates. **Audit history** on a user profile filters by affected account.
+- Verified staff with `admin.access` and `audit.view` see timestamps, administrator names, actions, outcomes and affected record IDs. Record names, links, reasons and field changes require the relevant workflow permissions. Email search requires `users.view`. Private notes require `users.view` and `users.moderate`. Revenue amounts require feed access plus `subscriptions.manage`.
+- Encrypted comments and before-and-after values are excluded from search. Only selected settings and import counts are logged. Credentials, password reset links, raw provider responses and reporter text are excluded. Account names and job titles are resolved from current records, with identifiers retained after deletion. The log has no edit or delete controls.
+- The log covers administrative decisions and support outcomes, including failed mail and manual import attempts, plus automatic suspension expiry. Viewing pages, rejected authorization checks and invalid form submissions do not create events.
+
 ## Job board data
 
 New installations seed the roles and job board reference tables during setup. Existing installations can apply just the job board changes without resetting role permissions.

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Models\AdminAuditEvent;
 use App\Models\JobCategory;
 use App\Models\JobSource;
 use App\Models\ProviderMonth;
@@ -84,13 +85,21 @@ final class ProviderController
             return back()->withInput()->withErrors(['feed' => 'An import is in progress. Save again when it finishes.']);
         }
         try {
-            DB::transaction(function () use ($slug, $values, $priority, $policy, $api) {
+            DB::transaction(function () use ($slug, $values, $priority, $policy, $api, $request) {
                 $source = JobSource::provider($slug);
                 $previous = $source->policy();
+                $oldPriority = $source->priority;
                 if ($api && $policy->lines('include') !== $previous->lines('include')) {
                     $source->sync_state = array_intersect_key($source->sync_state ?? [], ['expiry_day' => true]);
                 }
                 $source->forceFill(['priority' => $priority, 'settings' => $values])->save();
+                $event = AdminAuditEvent::begin($request->user(), $source, 'feed-settings');
+                $keys = array_flip(['batch_limit', 'monthly_records', 'monthly_requests', 'lifetime_days',
+                    'retention_days', 'include', 'exclude', 'employers', 'mapping']);
+                $event->compare(['priority' => $oldPriority] + array_intersect_key($previous->values, $keys),
+                    ['priority' => $priority] + array_intersect_key($policy->values, $keys));
+                $event->finish('completed');
+
                 // Apply tighter restrictions to existing records immediately, including outbound clicks.
                 if ($previous->values != $policy->values) {
                     $source->externalJobs()->whereNull('withdrawn_at')->where('expires_at', '>', now())->eachById(function ($job) use ($policy) {
@@ -116,8 +125,14 @@ final class ProviderController
     public function visibility(Request $request, string $slug, int $job): RedirectResponse
     {
         $hide = $request->validate(['hidden' => 'required|boolean'])['hidden'];
-        $listing = JobSource::provider($slug)->externalJobs()->findOrFail($job);
-        $listing->forceFill(['hidden_at' => $hide ? now() : null])->save();
+        DB::transaction(function () use ($request, $slug, $job, $hide) {
+            $listing = JobSource::provider($slug)->externalJobs()->lockForUpdate()->findOrFail($job);
+            $event = AdminAuditEvent::begin($request->user(), $listing, $hide ? 'listing-hide' : 'listing-restore');
+            $event->reference = $slug;
+            $event->compare(['Hidden' => (bool) $listing->hidden_at], ['Hidden' => (bool) $hide]);
+            $listing->forceFill(['hidden_at' => $hide ? now() : null])->saveOrFail();
+            $event->finish('completed');
+        });
 
         return back()->with('notice', $hide ? 'Listing hidden until restored.' : 'Listing restored to normal eligibility checks.');
     }
@@ -129,8 +144,17 @@ final class ProviderController
             'month' => ['required', 'date_format:Y-m', 'before_or_equal:'.now('UTC')->format('Y-m')],
             'revenue' => ['required', 'numeric', 'decimal:0,2', 'between:0,9999999'],
         ]);
-        ProviderMonth::forProvider($slug, $values['month'].'-01')
-            ->forceFill(['revenue_cents' => (int) round($values['revenue'] * 100)])->save();
+        DB::transaction(function () use ($request, $slug, $values) {
+            $month = ProviderMonth::forProvider($slug, $values['month'].'-01');
+            $month = ProviderMonth::lockForUpdate()->findOrFail($month->id);
+            $event = AdminAuditEvent::begin($request->user(), $month, 'feed-revenue');
+            $amount = (int) round($values['revenue'] * 100);
+            $label = 'Revenue for '.$values['month'];
+            $event->compare([$label => $month->revenue_cents === null ? null : '$'.number_format($month->revenue_cents / 100, 2)],
+                [$label => '$'.number_format($amount / 100, 2)]);
+            $month->forceFill(['revenue_cents' => $amount])->saveOrFail();
+            $event->finish('completed');
+        });
 
         return to_route('admin.feeds.show', $slug)->with('notice', 'Monthly revenue updated from your statement.');
     }

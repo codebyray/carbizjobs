@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AnalyticsController as AdminAnalyticsController;
+use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\FeedController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
@@ -184,6 +185,11 @@ Route::domain($domain)->get('/companies/{slug}', [CompanyProfileController::clas
 
 Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')->name('admin.')
     ->middleware(['auth', 'verified', 'can:admin.access'])->controller(ModerationController::class)->group(function () {
+        Route::middleware('can:audit.view')->prefix('audit-log')->name('audit.')->group(function () {
+            Route::get('/', [AuditController::class, 'index'])->name('index');
+            Route::get('{event}', [AuditController::class, 'show'])->whereNumber('event')->name('show');
+        });
+
         Route::middleware('can:roles.manage')->prefix('roles')->name('roles.')->group(function () {
             Route::get('/', [RoleController::class, 'index'])->name('index');
             Route::get('{role}', [RoleController::class, 'show'])->whereNumber('role')->name('show');

@@ -1,0 +1,56 @@
+.audit-dates { display: flex; gap: 3px; background: var(--panel); border: 1px solid var(--stroke); border-radius: 10px; padding: 4px }
+.audit-dates a { padding: 7px 12px; font-weight: 650; font-size: 13px; border-radius: 7px; color: var(--secondary) }
+.audit-dates a:is(:hover,[aria-current]) { color: var(--action); background: color-mix(in srgb, var(--action) 10%, var(--panel)) }
+.audit-filters {
+    display: grid; align-items: end; gap: 14px; padding: 18px 22px 22px;
+    grid-template-columns: minmax(0,1.4fr) repeat(3,minmax(0,1fr)); border-bottom: 1px solid var(--stroke);
+}
+.audit-scope { grid-column: 1/-1; display: flex; gap: 14px; align-items: center; font-size: 14px }
+.audit-filters label { display: grid; gap: 6px; min-width: 0; font-size: 13px; font-weight: 650 }
+.audit-filters :is(input,select) {
+    font-size: 14px; font-weight: 500; height: 42px; min-width: 0; width: 100%; border: 1px solid var(--stroke);
+    border-radius: 9px; padding-inline: 11px; color: var(--text); background: var(--panel);
+}
+.audit-search span { position: relative }
+.audit-search input { padding-left: 39px }
+.audit-search svg { position: absolute; top: 11px; left: 12px; color: var(--secondary) }
+.audit-log .em-row { flex-wrap: nowrap; font-size: 14px }
+.audit-row, .audit-diff {
+    display: grid; grid-template-columns: minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr) 136px 110px 16px;
+    align-items: center; padding: 16px 22px; gap: 14px; font-size: 14px; font-weight: 550;
+}
+.audit-diff { grid-template-columns: minmax(0,.8fr) repeat(2,minmax(0,1fr)); align-items: start; white-space: pre-line; font-weight: 500 }
+.audit-diff small { display: none }
+.audit-labels { background: var(--subtle); color: var(--secondary); font-size: 13px; font-weight: 650; padding-block: 10px }
+.audit-event + .audit-event, .audit-diff + .audit-diff { border-top: 1px solid var(--stroke) }
+.audit-event:hover, .audit-event:focus-visible { background: var(--subtle) }
+.audit-event:focus-visible { outline-offset: -3px }
+.audit-event .em-badge { justify-self: start }
+.audit-event strong { color: var(--action); font-size: 15px }
+.audit-event small { display: block; margin-top: 3px; font-size: 13px }
+.audit-event > svg { color: var(--secondary) }
+@media (max-width: 1210px) {
+    .audit-filters { grid-template-columns: repeat(2,minmax(0,1fr)) }
+    .audit-labels { display: none }
+    .audit-row.audit-event { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr) 140px 16px; gap: 5px 14px }
+    .audit-event .user-identity { grid-row: span 2 }
+    .audit-event > svg { grid-area: 1 / 4 / 3 }
+    .audit-event small { display: inline }
+    .audit-target small { margin-left: 5px }
+    .audit-event .em-badge { grid-area: 1 / 3 }
+    .audit-by::before { content: 'By ' }
+    .audit-diff small { display: block; margin-bottom: 4px }
+}
+@media (max-width: 700px) {
+    .audit-filters { padding: 16px; gap: 12px 8px }
+    .audit-search, .audit-log .em-row { grid-column: 1/-1 }
+    .audit-filters :is(input,select) { font-size: 16px }
+    .audit-log .em-row button { flex: 1 }
+    .audit-row.audit-event { grid-template-columns: minmax(0,1fr) auto; padding: 16px; font-size: 13px; gap: 8px }
+    .audit-event .user-identity { grid-column: 1/-1; grid-row: 1 }
+    .audit-event > svg { display: none }
+    .audit-event .em-badge { grid-area: 2 / 2; justify-self: end }
+    .audit-event time { text-align: right }
+    .audit-diff { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 16px }
+    .audit-diff strong { grid-column: 1/-1 }
+}

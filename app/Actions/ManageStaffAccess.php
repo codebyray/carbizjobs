@@ -55,7 +55,9 @@ final class ManageStaffAccess
             $role->saveOrFail();
             $role->syncPermissions($after);
             $title = $previous && $previous !== $name ? "$previous → $name" : $name;
-            $this->record($actor, $role, $creating ? 'role-created' : 'role-updated', "$title. $change", $data['reason']);
+            $this->record($actor, $role, $creating ? 'role-created' : 'role-updated', "$title. $change", $data['reason'],
+                $creating ? [] : ['Role name' => $previous, 'Permissions' => $before],
+                ['Role name' => $name, 'Permissions' => $after]);
 
             return $role;
         }, 3);
@@ -70,7 +72,8 @@ final class ManageStaffAccess
             if ($role->users_count) {
                 throw ValidationException::withMessages(['role' => 'Remove all assignments before deleting this role.']);
             }
-            $this->record($actor, $role, 'role-deleted', $role->name.'. '.$this->difference($role->permissions->pluck('name')->all(), []), $data['reason']);
+            $this->record($actor, $role, 'role-deleted', $role->name.'. '.$this->difference($role->permissions->pluck('name')->all(), []), $data['reason'],
+                ['Role name' => $role->name, 'Permissions' => $role->permissions->pluck('name')->all()], []);
             $role->delete();
         }, 3);
     }
@@ -118,7 +121,8 @@ final class ManageStaffAccess
             $account->saveOrFail();
 
             $this->record($actor, $account, 'roles-assigned',
-                $this->difference($current->pluck('name')->all(), $selected->pluck('name')->all()), $data['reason']);
+                $this->difference($current->pluck('name')->all(), $selected->pluck('name')->all()), $data['reason'],
+                ['Staff roles' => $current->pluck('name')->all()], ['Staff roles' => $selected->pluck('name')->all()]);
         }, 3);
     }
 
@@ -161,9 +165,10 @@ final class ManageStaffAccess
         return trim(($add ? 'Added '.implode(', ', $add).'. ' : '').($remove ? 'Removed '.implode(', ', $remove).'.' : ''));
     }
 
-    private function record(User $actor, Model $subject, string $action, string $change, string $reason): void
+    private function record(User $actor, Model $subject, string $action, string $change, string $reason, array $before, array $after): void
     {
         $event = AdminAuditEvent::begin($actor, $subject, $action);
+        $event->compare($before, $after);
         $event->comment = trim($change)."\n".$reason;
         $event->finish('completed');
         DB::afterCommit(fn () => app(PermissionRegistrar::class)->forgetCachedPermissions());

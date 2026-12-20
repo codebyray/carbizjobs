@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Enums\EmployerStatus;
 use App\Enums\ListingStatus;
+use App\Models\AdminAuditEvent;
 use App\Models\Employer;
 use App\Models\JobListing;
 use App\Models\ModerationReview;
@@ -64,6 +65,7 @@ class ReviewSubmission
             $subject->save();
             $review->status = $subject->status->value;
             $review->save();
+            AdminAuditEvent::review($review);
             BoardNotices::reviewed($profile, $job, $data['action']);
         });
     }

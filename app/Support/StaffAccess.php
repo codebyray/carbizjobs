@@ -27,6 +27,7 @@ final class StaffAccess
             'jobs.publish' => 'Publish approved jobs',
         ],
         'Operations' => [
+            'audit.view' => 'View audit activity and permitted details',
             'reports.view' => 'View analytics and weekly reports',
             'subscriptions.manage' => 'View upgrade orders and manage revenue reporting',
             'settings.manage' => 'Manage partner feeds and view platform health',

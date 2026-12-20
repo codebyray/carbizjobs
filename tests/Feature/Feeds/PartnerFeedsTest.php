@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\SyncJobFeed;
+use App\Models\AdminAuditEvent;
 use App\Models\Employer;
 use App\Models\ExternalJob;
 use App\Models\JobImportRun;
@@ -145,6 +146,13 @@ test('only authorized admins can preview, enable and pause configured feeds', fu
     $this->artisan('jobs:sync')->assertSuccessful();
     Http::assertSentCount(2);
     expect(ExternalJob::visible()->exists())->toBeFalse();
+    $events = AdminAuditEvent::orderBy('id')->get();
+    expect($events->pluck('action')->all())->toBe(['feed-sync', 'feed-preview', 'feed-enable', 'feed-pause'])
+        ->and($events->pluck('outcome')->all())->toBe(['failed', 'completed', 'completed', 'completed'])
+        ->and($events[1]->change_set['Eligible'])->toBe([null, 1])
+        ->and($events[2]->change_set['Enabled'])->toBe([false, true])
+        ->and($events[3]->change_set['Enabled'])->toBe([true, false]);
+    $this->get(route('admin.audit.show', $events[1]))->assertOk()->assertSee('dealer')->assertDontSee('private-partner-token');
 });
 
 test('concurrent syncs cannot write competing snapshots', function () {

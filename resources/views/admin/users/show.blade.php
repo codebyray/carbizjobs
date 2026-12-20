@@ -11,6 +11,9 @@
         <div class="em-row">
             <span class="platform-context">User #{{ $account->id }}</span>
             <span class="em-badge {{ $account->status->value }}">{{ $account->status->name }}</span>
+            @can('audit.view')
+                <a class="em-btn" href="{{ route('admin.audit.index', ['subject' => 'user:'.$account->id]) }}"><flux:icon.clock class="size-4"/> Audit history</a>
+            @endcan
             @if (isset($history) && $account->status === \App\Enums\UserStatus::Active)
                 <x-admin.account-action action="password-reset" :account="$account" :filters="$filters"/>
             @endif

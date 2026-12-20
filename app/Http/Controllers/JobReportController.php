@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\NoticeTopic;
+use App\Models\AdminAuditEvent;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\JobReport;
@@ -67,9 +68,16 @@ final class JobReportController
     public function resolve(Request $request, JobReport $report): RedirectResponse
     {
         $result = $request->validate(['resolution' => 'required|in:resolved,dismissed']);
-        $updated = JobReport::whereKey($report->id)->whereNull('reviewed_at')->update($result + [
-            'reviewed_at' => now(), 'reviewed_by' => $request->user()->id,
-        ]);
+        $updated = DB::transaction(function () use ($request, $report, $result) {
+            $row = JobReport::lockForUpdate()->findOrFail($report->id);
+            if ($row->reviewed_at) {
+                return false;
+            }
+            $row->forceFill($result + ['reviewed_at' => now(), 'reviewed_by' => $request->user()->id])->saveOrFail();
+            AdminAuditEvent::report($row);
+
+            return true;
+        });
 
         return to_route('admin.reports.index')->with('notice', $updated ? 'Report reviewed.' : 'This report was already reviewed.');
     }
