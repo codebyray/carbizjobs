@@ -32,19 +32,9 @@
                             </div>
                         </header>
                         <div class="support-body">{{ $entry->body }}</div>
-                        @foreach ($entry->attachments ?? [] as $i => $attachment)
-                            @php($url = route($prefix.'file', [$ticket, $entry->id, $i]))
-                            <div class="support-file">
-                                <flux:icon.paper-clip class="size-4"/>
-                                <div>
-                                    <a class="em-link" href="{{ $url }}" download>{{ $attachment['name'] }}</a>
-                                    <small>{{ Number::fileSize($attachment['size']) }} · Download</small>
-                                </div>
-                                @if (in_array($attachment['mime'], ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']))
-                                    <a class="em-btn" href="{{ $url }}?preview=1" target="_blank" rel="noopener noreferrer">Preview <flux:icon.arrow-up-right class="size-4"/></a>
-                                @endif
-                            </div>
-                        @endforeach
+                        @if ($entry->attachments)
+                            @include('support.attachments')
+                        @endif
                     </article>
                 @endforeach
             </section>
@@ -81,6 +71,20 @@
                                 <p>{{ $private ? 'Only support staff can see this note and its files.' : ($staff ? 'The requester will see your reply and attachments.' : 'Your message and files will be shared with our support team.') }}</p>
                                 @if (!$private && $ticket->status === 'resolved')<p>Sending a reply will reopen this request.</p>@endif
                             </div>
+                            @if ($staff && !$private)
+                                <div class="support-compose">
+                                    <label>Saved reply
+                                        <select data-reply-picker>
+                                            <option value="">Choose a draft</option>
+                                            @foreach ($replies as $reply)
+                                                <option value="{{ $reply->id }}" data-draft="{{ $reply->draft($requester, $ticket) }}">{{ $reply->title }} · {{ SupportTicket::CATEGORIES[$reply->category] ?? 'All categories' }}</option>
+                                            @endforeach
+                                        </select>
+                                    </label>
+                                    <button class="em-btn" type="button" data-insert-reply disabled><flux:icon.plus class="size-4"/> Insert</button>
+                                </div>
+                                <small data-draft-status role="status" hidden></small>
+                            @endif
                             <textarea name="body" aria-label="{{ $private ? 'Internal note' : 'Reply' }}" required maxlength="8000" rows="5"
                                 placeholder="{{ $private ? 'Write a private note for support staff' : 'Write a reply' }}">{{ old('mode', 'reply') === $mode ? old('body') : '' }}</textarea>
                             @include('support.uploader')
@@ -100,7 +104,11 @@
                         <input type="hidden" name="revision" value="{{ $ticket->revision }}">
                         <div>
                             <small>{{ $ticket->guest() ? 'Guest requester' : 'Requester' }}</small>
-                            <strong>{{ $requester }}</strong>
+                            @if ($ticket->user_id && auth()->user()->can('users.view'))
+                                <a class="em-link" href="{{ route('admin.users.show', $ticket->user_id) }}">{{ $requester }} ↗</a>
+                            @else
+                                <strong>{{ $requester }}</strong>
+                            @endif
                             <p>{{ $ticket->requester?->email ?? $ticket->guest_email }}</p>
                         </div>
                         @if ($ticket->response_due_at)
@@ -122,6 +130,7 @@
                         <button class="em-btn primary" type="submit">Save details</button>
                     </form>
                 </section>
+                @include('support.related')
             @else
                 <section class="em-card em-fields">
                     <h2>Keep your request private</h2>
@@ -132,4 +141,5 @@
             @endif
         </aside>
     </div>
+    @include('support.preview')
 </x-support-layout>

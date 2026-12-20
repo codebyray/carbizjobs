@@ -9,6 +9,9 @@ use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SupportAdminController;
+use App\Http\Controllers\Admin\SupportReplyController;
+use App\Http\Controllers\Admin\SupportReportController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\CandidateController;
@@ -218,6 +221,14 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
     ->middleware(['auth', 'verified', 'can:admin.access', RequireStaffTwoFactor::class])->controller(ModerationController::class)->group(function () {
         Route::middleware('can:support.manage')->prefix('support')->name('support.')->controller(SupportController::class)->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('reports', SupportReportController::class)->middleware('can:reports.view')->name('report');
+            Route::get('replies', [SupportReplyController::class, 'index'])->name('replies');
+            Route::post('replies', [SupportReplyController::class, 'save'])->name('replies.store');
+            Route::put('replies/{reply}', [SupportReplyController::class, 'save'])->name('replies.update');
+            Route::patch('replies/{reply}', [SupportReplyController::class, 'availability'])->name('replies.availability');
+            Route::get('records/{type}', [SupportAdminController::class, 'search'])->middleware('throttle:60,1,support-search-')->name('records');
+            Route::patch('bulk', [SupportAdminController::class, 'bulk'])->middleware('throttle:15,1,support-bulk-')->name('bulk');
+            Route::patch('{ticket}/records/{type}', [SupportAdminController::class, 'link'])->name('link');
             Route::get('{ticket}', 'show')->name('show');
             Route::post('{ticket}/reply', 'reply')->middleware('throttle:30,1,support-reply-')->name('reply');
             Route::patch('{ticket}', 'manage')->middleware('throttle:30,1,support-manage-')->name('manage');

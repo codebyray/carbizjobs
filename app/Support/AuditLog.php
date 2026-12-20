@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\SupportRecord;
 use App\Models\AdminAuditEvent;
 use App\Models\Employer;
 use App\Models\ExternalJob;
@@ -11,6 +12,7 @@ use App\Models\JobListing;
 use App\Models\JobReport;
 use App\Models\JobSource;
 use App\Models\ProviderMonth;
+use App\Models\SupportReply;
 use App\Models\SupportTicket;
 use App\Models\User;
 use Spatie\Permission\Models\Role;
@@ -36,6 +38,9 @@ final class AuditLog
         'Support' => [
             'ticket-reply' => 'Support reply sent', 'ticket-note' => 'Internal support note added',
             'ticket-updated' => 'Support ticket updated',
+            'ticket-link-user' => 'Related user changed', 'ticket-link-company' => 'Related company changed',
+            'ticket-link-job' => 'Related job changed', 'reply-created' => 'Saved reply created',
+            'reply-edited' => 'Saved reply edited', 'reply-archived' => 'Saved reply archived', 'reply-restored' => 'Saved reply restored',
         ],
         'Help Center' => [
             'help-article-created' => 'Help article created', 'help-article-updated' => 'Help article updated',
@@ -63,7 +68,7 @@ final class AuditLog
     ];
 
     public const TYPES = [
-        'ticket' => SupportTicket::class,
+        'ticket' => SupportTicket::class, 'reply' => SupportReply::class,
         'article' => HelpArticle::class, 'category' => HelpCategory::class,
         'user' => User::class, 'role' => Role::class, 'company' => Employer::class,
         'job' => JobListing::class, 'report' => JobReport::class, 'feed' => JobSource::class,
@@ -100,6 +105,12 @@ final class AuditLog
             unset($result['roles-assigned']);
         }
 
+        foreach (SupportRecord::cases() as $type) {
+            if (! $type->allowed($viewer)) {
+                unset($result['ticket-link-'.$type->value]);
+            }
+        }
+
         return array_keys($result);
     }
 
@@ -114,7 +125,7 @@ final class AuditLog
             'ticket' => $subject?->number(),
             'user', 'company', 'category' => $subject?->name,
             'role' => $event->reference ?? $subject?->name,
-            'job', 'partner-job', 'article' => $subject?->title,
+            'job', 'partner-job', 'article', 'reply' => $subject?->title,
             'feed', 'statement' => $event->reference,
             default => null,
         } : null;
@@ -137,6 +148,7 @@ final class AuditLog
         }
 
         return match (true) {
+            $event->subject instanceof SupportReply => route('admin.support.replies').'#reply-'.$event->subject_id,
             $event->subject instanceof SupportTicket => route('admin.support.show', $event->subject),
             $event->subject instanceof HelpArticle => route('admin.help.edit', $event->subject_id),
             $event->subject instanceof HelpCategory => route('admin.help.categories.edit', $event->subject_id),

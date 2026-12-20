@@ -16,7 +16,7 @@
 .support-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(295px, 1fr); gap: 22px }
 .support-grid > *, .support-grid form { min-width: 0 }
 .support-stack { display: grid; gap: 18px }
-.support-heading, .support-entry header, .support-file, .support-switch, .support-switch button {
+.support-heading, .support-entry header, .support-switch, .support-switch button {
     display: flex; align-items: center; gap: 10px;
 }
 .support-heading { padding: 18px 22px; border-bottom: 1px solid var(--line) }
@@ -29,9 +29,6 @@
 .support-private { background: color-mix(in srgb, #efac30 11%, var(--surface)); border-radius: 12px }
 .support-private .support-symbol { background: color-mix(in srgb, #efac30 16%, var(--surface)); color: var(--warning) }
 .support-private-label { color: var(--warning); font-size: 13px; font-weight: 650; margin-left: 8px }
-.support-file { padding: 12px; margin-top: 12px; background: var(--soft); border-radius: 10px; font-size: 14px }
-.support-file div { min-width: 0; flex: 1 }
-.support-file .em-btn { padding: 8px; flex: none }
 .support-switch { padding: 12px 18px; border-bottom: 1px solid var(--line) }
 .support-switch button { padding: 10px 14px; border-radius: 9px; font-size: 14px; font-weight: 600 }
 .support-switch button[aria-pressed=true] { background: color-mix(in srgb, var(--blue) 10%, var(--surface)); color: var(--blue) }
@@ -70,7 +67,74 @@
     .support-switch { padding: 10px; gap: 5px }
     .support-switch button { padding: 10px }
     .support-result { gap: 6px }
-    .support-file { flex-wrap: wrap }
     .support-directory .portal-filter select { width: 100%; flex: auto }
     .support-private-label { display: block; margin-left: 0 }
+}
+
+.support-attachments { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,235px),1fr)); gap: 12px; margin-top: 16px }
+.support-file { display: grid; grid-template-columns: 56px minmax(0,1fr); align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; font-size: 14px }
+.support-thumbnail { background: var(--soft); width: 56px; height: 56px; border-radius: 9px; display: grid; place-items: center; overflow: hidden }
+.support-thumbnail img { width: 56px; height: 56px; object-fit: cover }
+.support-file strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.support-file-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.employer .support-file-actions .em-btn { flex: auto; padding: 7px 9px; font-size: 13px; min-height: 37px }
+.support-preview { margin: auto; width: min(1060px,94vw); max-height: 94dvh; overflow: auto; background: var(--surface); color: var(--ink); border-radius: 17px; box-shadow: 0 20px 65px #03122647 }
+.support-preview::backdrop { background: #07172bcc }
+.support-preview header, .support-preview footer { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; gap: 12px }
+.support-preview footer { justify-content: end }
+.support-viewer { display: grid; place-items: center; background: var(--soft); min-height: min(40dvh, 320px); border-block: 1px solid var(--line); text-align: center }
+.support-viewer img { max-width: 100%; max-height: 65dvh; object-fit: contain }
+.support-viewer iframe { width: 100%; height: 65dvh; border: 0; background: white }
+body:has(.support-preview[open]) { overflow: hidden }
+.support-directory .support-filters { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)) }
+.support-filters label { grid-column: span 2; width: 100% }
+.support-filters .em-row { justify-content: end }
+.support-queue-row { display: grid; grid-template-columns: 38px minmax(0,1fr); align-items: center; border-top: 1px solid var(--line) }
+.support-queue-row .support-result { border-top: none; padding-inline-start: 10px }
+.support-queue-row:has(input:checked) { background: var(--soft) }
+.support-bulk, .support-bulk label { display: flex; align-items: center; flex-wrap: wrap; gap: 10px }
+.support-bulk { justify-content: space-between; padding: 12px 20px 12px 0; font-size: 14px; font-weight: 600 }
+.support-bulk input, .support-queue-row input { width: 17px; height: 17px; margin-left: 20px; accent-color: var(--action) }
+.support-bulk select { padding: 9px; border: 1px solid var(--line); background: var(--surface); border-radius: 9px; max-width: 100% }
+.support-bulk .em-row { padding-left: 20px; min-width: 0 }
+.support-directory button:disabled, .support-compose button:disabled { cursor: default; opacity: .55 }
+.support-compose, .support-search { display: flex; align-items: end; gap: 10px }
+.support-compose label { flex: 1 }
+.support-record { border-top: 1px solid var(--line); padding-top: 16px; min-width: 0 }
+.support-record .em-row + .em-row { margin-top: 12px }
+.support-record .em-link { margin-top: 0 }
+.support-search .em-btn { flex: none }
+.support-match { display: flex; gap: 8px; align-items: center; text-align: left; color: var(--blue); width: 100%; border-radius: 8px; padding: 10px; margin-top: 6px; background: var(--soft); font-size: 14px }
+.support-match:hover { outline: 1px solid var(--blue) }
+.support-template { border-top: 1px solid var(--line) }
+.support-template summary { cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 18px 22px; font-weight: 650 }
+.support-template summary:hover, .support-template[open] summary { background: var(--soft) }
+.support-template summary svg { color: var(--blue); flex: none }
+.support-template[open] summary svg:last-child { transform: rotate(180deg) }
+.support-template small { display: block; margin-top: 4px }
+.support-availability { padding: 0 clamp(16px,3vw,28px) 22px }
+.support-stat { padding: 20px; font-size: 14px; font-weight: 600 }
+.support-stat strong { display: block; font-size: 26px; margin-block: 8px; color: var(--blue) }
+.support-share { font-size: 14px }
+.support-share progress { width: 100%; accent-color: var(--action); height: 10px }
+.support-table { overflow-x: auto }
+.support-table table { width: 100%; font-size: 14px; text-align: right }
+.support-table :is(td, th) { padding: 14px; border-bottom: 1px solid var(--line) }
+.support-table th:first-child { text-align: left }
+.support-table thead { background: var(--soft); font-size: 13px; color: var(--muted) }
+@media (max-width: 1279px) {
+    .support-directory .support-filters { grid-template-columns: repeat(2,minmax(0,1fr)) }
+}
+@media (max-width: 700px) {
+    .support-directory .support-filters { grid-template-columns: minmax(0,1fr) }
+    .support-filters label { grid-column: auto }
+    .support-filters .em-row { justify-content: start }
+    .support-bulk select { width: 100% }
+    .support-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+    .support-table :is(table,tbody) { display: block }
+    .support-table tr { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 16px; gap: 12px 4px; border-bottom: 1px solid var(--line) }
+    .support-table th { grid-column: 1 / -1 }
+    .support-table :is(td, th) { text-align: left; border: 0; padding: 0 }
+    .support-table td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px }
+    .support-preview header, .support-preview footer { padding: 14px }
 }

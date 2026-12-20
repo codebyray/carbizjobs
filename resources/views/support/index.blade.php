@@ -7,30 +7,31 @@
     <div class="em-heading">
         <div>
             <h1>{{ $title }}</h1>
-            <p>{{ $staff ? 'Requests awaiting a reply appear first, ordered by response deadline.' : 'Read replies, share files and follow the progress of your support requests.' }}</p>
+            <p>{{ $staff ? 'Triage incoming requests, assign work and track response deadlines.' : 'Read replies, share files and follow the progress of your support requests.' }}</p>
         </div>
         @unless ($staff)
             <a class="em-btn primary" href="{{ route('support.create') }}"><flux:icon.plus class="size-4"/> New request</a>
         @endunless
     </div>
     @if ($staff)
+        @include('support.tabs')
         <div class="portal-metrics">
             @foreach (['active' => ['Needs a reply', 'inbox', 'blue'], 'unassigned' => ['Unassigned', 'users', 'purple'], 'mine' => ['Assigned to me', 'user-circle', 'green'], 'overdue' => ['Overdue', 'clock', 'amber']] as $key => [$label, $icon, $tone])
                 <x-portal.metric :icon="$icon" :label="$label" :tone="$tone" :value="$counts[$key]" :href="route('admin.support.index', ['queue' => $key])"/>
             @endforeach
         </div>
     @endif
-    <section class="portal-section support-directory">
+    <section class="portal-section support-directory" @if ($staff) x-data="{ selected: [], assignee: '', priority: '' }" @endif>
         <header class="portal-section-title">
             <h2><flux:icon.chat-bubble-left-right class="size-5"/> {{ match ($queue) {
                 'active' => 'Needs a reply', 'mine' => 'Assigned to me', 'unassigned' => 'Unassigned', 'overdue' => 'Overdue', default => 'All requests'
             } }}</h2>
             <span class="platform-context">{{ $tickets->total() }} {{ Str::plural('request', $tickets->total()) }}</span>
         </header>
-        <form method="GET" class="portal-filter" role="search">
+        <form method="GET" @class(['portal-filter', 'support-filters' => $staff]) role="search">
             @if ($queue)<input type="hidden" name="queue" value="{{ $queue }}">@endif
             <label><flux:icon.magnifying-glass class="size-4"/>
-                <input type="search" name="q" placeholder="Subject or request number" aria-label="Search support requests" value="{{ $filters['q'] ?? '' }}" maxlength="100">
+                <input type="search" name="q" placeholder="{{ $staff ? 'Subject, number or member' : 'Subject or request number' }}" aria-label="Search support requests" value="{{ $filters['q'] ?? '' }}" maxlength="100">
             </label>
             <select name="category" aria-label="Category">
                 <option value="">All categories</option>
@@ -45,10 +46,41 @@
                     <option value="{{ $key }}" @selected(($filters['status'] ?? '') === $key)>{{ $label }}</option>
                 @endforeach
             </select>
-            <button type="submit" class="em-btn primary">Filter</button>
-            @if (array_filter($filters))<a class="em-link" href="{{ route($prefix.'index') }}">Clear</a>@endif
+            @if ($staff)
+                <select name="priority" aria-label="Priority">
+                    <option value="">All priorities</option>
+                    @foreach (SupportTicket::PRIORITIES as $key => $label)
+                        <option value="{{ $key }}" @selected(($filters['priority'] ?? '') === $key)>{{ $label }} priority</option>
+                    @endforeach
+                </select>
+                @unless (in_array($queue, ['mine', 'unassigned']))
+                    <select name="agent" aria-label="Assignee">
+                        <option value="">All assignees</option>
+                        <option value="0" @selected(($filters['agent'] ?? '') === '0')>Unassigned</option>
+                        @foreach ($agents as $agent)
+                            <option value="{{ $agent->id }}" @selected(($filters['agent'] ?? '') == $agent->id)>{{ $agent->name }}</option>
+                        @endforeach
+                    </select>
+                @endunless
+                <select name="sort" aria-label="Sort by">
+                    @foreach (['deadline' => 'Reply due first', 'priority' => 'Highest priority', 'oldest' => 'Oldest first', 'latest' => 'Recent activity'] as $key => $label)
+                        <option value="{{ $key }}" @selected(($filters['sort'] ?? 'deadline') === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            @endif
+            <div class="em-row">
+                <button type="submit" class="em-btn primary"><flux:icon.funnel class="size-4"/> Filter</button>
+                @if (array_filter($filters, 'filled'))<a class="em-link" href="{{ route($prefix.'index') }}">Clear</a>@endif
+            </div>
         </form>
+        @if ($staff && $tickets->isNotEmpty())
+            @include('support.bulk')
+        @endif
         @forelse ($tickets as $ticket)
+            @if ($staff)
+                <div class="support-queue-row">
+                    <input type="checkbox" name="tickets[]" form="support-bulk" x-model="selected" value="{{ $ticket->id }}:{{ $ticket->revision }}" aria-label="Select {{ $ticket->number() }}">
+            @endif
             <a class="support-result" href="{{ route($prefix.'show', $ticket) }}">
                 <div>
                     <small>{{ $ticket->number() }} · {{ SupportTicket::CATEGORIES[$ticket->category] }}</small>
@@ -68,6 +100,7 @@
                 </div>
                 <flux:icon.chevron-right class="size-4"/>
             </a>
+            @if ($staff)</div>@endif
         @empty
             <div class="em-empty">
                 <flux:icon.inbox/>

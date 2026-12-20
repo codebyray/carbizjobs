@@ -50,3 +50,93 @@ document.addEventListener('submit', event => {
 window.addEventListener('pageshow', () => {
     document.querySelectorAll('[data-ticket-form]').forEach(form => form.removeAttribute('aria-busy'));
 });
+
+document.addEventListener('alpine:init', () => {
+    Alpine.data('supportLookup', endpoint => ({
+        open: false, matches: [], term: '', message: '', busy: false, version: 0,
+        clear() {
+            this.version++;
+            this.matches = [];
+            this.message = '';
+            this.busy = false;
+        },
+        async search() {
+            this.clear();
+            const version = this.version;
+            this.busy = true;
+            this.message = 'Searching…';
+            try {
+                const url = new URL(endpoint);
+                url.searchParams.set('q', this.term);
+                const response = await fetch(url, {headers: {Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest'}});
+                if (!response.ok) throw new Error();
+                const records = await response.json();
+                if (version !== this.version) return;
+                this.matches = records;
+                this.message = records.length ? 'Choose a record to link.' : 'No matching records.';
+            } catch {
+                if (version === this.version) this.message = 'Unable to search. Check your access and try again.';
+            } finally {
+                if (version === this.version) this.busy = false;
+            }
+        },
+    }));
+});
+
+document.addEventListener('change', event => {
+    const picker = event.target;
+    if (picker.matches('[data-reply-picker]')) {
+        picker.form.querySelector('[data-insert-reply]').disabled = !picker.value;
+    }
+});
+
+document.addEventListener('click', event => {
+    const insert = event.target.closest('[data-insert-reply]');
+    if (!insert) return;
+    const form = insert.form;
+    const picker = form.querySelector('[data-reply-picker]');
+    const body = form.querySelector('textarea');
+    const status = form.querySelector('[data-draft-status]');
+    const draft = picker.selectedOptions[0]?.dataset.draft;
+    if (!draft) return;
+    const addition = (body.value.trim() ? '\n\n' : '') + draft;
+    status.hidden = false;
+    if (body.value.length + addition.length > body.maxLength) {
+        status.textContent = 'Shorten your message before inserting this reply.';
+        return;
+    }
+    body.value += addition;
+    body.focus();
+    body.setSelectionRange(body.value.length, body.value.length);
+    picker.value = '';
+    insert.disabled = true;
+    status.textContent = 'Draft inserted. Review the message before sending.';
+});
+
+// One viewer per thread. Unload private media when the dialog closes.
+document.addEventListener('click', event => {
+    const button = event.target.closest('[data-preview][aria-controls="ticket-preview"]');
+    if (!button) return;
+    const dialog = document.getElementById('ticket-preview');
+    const viewer = dialog.querySelector('.support-viewer');
+    const {name, size, mime, preview} = button.dataset;
+    dialog.querySelector('#preview-name').textContent = name;
+    dialog.querySelector('#preview-details').textContent = size + ' · ' + mime;
+    dialog.querySelector('a[download]').href = button.closest('.support-file').querySelector('a[download]').href;
+    const pdf = mime === 'application/pdf';
+    const media = document.createElement(pdf ? 'iframe' : 'img');
+    if (pdf) media.title = name;
+    else media.alt = name;
+    const unavailable = () => {
+        viewer.textContent = 'Preview unavailable. Download the original to view this file.';
+    };
+    if (pdf && navigator.pdfViewerEnabled === false) {
+        unavailable();
+    } else {
+        media.onerror = () => { if (viewer.contains(media)) unavailable(); };
+        media.src = preview;
+        viewer.replaceChildren(media);
+    }
+    dialog.addEventListener('close', () => viewer.replaceChildren(), {once: true});
+    dialog.showModal();
+});

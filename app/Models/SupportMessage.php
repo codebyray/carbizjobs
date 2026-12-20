@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 final class SupportMessage extends Model
 {
+    public const PREVIEW_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+
     protected $hidden = ['body', 'attachments'];
 
     protected function casts(): array

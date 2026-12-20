@@ -113,6 +113,15 @@ The public Help Center is at `/help`. Run `php artisan migrate`, build the asset
 - Run the scheduler and queue worker for inbox and email delivery. Guest access emails use the default queue. Account and staff updates use the existing notification preferences and delivery process. Preserve the application key for encrypted message bodies, guest details and file metadata.
 - Store uploads on the private local disk under `storage/app/private/support`. Keep this directory persistent and shared across web instances. Downloads and previews check access to both the ticket and message. Allow up to five files of 20 MB each per message. Set PHP and web server request limits above 100 MB to allow multipart overhead. File type, extension and size checks are in place. Malware scanning is not included.
 
+### Support administration
+
+Open **Support queue** on the admin host. Search by ticket number, subject, member name or exact member email. Filter by priority, assignee, category or status and sort by deadline, priority, age or activity. Select up to one page of tickets to change assignment or priority together. If any selected ticket changed after the page loaded, the whole batch is rejected.
+
+- **Saved replies** contains four editable starters. Support staff can create, edit, archive and restore shared drafts. Use `[first_name]` and `[ticket_number]` to personalize text. Inserting a reply appends to the public draft and never sends it automatically. Keep customer-specific information out of this shared library.
+- **Related records** links one user, company and direct listing per ticket. Linking does not change the requester or grant conversation access. Staff must have the same permissions needed to open each record in administration. Draft listings are excluded.
+- **Reports** requires both `support.manage` and `reports.view`. The 7, 30 and 90 day windows include today in UTC. Counts and average first reply time use tickets verified in that period. Only answered requests contribute to the average. Workload shows all outstanding requests regardless of the date range.
+- Images and PDFs open in a private preview dialog with a download option. Other supported attachments are download-only. Browsers without PDF support can download the original.
+
 ## Job board data
 
 New installations seed the roles and job board reference tables during setup. Existing installations can apply just the job board changes without resetting role permissions.

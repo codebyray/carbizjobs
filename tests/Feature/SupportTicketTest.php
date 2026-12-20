@@ -104,7 +104,8 @@ test('guest access needs confirmation, the link is one time and signed, and gran
     $this->get($url)->assertOk()->assertSee('Confirm and send')->assertDontSee($ticket->subject);
     $this->post($url.'&extra=bad')->assertForbidden();
     $this->post($url)->assertRedirect($show);
-    $this->get($show)->assertOk()->assertSee($this->data['body']);
+    $this->get($show)->assertOk()->assertSee($this->data['body'])->assertSee('id="ticket-preview"', false)
+        ->assertSee('data-preview="'.$file.'?preview=1"', false);
     $this->get($file)->assertDownload('guest.png');
     $this->post(route('guest.support.reply', $ticket), ['body' => 'More context'])->assertSessionHas('notice');
     expect($this->staff->inbox()->count())->toBe(2);

@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SupportRecord;
+use App\Models\SupportMessage;
+use App\Models\SupportReply;
 use App\Models\SupportTicket;
 use App\Services\TicketDesk;
 use Illuminate\Contracts\View\View;
@@ -23,7 +26,12 @@ final class SupportController
             'category' => ['nullable', Rule::in(array_keys(SupportTicket::CATEGORIES))],
             'status' => ['nullable', Rule::in(array_keys(SupportTicket::STATUSES))],
             'queue' => ['nullable', Rule::in($staff ? ['mine', 'unassigned', 'overdue', 'active'] : ['active'])],
-        ]);
+        ] + ($staff ? [
+            'priority' => ['nullable', Rule::in(array_keys(SupportTicket::PRIORITIES))],
+            'agent' => 'nullable|integer|min:0',
+            'sort' => ['nullable', Rule::in(['deadline', 'priority', 'oldest', 'latest'])],
+        ] : []));
+        $agents = $staff ? SupportTicket::agents()->get(['id', 'name']) : collect();
         $query = SupportTicket::whereNotNull('verified_at')
             ->when(! $staff, fn ($q) => $q->where('user_id', $request->user()->id));
         $active = (clone $query)->whereIn('status', ['open', 'in_progress']);
@@ -47,20 +55,36 @@ final class SupportController
         if (filled($filters['q'] ?? null)) {
             $term = trim($filters['q']);
             $like = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-            $query->where(function ($q) use ($term, $like) {
+            $query->where(function ($q) use ($term, $like, $staff) {
                 $q->whereRaw("subject LIKE ? ESCAPE '!'", [$like]);
+                if ($staff) {
+                    $q->orWhereHas('requester', fn ($user) => $user->whereRaw("name LIKE ? ESCAPE '!'", [$like])->orWhere('email', $term));
+                }
                 if (preg_match('/^(?:SUP-|#)?([0-9]{1,18})$/i', $term, $match)) {
                     $q->orWhere('id', (int) $match[1]);
                 }
             });
         }
+        if ($staff) {
+            if (isset($filters['agent'])) {
+                $query->where('assigned_to', $filters['agent'] ?: null);
+            }
+            if (isset($filters['priority'])) {
+                $query->where('priority', $filters['priority']);
+            }
+            match ($filters['sort'] ?? 'deadline') {
+                'priority' => $query->orderByRaw("CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END"),
+                'oldest' => $query->oldest('verified_at'),
+                'latest' => $query->latest('last_activity_at'),
+                default => $query->orderByRaw('CASE WHEN response_due_at IS NULL THEN 1 ELSE 0 END')->orderBy('response_due_at'),
+            };
+        }
         $tickets = $query->when($staff, fn ($q) => $q->with(['assignee:id,name', 'requester:id,name']))
             ->when($filters['status'] ?? null, fn ($q, $value) => $q->where('status', $value))
             ->when($filters['category'] ?? null, fn ($q, $value) => $q->where('category', $value))
-            ->when($staff, fn ($q) => $q->orderByRaw('CASE WHEN response_due_at IS NULL THEN 1 ELSE 0 END')->orderBy('response_due_at'))
             ->latest('last_activity_at')->latest('id')->paginate(15)->withQueryString();
 
-        return view('support.index', compact('tickets', 'filters', 'counts', 'staff', 'queue'));
+        return view('support.index', compact('tickets', 'filters', 'counts', 'staff', 'queue', 'agents'));
     }
 
     public function create(Request $request): View|RedirectResponse
@@ -107,7 +131,12 @@ final class SupportController
             ->latest('id')->paginate(25);
         $agents = $staff ? SupportTicket::agents()->get(['id', 'name']) : collect();
 
-        return view('support.show', compact('guest', 'staff', 'ticket', 'messages', 'agents'));
+        $links = $staff ? SupportRecord::links($request->user(), $ticket) : [];
+        $replies = $staff && $ticket->status !== 'closed'
+            ? SupportReply::where('active', true)->orderByRaw('CASE WHEN category = ? THEN 0 WHEN category IS NULL THEN 1 ELSE 2 END', [$ticket->category])
+                ->orderBy('title')->get() : collect();
+
+        return view('support.show', compact('guest', 'staff', 'ticket', 'messages', 'agents', 'links', 'replies'));
     }
 
     public function reply(Request $request, SupportTicket $ticket, TicketDesk $desk): RedirectResponse
@@ -115,6 +144,9 @@ final class SupportController
         $this->authorizeThread($request, $ticket);
         $staff = $request->routeIs('admin.support.*');
         $guest = $request->routeIs('guest.support.*');
+        // A thumbnail or PDF may be the last GET in the session. Return validation errors to the thread.
+        $route = $staff ? 'admin.support.show' : ($guest ? 'guest.support.show' : 'support.show');
+        $request->session()->setPreviousUrl(route($route, $ticket));
         $data = $request->validate($this->messageRules() + [
             'mode' => $staff ? 'required|in:reply,note' : 'prohibited',
             'internal' => 'prohibited',
@@ -122,14 +154,13 @@ final class SupportController
         $internal = $staff && $data['mode'] === 'note';
         $desk->reply($ticket, $guest ? null : $request->user(), $data, $staff, $internal);
 
-        $route = $staff ? 'admin.support.show' : ($guest ? 'guest.support.show' : 'support.show');
-
         return redirect(route($route, $ticket).'#latest')->with('notice', $internal ? 'Internal note added.' : 'Reply sent.');
     }
 
     public function manage(Request $request, SupportTicket $ticket, TicketDesk $desk): RedirectResponse
     {
         $this->authorizeThread($request, $ticket);
+        $request->session()->setPreviousUrl(route('admin.support.show', $ticket));
         $data = $request->validate([
             'revision' => 'required|integer|min:1',
             'assigned_to' => 'present|nullable|integer|min:1',
@@ -148,11 +179,14 @@ final class SupportController
         $entry = $ticket->conversation($request->routeIs('admin.support.*'))->findOrFail($message);
         $attachment = $entry->attachments[$file] ?? null;
         abort_unless($attachment && Storage::disk('local')->exists($attachment['path']), 404);
-        $inline = $request->boolean('preview') && in_array($attachment['mime'], ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], true);
+        $inline = $request->boolean('preview') && in_array($attachment['mime'], SupportMessage::PREVIEW_TYPES, true);
 
         return Storage::disk('local')->response($attachment['path'], $attachment['name'], [
             'Content-Type' => $inline ? $attachment['mime'] : 'application/octet-stream',
-            'Content-Security-Policy' => "sandbox; default-src 'none'",
+            // Browser PDF viewers need their built-in plugin. Only the ticket host may frame the response.
+            'Content-Security-Policy' => $inline && $attachment['mime'] === 'application/pdf'
+                ? "default-src 'none'; object-src 'self'; frame-ancestors 'self'"
+                : "sandbox; default-src 'none'; frame-ancestors 'self'",
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ], $inline ? 'inline' : 'attachment');
