@@ -18,6 +18,9 @@
         <x-board.header/>
     @endunless
     {{ $slot }}
+    @unless ($livewireBoard)
+        <x-board.footer/>
+    @endunless
     <x-board.toasts/>
     @livewireScripts
 </body>

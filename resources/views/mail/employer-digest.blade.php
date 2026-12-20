@@ -29,7 +29,7 @@ We recorded no listing activity this week.
     :summary="'Closes '.$job->expires_at->setTimezone('America/New_York')->format('M j \a\t g:i a T')" />
 
 @endforeach
-Still hiring? Once a listing expires, you can renew it for another {{ \App\Models\JobListing::termDays() }} days free after review.
+Still hiring? Once a listing expires, you can renew it for another {{ \App\Models\JobListing::termDays() }} days free.
 
 @endif
 @if ($tips)

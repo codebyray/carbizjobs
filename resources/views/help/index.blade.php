@@ -102,5 +102,4 @@
             @include('support.contact')
         </div>
     </main>
-    <x-board.footer/>
 </x-board.layout>

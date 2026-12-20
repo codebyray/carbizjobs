@@ -13,7 +13,6 @@
                 {{ $slot }}
             </div>
         </main>
-        <x-board.footer/>
     </x-board.layout>
 @else
     <x-employer.layout :title="$title">{{ $slot }}</x-employer.layout>

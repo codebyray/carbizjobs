@@ -91,5 +91,4 @@
             {{ $profiles->links() }}
         </section>
     </main>
-    <x-board.footer/>
 </x-board.layout>

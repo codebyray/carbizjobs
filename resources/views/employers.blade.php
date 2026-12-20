@@ -109,7 +109,7 @@
                     <li>
                         <flux:icon.link class="size-6"/>
                         <h3>Add your opening</h3>
-                        <p>Enter the role, location and pay. Link to the specific job on your site, preview the listing and submit it for review.</p>
+                        <p>Enter the role, location and pay. Link to the specific job on your site, preview the listing and submit it.</p>
                     </li>
                     <li>
                         <flux:icon.chart-bar class="size-6"/>
@@ -125,7 +125,7 @@
             <div>
                 <details>
                     <summary>Do I need a credit card to post?</summary>
-                    <p>No. A standard listing is free for {{ $days }} days. You only pay if you choose an optional upgrade after publication.</p>
+                    <p>No. A standard listing is free for {{ $days }} days. @if ($upgrades) You only pay if you choose an optional upgrade after publication. @endif</p>
                 </details>
                 <details>
                     <summary>When does my listing go live?</summary>
@@ -139,10 +139,12 @@
                     <summary>Can I keep my company name confidential?</summary>
                     <p>Yes. Select the confidential option to hide your name and logo on the board and exclude the job from your public company profile. Check the listing text and destination link for identifying details.</p>
                 </details>
+                @if ($upgrades)
                 <details>
                     <summary>How do upgrades work?</summary>
                     <p>Open a published listing in your employer dashboard to see available upgrades. Timed placements need enough time left to run in full. A highlighted job can be bumped. A featured job can’t be highlighted or bumped. You can bump the same job once every 24 hours.</p>
                 </details>
+                @endif
                 <details>
                     <summary>Can I close or renew my job?</summary>
                     <p>Close a filled job anytime to end the listing and its upgrades. After a listing expires, you can resubmit it for another free {{ $days }} days. Paid upgrades don’t carry over.</p>
@@ -176,5 +178,4 @@
             </div>
         </section>
     </main>
-    <x-board.footer/>
 </x-board.layout>

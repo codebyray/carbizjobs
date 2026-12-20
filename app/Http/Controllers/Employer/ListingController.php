@@ -55,7 +55,6 @@ class ListingController
 
     public function save(ListingRequest $request, ?JobListing $listing = null): RedirectResponse
     {
-        abort_unless($listing || PlatformSetting::option('posting'), 403);
         $job = DB::transaction(function () use ($request, $listing) {
             $company = $request->user()->employers()->accepting()->lockForUpdate()
                 ->findOrFail($request->validated('employer_id'));

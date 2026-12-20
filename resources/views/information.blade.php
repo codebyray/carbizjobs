@@ -35,5 +35,4 @@
             </aside>
         </div>
     </main>
-    <x-board.footer/>
 </x-board.layout>

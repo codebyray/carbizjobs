@@ -9,7 +9,7 @@
         <a class="em-link" href="{{ route('dashboard') }}">← Job listings</a>
         <div class="em-heading"><div>
             <h1>{{ $title }}</h1>
-            <p>Free for {{ \App\Models\JobListing::termDays() }} days from publication. You’ll preview your listing before submitting it for review.</p>
+            <p>Free for {{ \App\Models\JobListing::termDays() }} days from publication. You’ll preview your listing before submitting it.</p>
         </div></div>
         <nav class="em-tabs posting-steps" aria-label="Jump to a section">
             <a href="#details">Job details</a>

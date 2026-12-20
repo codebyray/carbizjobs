@@ -34,5 +34,4 @@
         </x-board.job>
     </main>
     <x-board.report-dialog/>
-    <x-board.footer/>
 </x-board.layout>

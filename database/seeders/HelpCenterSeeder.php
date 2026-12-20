@@ -44,20 +44,20 @@ final class HelpCenterSeeder extends Seeder
             "Open the listing and select **Report this job**. Choose the reason, describe what happened and submit the form. For example, mention a broken application link or a role that appears to be closed.\n\nKeep passwords, payment information and private application documents out of the report.");
 
         $this->guide($hiring, 'post-a-job', 'How do I post a job for free?', 'employer', true,
-            'Create an employer account, verify your email and add your company. A standard listing runs free for 30 days from publication.',
-            "1. Open [For employers](/employers) and register as an employer.\n2. Verify your email and add your dealership, repair shop or automotive business.\n3. Draft the job with its title, location, compensation and description.\n4. Add a public link to the specific application or job details page. Preview the listing and submit it for review.\n\nWe review your company first and each job separately. You can draft jobs while your company is under review.");
+            'Create an employer account, verify your email and add your company. Standard listings are free. Check For employers for the current listing period.',
+            "1. Open [For employers](/employers) and register as an employer.\n2. Verify your email and add your dealership, repair shop or automotive business.\n3. Draft the job with its title, location, compensation and description.\n4. Add a public link to the specific application or job details page. Preview the listing and submit it.\n\nCompany approval is required. Your dashboard shows whether a job also needs review. You can draft jobs while your company is under review.");
 
         $this->guide($hiring, 'listing-review', 'Why is my listing not live yet?', 'employer', true,
-            'Your company and each job need approval. Check both records in your employer dashboard for the latest review status.',
+            'Your company needs approval and your job may also need review. Check both records in your employer dashboard for the latest review status.',
             "## Check the company first\n\nOpen **Companies** and review the company status. Changes to a name, website, logo or cover image can trigger a new review.\n\n## Check the job\n\nA draft still needs to be submitted. If the reviewer requested changes, read the feedback, edit the listing and resubmit it. The free listing period begins on publication.");
 
         $this->guide($hiring, 'listing-upgrades', 'What do Highlighted, Featured and Bump do?', 'employer', true,
             'Highlighted adds a gold background. Featured places the job above matching results. A bump moves the job up once when sorted by newest.',
-            "## Choose a placement\n\n- **Highlighted** makes your listing stand out in matching results for seven days.\n- **Featured** puts it in the featured section for seven days.\n- **One-time bump** moves it to the top of matching direct jobs sorted by newest. Newer postings can move ahead of it.\n\n## Check availability\n\nSee [listing options and prices](/employers#pricing). Open a published job in your dashboard to see eligible upgrades. Timed placements need enough time left to run in full. A featured listing cannot also be highlighted or bumped.");
+            "## Choose a placement\n\n- **Highlighted** makes your listing stand out in matching results.\n- **Featured** puts it in the featured section.\n- **One-time bump** moves it to the top of matching direct jobs sorted by newest. Newer postings can move ahead of it.\n\n## Check availability\n\nSee [listing options and prices](/employers#pricing). Open a published job in your dashboard to see eligible upgrades. Timed placements need enough time left to run in full. A featured listing cannot also be highlighted or bumped.");
 
         $this->guide($hiring, 'close-or-renew', 'Can I close or renew a job?', 'employer', true,
-            'Close a filled position from your dashboard. Once a listing expires, you can resubmit it for another free 30 days.',
-            "## Close a filled position\n\nOpen the published job in your employer dashboard and choose the close action. Closing ends public visibility and any active upgrades.\n\n## Renew an expired position\n\nCheck the job description, pay and application link before resubmitting. The new listing period starts on approval. Previous paid upgrades do not carry over.");
+            'Close a filled position from your dashboard. Once a listing expires, you can resubmit it for another free listing period.',
+            "## Close a filled position\n\nOpen the published job in your employer dashboard and choose the close action. Closing ends public visibility and any active upgrades.\n\n## Renew an expired position\n\nCheck the job description, pay and application link before resubmitting. The new listing period starts on publication. Previous paid upgrades do not carry over.");
 
         $this->guide($account, 'reset-password', 'How do I reset my password?', 'everyone', true,
             'Open Sign in, select Forgot password and enter the email address associated with your account.',

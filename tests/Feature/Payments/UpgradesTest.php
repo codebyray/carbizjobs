@@ -6,6 +6,7 @@ use App\Models\Employer;
 use App\Models\JobListing;
 use App\Models\JobOrder;
 use App\Models\JobPromotion;
+use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Services\StripeCheckout;
 use Database\Seeders\JobTaxonomySeeder;
@@ -55,6 +56,19 @@ beforeEach(function () {
         'id' => 'ch_test', 'payment_intent' => 'pi_'.$order->id, 'currency' => 'usd', 'livemode' => false,
         'metadata' => ['cbj_order' => $order->reference, 'upgrade' => $order->type->value],
     ], 'charge.refunded');
+});
+
+test('platform settings affect new orders while in-flight payments retain the original offer', function () {
+    PlatformSetting::whereKey(1)->update(['options' => ['highlighted_cents' => 1250, 'highlighted_days' => 4]]);
+    $order = ($this->start)();
+    expect($order->amount_cents)->toBe(1250)->and($order->duration_days)->toBe(4);
+    PlatformSetting::whereKey(1)->update(['options' => ['paid_upgrades' => false, 'highlighted_days' => 2, 'listing_days' => 15]]);
+    ($this->event)(($this->session)($order))->assertNoContent();
+    $promo = JobPromotion::sole();
+    expect($promo->ends_at->eq($promo->starts_at->addDays(4)))->toBeTrue()
+        ->and($this->job->refresh()->expires_at->eq($this->job->published_at->copy()->addDays(30)))->toBeTrue();
+    $this->post(($this->checkout)('bump'))->assertSessionHasErrors('upgrade');
+    $this->assertDatabaseCount('job_orders', 1);
 });
 
 test('only verified owners can start checkout for a visible listing with enough time', function () {

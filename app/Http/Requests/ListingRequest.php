@@ -6,6 +6,7 @@ use App\Enums\LinkType;
 use App\Enums\PayBasis;
 use App\Enums\Workplace;
 use App\Models\Department;
+use App\Models\PlatformSetting;
 use App\Models\ZipCode;
 use App\Rules\PublicWebLink;
 use Illuminate\Foundation\Http\FormRequest;
@@ -17,7 +18,7 @@ class ListingRequest extends FormRequest
     {
         $listing = $this->route('listing');
 
-        return $listing ? $this->user()->can('update', $listing) : $this->user()->can('jobs.own.create');
+        return $listing ? $this->user()->can('update', $listing) : PlatformSetting::option('posting') && $this->user()->can('jobs.own.create');
     }
 
     public function rules(): array
