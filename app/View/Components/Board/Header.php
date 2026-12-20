@@ -16,8 +16,10 @@ class Header extends Component
             'departments' => $this->departments ?? Department::where('is_active', true)
                 ->orderBy('sort_order')->pluck('name', 'slug'),
             'section' => match (true) {
+                request()->routeIs('candidates.*', 'candidate.profile.preview') => 'candidates',
                 request()->routeIs('companies.*', 'employer.companies.preview') => 'companies',
-                request()->routeIs('help.*') => 'help',
+                request()->routeIs('help.*', 'guest.support.*', 'safety') => 'help',
+                request()->routeIs('info.*') => 'information',
                 request()->routeIs('employers') => 'employers',
                 default => 'jobs',
             },

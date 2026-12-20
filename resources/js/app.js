@@ -177,7 +177,7 @@ document.addEventListener('click', async (event) => {
     event.preventDefault();
     try {
         await navigator.clipboard.writeText(link.href);
-        showBoardToast({message: link.hasAttribute('data-copy-job') ? 'Job link copied.' : 'Company link copied.'});
+        showBoardToast({message: link.hasAttribute('data-copy-job') ? 'Job link copied.' : link.hasAttribute('data-candidate') ? 'Profile link copied.' : 'Company link copied.'});
     } catch {
         showBoardToast({message: 'Select and copy the link below.', error: true, copyUrl: link.href});
     }

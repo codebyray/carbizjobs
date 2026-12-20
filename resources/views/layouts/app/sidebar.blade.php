@@ -84,6 +84,9 @@
                         @can('jobs.view')
                             <flux:sidebar.item icon="sparkles" :href="route('candidate.recommendations.index')" :current="request()->routeIs('candidate.recommendations.*')">Recommended jobs</flux:sidebar.item>
                         @endcan
+                        @can('profile.own.view')
+                            <flux:sidebar.item icon="identification" :href="route('candidate.profile.edit')" :current="request()->routeIs('candidate.profile.*')">Professional profile</flux:sidebar.item>
+                        @endcan
                         @can('jobs.saved.view')
                             <flux:sidebar.item icon="bookmark" :href="route('candidate.saved')" :current="request()->routeIs('candidate.saved')">Saved jobs</flux:sidebar.item>
                         @endcan
@@ -130,6 +133,9 @@
                 @can('candidate-portal')
                     <flux:sidebar.item icon="building-office" icon:trailing="arrow-up-right" :href="route('companies.index')" :current="false">Browse companies</flux:sidebar.item>
                 @endcan
+                @if (auth()->user()->can('employer-portal') && \App\Models\PlatformSetting::option('candidate_directory'))
+                    <flux:sidebar.item icon="users" icon:trailing="arrow-up-right" :href="route('candidates.index')" :current="false">Browse candidates</flux:sidebar.item>
+                @endif
                 <flux:sidebar.item icon="briefcase" icon:trailing="arrow-up-right" :href="route('jobs.index')" :current="false">Find jobs</flux:sidebar.item>
             </div>
         </flux:sidebar>

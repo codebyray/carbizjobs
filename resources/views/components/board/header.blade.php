@@ -7,6 +7,9 @@
         <nav aria-label="Main" :class="{ 'is-open': menu }">
             <a href="{{ App\Support\JobSearch::url($boardQuery) }}" @if ($section === 'jobs') aria-current="page" @endif @click="menu = false">Find jobs</a>
             <a href="{{ route('companies.index') }}" @if ($section === 'companies') aria-current="page" @endif>Companies</a>
+            @if (\App\Models\PlatformSetting::option('candidate_directory'))
+                <a href="{{ route('candidates.index') }}" @if ($section === 'candidates') aria-current="page" @endif>Candidates</a>
+            @endif
             <div class="relative" @click.outside="departments = false" @focusout="if (!$el.contains($event.relatedTarget)) departments = false">
                 <button type="button" @click="departments = !departments" :aria-expanded="departments">
                     Departments <flux:icon.chevron-down class="size-4"/>

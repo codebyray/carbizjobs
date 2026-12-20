@@ -10,6 +10,9 @@
                 <strong class="text-white">Explore</strong>
                 <a href="{{ App\Support\JobSearch::url($boardQuery) }}">Find jobs</a>
                 <a href="{{ route('companies.index') }}">Companies</a>
+                @if (\App\Models\PlatformSetting::option('candidate_directory'))
+                    <a href="{{ route('candidates.index') }}">Candidates</a>
+                @endif
                 <a href="{{ route('employers') }}">For employers</a>
                 @guest
                     @if (\App\Models\PlatformSetting::option('employer_registration') || \App\Models\PlatformSetting::option('candidate_registration'))

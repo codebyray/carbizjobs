@@ -17,6 +17,8 @@ use App\Http\Controllers\Admin\SupportReportController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\CandidateController;
+use App\Http\Controllers\CandidateDirectoryController;
+use App\Http\Controllers\CandidateProfileController;
 use App\Http\Controllers\CompanyDirectoryController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\DashboardController;
@@ -58,6 +60,9 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('/sitemaps/jobs-{page}.xml', SitemapController::class)->where('page', '[1-9][0-9]{0,6}')->name('sitemap.jobs');
     Route::get('/jobs/in/{state}/{city?}', JobDirectoryController::class)->name('jobs.place');
     Route::get('/jobs/category/{category}/{state?}', JobDirectoryController::class)->name('jobs.category');
+    Route::get('candidates', CandidateDirectoryController::class)->name('candidates.index');
+    Route::get('candidates/@{handle}', [CandidateProfileController::class, 'show'])->where('handle', '[a-z0-9-]{3,32}')->name('candidates.show');
+    Route::get('candidates/@{handle}/photo', [CandidateProfileController::class, 'photo'])->where('handle', '[a-z0-9-]{3,32}')->name('candidates.photo');
     // On single-host sites, /companies belongs to the employer account.
     Route::get($domain ? '/companies' : '/hiring-companies', CompanyDirectoryController::class)->name('companies.index');
     foreach (config('information') as $slug => $page) {
@@ -147,6 +152,13 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         ->whereNumber('alert')->middleware(['signed', 'throttle:20,1'])->name('alerts.unsubscribe');
 
     Route::middleware(['auth', 'verified', 'can:candidate-portal'])->name('candidate.')->group(function () {
+        Route::prefix('professional-profile')->middleware('can:profile.own.view')->name('profile.')->controller(CandidateProfileController::class)->group(function () {
+            Route::get('/', 'edit')->name('edit');
+            Route::get('preview', 'preview')->name('preview');
+            Route::get('photo', 'photo')->name('photo');
+            Route::put('/', 'save')->middleware(['can:profile.own.update', 'throttle:20,1,profile-save-'])->name('save');
+            Route::patch('visibility', 'visibility')->middleware('can:profile.own.update')->name('visibility');
+        });
         Route::get('saved-jobs', [CandidateController::class, 'saved'])->middleware('can:jobs.saved.view')->name('saved');
         Route::match(['put', 'delete'], 'saved-jobs/{kind}/{id}', [CandidateController::class, 'bookmark'])
             ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('bookmark');

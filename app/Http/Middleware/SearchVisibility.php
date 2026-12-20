@@ -12,13 +12,14 @@ final class SearchVisibility
     {
         $response = $next($request);
 
-        if (! $request->routeIs('home', 'info.about', 'info.contact', 'info.accessibility', 'help.*', 'employers', 'jobs.index', 'jobs.department', 'jobs.listing', 'jobs.partner', 'jobs.show', 'jobs.place', 'jobs.category', 'companies.show', 'companies.index', 'sitemap', 'sitemap.jobs', 'robots')) {
+        $information = $request->routeIs('info.*') && ! config('information.'.substr($request->route()->getName(), 5).'.draft', false);
+        if (! $information && ! $request->routeIs('home', 'help.*', 'employers', 'jobs.index', 'jobs.department', 'jobs.listing', 'jobs.partner', 'jobs.show', 'jobs.place', 'jobs.category', 'candidates.show', 'companies.show', 'companies.index', 'sitemap', 'sitemap.jobs', 'robots')) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         } elseif ($request->routeIs('jobs.partner') || ($request->routeIs('help.index') && $request->hasAny(['q', 'audience']))) {
             $response->headers->set('X-Robots-Tag', 'noindex, follow');
         }
 
-        if ($request->routeIs('support.*', 'guest.support.*', 'admin.support.*')) {
+        if ($request->routeIs('candidates.*', 'candidate.profile.*', 'support.*', 'guest.support.*', 'admin.support.*')) {
             $response->headers->set('Cache-Control', 'private, no-store');
             $response->headers->set('Referrer-Policy', 'no-referrer');
         }

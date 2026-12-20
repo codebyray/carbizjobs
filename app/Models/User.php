@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Spatie\Permission\Traits\HasRoles;
@@ -60,8 +62,19 @@ class User extends Authenticatable implements MustVerifyEmail
             ->implode('');
     }
 
+    private ?string $profilePhotoToDelete = null;
+
     protected static function booted(): void
     {
+        static::deleting(function (User $user) {
+            $user->profilePhotoToDelete = CandidateProfile::where('user_id', $user->id)->value('photo');
+        });
+        static::deleted(function (User $user) {
+            if ($photo = $user->profilePhotoToDelete) {
+                DB::afterCommit(fn () => Storage::disk('local')->delete($photo));
+            }
+        });
+
         static::updating(function (User $user) {
             // Covers Fortify's direct disable and force-replace endpoints as well as Livewire.
             if ($user->staff_two_factor_required && $user->getRawOriginal('two_factor_confirmed_at')

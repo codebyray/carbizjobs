@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CandidateProfile;
 use App\Models\HelpArticle;
 use App\Models\HelpCategory;
 use App\Models\JobListing;
@@ -16,7 +17,8 @@ final class SitemapController
     public function __invoke(?int $page = null): Response
     {
         $query = JobListing::discoverable();
-        $pages = max(1, (int) ceil($query->count() / self::PER_FILE));
+        $profiles = CandidateProfile::visibleTo(null)->where('indexable', true);
+        $pages = max(1, (int) ceil(max($query->count(), $profiles->count()) / self::PER_FILE));
         $index = $page === null && $pages > 1;
         if ($index) {
             $urls = array_map(fn ($number) => route('sitemap.jobs', $number), range(1, $pages));
@@ -41,6 +43,9 @@ final class SitemapController
             }
             if (($page === null || $page === 1) && (clone $query)->where('is_confidential', false)->exists()) {
                 $urls[] = route('companies.index');
+            }
+            foreach ($profiles->orderBy('id')->forPage($page ?? 1, self::PER_FILE)->get(['handle']) as $profile) {
+                $urls[] = $profile->url();
             }
             $jobs = $query->select(['id', 'title', 'workplace', 'city', 'state_code', 'job_category_id', 'employer_id', 'is_confidential'])
                 ->with(['state', 'category.department', 'employer:id,profile_slug'])->orderBy('id')->forPage($page ?? 1, self::PER_FILE)->get();
