@@ -29,7 +29,7 @@
                 @endif
                 @can('profile.own.update')
                     <form method="POST" action="{{ route('candidate.profile.visibility') }}" class="grid gap-4"
-                        data-confirm="Update your profile visibility and contact preferences? Turning contact off will close any pending requests. Unsaved edits will be lost. Shared copies may remain elsewhere."
+                        data-confirm="Update your profile visibility and contact preferences? Turning contact off closes pending requests. Going private pauses messaging for both sides. Unsaved edits will be lost. Shared copies may remain elsewhere."
                         x-data="{ audience: @js($profile->visibility) }">
                         @csrf
                         @method('PATCH')
@@ -53,7 +53,7 @@
                                 <input type="checkbox" name="accepts_contact" x-ref="contact" value="1" @checked($profile->accepts_contact) :disabled="audience === 'private'">
                                 Allow contact requests from approved employers
                             </label>
-                            <small>Review introductions in Contact requests. Your email stays private. Turning this off closes pending requests.</small>
+                            <small>Turning this off closes pending requests. Accepted conversations stay open.</small>
                         </div>
                         @unless (\App\Models\PlatformSetting::option('candidate_directory'))
                             <p>The directory is paused. Your preference applies when it reopens.</p>

@@ -2,6 +2,7 @@ import './impressions';
 import './job-report';
 import './support';
 import './contacts';
+import './messages';
 import './quality';
 import './platform-analytics';
 

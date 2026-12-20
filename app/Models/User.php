@@ -8,6 +8,8 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
@@ -94,6 +96,18 @@ class User extends Authenticatable implements MustVerifyEmail
     public function dashboardRoute(): string
     {
         return $this->can('admin.access') ? 'admin.dashboard' : 'dashboard';
+    }
+
+    #[Scope]
+    protected function activePortalMember(Builder $query, string $role, string ...$permissions): void
+    {
+        $query->where('status', UserStatus::Active)->whereNotNull('email_verified_at')
+            ->whereHas('roles', fn ($q) => $q->where('name', $role)->where('guard_name', 'web'));
+
+        foreach ($permissions as $permission) {
+            $match = fn ($q) => $q->where('name', $permission)->where('guard_name', 'web');
+            $query->where(fn ($q) => $q->whereHas('permissions', $match)->orWhereHas('roles.permissions', $match));
+        }
     }
 
     public function inbox(): MorphMany

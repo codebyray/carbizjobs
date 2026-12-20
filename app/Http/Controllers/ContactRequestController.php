@@ -62,7 +62,7 @@ final class ContactRequestController
         $action = $request->validate(['action' => 'required|in:accept,decline,block,unblock'])['action'];
         $service->respond($request->user(), $id, $action);
         $notice = match ($action) {
-            'accept' => 'Request accepted. Your interest was shared with the employer.',
+            'accept' => 'Request accepted. You can now message each other privately.',
             'decline' => 'Contact request declined.',
             'block' => 'Employer blocked across all their companies.',
             'unblock' => 'Employer unblocked. Previous requests remain closed.',

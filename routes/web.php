@@ -38,6 +38,7 @@ use App\Http\Controllers\JobReportController;
 use App\Http\Controllers\ListingImpressionController;
 use App\Http\Controllers\LiveJobOutboundController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PrivateMessageController;
 use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StripeWebhookController;
@@ -143,6 +144,15 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::post('{ticket}/reply', 'reply')->middleware('throttle:10,1,support-reply-')->name('reply');
         Route::get('{ticket}/files/{message}/{file}', 'file')->whereNumber(['message', 'file'])->name('file');
     });
+
+    Route::middleware(['auth', 'verified', 'can:use-messages'])->prefix('messages')->name('messages.')
+        ->where(['contact' => '[0-9]+'])->controller(PrivateMessageController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('{contact}', 'show')->name('show');
+            Route::post('{contact}', 'store')->middleware('throttle:'.config('recruiting.messages_per_minute').',1,message-send-')->name('store');
+            Route::post('{contact}/read', 'read')->middleware('throttle:60,1,message-read-')->name('read');
+            Route::patch('{contact}', 'update')->middleware('throttle:30,1,message-update-')->name('update');
+        });
 
     Route::middleware(['auth', 'verified'])->prefix('notifications')->name('notifications.')->controller(NotificationController::class)->group(function () {
         Route::get('/', 'index')->name('index');

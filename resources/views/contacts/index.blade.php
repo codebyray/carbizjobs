@@ -74,16 +74,20 @@
                 @if ($incoming && $pending && !$active)
                     <p class="text-sm">This employer can no longer receive an acceptance.</p>
                 @elseif ($contact->status === 'accepted')
-                    <p class="text-sm">{{ $incoming ? 'You expressed interest. Your contact details have not been shared.' : 'This candidate expressed interest. Their contact details remain private.' }}</p>
+                    @if ($active && (!$incoming || $profile?->visibility !== 'private'))
+                        <a class="em-btn primary" href="{{ route('messages.show', $contact->id) }}"><flux:icon.chat-bubble-left-right class="size-4"/> Open conversation</a>
+                    @else
+                        <p class="text-sm">Messaging is paused while this connection is unavailable.</p>
+                    @endif
                 @endif
             </div>
             @if ($latest)
                 @can('profile.own.update')
                     <footer class="contact-row">
                         @foreach ([
-                            ['accept','Accept','check','Let the employer know you’re interested? Your email stays private.', $pending && $active && $profile?->accepts_contact],
+                            ['accept','Accept','check','Open a private conversation with this employer? Your account email stays private.', $pending && $active && $profile?->accepts_contact],
                             ['decline','Decline','x-mark','Let the employer know you declined? They cannot send another request for '.config('recruiting.cooldown_days').' days.', $pending],
-                            ['block','Block employer','no-symbol','Stop contact requests from this account across all its companies? We won’t notify the employer. This does not hide a public profile.', $contact->status !== 'blocked'],
+                            ['block','Block employer','no-symbol','End any conversation and stop requests from this account across all its companies? We won’t notify the employer. This does not hide a public profile.', $contact->status !== 'blocked'],
                             ['unblock','Unblock employer','shield-check','Allow future requests after the cooldown? Previous requests stay closed.', $contact->status === 'blocked'],
                         ] as [$action,$label,$icon,$confirm,$show])
                             @continue(!$show)

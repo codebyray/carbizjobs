@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 final class ContactRequest extends Model
 {
@@ -59,6 +61,40 @@ final class ContactRequest extends Model
         $query->where('sender_id', $sender->id)->where(fn ($q) => $q
             ->whereIn('status', ['pending', 'accepted', 'blocked'])
             ->orWhere('responded_at', '>', now()->subDays(config('recruiting.cooldown_days'))));
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(PrivateMessage::class);
+    }
+
+    public function latestMessage(): HasOne
+    {
+        return $this->messages()->one()->latestOfMany();
+    }
+
+    // One thread per accepted introduction. Check both sides even for reads and queued mail.
+    #[Scope]
+    protected function conversationsFor(Builder $query, User $viewer): void
+    {
+        $query->where('status', 'accepted')
+            ->where(fn ($q) => $q->where('sender_id', $viewer->id)->orWhereHas('profile', fn ($p) => $p->where('user_id', $viewer->id)))
+            ->whereHas('profile', fn ($p) => $p->shared()->whereColumn('candidate_profiles.user_id', '!=', 'contact_requests.sender_id'))
+            ->whereHas('company', fn ($company) => $company->whereColumn('employers.user_id', 'contact_requests.sender_id')->where('status', EmployerStatus::Active))
+            ->whereHas('sender', fn ($sender) => $sender->activePortalMember('employer', 'employer.dashboard.view'));
+    }
+
+    #[Scope]
+    protected function archivedFor(Builder $query, User $viewer, bool $archived): void
+    {
+        $query->where(fn ($q) => $q
+            ->where(fn ($q) => $q->where('sender_id', $viewer->id)->where('employer_archived', $archived))
+            ->orWhere(fn ($q) => $q->where('sender_id', '!=', $viewer->id)->where('candidate_archived', $archived)));
+    }
+
+    public function archiveColumn(User $viewer): string
+    {
+        return $this->sender_id === $viewer->id ? 'employer_archived' : 'candidate_archived';
     }
 
     public function senderEligible(): bool

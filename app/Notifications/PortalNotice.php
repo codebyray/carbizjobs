@@ -36,6 +36,8 @@ final class PortalNotice extends Notification
         return match ($this->topic) {
             NoticeTopic::Support => SupportTicket::where('reference', $id)->where('user_id', $user->id)->exists(),
             NoticeTopic::SupportQueue => SupportTicket::where('reference', $id)->whereNotNull('verified_at')->exists(),
+            NoticeTopic::Messages => ContactRequest::conversationsFor($user)->whereKey($parameters['contact'])
+                ->whereHas('messages', fn ($q) => $q->unreadBy($user)->whereKey($this->details['context']['message_id']))->exists(),
             NoticeTopic::Inquiries => ContactRequest::receivedBy($user)->find($parameters['request'])?->canAccept() ?? false,
             NoticeTopic::InquiryResponses => ContactRequest::sentBy($user)->whereKey($parameters['request'])
                 ->where('status', $this->details['context']['status'])->exists(),

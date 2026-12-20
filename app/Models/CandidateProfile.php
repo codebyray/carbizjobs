@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\EmployerStatus;
-use App\Enums\UserStatus;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -81,18 +80,14 @@ final class CandidateProfile extends Model
 
     public static function visibleTo(?User $viewer): Builder
     {
-        return self::whereIn('visibility', self::approvedEmployer($viewer) ? ['public', 'employers'] : ['public'])
-            ->whereHas('user', fn (Builder $user) => $user->where('status', UserStatus::Active)
-                ->whereNotNull('email_verified_at')
-                ->whereHas('roles', fn ($role) => $role->where('name', 'candidate')->where('guard_name', 'web'))
-                ->where(fn ($user) => self::hasAccess($user, 'candidate.dashboard.view'))
-                ->where(fn ($user) => self::hasAccess($user, 'profile.own.view')));
+        return self::query()->shared()->when(! self::approvedEmployer($viewer), fn ($q) => $q->where('visibility', 'public'));
     }
 
-    private static function hasAccess(Builder $user, string $name): void
+    #[Scope]
+    protected function shared(Builder $query): void
     {
-        $match = fn ($q) => $q->where('name', $name)->where('guard_name', 'web');
-        $user->whereHas('permissions', $match)->orWhereHas('roles.permissions', $match);
+        $query->whereIn('visibility', ['public', 'employers'])
+            ->whereHas('user', fn ($user) => $user->activePortalMember('candidate', 'candidate.dashboard.view', 'profile.own.view'));
     }
 
     public function canIndex(): bool

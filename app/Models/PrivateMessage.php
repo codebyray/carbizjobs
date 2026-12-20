@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+final class PrivateMessage extends Model
+{
+    protected $hidden = ['body', 'client_id'];
+
+    protected function casts(): array
+    {
+        return ['body' => 'encrypted', 'read_at' => 'datetime'];
+    }
+
+    public function contactRequest(): BelongsTo
+    {
+        return $this->belongsTo(ContactRequest::class);
+    }
+
+    #[Scope]
+    protected function unreadBy(Builder $query, User $viewer): void
+    {
+        $query->where('recipient_id', $viewer->id)->whereNull('read_at');
+    }
+}

@@ -28,8 +28,18 @@ Requests default to off. Candidates can allow them under **Professional profile*
 
 Verified employer accounts can choose an active company, introduce themselves and optionally attach one of its live, non-confidential listings. **Contact** appears in the directory, on the profile and in shortlists. **Sent requests** tracks outcomes. The listing link disappears if the job becomes unavailable.
 
-Candidates manage requests under **Contact requests** on the app host. Accepting signals interest without sharing account details or opening a conversation. Declining closes the request. Blocking stops new requests from the sender across all their companies without telling them about the block. Unblocking leaves prior requests closed. Use the support form to report concerns.
+Candidates manage requests under **Contact requests** on the app host. Accepting opens a private conversation without sharing account email addresses. Declining closes the request. Blocking stops new requests from the sender across all their companies without telling them about the block. Unblocking leaves prior requests closed. Use the support form to report concerns.
 
 The limits in `config/recruiting.php` apply across companies. Each account can send five requests per rolling hour and twenty per rolling day. Pending and accepted requests prevent repeats. A decline, closure or unblock starts a 30-day waiting period.
 
 Introductions are encrypted in storage. Notifications omit the text and point to the request in the recipient’s account. Candidates and employers can set separate inbox and email preferences for new requests and responses. Queued emails recheck access and request status before delivery.
+
+## Private messages
+
+On the app host, **Messages** at `/messages` shows accepted introductions, including those accepted before messaging launched. Each request is a thread between the original employer account and the candidate. Access requires a visible candidate profile, active verified participants with their portal permissions, and a still-approved company owned by the sender. Changing a profile to private pauses access for both participants. Disabling new requests leaves accepted conversations available.
+
+Either participant can archive a thread independently. Sending a new message returns it to both inboxes. Ending a conversation or blocking the employer immediately revokes access for both participants. Unblocking does not restore the conversation. Closing a request retains its encrypted history. Deleting the request deletes its messages. Use **Report a concern** to open a support request. No conversation text is sent to support automatically.
+
+Messages are plain text up to 3,000 characters, encrypted in storage. The default limit is 12 send attempts per minute per account in `config/recruiting.php`. Visible conversations check for replies every 15 seconds. Opening the latest messages marks the thread read through the last message loaded when the reader reaches the bottom. Read status is private.
+
+One notification per unread group links to the thread. The notification contains no message text. Reading the thread clears its alert and suppresses pending email. Delivery rechecks access and the recipient’s notification preferences.

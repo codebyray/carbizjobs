@@ -126,6 +126,15 @@
                 @if (auth()->user()->hasVerifiedEmail())
                     <div class="portal-nav-group">
                         <h2>Account</h2>
+                        @can('use-messages')
+                            @php($unreadThreads = \App\Models\ContactRequest::conversationsFor(auth()->user())->archivedFor(auth()->user(), false)->whereHas('messages', fn ($q) => $q->unreadBy(auth()->user()))->count())
+                            <flux:sidebar.item icon="chat-bubble-left-right" :href="route('messages.index')" :current="request()->routeIs('messages.*')">
+                                Messages
+                                @if ($unreadThreads)
+                                    <span class="ms-1 inline-block rounded-full bg-white px-2 text-xs text-blue-800" data-unread-threads>{{ $unreadThreads }}<span class="sr-only"> unread conversations</span></span>
+                                @endif
+                            </flux:sidebar.item>
+                        @endcan
                         <flux:sidebar.item icon="lifebuoy" :href="route('support.index')" :current="request()->routeIs('support.*')">My requests</flux:sidebar.item>
                         <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')">Notifications</flux:sidebar.item>
                     </div>

@@ -71,7 +71,7 @@ final class ContactCandidate
             if (in_array($action, ['accept', 'decline'], true) && $contact->senderEligible()) {
                 NoticeCenter::send($contact->sender, NoticeTopic::InquiryResponses,
                     $action === 'accept' ? 'Contact request accepted' : 'Contact request closed',
-                    $action === 'accept' ? 'A candidate has expressed interest in your introduction.' : 'A candidate declined your contact request.',
+                    $action === 'accept' ? 'A candidate accepted your introduction. You can now message each other privately.' : 'A candidate declined your contact request.',
                     'employer.contacts.index', ['request' => $id], 'response-'.$id, ['status' => $next]);
             }
         });

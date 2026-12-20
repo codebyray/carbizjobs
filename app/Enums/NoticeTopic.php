@@ -16,6 +16,7 @@ enum NoticeTopic: string
     case WeeklyPerformance = 'weekly_performance';
     case Upgrades = 'upgrades';
     case FollowUp = 'application_follow_up';
+    case Messages = 'private_messages';
     case Inquiries = 'employer_inquiries';
     case InquiryResponses = 'inquiry_responses';
     case Following = 'following';
@@ -41,6 +42,7 @@ enum NoticeTopic: string
             self::WeeklyPerformance => 'Weekly performance digest',
             self::Upgrades => 'Upgrade receipts, refunds and expiration',
             self::FollowUp => 'Application follow-up reminders',
+            self::Messages => 'Private messages',
             self::Inquiries => 'Employer contact requests',
             self::InquiryResponses => 'Candidate responses to contact requests',
             self::Following => 'New jobs at followed employers',
@@ -73,6 +75,7 @@ enum NoticeTopic: string
             self::Support, self::Security => true,
             self::Companies => $user->can(['employer-portal', 'company.own.view']),
             self::Listings, self::Expiration, self::WeeklyPerformance => $user->can(['employer-portal', 'jobs.own.view']),
+            self::Messages => $user->can('use-messages'),
             self::Inquiries => $user->can(['candidate-portal', 'profile.own.view']),
             self::InquiryResponses, self::Upgrades => $user->can('employer-portal'),
             self::FollowUp => $user->can(['candidate-portal', 'applications.own.view']),
