@@ -20,7 +20,7 @@ final class SitemapController
             $urls = array_map(fn ($number) => route('sitemap.jobs', $number), range(1, $pages));
         } else {
             abort_if($page !== null && ($pages === 1 || $page > $pages), 404);
-            $urls = $page === null || $page === 1 ? [route('home'), route('jobs.index')] : [];
+            $urls = $page === null || $page === 1 ? [route('home'), route('jobs.index'), route('employers')] : [];
             if (($page === null || $page === 1) && (clone $query)->where('is_confidential', false)->exists()) {
                 $urls[] = route('companies.index');
             }

@@ -18,7 +18,7 @@
                         @endforeach
                     </div>
                 </div>
-                <button type="button" @click="menu = false; $refs.hiring.showModal()">For employers</button>
+                <a href="{{ route('employers') }}">For employers</a>
                 @guest
                     <a class="mobile-only" href="{{ route('register') }}">Create account</a>
                 @endguest
@@ -29,11 +29,11 @@
                 @else
                     <a href="{{ route('login') }}">Sign in</a>
                 @endauth
-                @can('employer-portal')
+                @if (auth()->user()?->can(['employer-portal', 'jobs.own.create']))
                     <a class="board-button" href="{{ route('employer.listings.create') }}"><flux:icon.plus class="size-4"/> Post a job</a>
                 @else
-                    <button type="button" class="board-button" @click="$refs.hiring.showModal()"><flux:icon.plus class="size-4"/> Post a job</button>
-                @endcan
+                    <a class="board-button" href="{{ route('employers') }}"><flux:icon.plus class="size-4"/> Post a job</a>
+                @endif
                 <button type="button" class="mobile-only" aria-label="Toggle navigation" :aria-expanded="menu" @click="menu = !menu">
                     <flux:icon.bars-3 class="size-6"/>
                 </button>
@@ -198,7 +198,7 @@
                             <button class="board-clear" wire:click="clearFilters">Clear search and filters</button>
                         @else
                             <p>Hiring for your team? Post your first opening for free.</p>
-                            <button class="board-button" @click="$refs.hiring.showModal()">For employers</button>
+                            <a class="board-button" href="{{ route('employers') }}">For employers</a>
                         @endif
                     </section>
                 @endif
@@ -206,32 +206,5 @@
         </div>
     </main>
 
-    <footer class="board-footer">
-        <div class="board-wrap">
-            <a href="{{ route('home') }}"><img src="{{ asset('images/logo_white.png') }}" width="210" height="30" alt="Car Business Jobs"></a>
-            <a href="{{ route('jobs.index', $boardQuery) }}">Find jobs</a>
-            <a href="{{ route('companies.index') }}">Companies</a>
-            <button @click="$refs.hiring.showModal()">For employers</button>
-            @guest <a href="{{ route('register') }}">Create account</a> @endguest
-            <span>© {{ now()->year }} Car Business Jobs</span>
-        </div>
-    </footer>
-    <dialog class="board-dialog" x-ref="hiring" aria-labelledby="hiring-title" @click.self="$el.close()">
-        <div>
-            <button type="button" class="dismiss" aria-label="Close" @click="$refs.hiring.close()"><flux:icon.x-mark/></button>
-            <h2 id="hiring-title">Hire automotive talent</h2>
-            <p>Post for free and link directly to your application or job details page. Your 30 days start when your listing is approved and published.</p>
-            <p>After publication, you can pay once to highlight, feature or bump your job.</p>
-            @guest
-                <a class="board-button" href="{{ route('register', ['role' => 'employer']) }}">Create an employer account <flux:icon.arrow-right class="size-4"/></a>
-                <a class="board-clear" href="{{ route('login') }}">Sign in</a>
-            @else
-                @can('employer-portal')
-                    <a class="board-button" href="{{ route('employer.listings.create') }}">Post a job</a>
-                @else
-                    <p>Sign in with an employer account to post a job.</p>
-                @endcan
-            @endguest
-        </div>
-    </dialog>
+    <x-board.footer :board-query="$boardQuery"/>
 </div>

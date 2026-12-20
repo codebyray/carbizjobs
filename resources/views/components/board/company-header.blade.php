@@ -4,6 +4,7 @@
         <div class="board-actions">
             <a href="{{ route('jobs.index') }}">All jobs</a>
             <a href="{{ route('companies.index') }}" @if (request()->routeIs('companies.index')) aria-current="page" @endif>Companies</a>
+            <a class="employers-nav" href="{{ route('employers') }}" @if (request()->routeIs('employers')) aria-current="page" @endif>For employers</a>
             @auth
                 <a class="board-clear" href="{{ route(auth()->user()->dashboardRoute()) }}">Dashboard</a>
             @else

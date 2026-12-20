@@ -41,14 +41,14 @@
                             @endswitch
                             <strong>{{ $type->label() }}</strong>
                         </div>
-                        <div class="text-3xl font-bold">{{ '$'.number_format($type->cents() / 100, $type->cents() % 100 ? 2 : 0) }}</div>
+                        <div class="text-3xl font-bold">{{ $type->price() }}</div>
                         <p>{{ $type->description() }}</p>
                         @if ($reason)
                             <small>{{ $reason }}</small>
                         @else
                             <form method="POST" action="{{ route('employer.orders.checkout', [$listing, $type->value]) }}">
                                 @csrf
-                                <button class="em-btn primary" aria-label="Buy {{ $type->label() }} for {{ '$'.($type->cents() / 100) }}">Checkout <flux:icon.arrow-right class="size-4"/></button>
+                                <button class="em-btn primary" aria-label="Buy {{ $type->label() }} for {{ $type->price() }}">Checkout <flux:icon.arrow-right class="size-4"/></button>
                             </form>
                         @endif
                     </div>

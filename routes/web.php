@@ -40,6 +40,7 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('/jobs/category/{category}/{state?}', JobDirectoryController::class)->name('jobs.category');
     // On single-host sites, /companies belongs to the employer account.
     Route::get($domain ? '/companies' : '/hiring-companies', CompanyDirectoryController::class)->name('companies.index');
+    Route::view('/employers', 'employers')->name('employers');
     Route::view('/', 'welcome')->name('home');
     Route::view('/jobs', 'welcome')->name('jobs.index');
     Route::get('/jobs/department/{department}', function (string $department) {

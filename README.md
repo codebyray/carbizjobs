@@ -77,6 +77,8 @@ Each job category belongs to one automotive department. Both kinds of listing sh
 
 ## Free employer posting
 
+Share `/employers` on the public host to explain free posting and link to employer registration. Signed-in employers with posting access can start a listing directly. `/employers#pricing` compares standard and paid placements with a sample job. Prices come from the same configuration as checkout. Previewing an option records no job activity and creates no order.
+
 Run `php artisan storage:link` once on each local installation to serve uploaded company logos. Verified employers manage their own profiles at `/companies` on the app host. Start at `/jobs/create` to add a company and continue straight to the job editor. New companies and changes to a company name, website, logo or cover photo require approval. Jobs for a company awaiting approval are hidden from the public board.
 
 - Select a category, employment type and workplace. On-site and hybrid jobs use a U.S. ZIP code. Remote jobs can be nationwide or limited to specific states. Pay is entered in dollars and stored in cents.

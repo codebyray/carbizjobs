@@ -115,8 +115,10 @@
     .company-search label:nth-child(2) { gap: 6px; padding-inline: 6px }
     .company-search input::placeholder { font-size: 14px }
 }
-@media (max-width: 540px) {
+@media (max-width: 640px) {
     .company-nav .board-brand { width: min(42vw, 190px) }
     .company-nav .board-actions { font-size: 13px; gap: 12px }
-    .company-nav .board-actions [aria-current], .company-nav .board-actions:not(:has([aria-current])) > a:first-child { display: none }
+    .company-nav .employers-nav, .company-nav .board-actions [aria-current],
+    .company-nav .board-actions:not(:has([aria-current])) > a:first-child,
+    .company-nav .board-actions:has(.employers-nav[aria-current]) > a:nth-child(2) { display: none }
 }
