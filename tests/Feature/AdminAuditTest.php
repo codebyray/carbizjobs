@@ -38,10 +38,15 @@ test('audit routes are read-only and require verified staff with dedicated acces
         User::factory()->create()->givePermissionTo(['admin.access', 'reports.view', 'settings.manage'])] as $staff) {
         $this->actingAs($staff)->get($this->index)->assertForbidden();
         $this->get($url)->assertForbidden();
+        $this->getJson($url)->assertForbidden();
     }
     $this->actingAs(User::factory()->unverified()->create()->assignRole('admin'))->get($this->index)->assertRedirect();
     $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertSee($this->index);
-    $this->get($this->index)->assertOk()->assertSee($url)->assertDontSee('Confidential case details');
+    $this->get($this->index)->assertOk()->assertSee($url)->assertDontSee('Confidential case details')
+        ->assertSee('aria-controls="audit-event-dialog"', false)->assertSee('Close audit event');
+    $modal = $this->getJson($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+    expect($modal->json('html'))->toContain('Confidential case details', route('admin.users.show', $this->account))
+        ->not->toContain('Back to audit log', '<html');
     $this->get($url)->assertOk()->assertSee('Confidential case details')->assertSee(route('admin.users.show', $this->account));
     $this->delete($url)->assertStatus(405);
     $this->put($url)->assertStatus(405);
@@ -54,6 +59,8 @@ test('limited auditors see the timeline without leaking privileged details throu
     $this->actingAs($audit)->get($this->index)->assertSee('Private note added')->assertDontSee('Casey Example');
     $this->get($url)->assertOk()->assertSee('Additional details require access')->assertDontSee('Confidential case details')
         ->assertDontSee('Casey Example')->assertDontSee(route('admin.users.show', $this->account));
+    expect($this->getJson($url)->assertOk()->json('html'))->toContain('Additional details require access')
+        ->not->toContain('Confidential case details', 'Casey Example', route('admin.users.show', $this->account));
     foreach (['Casey', 'casey@example.test', 'Confidential'] as $q) {
         expect(($this->listEvents)(compact('q'))->total())->toBe(0);
     }

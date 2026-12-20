@@ -54,3 +54,22 @@
     .audit-diff { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 16px }
     .audit-diff strong { grid-column: 1/-1 }
 }
+.portal .audit-dialog { width: min(910px, calc(100vw - 28px)); max-height: 90dvh; overflow: hidden }
+.audit-dialog[open] { display: flex; flex-direction: column }
+.audit-dialog > header { flex: none; padding: 14px 20px }
+.audit-dialog-body { padding: 22px; overflow-y: auto; overscroll-behavior: contain; background: var(--canvas) }
+.audit-dialog .em-heading { margin: 0 0 18px }
+.portal .audit-dialog .em-heading h2 { font-size: 24px; margin-block: 4px }
+.audit-dialog .access-layout { gap: 16px }
+.audit-dialog .access-layout aside { position: static }
+.audit-dialog .portal-section-title { padding: 16px }
+.audit-dialog .access-card, .audit-dialog .access-footnote, .audit-dialog .audit-diff { padding: 16px }
+.audit-dialog .audit-labels { padding-block: 10px }
+@media (min-width: 800px) {
+    .audit-dialog .access-layout { grid-template-columns: minmax(0, 1.6fr) minmax(276px, 1fr) }
+}
+@media (max-width: 700px) {
+    .audit-dialog > header { padding: 12px 14px }
+    .audit-dialog-body { padding: 14px }
+    .portal .audit-dialog .em-heading h2 { font-size: 21px }
+}

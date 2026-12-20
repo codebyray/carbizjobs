@@ -14,6 +14,7 @@ use App\Support\AuditLog;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
@@ -113,7 +114,7 @@ final class AuditController
         });
     }
 
-    public function show(Request $request, AdminAuditEvent $event): View
+    public function show(Request $request, AdminAuditEvent $event): View|JsonResponse
     {
         $filters = $this->filters($request);
         $permitted = AuditLog::permittedActions($request->user());
@@ -131,6 +132,13 @@ final class AuditController
             $changes += $event->change_set ?? [];
         }
 
-        return view('admin.audit.show', compact('event', 'details', 'filters', 'link', 'changes'));
+        $data = compact('event', 'details', 'filters', 'link', 'changes');
+        if ($request->expectsJson()) {
+            return response()->json([
+                'html' => view('admin.audit.details', $data + ['modal' => true])->render(),
+            ])->header('Cache-Control', 'private, no-store');
+        }
+
+        return view('admin.audit.show', $data);
     }
 }

@@ -90,7 +90,8 @@
         @endif
         @forelse ($events as $event)
             @php($row = AuditLog::describe($event, $permitted))
-            <a class="audit-row audit-event" href="{{ route('admin.audit.show', ['event' => $event] + $filters) }}">
+            <a class="audit-row audit-event" aria-haspopup="dialog" aria-controls="audit-event-dialog"
+                href="{{ route('admin.audit.show', ['event' => $event] + $filters) }}">
                 <div class="user-identity">
                     <span class="user-avatar">
                         <flux:icon :icon="match ($row['type']) {
@@ -124,4 +125,50 @@
             <div class="p-5">{{ $events->links() }}</div>
         @endif
     </section>
+    <dialog id="audit-event-dialog" class="account-dialog audit-dialog" aria-labelledby="audit-dialog-title"
+        x-data="{
+            html: '', failed: false, request: null, url: '',
+            async load(url) {
+                this.request?.abort()
+                const request = this.request = new AbortController()
+                this.url = url
+                this.html = ''
+                this.failed = false
+                if (!this.$root.open) this.$root.showModal()
+                try {
+                    const response = await fetch(url, {
+                        headers: { Accept: 'application/json' }, signal: request.signal, cache: 'no-store'
+                    })
+                    if (!response.ok) throw new Error()
+                    const data = await response.json()
+                    if (!request.signal.aborted) this.html = data.html
+                } catch {
+                    if (!request.signal.aborted) this.failed = true
+                }
+            }
+        }"
+        @click.window="
+            const row = $event.target.closest('a.audit-event')
+            if (row && !$event.defaultPrevented && !$event.ctrlKey && !$event.metaKey && !$event.shiftKey && !$event.altKey) {
+                $event.preventDefault()
+                load(row.href)
+            }
+        "
+        @close="request?.abort(); html = ''; failed = false"
+        @click.self="$root.close()">
+        <header>
+            <span class="user-avatar"><flux:icon.clock class="size-5"/></span>
+            <h2 id="audit-dialog-title">Audit event</h2>
+            <button type="button" autofocus aria-label="Close audit event" @click="$root.close()"><flux:icon.x-mark class="size-5"/></button>
+        </header>
+        <div class="audit-dialog-body">
+            <p x-show="!html && !failed" role="status">Loading event details…</p>
+            <div class="em-row" x-show="failed" x-cloak>
+                <p role="alert">Unable to load this event.</p>
+                <button type="button" class="em-btn" @click="load(url)">Try again</button>
+                <a class="em-link" :href="url">Open event</a>
+            </div>
+            <div x-html="html" :aria-busy="!html && !failed"></div>
+        </div>
+    </dialog>
 </x-employer.layout>
