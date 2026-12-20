@@ -18,6 +18,8 @@
                         <span>{{ $topic->label() }}
                             @if ($topic === \App\Enums\NoticeTopic::WeeklyPerformance)
                                 <small class="block mt-1">Mondays at 9 a.m. Eastern. Includes listing activity, new followers, upcoming expirations and tips.</small>
+                            @elseif ($topic === \App\Enums\NoticeTopic::AdminDigest)
+                                <small class="block mt-1">Mondays at 8 a.m. Eastern. Weekly results and open tasks based on your admin access.</small>
                             @elseif ($topic === \App\Enums\NoticeTopic::Health)
                                 <small class="block mt-1">Operational issues appear in your inbox by default. Email is optional.</small>
                             @endif

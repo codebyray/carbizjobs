@@ -205,6 +205,10 @@ Open **Analytics → Platform health** on the admin host at `/analytics/health` 
 - Compare direct listing expirations and newly filed reports over 7, 30 or 90 UTC dates against the preceding period. Reports include reviewed cases. Completed listing terms are preserved across renewal for 180 UTC dates. Expirations already cleared by earlier renewals cannot be reconstructed.
 - Run `php artisan health:check` independently of the scheduler. It exits nonzero for any item requiring attention, including a missing scheduler or worker check-in.
 
+### Weekly administrator digest
+
+Open **Analytics → Weekly digest** on the admin host to compare completed UTC weeks. Growth, listing activity, search demand and permitted upgrade revenue appear alongside current review queues and health checks. The [weekly administrator digest](docs/notifications.md#weekly-administrator-digest) runs Mondays at 8 a.m. Eastern. Preview eligibility with `php artisan admins:weekly-digest --dry-run`. This uses the existing notification tables, scheduler and queue. Restart workers after deploying.
+
 ## Employer analytics
 
 Run `php artisan migrate`, build the assets and keep the scheduler running. Verified employers with access to their listings can open **Analytics** at `/analytics` on the app host. The dashboard compares the last 7, 30 or 90 UTC calendar days including today with the preceding period, using absolute changes. Filter by company or select a job to see its own charts. The listing preview retains its lifetime counters.

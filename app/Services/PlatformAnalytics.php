@@ -27,14 +27,14 @@ final class PlatformAnalytics
 
     private readonly CarbonImmutable $prior;
 
-    public function __construct(private readonly int $days)
+    public function __construct(private readonly int $days, ?CarbonImmutable $start = null)
     {
-        $this->end = CarbonImmutable::tomorrow('UTC');
-        $this->start = $this->end->subDays($days);
+        $this->start = $start ?? CarbonImmutable::tomorrow('UTC')->subDays($days);
+        $this->end = $this->start->addDays($days);
         $this->prior = $this->start->subDays($days);
     }
 
-    public function report(): array
+    public function period(): array
     {
         $dates = [];
         for ($day = $this->prior; $day < $this->end; $day = $day->addDay()) {
@@ -46,6 +46,12 @@ final class PlatformAnalytics
             'dates' => array_values($dates),
             'activity' => $this->activity(array_keys($dates)),
             'growth' => $this->growth(array_keys($dates)),
+        ];
+    }
+
+    public function report(): array
+    {
+        return $this->period() + [
             'inventory' => [
                 'companies' => Employer::where('status', EmployerStatus::Active)
                     ->whereHas('user', fn ($q) => $q->where('email', 'not like', '%@carbizjobs.invalid'))->count(),

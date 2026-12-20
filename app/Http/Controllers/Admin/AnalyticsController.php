@@ -2,19 +2,42 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\AdminDigest;
 use App\Services\ListingHealthTrends;
 use App\Services\PlatformAnalytics;
 use App\Services\PlatformHealth;
 use App\Services\RevenueAnalytics;
 use App\Services\SearchIntelligence;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 final class AnalyticsController
 {
     public function __invoke(Request $request): View
     {
         return view('admin.analytics', (new PlatformAnalytics($this->days($request)))->report());
+    }
+
+    public function weekly(Request $request): View|RedirectResponse
+    {
+        $input = $request->validate(['week' => 'sometimes|date_format:Y-m-d']);
+        $latest = AdminDigest::latestWeek();
+        $week = isset($input['week']) ? CarbonImmutable::parse($input['week'], 'UTC') : $latest;
+        if (! $week->isMonday() || $week > $latest) {
+            throw ValidationException::withMessages(['week' => 'Select the Monday of a completed reporting week.']);
+        }
+
+        $earliest = CarbonImmutable::today('UTC')->subDays(179)->addWeek();
+        if ($week < $earliest) {
+            return to_route('admin.analytics.weekly')->with('notice', 'That comparison is outside the 180-day reporting history. Showing the latest week.');
+        }
+
+        return view('admin.weekly', (new AdminDigest($week))->report($request->user()) + [
+            'days' => 7, 'week' => $week, 'latest' => $latest, 'earliest' => $earliest,
+        ]);
     }
 
     public function search(Request $request): View

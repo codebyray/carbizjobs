@@ -24,13 +24,13 @@ final class SearchIntelligence
 
     private readonly CarbonImmutable $start;
 
-    public function __construct(private readonly int $days)
+    public function __construct(private readonly int $days, ?CarbonImmutable $start = null)
     {
-        $this->end = CarbonImmutable::today('UTC');
-        $this->start = $this->end->subDays($days - 1);
+        $this->start = $start ?? CarbonImmutable::today('UTC')->subDays($days - 1);
+        $this->end = $this->start->addDays($days - 1);
     }
 
-    public function report(): array
+    public function period(): array
     {
         $prior = $this->start->subDays($this->days);
         $daily = $this->totals($prior)->addSelect('day')->groupBy('day')->get()->keyBy('day');
@@ -60,6 +60,12 @@ final class SearchIntelligence
         return [
             'days' => $this->days, 'start' => $this->start, 'end' => $this->end,
             'metrics' => $metrics, 'dates' => $dates,
+        ];
+    }
+
+    public function report(): array
+    {
+        return $this->period() + [
             'rankings' => [
                 'Categories' => $this->ranking('category'),
                 'Departments' => $this->ranking('department'),
@@ -108,7 +114,7 @@ final class SearchIntelligence
             ->orderBy('state_code')->orderBy('city')->limit(5)->get();
     }
 
-    private function gaps(): Collection
+    public function gaps(): Collection
     {
         return $this->totals($this->start)->addSelect(['department', 'category', 'state_code', 'city'])
             ->where(fn ($q) => $q->where('department', '!=', '')->orWhere('state_code', '!=', ''))

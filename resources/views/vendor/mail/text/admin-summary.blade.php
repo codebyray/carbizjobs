@@ -1,0 +1,29 @@
+@props(['sections', 'opportunity', 'reviews', 'health', 'checked'])
+Change compared with the previous week
+@foreach ($sections as $heading => $metrics)
+
+{{ $heading }}
+@foreach ($metrics as $metric)
+{{ $metric['label'] }} · {{ $metric['value'] }} ({{ $metric['change'] }})
+@endforeach
+@if ($heading === 'Search demand' && $opportunity)
+Search gap · {{ $opportunity }}
+@endif
+@endforeach
+@isset($sections['Upgrade revenue'])
+Net revenue is gross sales less refunds, before fees. Partner revenue is separate.
+@endisset
+
+@if ($reviews || $health)
+Current priorities · Checked {{ $checked }}
+@foreach ($reviews as [$label, $count, $url])
+{{ $label }} · {{ number_format($count) }} · {{ $url }}
+@endforeach
+@if ($health)
+Platform health · {{ $health['count'] ? $health['count'].' '.Str::plural('warning', $health['count']) : 'No active warnings' }}
+@foreach ($health['items'] as $issue)
+{{ $issue }}
+@endforeach
+{{ route('admin.analytics.health') }}
+@endif
+@endif

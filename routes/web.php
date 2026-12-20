@@ -183,6 +183,8 @@ Route::domain($domain)->get('/companies/{slug}', [CompanyProfileController::clas
 Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')->name('admin.')
     ->middleware(['auth', 'verified', 'can:admin.access'])->controller(ModerationController::class)->group(function () {
         Route::get('analytics', AdminAnalyticsController::class)->middleware('can:reports.view')->name('analytics');
+        Route::get('analytics/weekly', [AdminAnalyticsController::class, 'weekly'])
+            ->middleware('can:reports.view')->name('analytics.weekly');
         Route::get('analytics/search', [AdminAnalyticsController::class, 'search'])
             ->middleware('can:reports.view')->name('analytics.search');
         Route::get('analytics/health', [AdminAnalyticsController::class, 'health'])

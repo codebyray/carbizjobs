@@ -1,0 +1,26 @@
+.weekly .analytics-period a { display: flex; align-items: center; justify-content: center }
+.weekly-grid { display: grid; gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 14px }
+.weekly-grid table { border-collapse: collapse; width: 100%; text-align: right; font-weight: 600 }
+.weekly-grid th, .weekly-grid td { padding: 11px 10px; text-align: inherit }
+.weekly-grid th:first-child { text-align: left; padding-left: 22px }
+.weekly-grid :is(th,td):last-child { padding-right: 22px }
+.weekly-grid thead, .weekly-note { background: var(--subtle); color: var(--secondary); font-size: 13px }
+.weekly-grid td:nth-child(3) { color: var(--secondary); font-weight: 500 }
+.weekly-grid tr + tr, .weekly-note { border-top: 1px solid var(--stroke) }
+.weekly-note { padding: 14px 22px; line-height: 1.55 }
+.weekly-note strong { color: var(--text) }
+.weekly-heading { display: flex; gap: 6px 16px; justify-content: space-between; align-items: center; flex-wrap: wrap; margin: 28px 0 14px }
+.weekly .weekly-heading h2 { font-size: 21px }
+.weekly-grid .health-line a { flex: 0 1 auto }
+@media (max-width: 940px), (min-width: 1024px) and (max-width: 1220px) {
+    .weekly-grid { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 560px) {
+    .weekly-grid th, .weekly-grid td { padding: 10px 6px; font-size: 13px; overflow-wrap: anywhere }
+    .weekly-grid th:first-child { padding-left: 14px }
+    .weekly-grid :is(th,td):last-child { padding-right: 14px }
+    .weekly-grid .health-line, .weekly-note { padding: 13px 14px }
+    .weekly .analytics-period { width: auto }
+    .weekly .analytics-period a { padding-inline: 7px; flex: none }
+    .weekly .em-heading .em-btn { padding-inline: 10px }
+}

@@ -23,7 +23,7 @@ final class PlatformHealth
             $feeds = $this->feeds();
             $count = JobReport::whereNull('reviewed_at')->count();
             $reviews['reports'] = [
-                'label' => 'Reported jobs', 'state' => $count ? 'Review' : 'Healthy',
+                'label' => 'Reported jobs', 'count' => $count, 'state' => $count ? 'Review' : 'Healthy',
                 'detail' => "$count open ".Str::plural('report', $count), 'action' => 'Review reported listings and resolve each flag.',
                 'url' => route('admin.reports.index'),
             ];
@@ -32,7 +32,7 @@ final class PlatformHealth
         if (! $viewer || $viewer->can('subscriptions.manage')) {
             $count = JobOrder::whereNotNull('reference')->whereNotNull('review_reason')->count();
             $reviews['payments'] = [
-                'label' => 'Stripe payments', 'state' => $count ? 'Review' : 'Healthy',
+                'label' => 'Stripe payments', 'count' => $count, 'state' => $count ? 'Review' : 'Healthy',
                 'detail' => $count === 1 ? '1 order needs review' : "$count orders need review", 'action' => 'Reconcile the payment and placement before issuing a refund.',
                 'url' => route('admin.orders.index', ['review' => 1]),
             ];

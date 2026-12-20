@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Enums\NoticeTopic;
 use App\Notifications\PortalNotice;
+use App\Services\AdminDigest;
 use App\Services\EmployerDigest;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -44,7 +45,15 @@ class DeliverNotice implements ShouldBeUnique, ShouldQueue
         }
 
         $details = $notice->data;
-        if ($topic === NoticeTopic::WeeklyPerformance) {
+        if ($topic === NoticeTopic::AdminDigest) {
+            $week = CarbonImmutable::parse($details['parameters']['week'], 'UTC');
+            if (! $week->equalTo(AdminDigest::latestWeek())) {
+                $notice->update(['mail_status' => 'skipped']);
+
+                return;
+            }
+            $details['digest'] = (new AdminDigest($week))->report($user);
+        } elseif ($topic === NoticeTopic::WeeklyPerformance) {
             $week = CarbonImmutable::parse($details['parameters']['week'], 'UTC');
             $details['digest'] = (new EmployerDigest($user, $week))->report();
         }

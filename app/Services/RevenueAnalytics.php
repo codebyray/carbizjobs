@@ -18,9 +18,9 @@ final class RevenueAnalytics
 
     private readonly CarbonImmutable $start;
 
-    public function __construct(private readonly int $days)
+    public function __construct(private readonly int $days, ?CarbonImmutable $start = null)
     {
-        $this->now = CarbonImmutable::now('UTC');
+        $this->now = $start ? $start->addDays($days)->subSecond() : CarbonImmutable::now('UTC');
         $this->start = $this->now->startOfDay()->subDays($days - 1);
     }
 
@@ -47,12 +47,7 @@ final class RevenueAnalytics
             $types[$type->value] = ['label' => $type->label()] + self::EMPTY_TOTALS;
         }
 
-        // Each order stores cumulative refunds, so restate the original sale rather than guessing refund dates.
-        $daily = $this->payments()->where('paid_at', '>=', $monthStart)
-            ->selectRaw('date(paid_at) as day, type, count(*) as orders, sum(amount_cents) as gross,
-                sum(case when refunded_at is not null or refunded_cents >= amount_cents
-                    then amount_cents else refunded_cents end) as refunds')
-            ->groupByRaw('date(paid_at), type')->get();
+        $daily = $this->daily($monthStart);
         $start = $this->start->toDateString();
         $prior = $this->start->subDays($this->days)->toDateString();
         foreach ($daily as $row) {
@@ -72,6 +67,31 @@ final class RevenueAnalytics
             'conversion' => $this->conversion(),
             'buyers' => $this->buyers(),
         ];
+    }
+
+    public function totals(): array
+    {
+        $current = $previous = self::EMPTY_TOTALS;
+        $start = $this->start->toDateString();
+        foreach ($this->daily($this->start->subDays($this->days)) as $row) {
+            if ($row->day >= $start) {
+                $this->add($current, $row);
+            } else {
+                $this->add($previous, $row);
+            }
+        }
+
+        return compact('current', 'previous');
+    }
+
+    private function daily(CarbonImmutable $from): iterable
+    {
+        // Restate cumulative refunds against the original sale, as on the revenue dashboard.
+        return $this->payments()->where('paid_at', '>=', $from)
+            ->selectRaw('date(paid_at) as day, type, count(*) as orders, sum(amount_cents) as gross,
+                sum(case when refunded_at is not null or refunded_cents >= amount_cents
+                    then amount_cents else refunded_cents end) as refunds')
+            ->groupByRaw('date(paid_at), type')->get();
     }
 
     private function add(array &$totals, object $row): void

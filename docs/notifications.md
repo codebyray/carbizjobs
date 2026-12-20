@@ -16,6 +16,15 @@ Every five minutes the scheduler checks operational signals. Verified administra
 
 Feed freshness and signed Stripe processing exceptions use the existing feed and payment preferences and permissions. These reminders are limited to one per provider or Stripe check per administrator per UTC day. Existing immediate notices for failed imports, reported jobs and orders needing review still apply. See [platform monitoring](launch.md#platform-monitoring) for outage detection and recovery.
 
+## Weekly administrator digest
+
+At 8 a.m. Eastern on Monday, `admins:weekly-digest` prepares one notice per verified user with `admin.access` and `reports.view`. The **Weekly administrator digest** preference starts with inbox and email enabled. An administrator can disable either channel independently. A quiet week still produces a report.
+
+- The inbox summary includes signups, direct publications and outbound clicks. The linked report and email compare two completed Monday–Sunday UTC weeks. The largest search gap appears only when at least five searches in a recognized group returned no jobs.
+- Revenue requires `subscriptions.manage`. USD refunds adjust the original sale. Processing fees and monthly partner statements are excluded. The company, listing, report and payment queues follow their existing access checks. Platform health requires `settings.manage` and lists up to three operational issues, with the full count and a link to all checks.
+- Current priorities reflect the time of delivery or viewing. Historical totals are recalculated from retained data and may change after refunds or removal of records. Dated links use `/analytics/weekly?week=YYYY-MM-DD` on the admin host. If the previous comparison week is outside the 180-day retention period, the link shows the latest week with a notice.
+- The worker checks permissions and delivery preferences again before sending. Pending digests are skipped once another week closes. A retry uses the original notification. Restart workers after deployment.
+
 ## Weekly employer performance digest
 
 The scheduler runs `employers:weekly-digest` on Mondays at 9 a.m. America/New_York. The reporting week starts Monday at 00:00 UTC and ends immediately before the following Monday. One notice per verified employer covers all their active companies. Employers can control inbox and email independently under **Weekly performance digest** in notification preferences. Both start enabled.
@@ -46,6 +55,8 @@ Apply migrations, use a persistent queue connection and configure the mail trans
 
 | Command | Behavior |
 | --- | --- |
+| `php artisan admins:weekly-digest --dry-run` | Count eligible administrators missing the latest digest without creating notifications. |
+| `php artisan admins:weekly-digest` | Prepare missing administrator digests after a missed run. The unique recipient and week key prevents duplicates. |
 | `php artisan employers:weekly-digest --dry-run` | Count eligible employers still missing a digest for the previous complete week. No messages are created. |
 | `php artisan employers:weekly-digest` | Prepare missing notices after a missed Monday run. The unique employer and week key prevents duplicates. |
 | `php artisan notifications:remind --dry-run` | Count deadline events in the current windows before deduplication and recipient preferences. |

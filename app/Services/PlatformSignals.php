@@ -16,6 +16,7 @@ final class PlatformSignals
         'jobs:alerts' => ['Job alerts', 'Every 15 minutes', 35],
         'notifications:remind' => ['Reminders', 'Hourly', 125],
         'jobs:sync' => ['Partner imports', 'Every 6 hours', 735],
+        'admins:weekly-digest' => ['Administrator digest', 'Weekly', 8 * 1440],
         'employers:weekly-digest' => ['Employer digest', 'Weekly', 8 * 1440],
         'listing-events:prune' => ['Listing event cleanup', 'Daily', 26 * 60],
         'search-demand:prune' => ['Search cleanup', 'Daily', 26 * 60],

@@ -14,6 +14,8 @@ Artisan::command('inspire', function () {
 
 Schedule::call(fn () => PlatformSignals::record('scheduler'))->everyMinute()->name('health:heartbeat');
 
+Schedule::command('admins:weekly-digest')->name('admins:weekly-digest')->timezone('America/New_York')->weeklyOn(1, '08:00')->withoutOverlapping();
+
 Schedule::command('employers:weekly-digest')->name('employers:weekly-digest')->timezone('America/New_York')->weeklyOn(1, '09:00')->withoutOverlapping();
 
 Schedule::command('notifications:remind')->name('notifications:remind')->hourly()->withoutOverlapping();

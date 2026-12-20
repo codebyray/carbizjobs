@@ -40,6 +40,13 @@ final class PortalNotice extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
+        if ($this->topic === NoticeTopic::AdminDigest) {
+            return (new MailMessage)
+                ->subject($this->details['title'].' | Car Business Jobs')
+                ->action('View weekly digest', route('admin.analytics.weekly', $this->details['parameters']))
+                ->markdown('mail.admin-digest', $this->details['digest']);
+        }
+
         if ($this->topic === NoticeTopic::WeeklyPerformance) {
             return (new MailMessage)
                 ->subject($this->details['title'].' | Car Business Jobs')
