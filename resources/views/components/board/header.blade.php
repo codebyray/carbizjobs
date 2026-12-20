@@ -18,6 +18,7 @@
                 </div>
             </div>
             <a href="{{ route('employers') }}" @if ($section === 'employers') aria-current="page" @endif>For employers</a>
+            <a href="{{ route('help.index') }}" @if ($section === 'help') aria-current="page" @endif>Help</a>
             @guest
                 <a class="mobile-only" href="{{ route('register') }}">Create account</a>
             @endguest

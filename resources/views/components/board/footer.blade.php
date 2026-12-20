@@ -5,6 +5,7 @@
         <a href="{{ App\Support\JobSearch::url($boardQuery) }}">Find jobs</a>
         <a href="{{ route('companies.index') }}">Companies</a>
         <a href="{{ route('employers') }}">For employers</a>
+        <a href="{{ route('help.index') }}">Help Center</a>
         @guest <a href="{{ route('register', request()->routeIs('employers') ? ['role' => 'employer'] : []) }}">Create account</a> @endguest
         <span>© {{ now()->year }} Car Business Jobs</span>
     </div>

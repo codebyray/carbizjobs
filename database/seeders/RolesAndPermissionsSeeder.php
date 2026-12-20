@@ -44,6 +44,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'applications.update',
             'applications.delete',
 
+            'help.manage',
             'audit.view',
             'roles.manage',
             'permissions.manage',

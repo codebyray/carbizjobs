@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountSecurityController;
 use App\Http\Controllers\Admin\AnalyticsController as AdminAnalyticsController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\FeedController;
+use App\Http\Controllers\Admin\HelpController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProviderController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\ListingController;
 use App\Http\Controllers\Employer\OrderController;
 use App\Http\Controllers\EmployerFollowController;
+use App\Http\Controllers\HelpCenterController;
 use App\Http\Controllers\JobAlertController;
 use App\Http\Controllers\JobDirectoryController;
 use App\Http\Controllers\JobOutboundController;
@@ -52,6 +54,11 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('/jobs/category/{category}/{state?}', JobDirectoryController::class)->name('jobs.category');
     // On single-host sites, /companies belongs to the employer account.
     Route::get($domain ? '/companies' : '/hiring-companies', CompanyDirectoryController::class)->name('companies.index');
+    Route::prefix('help')->name('help.')->controller(HelpCenterController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('topics/{slug}', 'category')->where('slug', '[a-z0-9-]+')->name('category');
+        Route::get('articles/{slug}', 'article')->where('slug', '[a-z0-9-]+')->name('article');
+    });
     Route::view('/employers', 'employers')->name('employers');
     Route::view('/', 'welcome')->name('home');
     Route::view('/jobs', 'welcome')->name('jobs.index');
@@ -187,6 +194,18 @@ Route::domain($domain)->get('/companies/{slug}', [CompanyProfileController::clas
 
 Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')->name('admin.')
     ->middleware(['auth', 'verified', 'can:admin.access', RequireStaffTwoFactor::class])->controller(ModerationController::class)->group(function () {
+        Route::middleware('can:help.manage')->prefix('help')->name('help.')->controller(HelpController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('articles/create', 'article')->name('create');
+            Route::get('articles/{article}', 'article')->whereNumber('article')->name('edit');
+            Route::post('articles', 'saveArticle')->name('store');
+            Route::put('articles/{article}', 'saveArticle')->whereNumber('article')->name('update');
+            Route::get('categories/create', 'category')->name('categories.create');
+            Route::get('categories/{category}', 'category')->whereNumber('category')->name('categories.edit');
+            Route::post('categories', 'saveCategory')->name('categories.store');
+            Route::put('categories/{category}', 'saveCategory')->whereNumber('category')->name('categories.update');
+        });
+
         Route::middleware('can:audit.view')->prefix('audit-log')->name('audit.')->group(function () {
             Route::get('/', [AuditController::class, 'index'])->name('index');
             Route::get('{event}', [AuditController::class, 'show'])->whereNumber('event')->name('show');

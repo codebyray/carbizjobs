@@ -42,6 +42,9 @@
                     @if (auth()->user()->can(['admin.access', 'roles.manage']))
                         <flux:sidebar.item icon="shield-check" :href="route('admin.roles.index')" :current="request()->routeIs('admin.roles.*')">Roles &amp; permissions</flux:sidebar.item>
                     @endif
+                    @if (auth()->user()->can(['admin.access', 'help.manage']))
+                        <flux:sidebar.item icon="book-open" :href="route('admin.help.index')" :current="request()->routeIs('admin.help.*')">Help articles</flux:sidebar.item>
+                    @endif
                     @if (auth()->user()->can(['admin.access', 'audit.view']))
                         <flux:sidebar.item icon="clock" :href="route('admin.audit.index')" :current="request()->routeIs('admin.audit.*')">Audit log</flux:sidebar.item>
                     @endif
@@ -117,6 +120,7 @@
                 </div>
             </nav>
             <div class="portal-board-link portal-nav-group">
+                <flux:sidebar.item icon="question-mark-circle" icon:trailing="arrow-up-right" :href="route('help.index')" :current="false">Help Center</flux:sidebar.item>
                 @can('candidate-portal')
                     <flux:sidebar.item icon="building-office" icon:trailing="arrow-up-right" :href="route('companies.index')" :current="false">Browse companies</flux:sidebar.item>
                 @endcan

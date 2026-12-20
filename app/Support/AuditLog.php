@@ -5,6 +5,8 @@ namespace App\Support;
 use App\Models\AdminAuditEvent;
 use App\Models\Employer;
 use App\Models\ExternalJob;
+use App\Models\HelpArticle;
+use App\Models\HelpCategory;
 use App\Models\JobListing;
 use App\Models\JobReport;
 use App\Models\JobSource;
@@ -30,6 +32,10 @@ final class AuditLog
             'role-created' => 'Role created', 'role-updated' => 'Role updated',
             'role-deleted' => 'Role deleted', 'roles-assigned' => 'Staff roles changed',
         ],
+        'Help Center' => [
+            'help-article-created' => 'Help article created', 'help-article-updated' => 'Help article updated',
+            'help-category-created' => 'Help category created', 'help-category-updated' => 'Help category updated',
+        ],
         'Companies' => [
             'company-approve' => 'Company approved', 'company-reject' => 'Company changes requested',
             'company-suspend' => 'Company suspended', 'company-reinstate' => 'Company reinstated',
@@ -52,6 +58,7 @@ final class AuditLog
     ];
 
     public const TYPES = [
+        'article' => HelpArticle::class, 'category' => HelpCategory::class,
         'user' => User::class, 'role' => Role::class, 'company' => Employer::class,
         'job' => JobListing::class, 'report' => JobReport::class, 'feed' => JobSource::class,
         'partner-job' => ExternalJob::class, 'statement' => ProviderMonth::class,
@@ -71,6 +78,7 @@ final class AuditLog
                 'Account security' => ['users.view', 'users.security'],
                 'Accounts' => ['users.view', 'users.moderate'],
                 'Access' => ['roles.manage'],
+                'Help Center' => ['help.manage'],
                 'Companies' => ['employers.view'],
                 'Job listings' => ['employers.view', 'jobs.view', 'jobs.moderate'],
                 'Reports' => ['reports.view', 'jobs.moderate'],
@@ -96,9 +104,9 @@ final class AuditLog
         $identifier = str($type)->headline().' '.($id ? '#'.$id : '(configured)');
         $subject = $allowed ? $event->subject : null;
         $name = $allowed ? match ($type) {
-            'user', 'company' => $subject?->name,
+            'user', 'company', 'category' => $subject?->name,
             'role' => $event->reference ?? $subject?->name,
-            'job', 'partner-job' => $subject?->title,
+            'job', 'partner-job', 'article' => $subject?->title,
             'feed', 'statement' => $event->reference,
             default => null,
         } : null;
@@ -121,6 +129,8 @@ final class AuditLog
         }
 
         return match (true) {
+            $event->subject instanceof HelpArticle => route('admin.help.edit', $event->subject_id),
+            $event->subject instanceof HelpCategory => route('admin.help.categories.edit', $event->subject_id),
             $event->subject instanceof User => route('admin.users.show', $event->subject_id),
             $event->subject instanceof Role => route('admin.roles.show', $event->subject_id),
             $event->subject instanceof Employer => route('admin.companies.show', $event->subject_id),

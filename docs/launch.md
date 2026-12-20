@@ -38,6 +38,10 @@ Use `$job->publicUrl()` for candidate links, shares and emails. Old numeric URLs
 
 Route `/robots.txt`, `/sitemap.xml` and `/sitemaps/*.xml` through Laravel. Check for any web server rule that overrides the dynamic robots response. At more than 2,500 direct openings the sitemap automatically becomes an index. Eligible company profiles, browse links, the homepage and the job board are included. Demo jobs, imported jobs, private accounts and outbound URLs are excluded.
 
+## Help Center
+
+Run the Help Center migration and review the [starter guides and publishing workflow](../README.md#help-center). Verify the public site on mobile and desktop. Check the candidate and employer FAQ tabs, search, and links to job listings and employer pricing. Confirm draft articles are inaccessible on the public host and that the sitemap only contains published guides and populated categories.
+
 ## Release verification and recovery
 
 - Confirm `/up`, `/robots.txt`, `/sitemap.xml`, the application login and admin access controls on their final hosts. Verify the live domain in Search Console and submit the public sitemap. Validate a genuine opening with the [Rich Results Test](https://search.google.com/test/rich-results) and review [Google's JobPosting guidance](https://developers.google.com/search/docs/appearance/structured-data/job-posting) and [sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).

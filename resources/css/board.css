@@ -243,8 +243,8 @@ html:has(.report-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
     .job-row time { grid-column: 4; grid-row: 1 }
     .job-row .job-arrow { justify-self: end }
 }
-@media (min-width: 891px) and (max-width: 1140px) {
-    .board-nav nav { gap: 16px }
+@media (min-width: 891px) and (max-width: 1210px) {
+    .board-nav nav { gap: clamp(10px, 1.3vw, 16px) }
     .board-nav .board-brand { width: 190px }
     .board-nav .board-actions { gap: 12px }
     .board-nav .board-button { padding-inline: 14px }

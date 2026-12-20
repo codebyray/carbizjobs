@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\HelpArticle;
+use App\Models\HelpCategory;
 use App\Models\JobListing;
 use App\Support\JobDirectory;
 use Illuminate\Http\Response;
@@ -21,6 +23,15 @@ final class SitemapController
         } else {
             abort_if($page !== null && ($pages === 1 || $page > $pages), 404);
             $urls = $page === null || $page === 1 ? [route('home'), route('jobs.index'), route('employers')] : [];
+            if (($page === null || $page === 1) && HelpArticle::published()->exists()) {
+                $urls[] = route('help.index');
+                foreach (HelpCategory::visible()->get(['slug']) as $category) {
+                    $urls[] = $category->publicUrl();
+                }
+                foreach (HelpArticle::published()->orderBy('id')->get(['slug']) as $article) {
+                    $urls[] = $article->publicUrl();
+                }
+            }
             if (($page === null || $page === 1) && (clone $query)->where('is_confidential', false)->exists()) {
                 $urls[] = route('companies.index');
             }

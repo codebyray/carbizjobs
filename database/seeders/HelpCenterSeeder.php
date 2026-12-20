@@ -1,0 +1,86 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\HelpArticle;
+use App\Models\HelpCategory;
+use Illuminate\Database\Seeder;
+
+final class HelpCenterSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $search = $this->topic('finding-jobs', 'Finding jobs', 'Search by location, save openings and get job alerts.', 'magnifying-glass', 10);
+        $tracking = $this->topic('applications', 'Applications', 'Apply on employer sites and track your next steps.', 'briefcase', 20);
+        $hiring = $this->topic('hiring', 'Hiring & listings', 'Post a job, manage your company and compare upgrades.', 'building-office', 30);
+        $account = $this->topic('account', 'Account & security', 'Manage sign-in, passwords and active devices.', 'shield-check', 40);
+
+        $this->guide($search, 'search-nearby', 'How do I find automotive jobs near me?', 'candidate', true,
+            'Enter a city or ZIP code and choose a search radius. Add a job title or department to narrow the results.',
+            "1. Open [Find jobs](/jobs) and enter a title, keyword or company. Try **service advisor** or **parts manager**.\n2. Enter your city and state or a five-digit ZIP code. Choose how far you want to travel.\n3. Select **Search jobs**, then narrow the list by department, employment type or workplace.\n\n## Too few results?\n\nTry a wider radius or remove the title and pick a department instead. A shop might advertise a mechanic opening as an automotive technician role.");
+
+        $this->guide($search, 'save-a-job', 'How do I save a job for later?', 'candidate', true,
+            'Sign in with a verified candidate account and select the bookmark on a listing. Open Saved jobs from your dashboard to return to it.',
+            "## Save an opening\n\nLook for the bookmark beside a search result or choose **Save job** on the listing. You can save direct openings and eligible partner listings.\n\n## Remove a bookmark\n\nChoose **Remove saved job**. If you already updated the entry in your application tracker, your notes and progress stay there. An untouched Saved entry disappears when you remove the bookmark.");
+
+        $this->guide($search, 'job-alerts', 'How do I set up or stop job alerts?', 'candidate', true,
+            'Select Get alerts for this search on the jobs page. Manage daily or weekly updates under Job alerts in your dashboard.',
+            "1. Run a [job search](/jobs) with the location and filters you want.\n2. Sign in as a verified candidate and choose **Get alerts for this search**.\n3. Name the alert and choose daily or weekly delivery. Weekly is the default.\n\n## Pause an alert\n\nOpen **Job alerts** to change the search, pause it or delete it. You can also follow the unsubscribe link in an alert email and confirm to pause that search. Other alerts continue.");
+
+        $this->guide($search, 'follow-employers', 'How do I follow a dealership or repair shop?', 'candidate', false,
+            'Select Follow on a company card or profile to hear about new openings at that employer.',
+            "Sign in as a verified candidate and open **Companies**. Find a business by name or location and choose **Follow**. You can also follow an employer from a direct listing that shows the company name.\n\nOpen **Following** in your dashboard to change the frequency, pause updates or unfollow the company. Following a company is separate from saving an individual job.");
+
+        $this->guide($tracking, 'apply-for-a-job', 'How do I apply for a job?', 'candidate', true,
+            'Select Apply now or View job details on the listing. Complete the application on the site that opens.',
+            "## Before you leave the listing\n\nCheck the location, schedule and employer. Save the job if you want to find it again.\n\n## Finish your application\n\n**Apply now** takes you to the application page. **View job details** opens more information and instructions. Partner jobs may take you to the provider first.\n\nFollow the employer’s instructions and look for a confirmation from their hiring system. Opening a link alone does not submit an application.");
+
+        $this->guide($tracking, 'track-applications', 'How do I track an application?', 'candidate', true,
+            'Choose Track application on a listing. After you submit your application to the employer, update its status to Applied in your tracker.',
+            "1. Sign in as a verified candidate and select **Track application** on an opening.\n2. Open **Applications** in your dashboard. Saved jobs also appear here.\n3. Update the status, add private notes and choose a follow-up date if you want a reminder.\n\nThe tracker is your private record. Changing a status here does not send a message to the employer or withdraw an application.");
+
+        $this->guide($tracking, 'report-a-listing', 'How do I report a job listing?', 'candidate', false,
+            'Use Report this job in the job preview or on the full listing to send the listing to our review team.',
+            "Open the listing and select **Report this job**. Choose the reason, describe what happened and submit the form. For example, mention a broken application link or a role that appears to be closed.\n\nKeep passwords, payment information and private application documents out of the report.");
+
+        $this->guide($hiring, 'post-a-job', 'How do I post a job for free?', 'employer', true,
+            'Create an employer account, verify your email and add your company. A standard listing runs free for 30 days from publication.',
+            "1. Open [For employers](/employers) and register as an employer.\n2. Verify your email and add your dealership, repair shop or automotive business.\n3. Draft the job with its title, location, compensation and description.\n4. Add a public link to the specific application or job details page. Preview the listing and submit it for review.\n\nWe review your company first and each job separately. You can draft jobs while your company is under review.");
+
+        $this->guide($hiring, 'listing-review', 'Why is my listing not live yet?', 'employer', true,
+            'Your company and each job need approval. Check both records in your employer dashboard for the latest review status.',
+            "## Check the company first\n\nOpen **Companies** and review the company status. Changes to a name, website, logo or cover image can trigger a new review.\n\n## Check the job\n\nA draft still needs to be submitted. If the reviewer requested changes, read the feedback, edit the listing and resubmit it. The free listing period begins on publication.");
+
+        $this->guide($hiring, 'listing-upgrades', 'What do Highlighted, Featured and Bump do?', 'employer', true,
+            'Highlighted adds a gold background. Featured places the job above matching results. A bump moves the job up once when sorted by newest.',
+            "## Choose a placement\n\n- **Highlighted** makes your listing stand out in matching results for seven days.\n- **Featured** puts it in the featured section for seven days.\n- **One-time bump** moves it to the top of matching direct jobs sorted by newest. Newer postings can move ahead of it.\n\n## Check availability\n\nSee [listing options and prices](/employers#pricing). Open a published job in your dashboard to see eligible upgrades. Timed placements need enough time left to run in full. A featured listing cannot also be highlighted or bumped.");
+
+        $this->guide($hiring, 'close-or-renew', 'Can I close or renew a job?', 'employer', true,
+            'Close a filled position from your dashboard. Once a listing expires, you can resubmit it for another free 30 days.',
+            "## Close a filled position\n\nOpen the published job in your employer dashboard and choose the close action. Closing ends public visibility and any active upgrades.\n\n## Renew an expired position\n\nCheck the job description, pay and application link before resubmitting. The new listing period starts on approval. Previous paid upgrades do not carry over.");
+
+        $this->guide($account, 'reset-password', 'How do I reset my password?', 'everyone', true,
+            'Open Sign in, select Forgot password and enter the email address associated with your account.',
+            "Open the reset email and follow its link to choose a new password. If the message is missing, check the email address and your spam folder before requesting another link.\n\nResetting your password signs out all devices. If you are already signed in, you can change your password under **Settings → Security** and keep your current session.");
+
+        $this->guide($account, 'review-sessions', 'How do I sign out another device?', 'everyone', false,
+            'Open Settings → Security → Review sessions and sign-ins to see active sessions and revoke another device.',
+            "Confirm your password if prompted. Check the browser, operating system, IP address and last activity. Select **Revoke session** beside the device and confirm.\n\nThe device will be signed out on its next request. Remembered sign-ins are cleared across devices. Other active sessions stay open. If you see activity you do not recognize, change your password.");
+
+        $this->guide($account, 'two-factor-authentication', 'How do I enable two-factor authentication?', 'everyone', false,
+            'Open Settings → Security and select Enable 2FA. You’ll need an authenticator app to finish setup.',
+            "1. Confirm your account password if prompted.\n2. Scan the QR code with your authenticator app and enter its current code.\n3. Store the recovery codes somewhere private so you can sign in if you lose your phone.\n\nAt your next sign-in, enter the current code after your password. A recovery code can be used once if the app is unavailable.");
+    }
+
+    private function topic(string $slug, string $name, string $description, string $icon, int $position): HelpCategory
+    {
+        return HelpCategory::firstOrCreate(compact('slug'), compact('name', 'description', 'icon', 'position'));
+    }
+
+    private function guide(HelpCategory $category, string $slug, string $title, string $audience, bool $faq, string $summary, string $body): void
+    {
+        HelpArticle::firstOrCreate(compact('slug'), compact('title', 'audience', 'summary', 'body') + [
+            'help_category_id' => $category->id, 'is_faq' => $faq, 'status' => 'published',
+        ]);
+    }
+}

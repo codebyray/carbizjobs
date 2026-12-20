@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\HelpArticle;
+use App\Models\HelpCategory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+final class HelpCenterController
+{
+    public function index(Request $request): View
+    {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'],
+            'audience' => ['nullable', Rule::in(['candidate', 'employer'])],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $search = trim($filters['q'] ?? '');
+        $audience = $filters['audience'] ?? null;
+        $articles = HelpArticle::published()->with('category')
+            ->when($audience, fn ($q) => $q->whereIn('audience', [$audience, 'everyone']))
+            ->matching($search)->orderByDesc('views')->orderBy('title');
+
+        if ($search !== '' || $audience) {
+            $results = $articles->paginate(10)->withQueryString();
+
+            return view('help.index', compact('search', 'audience', 'results'));
+        }
+
+        $categories = HelpCategory::visible()->withCount('publishedArticles')->get();
+        $popular = (clone $articles)->limit(5)->get();
+        $faqs = HelpArticle::published()->where('is_faq', true)->orderBy('title')
+            ->get(['title', 'summary', 'slug', 'audience']);
+
+        return view('help.index', compact('search', 'audience', 'categories', 'popular', 'faqs'));
+    }
+
+    public function category(string $slug): View
+    {
+        $category = HelpCategory::visible()->whereSlug($slug)->firstOrFail();
+        $results = $category->publishedArticles()->orderBy('title')->paginate(12);
+
+        return view('help.index', ['category' => $category, 'results' => $results, 'search' => '', 'audience' => null]);
+    }
+
+    public function article(Request $request, string $slug): View
+    {
+        $article = HelpArticle::published()->with('category')->whereSlug($slug)->firstOrFail();
+        $key = 'help.viewed.'.$article->id;
+        if ($request->isMethod('GET') && ! $request->session()->has($key) && ! $request->prefetch()) {
+            // Do not change the article's editorial update date when recording views.
+            HelpArticle::published()->whereKey($article)->toBase()->increment('views');
+            $request->session()->put($key, true);
+        }
+        $related = $article->category->publishedArticles()->whereKeyNot($article->id)
+            ->orderByDesc('views')->orderBy('title')->limit(4)->get();
+
+        return view('help.article', compact('article', 'related'));
+    }
+}

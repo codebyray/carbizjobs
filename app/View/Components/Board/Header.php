@@ -17,6 +17,7 @@ class Header extends Component
                 ->orderBy('sort_order')->pluck('name', 'slug'),
             'section' => match (true) {
                 request()->routeIs('companies.*', 'employer.companies.preview') => 'companies',
+                request()->routeIs('help.*') => 'help',
                 request()->routeIs('employers') => 'employers',
                 default => 'jobs',
             },

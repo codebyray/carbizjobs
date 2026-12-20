@@ -95,6 +95,15 @@ Run `php artisan migrate` and rebuild the assets. The migration grants `users.se
 - An independent record ID in the Laravel session links each device to a database record. Revocations apply on the next authenticated request. Existing sessions appear on first use. There is no historical backfill. Devices show the first observed IP, stored encrypted, and a coarse browser and operating system label. The registry stores no passwords, raw user agents, session cookies or 2FA codes. Activity timestamps refresh at most once a minute. Daily cleanup marks idle sessions expired and deletes records older than 90 days except active sessions.
 - Verified active users receive inbox and queued email alerts for admin security actions, unfamiliar browser and operating system combinations after the first recorded sign-in, and five failed attempts within 15 minutes. Repeat failure alerts have a one-hour cooldown. Device labels cannot distinguish two computers using the same browser and operating system. Security alerts are required.
 
+## Help Center
+
+The public Help Center is at `/help`. Run `php artisan migrate`, build the assets and run `php artisan db:seed --class=HelpCenterSeeder` to install four topics and fourteen guides on an existing site. Fresh installs include these guides through DatabaseSeeder. Re-running the help seeder preserves edits and archived articles.
+
+- **Administration → Help articles** on the admin host requires a verified staff account with `admin.access` and `help.manage`. The migration adds the permission to the built-in admin role. Delegate it only to trusted editors. Category and article edits appear in the audit log.
+- Create a category before adding articles. Set the display order, write a short answer and use Markdown for the guide. Drafts have a private preview. Publishing makes the content public immediately. Moving an existing article to Draft or Archived removes it from public view, including search, FAQs, related guides and the sitemap. There is one saved version per article.
+- The audience filter includes Everyone for both candidates and employers. Mark an article as an FAQ to show its short answer on the relevant tab. Audience affects filtering only. Never put private account information in public guides.
+- Slugs are fixed on creation. Renaming a guide or changing its category keeps shared links working. Public URLs use `/help/topics/{slug}` and `/help/articles/{slug}`. Filtered searches are excluded from indexing. Popular articles are ordered by recorded views, with titles breaking ties. Opening a guide counts once per browser session.
+
 ## Job board data
 
 New installations seed the roles and job board reference tables during setup. Existing installations can apply just the job board changes without resetting role permissions.
