@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Enums\NoticeTopic;
 use App\Models\JobImportRun;
 use App\Models\JobListing;
 use App\Models\JobSource;
@@ -12,6 +13,7 @@ use App\Services\Feeds\JobsApiJob;
 use App\Services\Feeds\NormalizePartnerJob;
 use App\Services\Feeds\TheJobsApi;
 use App\Services\Feeds\UsaJobsFeed;
+use App\Services\NoticeCenter;
 use App\Support\JobIdentity;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +68,7 @@ final class SyncJobFeed
                 $message = $exception instanceof FeedException ? $exception->getMessage() : 'Import failed. Check the feed format and database.';
                 if (! $preview) {
                     $run->forceFill(['status' => 'failed', 'finished_at' => now(), 'imported' => 0, 'removed' => 0, 'error' => $message])->save();
+                    NoticeCenter::admins(NoticeTopic::Feeds, 'Partner feed failed', $source->name.' could not refresh. Review the latest import run.', 'admin.feeds.show', [$slug]);
                 }
 
                 throw new FeedException($message);

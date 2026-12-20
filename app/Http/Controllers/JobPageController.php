@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Workplace;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
+use App\Models\ListingView;
 use App\Support\JobDirectory;
 use App\Support\JobPosting;
 use Illuminate\Contracts\View\View;
@@ -33,6 +34,9 @@ final class JobPageController
             return redirect()->to($job->publicUrl(), 301);
         }
 
+        if ($direct) {
+            ListingView::record($request, $job);
+        }
         $indexable = $direct && ! $job->isSample();
         $company = $direct ? $job->publicCompanyName() : $job->company_name;
         $location = $job->workplace === Workplace::Remote ? 'Remote, US' : implode(', ', array_filter([$job->city, $job->state_code]));

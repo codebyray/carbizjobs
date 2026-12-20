@@ -2,10 +2,12 @@
 
 namespace App\Jobs;
 
+use App\Enums\NoticeTopic;
 use App\Models\ExternalJob;
 use App\Models\JobAlert;
 use App\Models\JobListing;
 use App\Notifications\JobAlertMatches;
+use App\Services\NoticeCenter;
 use App\Support\JobFacets;
 use App\Support\JobLocation;
 use App\Support\JobSearch;
@@ -88,8 +90,12 @@ final class SendJobAlert implements ShouldBeUnique, ShouldQueue
             }
 
             if ($matches) {
-                $alert->user->notifyNow(new JobAlertMatches($alert, $matches, JobSearch::describe($criteria, $facets)));
-                $alert->last_sent_at = $until;
+                NoticeCenter::send($alert->user, NoticeTopic::Matches, 'New jobs match your search',
+                    $alert->name.' has new openings. View all matches on the job board.', 'jobs.index', $criteria);
+                if (NoticeTopic::Matches->enabled($alert->user, 'mail')) {
+                    $alert->user->notifyNow(new JobAlertMatches($alert, $matches, JobSearch::describe($criteria, $facets)));
+                    $alert->last_sent_at = $until;
+                }
             }
             $alert->last_checked_at = $until;
             $alert->next_check_at = $until->addDays($alert->frequency === 'daily' ? 1 : 7);

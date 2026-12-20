@@ -27,6 +27,7 @@
         <flux:menu.item :href="route('profile.edit')" icon="user-circle">My profile</flux:menu.item>
         @if ($user->hasVerifiedEmail())
             <flux:menu.item :href="route('security.edit')" icon="shield-check">Account security</flux:menu.item>
+            <flux:menu.item :href="route('notifications.index')" icon="bell">Notifications</flux:menu.item>
             <flux:menu.item :href="route('appearance.edit')" icon="computer-desktop">Appearance</flux:menu.item>
         @endif
 

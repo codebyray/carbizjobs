@@ -8,7 +8,7 @@
     </div>
     <div class="job-info">
         <h3><a class="job-title" href="{{ $job->publicUrl() }}" aria-haspopup="dialog"
-            @click="if (!$event.metaKey && !$event.ctrlKey && !$event.shiftKey && !$event.altKey) { $event.preventDefault(); $refs.details.showModal() }">{{ $job->title }}</a></h3>
+            @click="if (!$event.metaKey && !$event.ctrlKey && !$event.shiftKey && !$event.altKey) { $event.preventDefault(); $refs.details.showModal(); @if ($kind === 'direct') $wire.recordView({{ $job->id }}) @endif }">{{ $job->title }}</a></h3>
         <div class="company-name">{{ $company }}
             @if ($featured || $job->highlighted || $job->bumped_at)
                 <span class="paid-label">Promoted</span>

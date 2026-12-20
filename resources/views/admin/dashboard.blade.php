@@ -9,6 +9,11 @@
             <a class="em-btn primary" href="{{ route('admin.listings.index') }}">All jobs <flux:icon.arrow-right class="size-4"/></a>
         @endisset
     </div>
+    @if ($reportCount ?? 0)
+        <div class="message">
+            <a class="em-link" href="{{ route('admin.reports.index') }}">Review {{ $reportCount }} {{ Str::plural('job report',$reportCount) }} →</a>
+        </div>
+    @endif
     @if ($paymentsToReview ?? 0)
         <div class="message">
             <a class="em-link" href="{{ route('admin.orders.index', ['review' => 1]) }}">

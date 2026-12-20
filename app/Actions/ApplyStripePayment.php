@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Models\JobListing;
 use App\Models\JobOrder;
 use App\Models\JobPromotion;
+use App\Services\BoardNotices;
 use App\Services\StripeCheckout;
 use Illuminate\Support\Facades\DB;
 use Stripe\Charge;
@@ -47,6 +48,7 @@ class ApplyStripePayment
             $order->paid_at = now();
             $order->review_reason = $this->problem($job, $order);
             $order->save();
+            BoardNotices::paid($order);
             if ($order->review_reason) {
                 return;
             }
@@ -95,6 +97,9 @@ class ApplyStripePayment
                 $order->promotion()->whereNull('revoked_at')->update(['revoked_at' => now()]);
             }
             $order->save();
+            if ($order->wasChanged('refunded_cents')) {
+                BoardNotices::refunded($order);
+            }
         });
     }
 }

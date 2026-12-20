@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Enums\EmployerStatus;
+use App\Enums\ListingStatus;
+use App\Enums\NoticeTopic;
+use App\Models\Employer;
+use App\Models\JobListing;
+use App\Models\JobReport;
+use App\Models\User;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+final class PortalNotice extends Notification
+{
+    public function __construct(public NoticeTopic $topic, public array $details) {}
+
+    public function isActionable(User $user): bool
+    {
+        $parameters = $this->details['parameters'];
+        $id = $parameters[0] ?? null;
+
+        return match ($this->topic) {
+            NoticeTopic::CompanyQueue => Employer::whereKey($id)->where('status', EmployerStatus::Pending)->exists(),
+            NoticeTopic::JobQueue => JobListing::whereKey($id)->where('status', ListingStatus::Pending)->has('employer')->exists(),
+            NoticeTopic::Reports => JobReport::whereKey($parameters['report'] ?? null)->whereNull('reviewed_at')->exists(),
+            NoticeTopic::Listings, NoticeTopic::Expiration => $user->jobListings()->whereKey($id)->exists(),
+            default => true,
+        };
+    }
+
+    public function via(object $notifiable): array
+    {
+        return ['mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        return (new MailMessage)
+            ->subject($this->details['title'].' | Car Business Jobs')
+            ->action('View details', route($this->details['route'], $this->details['parameters']))
+            ->markdown('mail.portal', ['notice' => $this->details, 'topic' => $this->topic->label()]);
+    }
+}

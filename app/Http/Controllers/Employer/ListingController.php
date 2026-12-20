@@ -9,7 +9,9 @@ use App\Http\Requests\ListingRequest;
 use App\Models\Department;
 use App\Models\EmploymentType;
 use App\Models\JobListing;
+use App\Models\ListingView;
 use App\Models\State;
+use App\Services\BoardNotices;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -83,9 +85,10 @@ class ListingController
                 $offers[] = [$type, StartPromotion::unavailable($listing, $type, $active)];
             }
         }
-        $listing->loadCount('clicks');
+        $listing->loadCount(['clicks', 'saves', 'views']);
+        $clickRate = ListingView::clickRate($listing);
 
-        return view('employer.listings.show', compact('listing', 'offers', 'active', 'pending'));
+        return view('employer.listings.show', compact('listing', 'offers', 'active', 'pending', 'clickRate'));
     }
 
     public function submit(JobListing $listing): RedirectResponse
@@ -96,9 +99,34 @@ class ListingController
             $job->ensureReadyForReview();
 
             $job->forceFill(['status' => ListingStatus::Pending, 'submitted_at' => now()])->save();
+            BoardNotices::submitted($job);
         });
 
         return to_route('dashboard')->with('notice', 'Submitted for review. Your free 30 days start when the job is published.');
+    }
+
+    public function renew(JobListing $listing): RedirectResponse
+    {
+        DB::transaction(function () use ($listing) {
+            $job = JobListing::lockForUpdate()->findOrFail($listing->id);
+            Gate::authorize('renew', $job);
+            $job->ensureReadyForReview();
+            $job->forceFill([
+                'status' => ListingStatus::Pending, 'submitted_at' => now(),
+                'published_at' => null, 'expires_at' => null, 'reviewed_at' => null, 'reviewed_by' => null, 'review_notes' => null,
+            ])->save();
+            BoardNotices::submitted($job);
+        });
+
+        return to_route('employer.listings.show', $listing)->with('notice', 'Renewal submitted. Your next 30 days are free and start after approval.');
+    }
+
+    public function duplicate(JobListing $listing): RedirectResponse
+    {
+        Gate::authorize('duplicate', $listing);
+        $copy = $listing->employer->jobListings()->create($listing->only($listing->getFillable()));
+
+        return to_route('employer.listings.edit', $copy)->with('notice', 'Draft copied. Check the job details and application link before submitting.');
     }
 
     public function unpublish(JobListing $listing): RedirectResponse

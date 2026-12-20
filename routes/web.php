@@ -13,7 +13,9 @@ use App\Http\Controllers\JobAlertController;
 use App\Http\Controllers\JobDirectoryController;
 use App\Http\Controllers\JobOutboundController;
 use App\Http\Controllers\JobPageController;
+use App\Http\Controllers\JobReportController;
 use App\Http\Controllers\LiveJobOutboundController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Models\Department;
@@ -55,6 +57,8 @@ Route::domain($domain)->group(function () use ($domain) {
         ->where('slug', '[a-z0-9-]+')->whereNumber('id')->defaults('kind', 'partner')->name('jobs.partner');
     Route::get('/jobs/{kind}/{id}', [JobPageController::class, 'legacy'])
         ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('jobs.show');
+    Route::get('/jobs/{kind}/{id}/report', [JobReportController::class, 'form'])->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('jobs.report');
+    Route::post('/jobs/{kind}/{id}/report', [JobReportController::class, 'store'])->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->middleware('throttle:5,1')->name('jobs.report.store');
     Route::post('/jobs/live/{slug}/out', LiveJobOutboundController::class)->middleware('throttle:30,1')->name('jobs.live.out');
     Route::get('/jobs/{kind}/{id}/out', JobOutboundController::class)
         ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('jobs.out');
@@ -74,6 +78,15 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
 
     Route::post('stripe/webhook', StripeWebhookController::class)
         ->withoutMiddleware(PreventRequestForgery::class)->name('stripe.webhook');
+
+    Route::middleware(['auth', 'verified'])->prefix('notifications')->name('notifications.')->controller(NotificationController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('preferences', 'preferences')->name('preferences');
+        Route::put('preferences', 'save')->name('save');
+        Route::post('read-all', 'readAll')->name('read-all');
+        Route::post('{id}/open', 'open')->whereUuid('id')->name('open');
+        Route::patch('{id}', 'status')->whereUuid('id')->name('status');
+    });
 
     Route::get('dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
     Route::match(['get', 'post'], 'job-alerts/{alert}/unsubscribe', [JobAlertController::class, 'unsubscribe'])
@@ -116,6 +129,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::get('{listing}/edit', [ListingController::class, 'edit'])->name('edit');
             Route::put('{listing}', [ListingController::class, 'save'])->name('update');
             Route::post('{listing}/submit', [ListingController::class, 'submit'])->name('submit');
+            Route::post('{listing}/renew', [ListingController::class, 'renew'])->middleware('throttle:10,1')->name('renew');
+            Route::post('{listing}/duplicate', [ListingController::class, 'duplicate'])->middleware('throttle:10,1')->name('duplicate');
             Route::post('{listing}/unpublish', [ListingController::class, 'unpublish'])->name('unpublish');
             Route::delete('{listing}', [ListingController::class, 'destroy'])->name('destroy');
         });
@@ -132,6 +147,11 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
             Route::put('feeds/{slug}/jobs/{job}', [ProviderController::class, 'visibility'])->whereNumber('job')->name('feeds.visibility');
             Route::put('feeds/{slug}/revenue', [ProviderController::class, 'revenue'])->middleware('can:subscriptions.manage')->name('feeds.revenue');
             Route::post('feeds/{slug}', [FeedController::class, 'update'])->middleware('throttle:10,1')->name('feeds.update');
+        });
+
+        Route::middleware(['can:reports.view', 'can:jobs.moderate'])->group(function () {
+            Route::get('reports', [JobReportController::class, 'index'])->name('reports.index');
+            Route::patch('reports/{report}', [JobReportController::class, 'resolve'])->name('reports.resolve');
         });
 
         Route::get('orders', AdminOrderController::class)->middleware('can:subscriptions.manage')->name('orders.index');

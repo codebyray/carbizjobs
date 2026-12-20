@@ -86,6 +86,11 @@ class JobListing extends Model
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
+    public function views(): HasMany
+    {
+        return $this->hasMany(ListingView::class);
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(JobOrder::class);

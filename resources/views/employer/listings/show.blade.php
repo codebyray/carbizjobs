@@ -17,15 +17,37 @@
             <div class="message error">{{ $listing->review_notes }}</div>
         @endif
         <x-board.job :job="$listing" :preview="true"/>
-        <p>{{ $listing->clicks_count }} {{ Str::plural('click', $listing->clicks_count) }} from the job board. Preview clicks are excluded.</p>
-        @if ($status->value === 'draft')
+        <div class="em-heading"><h2>Listing performance</h2><small>All time</small></div>
+        <div class="em-stats">
+            <div><span>Unique viewers</span><strong>{{ number_format($listing->views_count) }}</strong></div>
+            <div><span>Link clicks</span><strong>{{ number_format($listing->clicks_count) }}</strong></div>
+            <div><span>Currently saved</span><strong>{{ number_format($listing->saves_count) }}</strong></div>
+            <div><span>Click-through</span><strong>{{ $clickRate === null ? '—' : $clickRate.'%' }}</strong></div>
+        </div>
+        <p class="text-sm">Each browser session counts once per listing. Click-through measures the share of viewers who followed your external link. Completed applications are tracked by your own site.</p>
+        @if ($status->value === 'expired')
+            <p>This job has expired. Renew it free for another 30 days after review. Previous upgrades won’t carry over.</p>
+        @elseif ($status->value === 'draft')
             <p>Submission is free. Your 30 days start when this job is published.</p>
         @elseif ($status->value === 'pending')
             <p>Your job is waiting for review. Withdraw it to make changes.</p>
         @elseif ($status->value === 'published')
-            <p>Expires {{ $listing->expires_at?->format('M j, Y') }}. Close this listing to edit and resubmit it.</p>
+            @php($remaining = (int) ceil(now()->diffInDays($listing->expires_at)))
+            <p>{{ $remaining }} {{ Str::plural('day', $remaining) }} remaining · Expires {{ $listing->expires_at?->format('M j, Y') }}. Close this listing to edit and resubmit it.</p>
         @endif
         <div class="em-row">
+            @can('renew', $listing)
+                <form method="POST" action="{{ route('employer.listings.renew',$listing) }}">
+                    @csrf
+                    <button class="em-btn primary">Renew free for 30 days</button>
+                </form>
+            @endcan
+            @can('duplicate', $listing)
+                <form method="POST" action="{{ route('employer.listings.duplicate',$listing) }}">
+                    @csrf
+                    <button class="em-btn">Duplicate as draft</button>
+                </form>
+            @endcan
             @can('submit', $listing)
                 <form method="POST" action="{{ route('employer.listings.submit', $listing) }}">
                     @csrf

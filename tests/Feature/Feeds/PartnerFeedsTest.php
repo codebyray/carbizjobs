@@ -227,3 +227,13 @@ test('remote dealership jobs are limited to the stated US eligibility', function
     $this->get(route('home', ['states' => 'CO']))->assertSee('via Motor Careers');
     $this->get(route('home', ['states' => 'CA']))->assertDontSee('via Motor Careers');
 });
+
+test('a failed import notifies staff without raw errors or preview notifications', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    Http::fake(['*' => Http::response('sensitive upstream message', 500)]);
+    expect(fn () => app(SyncJobFeed::class)->run('dealer', preview: true))->toThrow(FeedException::class);
+    expect($admin->inbox()->count())->toBe(0);
+    expect(fn () => ($this->sync)())->toThrow(FeedException::class);
+    $item = $admin->inbox()->sole();
+    expect($item->topic)->toBe('feeds')->and(json_encode($item->data))->not->toContain('sensitive upstream message', 'private-partner-token');
+});

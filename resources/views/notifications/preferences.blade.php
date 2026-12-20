@@ -1,0 +1,35 @@
+<x-employer.layout title="Notification preferences">
+    <div class="em-editor">
+        <a href="{{ route('notifications.index') }}" class="em-link">← Notifications</a>
+        <div class="em-heading">
+            <div>
+                <h1>Notification preferences</h1>
+                <p>Choose which new updates appear in your inbox and which arrive by email.</p>
+            </div>
+        </div>
+        <form method="POST" action="{{ route('notifications.save') }}">
+            @csrf @method('PUT')
+            <div class="em-card em-list">
+                <div class="grid grid-cols-[1fr_3.5rem_3.5rem] items-center gap-2 px-4 py-3 text-center text-sm font-semibold">
+                    <span class="text-start">Updates</span><span>Inbox</span><span>Email</span>
+                </div>
+                @foreach ($topics as $topic)
+                    <div class="grid grid-cols-[1fr_3.5rem_3.5rem] items-center gap-2 border-t border-zinc-200 p-4 dark:border-zinc-700">
+                        <span>{{ $topic->label() }}</span>
+                        @foreach (['inbox','mail'] as $channel)
+                            <label class="grid cursor-pointer place-items-center py-2">
+                                <span class="sr-only">{{ $topic->label() }} by {{ $channel === 'mail' ? 'email' : 'inbox' }}</span>
+                                <input class="size-5 accent-sky-600" type="checkbox" name="channels[{{ $topic->value }}][{{ $channel }}]" value="1" @checked($topic->enabled(auth()->user(),$channel))>
+                            </label>
+                        @endforeach
+                    </div>
+                @endforeach
+            </div>
+            @can('candidate-portal')
+                <p class="my-4">Manage search criteria, frequency and paused searches in <a href="{{ route('candidate.alerts.index') }}" class="em-link">Job alerts</a>.</p>
+            @endcan
+            <p class="my-4">Account verification and password resets are always available by email.</p>
+            @if ($topics)<button class="em-btn primary">Save preferences</button>@endif
+        </form>
+    </div>
+</x-employer.layout>

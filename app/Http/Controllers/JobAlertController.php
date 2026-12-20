@@ -58,7 +58,7 @@ final class JobAlertController
             $alert->save();
         });
 
-        return to_route('candidate.alerts.index')->with('notice', $id ? 'Alert updated.' : 'Alert created. You’ll receive email when new jobs match.');
+        return to_route('candidate.alerts.index')->with('notice', $id ? 'Alert updated.' : 'Alert created. Manage delivery in notification preferences.');
     }
 
     public function status(Request $request, int $id): RedirectResponse

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\NoticeTopic;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
@@ -32,6 +34,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'notification_preferences' => 'array',
         ];
     }
 
@@ -50,6 +53,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public function dashboardRoute(): string
     {
         return $this->can('admin.access') ? 'admin.dashboard' : 'dashboard';
+    }
+
+    public function inbox(): MorphMany
+    {
+        return $this->notifications()->where('inbox', true)
+            ->whereIn('topic', array_column(NoticeTopic::forUser($this), 'value'))->orderByDesc('id');
     }
 
     public function employers(): HasMany

@@ -7,6 +7,7 @@ use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\JobPromotion;
 use App\Models\JobSource;
+use App\Models\ListingView;
 use App\Models\SavedJob;
 use App\Services\Feeds\LiveJobSearch;
 use App\Support\JobFacets;
@@ -120,6 +121,15 @@ class JobBoard extends Component
     {
         $this->reset('keywords', 'location', 'radius', 'sort', ...JobSearch::FILTERS);
         $this->resetListingPages();
+    }
+
+    #[Renderless]
+    public function recordView(int $id): void
+    {
+        $job = JobListing::visible()->with('employer')->find($id);
+        if ($job) {
+            ListingView::record(request(), $job);
+        }
     }
 
     public function setSaved(string $kind, int $id, bool $save): void

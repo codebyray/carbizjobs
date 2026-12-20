@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Enums\NoticeTopic;
+use App\Notifications\PortalNotice;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Notifications\DatabaseNotification;
+use Throwable;
+
+class DeliverNotice implements ShouldBeUnique, ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 3;
+
+    public array $backoff = [60, 300];
+
+    public int $uniqueFor = 3600;
+
+    public function __construct(public string $noticeId) {}
+
+    public function uniqueId(): string
+    {
+        return $this->noticeId;
+    }
+
+    public function handle(): void
+    {
+        $notice = DatabaseNotification::with('notifiable')->where('mail_status', 'pending')->find($this->noticeId);
+        if (! $notice) {
+            return;
+        }
+        $user = $notice->notifiable;
+        $topic = NoticeTopic::tryFrom($notice->topic);
+        if (! $user || ! $topic?->allowed($user) || ! $topic->enabled($user, 'mail')) {
+            $notice->update(['mail_status' => 'skipped']);
+
+            return;
+        }
+
+        $message = new PortalNotice($topic, $notice->data);
+        if (! $message->isActionable($user)) {
+            $notice->update(['mail_status' => 'skipped']);
+
+            return;
+        }
+        $user->notifyNow($message);
+        $notice->update(['mail_status' => 'sent']);
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        DatabaseNotification::whereKey($this->noticeId)->where('mail_status', 'pending')->update(['mail_status' => 'failed']);
+    }
+}

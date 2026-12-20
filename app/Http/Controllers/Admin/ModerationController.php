@@ -8,6 +8,7 @@ use App\Enums\ListingStatus;
 use App\Models\Employer;
 use App\Models\JobListing;
 use App\Models\JobOrder;
+use App\Models\JobReport;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,9 @@ class ModerationController
     public function dashboard(Request $request): View
     {
         $data = [];
+        if ($request->user()->can(['reports.view', 'jobs.moderate'])) {
+            $data['reportCount'] = JobReport::whereNull('reviewed_at')->count();
+        }
         if ($request->user()->can('subscriptions.manage')) {
             $data['paymentsToReview'] = JobOrder::whereNotNull('review_reason')->count();
         }

@@ -33,7 +33,7 @@
         <div class="em-empty">
             <flux:icon.bell class="size-8"/>
             <h2>No job alerts yet</h2>
-            <p>Choose a role, location and pay range. We’ll email you only when there are new matches.</p>
+            <p>Choose a role, location and pay range. You’ll only get updates when new jobs match.</p>
             @can('job-alerts.own.create')
                 <a class="em-link" href="{{ route('candidate.alerts.create') }}">Create your first alert →</a>
             @endcan

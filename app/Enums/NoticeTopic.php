@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Enums;
+
+use App\Models\User;
+
+enum NoticeTopic: string
+{
+    case Companies = 'companies';
+    case Listings = 'listings';
+    case Expiration = 'expiration';
+    case Upgrades = 'upgrades';
+    case Matches = 'matches';
+    case CompanyQueue = 'company_queue';
+    case JobQueue = 'job_queue';
+    case Reports = 'reports';
+    case Payments = 'payments';
+    case Feeds = 'feeds';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Companies => 'Company decisions',
+            self::Listings => 'Job submissions and decisions',
+            self::Expiration => 'Listing expiration reminders',
+            self::Upgrades => 'Upgrade receipts, refunds and expiration',
+            self::Matches => 'New matches for saved searches',
+            self::CompanyQueue => 'Companies awaiting review',
+            self::JobQueue => 'Jobs awaiting review',
+            self::Reports => 'Reported jobs',
+            self::Payments => 'Payments needing attention',
+            self::Feeds => 'Partner feed failures',
+        };
+    }
+
+    public function allowed(User $user): bool
+    {
+        if (! $user->hasVerifiedEmail()) {
+            return false;
+        }
+
+        return match ($this) {
+            self::Companies => $user->can(['employer-portal', 'company.own.view']),
+            self::Listings, self::Expiration => $user->can(['employer-portal', 'jobs.own.view']),
+            self::Upgrades => $user->can('employer-portal'),
+            self::Matches => $user->can(['candidate-portal', 'job-alerts.own.view']),
+            self::CompanyQueue => $user->can(['admin.access', 'employers.view']),
+            self::JobQueue => $user->can(['admin.access', 'employers.view', 'jobs.view', 'jobs.moderate']),
+            self::Reports => $user->can(['admin.access', 'jobs.moderate', 'reports.view']),
+            self::Payments => $user->can(['admin.access', 'subscriptions.manage']),
+            self::Feeds => $user->can(['admin.access', 'settings.manage', 'jobs.moderate']),
+        };
+    }
+
+    public function enabled(User $user, string $channel): bool
+    {
+        return $user->notification_preferences[$this->value][$channel] ?? true;
+    }
+
+    public static function forUser(User $user): array
+    {
+        return array_filter(self::cases(), fn (self $topic) => $topic->allowed($user));
+    }
+}

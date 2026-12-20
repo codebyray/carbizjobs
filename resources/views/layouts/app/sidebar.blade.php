@@ -34,6 +34,9 @@
                             Companies
                         </flux:sidebar.item>
                     @endif
+                    @if (auth()->user()->can(['admin.access','reports.view','jobs.moderate']))
+                        <flux:sidebar.item icon="flag" :href="route('admin.reports.index')" :current="request()->routeIs('admin.reports.*')">Reported jobs</flux:sidebar.item>
+                    @endif
                     @if (auth()->user()->can(['admin.access', 'settings.manage', 'jobs.moderate']))
                         <flux:sidebar.item icon="arrow-path" :href="route('admin.feeds.index')" :current="request()->routeIs('admin.feeds.*')">
                             Partner feeds
@@ -77,6 +80,9 @@
             </span>
             <flux:badge size="sm" color="sky">{{ $accountRole === 'Admin' ? 'Internal' : $accountRole }}</flux:badge>
             <div class="ms-auto flex items-center gap-1.5">
+                @if (auth()->user()->hasVerifiedEmail())
+                    <x-notification-bell />
+                @endif
                 <x-appearance-selector />
                 <x-desktop-user-menu :role="$accountRole" />
             </div>

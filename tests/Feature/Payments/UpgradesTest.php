@@ -97,7 +97,11 @@ test('orders use server prices, signed events and a single promotion for seven d
     $this->get(route('employer.orders.show', $order->reference))->assertOk()->assertSee('Paid');
     $this->get(route('home'))->assertOk()->assertSee('Promoted')->assertSee($type === 'featured' ? 'Featured jobs' : 'job-row highlighted');
     $this->post(($this->checkout)($type))->assertSessionHasErrors('upgrade');
+    expect($this->owner->inbox()->sole()->data['title'])->toBe('Upgrade payment receipt');
     $this->travelTo($promo->ends_at);
+    $this->artisan('notifications:remind')->assertSuccessful();
+    $this->artisan('notifications:remind')->assertSuccessful();
+    expect($this->owner->inbox()->count())->toBe(2);
     expect(JobPromotion::active()->exists())->toBeFalse()->and(JobListing::visible()->count())->toBe(1);
 })->with([['highlighted', 900], ['featured', 1900]]);
 
@@ -132,6 +136,7 @@ test('a verified return can fulfill before the webhook, and refunds are monotoni
     ($this->refund)($order, 900)->assertNoContent();
     ($this->refund)($order, 100)->assertNoContent();
     ($this->event)($session)->assertNoContent();
+    expect($this->owner->inbox()->count())->toBe(3);
     expect($order->refresh()->refunded_cents)->toBe(900)->and(JobPromotion::active()->exists())->toBeFalse();
 });
 
@@ -205,4 +210,14 @@ test('an unverified owner cannot open checkout', function () {
     $this->owner->forceFill(['email_verified_at' => null])->save();
     $this->post(($this->checkout)())->assertRedirect(route('verification.notice'));
     $this->assertDatabaseCount('job_orders', 0);
+});
+
+test('late paid orders that need review notify staff and the paying employer once', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    $order = ($this->start)();
+    $this->job->forceFill(['status' => ListingStatus::Archived])->save();
+    ($this->event)(($this->session)($order))->assertNoContent();
+    ($this->event)(($this->session)($order))->assertNoContent();
+    expect($admin->inbox()->sole()->topic)->toBe('payments')
+        ->and($this->owner->inbox()->sole()->data['title'])->toBe('Payment received for review');
 });

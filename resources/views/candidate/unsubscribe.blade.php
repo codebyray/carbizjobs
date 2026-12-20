@@ -6,7 +6,7 @@
             <a href="{{ route('candidate.alerts.index') }}" class="text-blue-700">Manage job alerts</a>
         @else
             <h1 class="text-2xl font-bold">Stop emails for this search?</h1>
-            <p>Your other job alerts will stay as they are.</p>
+            <p>This pauses both inbox and email updates for this search. Your other alerts will stay as they are.</p>
             <form method="POST" action="{{ request()->fullUrl() }}">
                 @csrf
                 <flux:button type="submit" variant="primary" class="w-full">Unsubscribe from this alert</flux:button>

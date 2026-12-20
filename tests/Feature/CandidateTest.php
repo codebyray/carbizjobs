@@ -217,3 +217,17 @@ test('candidate search text cannot insert links into branded email', function ()
     $html = (string) (new JobAlertMatches($alert, [], '![text](https://example.invalid)'))->toMail($this->candidate)->render();
     expect($html)->toContain('[Untrusted]', '![text]', 'class="brand-logo" align="left"')->not->toContain('href="https://example.invalid', 'src="https://example.invalid');
 });
+
+test('inbox only saved searches do not send a digest and retain search filters', function () {
+    $alert = ($this->postAlert)();
+    $this->put(route('notifications.save'), ['channels' => ['matches' => ['inbox' => 1]]])->assertSessionHasNoErrors();
+    $this->travel(3)->hours();
+    JobListing::factory()->published()->create($this->pay);
+    $this->travel(21)->hours();
+    (new SendJobAlert($alert->id))->handle();
+    Notification::assertNothingSent();
+    expect($alert->refresh()->last_sent_at)->toBeNull();
+    $notice = $this->candidate->inbox()->sole();
+    expect($notice->mail_status)->toBeNull()->and($notice->topic)->toBe('matches');
+    $this->post(route('notifications.open', $notice->id))->assertRedirect(route('jobs.index', $alert->filters));
+});

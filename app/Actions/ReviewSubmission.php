@@ -7,6 +7,7 @@ use App\Enums\ListingStatus;
 use App\Models\Employer;
 use App\Models\JobListing;
 use App\Models\ModerationReview;
+use App\Services\BoardNotices;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -63,6 +64,7 @@ class ReviewSubmission
             $subject->save();
             $review->status = $subject->status->value;
             $review->save();
+            BoardNotices::reviewed($profile, $job, $data['action']);
         });
     }
 

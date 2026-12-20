@@ -4,7 +4,7 @@
         <div class="em-heading">
             <div>
                 <h1>{{ $alert->exists ? 'Edit job alert' : 'Create a job alert' }}</h1>
-                <p>Only new matches will be sent to {{ auth()->user()->email }}.</p>
+                @include('candidate.delivery')
             </div>
         </div>
         <form method="POST" action="{{ $alert->exists ? route('candidate.alerts.update',$alert) : route('candidate.alerts.store') }}">
@@ -15,7 +15,7 @@
                     <label>Alert name
                         <input name="name" required maxlength="100" value="{{ old('name',$alert->name ?? $suggested) }}">
                     </label>
-                    <label>Email frequency
+                    <label>Alert frequency
                         <select name="frequency">
                             @foreach (['daily','weekly'] as $option)
                                 <option value="{{ $option }}" @selected(old('frequency',$alert->frequency ?? 'weekly') === $option)>{{ ucfirst($option) }}</option>
@@ -65,7 +65,7 @@
                     </details>
                 @endforeach
             </section>
-            <p>We’ll check for new jobs {{ $alert->exists && !$alert->is_enabled ? 'after you resume this alert' : 'on your chosen schedule' }}. You can pause emails at any time.</p>
+            <p>We’ll check for new jobs {{ $alert->exists && !$alert->is_enabled ? 'after you resume this alert' : 'on your chosen schedule' }}. You can pause alerts at any time.</p>
             <div class="em-row">
                 <button class="em-btn primary">{{ $alert->exists ? 'Save changes' : 'Create alert' }}</button>
                 <a class="em-btn" href="{{ route('candidate.alerts.index') }}">Cancel</a>

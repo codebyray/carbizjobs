@@ -31,3 +31,6 @@
         <flux:icon.arrow-up-right class="size-4"/>
     </a>
 @endif
+@if (!$preview)
+    <a class="board-clear mt-3 inline-block text-sm" rel="nofollow" href="{{ route('jobs.report',[$kind,$job->id]) }}">Report this job</a>
+@endif

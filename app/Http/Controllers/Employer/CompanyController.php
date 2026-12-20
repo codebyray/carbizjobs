@@ -6,6 +6,7 @@ use App\Enums\EmployerStatus;
 use App\Models\Employer;
 use App\Models\ZipCode;
 use App\Rules\PublicWebLink;
+use App\Services\BoardNotices;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,6 +72,9 @@ class CompanyController
                     $profile->status = EmployerStatus::Pending;
                 }
                 $profile->save();
+                if ($profile->status === EmployerStatus::Pending && ($profile->wasRecentlyCreated || $profile->wasChanged('status'))) {
+                    BoardNotices::companySubmitted($profile);
+                }
 
                 return [$profile, $previous];
             });

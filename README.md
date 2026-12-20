@@ -127,13 +127,17 @@ Preview the federal feed with `php artisan jobs:sync usajobs --preview`. To publ
 
 Enabled feeds refresh every six hours when the Laravel scheduler runs. Use `php artisan schedule:work` locally and run `php artisan schedule:run` every minute in production. Imported jobs disappear after 36 hours without a successful refresh.
 
+## Notifications, renewal and reporting
+
+Run `php artisan migrate` before deploying the portal changes. Restart the queue workers and keep the scheduler running. The bell on verified accounts opens the latest four updates. The full inbox supports unread filtering, marking individual items read or unread and marking everything read. The inbox and email preferences are separate for each available topic. See [Portal notifications and job lifecycle](docs/notifications.md) for delivery, retries, moderation, reports and analytics.
+
 ## Saved jobs and email alerts
 
 Verified candidates can bookmark public direct and imported listings and revisit them from the dashboard or `/saved-jobs` on the app host. An unavailable job stays removable without revealing its previous details. Create a daily or weekly alert from a board search, or visit `/job-alerts` to edit, pause, resume or delete an alert. Weekly is the default.
 
 Run `php artisan migrate` and configure the mail transport and public, app and admin URLs. Keep a queue worker (`php artisan queue:work`) and the Laravel scheduler running. The scheduler checks every 15 minutes. Use `php artisan jobs:alerts --dry-run` to count due alerts without queueing messages. The normal `jobs:alerts` command queues due checks and can send real mail. Use a local mail catcher during development.
 
-The first check is due one day or one week after creation. Changing the search or resuming resets the window. Only new matches trigger an email, with up to ten listings, direct jobs first. The full search opens on the board. Alerts use stored results from The Jobs API and USAJOBS without requesting fresh data. Live searches and demo listings are excluded. Enable `PARTNER_FEED_ALERTS=true` only for an approved feed that allows email distribution. Each signed unsubscribe link opens a confirmation page and pauses one alert.
+The first check is due one day or one week after creation. Changing the search or resuming resets the window. Only new matches trigger a notification. When email is enabled, the digest includes up to ten listings, direct jobs first. The full search opens on the board. Alerts use stored results from The Jobs API and USAJOBS without requesting fresh data. Live searches and demo listings are excluded. Enable `PARTNER_FEED_ALERTS=true` only for an approved feed that allows email distribution. Each signed unsubscribe link opens a confirmation page and pauses one alert.
 
 Email verification, password resets and job alerts share the header, footer and mobile styles under `resources/views/vendor/mail/html`. Message content lives under `resources/views/mail`. Run `php artisan test --filter=CandidateTest` to exercise rendering and delivery rules without sending mail.
 

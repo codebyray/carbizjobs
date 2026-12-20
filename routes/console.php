@@ -9,6 +9,10 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Schedule::command('notifications:remind')->hourly()->withoutOverlapping();
+
+Schedule::command('notifications:deliver')->everyMinute()->withoutOverlapping(5);
+
 Schedule::command('jobs:alerts')->everyFifteenMinutes()->withoutOverlapping();
 
 Schedule::command('jobs:sync')->everySixHours()->withoutOverlapping(45);

@@ -30,6 +30,7 @@
                 <div class="em-main">
                     <strong>{{ $job->title }}</strong>
                     <p>{{ $job->employer->name }} · {{ $job->workplace->value === 'remote' ? 'Remote' : $job->city.', '.$job->state_code }}</p>
+                    <small>{{ $job->views_count }} {{ Str::plural('viewer',$job->views_count) }} · {{ $job->saves_count }} saved</small>
                     @foreach ($job->promotions->unique('order.type.value') as $promotion)
                         <small class="em-link">{{ $promotion->order->type->label() }}</small>
                     @endforeach

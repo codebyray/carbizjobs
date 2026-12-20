@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\NoticeTopic;
+use App\Models\User;
+use App\Notifications\PortalNotice;
+use Illuminate\Support\Str;
+
+final class NoticeCenter
+{
+    // The inbox and mail queue share one transactional record. No network work on the request path.
+    public static function send(?User $user, NoticeTopic $topic, string $title, string $message, string $route, array $parameters = [], ?string $event = null): bool
+    {
+        if (! $user || ! $topic->allowed($user)) {
+            return false;
+        }
+
+        $inbox = $topic->enabled($user, 'inbox');
+        // Saved searches use their existing digest and signed unsubscribe link.
+        $mail = $topic !== NoticeTopic::Matches && $topic->enabled($user, 'mail');
+        if (! $inbox && ! $mail) {
+            return false;
+        }
+
+        $key = hash('sha256', implode(':', [$user->id, $topic->value, $event ?? Str::uuid()]));
+        $notice = $user->notifications()->firstOrCreate(['event_key' => $key], [
+            'id' => (string) Str::uuid7(),
+            'type' => PortalNotice::class,
+            'topic' => $topic->value,
+            'inbox' => $inbox,
+            'mail_status' => $mail ? 'pending' : null,
+            'data' => compact('title', 'message', 'route', 'parameters'),
+        ]);
+
+        return $notice->wasRecentlyCreated;
+    }
+
+    public static function admins(NoticeTopic $topic, string $title, string $message, string $route, array $parameters = [], ?int $except = null): void
+    {
+        $access = fn ($query) => $query->where('name', 'admin.access');
+        User::whereNotNull('email_verified_at')->where(fn ($query) => $query->whereHas('roles.permissions', $access)->orWhereHas('permissions', $access))
+            ->when($except, fn ($q) => $q->whereKeyNot($except))->with(['roles.permissions', 'permissions'])
+            ->eachById(function (User $admin) use ($topic, $title, $message, $route, $parameters) {
+                self::send($admin, $topic, $title, $message, $route, $parameters);
+            });
+    }
+}
