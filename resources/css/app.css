@@ -11,6 +11,7 @@
 @import "./recommendations.css";
 @import "./analytics.css";
 @import "./platform-analytics.css";
+@import "./revenue.css";
 @import "./quality.css";
 @import '../../vendor/livewire/flux/dist/flux.css';
 

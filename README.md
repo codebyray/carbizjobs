@@ -177,6 +177,15 @@ Run `php artisan migrate`, build the assets and keep the scheduler running. Veri
 - Job views and impressions each count once per job, browser session and UTC day. They can exceed the number of unique viewers shown to an employer. Saves count bookmark additions. Outbound clicks include repeat visits and cannot confirm a completed application.
 - Only stored partner jobs contribute to imported activity. The migration copies retained clicks and existing bookmarks from the last 180 UTC dates. Earlier clicks may include unfiltered traffic. Earlier impressions, views and removed saves cannot be recovered. The daily prune covers both event tables. Deleting partner jobs also removes their events and can change historical counts.
 
+### Upgrade revenue
+
+Open **Analytics → Revenue** on the admin host. Verified administrators need both `reports.view` and `subscriptions.manage`. The report reads local orders without contacting Stripe. It uses the same 7, 30 and 90 day UTC ranges as the overview. The 12-month chart includes the current month to date.
+
+- Gross and paid order counts use the stored USD amount and payment date on referenced checkouts. Payments awaiting review and fully refunded purchases remain in gross. Demo listings, unpaid checkouts and zero-dollar placements are excluded. Use a non-demo listing when testing with Stripe test keys.
+- Net is gross less cumulative refunds before processing fees. Each refund adjusts the original sale month because partial refund timestamps are unavailable. Monthly partner statements appear separately for admins with feed access, only when there are reported amounts. Missing statements do not imply zero earnings.
+- Conversion measures the share of distinct direct listings published or renewed in the period that received a paid upgrade in the period. Employer conversion groups those same listings by company. Both measures exclude fully refunded orders and payments under review.
+- Repeat purchases count every qualifying purchase after the company’s first, even when that first purchase predates the selected range. The five top employers are ranked by net spend on those qualifying orders, including first purchases. Orders without a listing still contribute to the financial totals but cannot be attributed to a company.
+
 ## Employer analytics
 
 Run `php artisan migrate`, build the assets and keep the scheduler running. Verified employers with access to their listings can open **Analytics** at `/analytics` on the app host. The dashboard compares the last 7, 30 or 90 UTC calendar days including today with the preceding period, using absolute changes. Filter by company or select a job to see its own charts. The listing preview retains its lifetime counters.

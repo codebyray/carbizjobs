@@ -4,6 +4,9 @@
             <h1>Upgrade orders</h1>
             <p>Use the payment ID to check or refund payments in Stripe.</p>
         </div>
+        @can('reports.view')
+            <a class="em-btn" href="{{ route('admin.analytics.revenue') }}"><flux:icon.chart-bar class="size-4"/> Revenue</a>
+        @endcan
     </div>
     <nav class="em-tabs" aria-label="Order filters">
         <a href="{{ route('admin.orders.index') }}" @if (! request()->boolean('review')) aria-current="page" @endif>All orders</a>

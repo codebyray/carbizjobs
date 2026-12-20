@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Services\PlatformAnalytics;
+use App\Services\RevenueAnalytics;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -10,8 +11,20 @@ final class AnalyticsController
 {
     public function __invoke(Request $request): View
     {
+        return view('admin.analytics', (new PlatformAnalytics($this->days($request)))->report());
+    }
+
+    public function revenue(Request $request): View
+    {
+        $report = new RevenueAnalytics($this->days($request));
+
+        return view('admin.revenue', $report->report($request->user()->can(['settings.manage', 'jobs.moderate'])));
+    }
+
+    private function days(Request $request): int
+    {
         $data = $request->validate(['days' => 'sometimes|integer|in:7,30,90']);
 
-        return view('admin.analytics', (new PlatformAnalytics((int) ($data['days'] ?? 30)))->report());
+        return (int) ($data['days'] ?? 30);
     }
 }

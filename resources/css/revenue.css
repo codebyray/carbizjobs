@@ -1,0 +1,73 @@
+.revenue-total {
+    display: grid; align-content: space-between; gap: 6px; padding: 18px 20px;
+    background: var(--panel); border: 1px solid var(--stroke); border-radius: 14px;
+}
+.revenue-net { border-color: var(--imported); background: color-mix(in srgb, var(--imported) 7%, var(--panel)) }
+.revenue-net :is(strong, svg) { color: var(--imported) }
+.revenue-total dt { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600 }
+.revenue-total dd { min-width: 0; overflow-wrap: anywhere }
+.revenue-total small span { white-space: nowrap }
+.revenue-total dd strong { font-size: clamp(21px, 2.1vw, 32px); letter-spacing: -.03em }
+.revenue-total small, .revenue-rates dd, .revenue li small { color: var(--secondary); font-size: 13px }
+.revenue .chart-legend { gap: 8px 16px; font-size: 13px; min-height: 45px }
+.revenue .partner-amount { flex-basis: 100% }
+.revenue .activity-plot { margin-left: 74px }
+.revenue-bars { display: flex; position: absolute; inset: 0 }
+.revenue-bars button {
+    position: relative; display: flex; flex: 1; flex-direction: column-reverse;
+    align-items: center; min-width: 0; color: var(--secondary); padding: 0;
+}
+.revenue-bars button[aria-pressed=true] { background: color-mix(in srgb, var(--action) 9%, transparent); color: var(--action); font-weight: 700 }
+.revenue-bars button:focus-visible { outline: 2px solid var(--action) }
+.revenue-bars i { display: block; width: 66%; max-width: 42px; background: var(--imported); border-radius: 3px }
+.revenue-bars i + i { background: var(--direct) }
+.revenue-bars span { position: absolute; top: calc(100% + 12px) }
+.revenue-rates { display: grid; flex: 1; padding: 0 22px }
+.revenue-rates > div { display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 3px 10px; padding: 16px 0 }
+.revenue-rates dt, .revenue li { font-weight: 600; font-size: 14px }
+.revenue-rates dd:last-child { grid-area: 1/2/3/3; align-self: center; font-size: 23px; color: var(--text) }
+.revenue-rates > div + div, .revenue li + li, .revenue tbody tr { border-top: 1px solid var(--stroke) }
+.revenue.platform-analytics .analytics-panels { grid-template-columns: minmax(0, 1.8fr) minmax(338px, 1fr) }
+.revenue .analytics-panels section { display: flex; flex-direction: column }
+.revenue.platform-analytics .revenue-breakdown { align-items: start }
+.revenue table { width: 100%; font-size: 14px; text-align: right }
+.revenue :is(td, th) { padding: 18px 10px; overflow-wrap: anywhere }
+.revenue th:where(:first-child) { text-align: left; padding-left: 22px }
+.revenue :is(td, th):where(:last-child) { padding-right: 22px }
+.revenue thead th { font-size: 13px; font-weight: 600; color: var(--secondary); background: var(--subtle); padding-block: 12px }
+.revenue li { display: flex; gap: 12px; align-items: center; padding: 13px 22px }
+.revenue li div { flex: 1; overflow-wrap: anywhere }
+.revenue li span { background: var(--subtle); border-radius: 50%; width: 28px; line-height: 28px; color: var(--action); text-align: center; flex: none }
+.revenue li small { display: block; font-weight: 500 }
+@media (max-width: 980px), (min-width: 1024px) and (max-width: 1279px) {
+    .revenue.platform-analytics .analytics-panels { grid-template-columns: minmax(0, 1fr) }
+    .revenue-rates { grid-template-columns: repeat(3, 1fr); padding: 0 }
+    .revenue-rates > div { padding: 16px; display: flex; flex-direction: column }
+    .revenue-rates > div + div { border-top: 0; border-left: 1px solid var(--stroke) }
+    .revenue-rates dd:last-child { align-self: start }
+}
+@media (max-width: 720px) {
+    .revenue-total { padding: 13px 11px }
+    .revenue-total dt { gap: 4px; font-size: 13px }
+    .revenue-total svg { width: 16px }
+    .revenue-total small { display: grid; gap: 2px; font-size: 11px }
+    .revenue .activity-plot { margin-left: 53px }
+    .revenue .chart-legend { display: grid; grid-template-columns: repeat(3, auto); padding-inline: 16px; gap: 8px; justify-content: space-between }
+    .revenue .chart-legend span:not(.partner-amount) { display: grid; grid-template-columns: auto auto; justify-content: start }
+    .revenue .chart-legend span strong { grid-column: 1/-1 }
+    .revenue .chart-legend > strong, .revenue .partner-amount { grid-column: 1/-1 }
+    .revenue-bars button:nth-child(odd) span { display: none }
+    .revenue-rates { grid-template-columns: 1fr; padding: 0 16px }
+    .revenue-rates > div { display: grid; padding-inline: 0 }
+    .revenue-rates > div + div { border-left: none; border-top: 1px solid var(--stroke) }
+    .revenue-rates dd:last-child { align-self: center }
+    .revenue li { padding-inline: 16px }
+    .revenue table { font-size: 13px }
+    .revenue thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+    .revenue tbody tr { display: grid; grid-template-columns: .7fr repeat(3, 1fr); padding: 16px; gap: 10px 4px }
+    .revenue tbody tr:first-child { border: 0 }
+    .revenue table tbody tr > * { padding: 0 }
+    .revenue tbody th { grid-column: 1/-1 }
+    .revenue td:nth-child(2) { text-align: left }
+    .revenue td::before { content: attr(data-label); display: block; font-size: 12px; color: var(--secondary) }
+}

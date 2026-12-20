@@ -5,17 +5,7 @@
         $initial = collect($activity)->first(fn ($item) => $item['total']) ?? $activity['impression'];
     @endphp
     <div class="analytics platform-analytics">
-        <div class="em-heading">
-            <div>
-                <h1>Platform analytics</h1>
-                <p>{{ $start->format($start->year === $end->year ? 'M j' : 'M j, Y') }} – {{ $end->format('M j, Y') }} UTC · Compared with the prior {{ $days }} days</p>
-            </div>
-            <nav class="analytics-period" aria-label="Reporting period">
-                @foreach ([7, 30, 90] as $length)
-                    <a href="{{ route('admin.analytics', ['days' => $length]) }}" @if ($length === $days) aria-current="page" @endif>{{ $length }} days</a>
-                @endforeach
-            </nav>
-        </div>
+        @include('admin.analytics-header', ['heading' => 'Platform analytics'])
         <div x-data="platformChart(@js($activity), @js($dates), true)">
             <div class="analytics-metrics" role="group" aria-label="Listing activity">
                 @foreach ($activity as $key => $metric)
