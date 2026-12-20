@@ -137,6 +137,38 @@ function showBoardToast({message, error = false, copyUrl}) {
 
 window.addEventListener('board-toast', (event) => showBoardToast(event.detail));
 
+document.addEventListener('submit', async (event) => {
+    const form = event.target;
+    if (!form.matches('#article-feedback') || !event.submitter) return;
+
+    event.preventDefault();
+    if (form.hasAttribute('aria-busy')) return;
+
+    const body = new FormData(form, event.submitter);
+    form.setAttribute('aria-busy', 'true');
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST', body, headers: {Accept: 'application/json'},
+        });
+        if (!response.ok) {
+            const message = response.status === 429
+                ? 'Please wait a minute before voting again.'
+                : 'Unable to save feedback. Refresh the article and try again.';
+            showBoardToast({message, error: true});
+            return;
+        }
+        const {helpful, message} = await response.json();
+        for (const button of form.querySelectorAll('button[name="helpful"]')) {
+            button.setAttribute('aria-pressed', String((button.value === '1') === helpful));
+        }
+        showBoardToast({message});
+    } catch {
+        showBoardToast({message: 'Unable to save feedback. Please try again.', error: true});
+    } finally {
+        form.removeAttribute('aria-busy');
+    }
+});
+
 document.addEventListener('click', async (event) => {
     const link = event.target.closest?.('[data-copy-profile], [data-copy-job]');
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

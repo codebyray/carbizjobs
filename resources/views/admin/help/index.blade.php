@@ -44,6 +44,12 @@
                     <div>
                         <strong>{{ $article->title }}</strong>
                         <small>{{ $article->category->name }} · {{ HelpArticle::AUDIENCES[$article->audience] }} {{ $article->is_faq ? '· FAQ' : '' }} · {{ number_format($article->views) }} views</small>
+                        @if ($article->helpful_count || $article->unhelpful_count)
+                            <small class="help-vote-counts">
+                                <flux:icon.hand-thumb-up class="size-4"/> {{ number_format($article->helpful_count) }} helpful
+                                <flux:icon.hand-thumb-down class="size-4"/> {{ number_format($article->unhelpful_count) }} not helpful
+                            </small>
+                        @endif
                     </div>
                     <span class="em-badge {{ $article->status === 'published' ? 'active' : 'pending' }}">{{ HelpArticle::STATUSES[$article->status] }}</span>
                     <flux:icon.pencil-square class="size-4"/>

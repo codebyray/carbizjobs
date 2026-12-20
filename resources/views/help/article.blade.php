@@ -19,6 +19,22 @@
                 <small>Updated {{ $article->updated_at->format('M j, Y') }}</small>
                 <p class="help-answer">{{ $article->summary }}</p>
                 {!! $article->content() !!}
+                <form id="article-feedback" class="help-feedback" method="POST" action="{{ route('help.feedback', $article->slug) }}"
+                    aria-labelledby="feedback-question">
+                    @csrf
+                    <div>
+                        <strong id="feedback-question">Was this article helpful?</strong>
+                        <span>Your feedback helps us improve our guides.</span>
+                    </div>
+                    <div class="help-vote-buttons">
+                        <button type="submit" name="helpful" value="1" aria-pressed="{{ $vote === true ? 'true' : 'false' }}">
+                            <flux:icon.hand-thumb-up class="size-4"/> Yes
+                        </button>
+                        <button type="submit" name="helpful" value="0" aria-pressed="{{ $vote === false ? 'true' : 'false' }}">
+                            <flux:icon.hand-thumb-down class="size-4"/> No
+                        </button>
+                    </div>
+                </form>
             </article>
             <aside>
                 <h2>More help</h2>

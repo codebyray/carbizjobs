@@ -58,6 +58,8 @@ Route::domain($domain)->group(function () use ($domain) {
         Route::get('/', 'index')->name('index');
         Route::get('topics/{slug}', 'category')->where('slug', '[a-z0-9-]+')->name('category');
         Route::get('articles/{slug}', 'article')->where('slug', '[a-z0-9-]+')->name('article');
+        Route::post('articles/{slug}/feedback', 'feedback')->where('slug', '[a-z0-9-]+')
+            ->middleware('throttle:20,1')->name('feedback');
     });
     Route::view('/employers', 'employers')->name('employers');
     Route::view('/', 'welcome')->name('home');

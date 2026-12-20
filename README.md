@@ -103,6 +103,7 @@ The public Help Center is at `/help`. Run `php artisan migrate`, build the asset
 - Create a category before adding articles. Set the display order, write a short answer and use Markdown for the guide. Drafts have a private preview. Publishing makes the content public immediately. Moving an existing article to Draft or Archived removes it from public view, including search, FAQs, related guides and the sitemap. There is one saved version per article.
 - The audience filter includes Everyone for both candidates and employers. Mark an article as an FAQ to show its short answer on the relevant tab. Audience affects filtering only. Never put private account information in public guides.
 - Slugs are fixed on creation. Renaming a guide or changing its category keeps shared links working. Public URLs use `/help/topics/{slug}` and `/help/articles/{slug}`. Filtered searches are excluded from indexing. Popular articles are ordered by recorded views, with titles breaking ties. Opening a guide counts once per browser session.
+- Readers can rate a published article with Yes or No. The latest choice replaces the previous vote per article and signed-in account or guest session. The admin article directory shows both totals. Feedback stays with the article across edits.
 
 ## Job board data
 

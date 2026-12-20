@@ -122,3 +122,49 @@ test('help management requires permission, verified staff access and validates c
     $this->actingAs(User::factory()->unverified()->create()->assignRole('admin'))->get(route('admin.help.index'))->assertRedirect(route('verification.notice'));
     $this->assertDatabaseCount('admin_audit_events', 0);
 });
+
+test('guests can answer once per article, change their vote and see their selection after reload', function () {
+    $this->seed(HelpCenterSeeder::class);
+    $article = HelpArticle::first();
+    $url = route('help.feedback', $article->slug);
+    $this->get($article->publicUrl())->assertOk()->assertSee('Was this article helpful?')->assertSee($url)->assertViewHas('vote', null);
+    $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
+    $this->travel(1)->minute();
+    $this->postJson($url, ['helpful' => '1'])->assertOk()->assertJson(['helpful' => true]);
+    $this->postJson($url, ['helpful' => '1'])->assertOk();
+    $this->get($article->publicUrl())->assertViewHas('vote', true)->assertSee('value="1" aria-pressed="true"', false);
+    $this->post($url, ['helpful' => '0'])->assertRedirect($article->publicUrl().'#article-feedback')->assertSessionHas('notice');
+    $this->get($article->publicUrl())->assertViewHas('vote', false)->assertSee('value="0" aria-pressed="true"', false);
+    expect($article->votes()->sole()->helpful)->toBeFalse()
+        ->and($article->fresh()->updated_at->equalTo($article->updated_at))->toBeTrue();
+    $this->postJson(route('help.feedback', HelpArticle::skip(1)->first()->slug), ['helpful' => true])->assertOk();
+    $this->assertDatabaseCount('help_article_votes', 2);
+});
+
+test('signed-in votes follow the account and editors see the combined totals', function () {
+    $this->seed(HelpCenterSeeder::class);
+    $article = HelpArticle::first();
+    $url = route('help.feedback', $article->slug);
+    $this->postJson($url, ['helpful' => '0'])->assertOk();
+    $this->actingAs(User::factory()->create())->postJson($url, ['helpful' => true])->assertOk();
+    session()->regenerate();
+    $this->get($article->publicUrl())->assertViewHas('vote', true);
+    $this->postJson($url, ['helpful' => false])->assertOk();
+    $this->actingAs(User::factory()->create())->postJson($url, ['helpful' => true])->assertOk();
+    $this->assertDatabaseCount('help_article_votes', 3);
+    $this->actingAs($this->admin)->get(route('admin.help.index'))->assertOk()->assertSee('1 helpful')->assertSee('2 not helpful');
+    $this->get($article->publicUrl())->assertDontSee('2 not helpful');
+});
+
+test('invalid votes and feedback for unpublished articles are rejected', function () {
+    $this->seed(HelpCenterSeeder::class);
+    $article = HelpArticle::first();
+    $url = route('help.feedback', $article->slug);
+    $this->postJson($url, [])->assertJsonValidationErrors('helpful');
+    $this->postJson($url, ['helpful' => 'maybe'])->assertJsonValidationErrors('helpful');
+    foreach (['draft', 'archived'] as $status) {
+        $article->update(compact('status'));
+        $this->postJson($url, ['helpful' => true])->assertNotFound();
+    }
+    $this->assertDatabaseCount('help_article_votes', 0);
+});

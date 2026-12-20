@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\HelpArticle;
 use App\Models\HelpCategory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -57,6 +59,33 @@ final class HelpCenterController
         $related = $article->category->publishedArticles()->whereKeyNot($article->id)
             ->orderByDesc('views')->orderBy('title')->limit(4)->get();
 
-        return view('help.article', compact('article', 'related'));
+        $vote = $article->votes()->where('voter', $this->voter($request, $article))->value('helpful');
+
+        return view('help.article', compact('article', 'related', 'vote'));
+    }
+
+    public function feedback(Request $request, string $slug): JsonResponse|RedirectResponse
+    {
+        $article = HelpArticle::published()->whereSlug($slug)->firstOrFail();
+        $request->validate(['helpful' => ['required', 'boolean']]);
+        $helpful = $request->boolean('helpful');
+
+        $article->votes()->upsert([
+            ['voter' => $this->voter($request, $article), 'helpful' => $helpful],
+        ], ['help_article_id', 'voter'], ['helpful']);
+
+        $message = 'Thanks for your feedback!';
+
+        return $request->expectsJson()
+            ? response()->json(compact('helpful', 'message'))
+            : redirect($article->publicUrl().'#article-feedback')->with('notice', $message);
+    }
+
+    private function voter(Request $request, HelpArticle $article): string
+    {
+        // Use a separate key for each article without storing account IDs, cookies or IPs.
+        $reader = $request->user() ? 'user:'.$request->user()->id : 'guest:'.$request->session()->getId();
+
+        return hash_hmac('sha256', 'help:'.$article->id.':'.$reader, config('app.key'));
     }
 }

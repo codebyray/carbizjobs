@@ -78,6 +78,29 @@
 .help-preview summary { padding: 16px 22px; cursor: pointer; font-weight: 650 }
 .help-preview .help-prose { max-width: 820px; padding-top: 0 }
 .help-editor { max-width: 800px }
+.help-feedback {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    margin-top: 32px; padding: 24px; border-radius: 15px; background: #071529; color: white; line-height: 1.5;
+}
+.help-feedback strong { font-weight: 650 }
+.help-feedback span { display: block; margin-top: 4px; font-size: 14px; color: #b7c9de }
+.help-vote-buttons { display: flex; gap: 12px }
+.help-vote-buttons button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 0 16px; min-height: 42px; border-radius: 11px; border: 1px solid #52627a;
+    color: white; font-weight: 600; font-size: 14px;
+}
+.help-vote-buttons button:hover { background: #17304f; border-color: #8bbde9 }
+.help-vote-buttons button[aria-pressed=true] { background: #e7f4ff; border-color: #e7f4ff; color: #075b9f }
+.help-vote-buttons button[aria-pressed=true] svg { fill: currentColor }
+.help-feedback[aria-busy=true] button { cursor: wait }
+.help-admin-row .help-vote-counts { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 6px }
+.help-vote-counts svg:last-child { margin-left: 8px }
+@media (max-width: 560px) {
+    .help-feedback { padding: 18px; margin-top: 24px }
+    .help-vote-buttons { width: 100% }
+    .help-vote-buttons button { flex: 1; min-height: 44px }
+}
 @media (max-width: 1150px) {
     .help-admin { grid-template-columns: minmax(0, 1fr) }
     .help-topics { grid-template-columns: 1fr 1fr }

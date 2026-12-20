@@ -24,6 +24,10 @@ final class HelpController
         ]);
         $categories = HelpCategory::withCount(['articles', 'publishedArticles'])->orderBy('position')->orderBy('name')->get();
         $articles = HelpArticle::with('category')
+            ->withCount([
+                'votes as helpful_count' => fn ($q) => $q->where('helpful', true),
+                'votes as unhelpful_count' => fn ($q) => $q->where('helpful', false),
+            ])
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($filters['category'] ?? null, fn ($q, $category) => $q->where('help_category_id', $category))
             ->matching(trim($filters['q'] ?? ''))->latest('updated_at')->orderByDesc('id')->paginate(15)->withQueryString();

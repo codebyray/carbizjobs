@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 #[Fillable(['help_category_id', 'slug', 'title', 'summary', 'body', 'status', 'audience', 'is_faq'])]
@@ -15,6 +16,11 @@ final class HelpArticle extends Model
     public const AUDIENCES = ['candidate' => 'Candidates', 'employer' => 'Employers', 'everyone' => 'Everyone'];
 
     public const STATUSES = ['draft' => 'Draft', 'published' => 'Published', 'archived' => 'Archived'];
+
+    public function votes(): HasMany
+    {
+        return $this->hasMany(HelpArticleVote::class);
+    }
 
     public function category(): BelongsTo
     {
