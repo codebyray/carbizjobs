@@ -16,6 +16,9 @@
         @if (in_array($status->value, ['rejected', 'archived']) && $listing->review_notes)
             <div class="message error">{{ $listing->review_notes }}</div>
         @endif
+        @if ($listing->employer->status->value === 'active' && auth()->user()->can('applications.own.view'))
+            <a class="em-btn mb-4" href="{{ route('employer.pipeline.index', ['listing' => $listing->id]) }}"><flux:icon.view-columns class="size-4"/> Recruiting pipeline</a>
+        @endif
         <x-board.job :job="$listing" :preview="true"/>
         <x-employer.quality :quality="$quality" title="Listing quality"
             :edit="auth()->user()->can('update', $listing) ? route('employer.listings.edit', $listing) : null"/>

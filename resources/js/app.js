@@ -3,6 +3,7 @@ import './job-report';
 import './support';
 import './contacts';
 import './messages';
+import './pipeline';
 import './message-reports';
 import './quality';
 import './platform-analytics';
@@ -134,7 +135,7 @@ function showBoardToast({message, error = false, copyUrl}) {
     }
 
     // An open modal makes the rest of the document inert, including fixed elements.
-    const dialog = document.querySelector('.report-dialog[open]') ?? document.querySelector('.board-dialog[open]');
+    const dialog = document.querySelector('.pipeline-dialog[open]') ?? document.querySelector('.report-dialog[open]') ?? document.querySelector('.board-dialog[open]');
     document.querySelector('.board .portal-toast')?.remove();
     (dialog ?? document.body).append(toast);
 }

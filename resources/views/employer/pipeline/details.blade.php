@@ -1,0 +1,62 @@
+<header>
+    <span class="user-avatar">{{ $card->profile->initials() }}</span>
+    <h2 id="pipeline-title">{{ $card->profile->display_name }}</h2>
+    <button type="button" aria-label="Close" data-close><flux:icon.x-mark class="size-5"/></button>
+</header>
+<div class="dialog-content">
+    <div>
+        <span class="em-badge draft">{{ $card->stage->label() }}</span>
+        <h3 class="mt-3 font-bold">{{ $card->listing->title }}</h3>
+        <p>{{ $card->company->name }} · #{{ $card->job_listing_id }}</p>
+    </div>
+    <div class="pipeline-links">
+        <a class="em-link" href="{{ $card->profile->url() }}"><flux:icon.user class="size-4"/> Profile</a>
+        <a class="em-link" href="{{ route('employer.listings.show', $card->listing) }}"><flux:icon.briefcase class="size-4"/> Position</a>
+        @if ($conversation)
+            <a class="em-link" href="{{ route('messages.show', $conversation) }}"><flux:icon.chat-bubble-left-right class="size-4"/> Messages</a>
+        @endif
+    </div>
+    @can('applications.own.update')
+        <form data-note method="POST" action="{{ route('employer.pipeline.update', $card) }}">
+            @csrf @method('PATCH')
+            <input type="hidden" name="revision" value="{{ $card->revision }}">
+            <label>Private recruiting note
+                <textarea name="note" rows="3" maxlength="3000" required placeholder="Record a job-related observation or next step"></textarea>
+            </label>
+            <button class="em-btn primary mt-2" type="submit"><flux:icon.plus class="size-4"/> Add note</button>
+        </form>
+    @endcan
+    <div role="alert" hidden></div>
+    <section class="pipeline-history">
+        <h3 class="font-bold">Activity history</h3>
+        @foreach ($history as $event)
+            <article>
+                <flux:icon :icon="$event->note !== null ? 'lock-closed' : 'arrows-right-left'" class="size-4 shrink-0"/>
+                <div>
+                    @if ($event->note !== null)
+                        <p class="whitespace-pre-wrap">{{ $event->note }}</p>
+                    @elseif ($event->previous_stage)
+                        <strong>{{ $event->previous_stage->label() }} → {{ $event->stage->label() }}</strong>
+                    @else
+                        <strong>Added to {{ $event->stage->label() }}</strong>
+                    @endif
+                    <small>{{ $event->created_at->format('M j, Y · H:i T') }}</small>
+                </div>
+            </article>
+        @endforeach
+        <div class="em-row">
+            @if ($history->previousPageUrl())<button class="em-link" data-details="{{ $history->previousPageUrl() }}">← Newer</button>@endif
+            @if ($history->nextPageUrl())<button class="em-link" data-details="{{ $history->nextPageUrl() }}">Older →</button>@endif
+        </div>
+    </section>
+</div>
+<footer>
+    @can('applications.own.update')
+        <form data-remove data-confirm="Remove {{ $card->profile->display_name }} from {{ $card->listing->title }} and permanently delete this position’s notes and history? Other positions and shortlists will stay unchanged." method="POST" action="{{ route('employer.pipeline.remove', $card) }}">
+            @csrf @method('DELETE')
+            <input type="hidden" name="revision" value="{{ $card->revision }}">
+            <button type="submit" class="em-btn danger"><flux:icon.trash class="size-4"/> Remove from position</button>
+        </form>
+    @endcan
+    <button type="button" class="em-btn" data-close>Done</button>
+</footer>

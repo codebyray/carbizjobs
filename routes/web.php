@@ -28,6 +28,7 @@ use App\Http\Controllers\Employer\AnalyticsController;
 use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\ListingController;
 use App\Http\Controllers\Employer\OrderController;
+use App\Http\Controllers\Employer\PipelineController;
 use App\Http\Controllers\Employer\ShortlistController;
 use App\Http\Controllers\EmployerFollowController;
 use App\Http\Controllers\HelpCenterController;
@@ -228,6 +229,16 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('sent-requests', [ContactRequestController::class, 'sent'])->name('contacts.index');
         Route::post('sent-requests/{handle}', [ContactRequestController::class, 'store'])->where('handle', '[a-z0-9-]{3,32}')
             ->middleware('throttle:10,1,contact-send-')->name('contacts.store');
+        Route::prefix('pipeline')->name('pipeline.')->controller(PipelineController::class)
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->where(['entry' => '[0-9]+'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('{entry}', 'show')->name('show');
+                Route::middleware(['can:applications.own.update', 'throttle:60,1,pipeline-edit-'])->group(function () {
+                    Route::post('/', 'store')->name('store');
+                    Route::patch('{entry}', 'update')->name('update');
+                    Route::delete('{entry}', 'remove')->name('remove');
+                });
+            });
         Route::prefix('shortlists')->name('shortlists.')->controller(ShortlistController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('lists', 'createList')->middleware('throttle:30,1,shortlist-create-')->name('create');

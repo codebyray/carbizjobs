@@ -1,0 +1,41 @@
+@php($profile = $card->profile)
+<article class="pipeline-card" data-entry="{{ $card->id }}" @if ($board && count($stages) > 1 && auth()->user()->can('applications.own.update')) draggable="true" @endif>
+    <button class="pipeline-person" type="button" data-details="{{ route('employer.pipeline.show', $card) }}" aria-haspopup="dialog">
+        @if ($profile->photo)
+            <img src="{{ route('candidates.photo', $profile->handle) }}" alt="" loading="lazy" draggable="false">
+        @else
+            <span class="shortlist-initials">{{ $profile->initials() }}</span>
+        @endif
+        <span class="min-w-0"><strong>{{ $profile->display_name }}</strong>
+            <small class="block truncate">{{ $profile->location() ?: $profile->headline }}</small>
+        </span>
+    </button>
+    <div class="pipeline-job">
+        <strong>{{ $card->listing->title }}</strong>
+        <small>{{ $card->company->name }} · #{{ $card->job_listing_id }}</small>
+        @if ($card->listing->effectiveStatus() !== \App\Enums\ListingStatus::Published)
+            <small> · {{ $card->listing->effectiveStatus()->label() }}</small>
+        @endif
+    </div>
+    @can('applications.own.update')
+        <form data-move method="POST" action="{{ route('employer.pipeline.update', $card) }}">
+            @csrf @method('PATCH')
+            <input type="hidden" name="revision" value="{{ $card->revision }}">
+            <input type="hidden" name="stage" value="{{ $card->stage->value }}">
+            <select data-stage-select aria-label="Stage for {{ $profile->display_name }}, {{ $card->listing->title }}">
+                @foreach (\App\Enums\HiringStage::cases() as $next)
+                    <option value="{{ $next->value }}" @selected($card->stage === $next)>{{ $next->label() }}</option>
+                @endforeach
+            </select>
+            <button type="submit" hidden>Move candidate</button>
+        </form>
+    @else
+        <span class="em-badge draft">{{ $card->stage->label() }}</span>
+    @endcan
+    <div class="pipeline-meta">
+        <button type="button" data-details="{{ route('employer.pipeline.show', $card) }}" aria-haspopup="dialog" class="em-link">
+            <flux:icon.clock class="size-4"/> Activity @if ($card->notes_count) · {{ $card->notes_count }} {{ Str::plural('note', $card->notes_count) }} @endif
+        </button>
+        <small title="{{ $card->updated_at->format('M j, Y H:i T') }}">{{ $card->updated_at->isCurrentMinute() ? 'Just now' : $card->updated_at->diffForHumans(short: true) }}</small>
+    </div>
+</article>

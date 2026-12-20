@@ -74,6 +74,9 @@
                 @elseif ($contact->job_listing_id)
                     <p class="text-sm">The attached job is no longer available.</p>
                 @endif
+                @if (!$incoming && in_array($contact->status, ['pending', 'accepted'], true) && auth()->user()->can(['jobs.own.view', 'applications.own.view', 'applications.own.update']))
+                    <a class="em-btn" href="{{ route('employer.pipeline.index', ['candidate' => $contact->candidate_profile_id, 'listing' => $job?->id]) }}"><flux:icon.view-columns class="size-4"/> Add to pipeline</a>
+                @endif
                 @if ($incoming && $pending && !$active)
                     <p class="text-sm">This employer can no longer receive an acceptance.</p>
                 @elseif ($contact->status === 'accepted')

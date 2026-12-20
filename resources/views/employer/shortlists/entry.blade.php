@@ -25,6 +25,9 @@
     </div>
     <div class="shortlist-actions">
         @include('contacts.trigger')
+        @if (auth()->user()->can(['jobs.own.view', 'applications.own.view', 'applications.own.update']))
+            <a class="em-btn" href="{{ route('employer.pipeline.index', ['candidate' => $profile->id]) }}"><flux:icon.view-columns class="size-4"/> Add to pipeline</a>
+        @endif
         <small>Saved {{ $entry->created_at->format('M j, Y') }}</small>
         <div class="flex gap-2">
             <button class="em-btn" @click="$refs.edit.showModal()" aria-label="Edit lists and note for {{ $profile->display_name }}">

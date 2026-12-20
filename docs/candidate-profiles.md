@@ -55,3 +55,13 @@ Only the recipient can report an individual reply in an accessible conversation.
 - Confirm and pause sending to also stop outgoing messages and new contact requests across companies. Reading, reporting and access to support remain available. The pause expires automatically after the interval in `config/recruiting.php` (seven days by default). Restoring sending early leaves the conversation closed.
 
 Pausing and restoring also require account moderation authority for the sender. Use the account page for broader sanctions. Review decisions and restorations require an internal note. Notifications and the audit log omit the note.
+
+## Recruiting pipeline
+
+Open **Hiring → Recruiting pipeline** at `/pipeline` on the app host. Verified employers need `jobs.own.view` and `applications.own.view` to read their own records. Changes also require `applications.own.update`.
+
+- Choose **Add to pipeline** from a shortlist or a pending or accepted sent request, then select a live job at an approved company. The same person can be considered once per position, with separate notes and history. Removing a shortlist save or closing a listing leaves the existing pipeline intact.
+- Move a card by dragging it or choosing a stage. The seven stages are Shortlisted, Contacted, Interested, Interviewing, Offer extended, Hired and Rejected. They are manual employer records. Changes never send messages, grant contact access or update the candidate’s application tracker.
+- Filter by company, position and stage, or search visible profile fields. The board shows the ten most recently updated entries per stage. **View all** opens the filtered list, which shows 20 entries per page.
+- Select **Activity** for encrypted private notes and stage history. A link to messages appears only for an accessible conversation at that company. Removing an entry permanently deletes its notes and history for that position.
+- A hidden profile, suspended account or loss of company approval prevents access. Deleting a profile or position deletes its entries and activity. An outdated edit requires a refresh before retrying.

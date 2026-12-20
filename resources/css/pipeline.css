@@ -1,0 +1,94 @@
+.pipeline { min-width: 0 }
+.pipeline .pipeline-filters {
+    display: grid; grid-template-columns: 1fr 1fr 1.25fr minmax(140px,.8fr) auto auto;
+    gap: 14px; align-items: end; margin: 0; padding: 16px 20px;
+}
+.pipeline .pipeline-filters label { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px }
+.pipeline .pipeline-filters :is(select,input) { width: 100%; height: 42px; margin: 0; text-overflow: ellipsis }
+.pipeline-filters .em-link { padding-block: 10px }
+.pipeline-toolbar, .pipeline-switch, .pipeline-switch a, .pipeline-arrows, .pipeline-lane header, .pipeline-meta,
+.pipeline-meta button, .pipeline-person, .pipeline-links, .pipeline-links a, .pipeline-history article {
+    display: flex; align-items: center; gap: 8px;
+}
+.pipeline-toolbar { margin: 22px 0 14px; flex-wrap: wrap; gap: 12px }
+.pipeline-toolbar > strong { margin-right: auto; font-size: 18px }
+.pipeline-switch { gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--stroke); border-radius: 10px }
+.pipeline-switch a { font-size: 14px; font-weight: 600; color: var(--secondary); border-radius: 7px; padding: 7px 12px }
+.pipeline-switch a[aria-current], .pipeline-switch a:hover { color: var(--action); background: color-mix(in srgb,var(--action) 11%,var(--panel)) }
+.pipeline-arrows button { padding: 10px; background: var(--panel); border: 1px solid var(--stroke); border-radius: 50% }
+.pipeline-arrows button:disabled { opacity: .45; cursor: default }
+.pipeline-arrows button:enabled:hover { color: var(--action); border-color: currentColor }
+.pipeline-hint { margin-bottom: 15px; font-size: 14px }
+.pipeline-board {
+    display: grid; grid-auto-flow: column; grid-auto-columns: clamp(258px,24%,320px); gap: 14px;
+    overflow-x: auto; padding-bottom: 14px; scrollbar-color: var(--secondary) transparent;
+}
+.pipeline-lane {
+    --lane: var(--action); border: 1px solid var(--stroke); min-height: 310px; min-width: 0;
+    background: color-mix(in srgb,var(--secondary) 5%,var(--canvas)); border-radius: 14px; padding: 10px;
+}
+.pipeline-lane:only-child { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill,minmax(240px,1fr)); align-content: start }
+.pipeline-board:has(.pipeline-lane:only-child) { grid-template-columns: minmax(0,1fr) }
+.pipeline-lane:only-child > :is(header, .em-link) { grid-column: 1/-1 }
+.pipeline-lane[data-stage=contacted] { --lane: #8061cb }
+.pipeline-lane[data-stage=interested] { --lane: #009896 }
+.pipeline-lane[data-stage=interviewing] { --lane: #da8710 }
+.pipeline-lane[data-stage=offer] { --lane: #aa52a6 }
+.pipeline-lane[data-stage=hired] { --lane: var(--positive) }
+.pipeline-lane[data-stage=rejected] { --lane: var(--negative) }
+.pipeline-lane header { padding: 6px 4px 15px }
+.pipeline-lane header::before { content: ""; height: 10px; width: 10px; background: var(--lane); border-radius: 50% }
+.portal .pipeline-lane h2 { font-size: 16px }
+.pipeline-lane header span { margin-left: auto; font-size: 13px; padding: 2px 8px; border-radius: 7px; background: var(--panel); font-weight: 650 }
+.pipeline-lane > .em-link { display: block; font-size: 14px; text-align: center; padding: 12px }
+.pipeline-drop { border: 1px dashed color-mix(in srgb, var(--secondary) 38%, transparent); border-radius: 11px; padding: 25px 5px; color: var(--secondary); font-size: 14px; text-align: center }
+.pipeline-card, .pipeline-history article > div { min-width: 0; overflow-wrap: anywhere }
+.pipeline-lane .pipeline-card {
+    display: grid; grid-template-columns: minmax(0,1fr); gap: 13px; border-radius: 12px;
+    border: 1px solid var(--stroke); padding: 14px; background: var(--panel); box-shadow: 0 2px 4px #07152905;
+}
+.pipeline-lane:not(:only-child) .pipeline-card + .pipeline-card { margin-top: 11px }
+.pipeline-card[draggable] { cursor: grab }
+.pipeline-card.is-dragging { opacity: .5 }
+.pipeline-lane.is-target { border-color: var(--lane); background: color-mix(in srgb,var(--lane) 9%,var(--panel)) }
+.pipeline-person { min-width: 0; text-align: left; gap: 10px }
+.pipeline-person:hover strong { color: var(--action) }
+.pipeline-person :is(img,.shortlist-initials) { border-radius: 50%; width: 38px; height: 38px; font-size: 14px; flex-shrink: 0 }
+.pipeline-job { font-size: 14px }
+.pipeline-job strong { display: block; margin-bottom: 3px }
+.pipeline-card small { font-size: 13px }
+.pipeline-card select {
+    width: 100%; height: 37px; padding-inline: 8px; border-radius: 8px;
+    background: var(--subtle); border: 1px solid var(--stroke); font-weight: 600; font-size: 14px;
+}
+.pipeline-meta { justify-content: space-between; flex-wrap: wrap; font-size: 13px }
+.pipeline-list .pipeline-card { padding: 18px 20px; display: grid; align-items: center; grid-template-columns: minmax(0,1fr) minmax(0,1fr) 160px minmax(150px,.75fr); gap: 18px }
+.pipeline-list .pipeline-card + .pipeline-card { border-top: 1px solid var(--stroke) }
+.portal .pipeline-dialog { width: min(540px,calc(100vw - 28px)) }
+.pipeline-dialog :is(select,textarea) { min-width: 0; text-overflow: ellipsis }
+.pipeline-dialog [role=alert] { color: var(--negative) }
+.pipeline-history article { align-items: start; padding-block: 12px; border-top: 1px solid var(--stroke) }
+.pipeline-history h3 { margin-bottom: 12px }
+.pipeline-history article svg { color: var(--action); margin-top: 2px }
+.pipeline-history small { display: block; margin-top: 5px }
+.pipeline-links { flex-wrap: wrap; gap: 16px }
+.pipeline-links a { font-weight: 600 }
+@media(max-width:1250px) {
+    .pipeline .pipeline-filters { grid-template-columns: 1fr 1fr auto auto }
+    .pipeline-filters label:nth-of-type(-n+2) { grid-column: span 2 }
+}
+@media(max-width:1150px) {
+    .pipeline-list .pipeline-card { grid-template-columns: 1fr 1fr }
+}
+@media(max-width:700px) {
+    .pipeline .pipeline-filters { grid-template-columns: 1fr 1fr; padding: 14px; gap: 12px }
+    .pipeline-filters label:nth-of-type(-n+2) { grid-column: auto }
+    .pipeline-list .pipeline-card { grid-template-columns: minmax(0,1fr); gap: 12px; padding: 14px }
+    .pipeline .pipeline-filters .em-btn { width: 100% }
+    .pipeline-filters .em-link { justify-self: center }
+    .pipeline-arrows { display: none }
+    .pipeline-board { grid-auto-columns: min(296px,91%) }
+    .pipeline-hint { font-size: 13px }
+    .pipeline-switch a { padding: 6px 9px }
+    .pipeline-card select { height: 42px }
+}
