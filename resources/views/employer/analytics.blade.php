@@ -1,6 +1,7 @@
 <x-employer.layout title="Analytics">
     @php
-        $params = ['days' => $days, 'company' => $company?->id, 'listing' => $listing?->id];
+        $period = $week ? ['week' => $week] : ['days' => $days];
+        $params = ['company' => $company?->id, 'listing' => $listing?->id];
         $initial = match (true) {
             $totals->viewers > 0 => 'viewers',
             $totals->impressions > 0 => 'impressions',
@@ -11,12 +12,12 @@
     @endphp
     <div class="analytics" x-data="{ metric: '{{ $initial }}', point: {{ $days - 1 }} }">
         @if ($listing)
-            <a href="{{ route('employer.analytics', ['days' => $days, 'company' => $company->id]) }}" class="em-link">← Compare listings</a>
+            <a href="{{ route('employer.analytics', $period + ['company' => $company->id]) }}" class="em-link">← Compare listings</a>
         @endif
         <div class="em-heading">
             <div>
                 <h1>{{ $listing?->title ?? 'Listing performance' }}</h1>
-                <p>{{ $company?->name ?? 'All companies' }} · {{ $start->format($start->year === $end->year ? 'M j' : 'M j, Y') }} – {{ $end->format('M j, Y') }} UTC</p>
+                <p>{{ $week ? 'Weekly digest · ' : '' }}{{ $company?->name ?? 'All companies' }} · {{ $start->format($start->year === $end->year ? 'M j' : 'M j, Y') }} – {{ $end->format('M j, Y') }} UTC</p>
             </div>
             <div class="em-row">
                 <a class="em-link" href="{{ route('employer.orders.index', ['reports' => 1, 'company' => $company?->id, 'listing' => $listing?->id]) }}">
@@ -24,7 +25,7 @@
                 </a>
                 @if (!$listing && $companies->count() > 1)
                     <form method="GET" action="{{ route('employer.analytics') }}">
-                        <input type="hidden" name="days" value="{{ $days }}">
+                        <input type="hidden" name="{{ $week ? 'week' : 'days' }}" value="{{ $week ?? $days }}">
                         <select name="company" aria-label="Company" onchange="this.form.submit()">
                             <option value="">All companies</option>
                             @foreach ($companies as $option)
@@ -36,7 +37,7 @@
                 @endif
                 <nav class="analytics-period" aria-label="Reporting period">
                     @foreach ([7, 30, 90] as $length)
-                        <a href="{{ route('employer.analytics', ['days' => $length] + $params) }}" @if ($length === $days) aria-current="page" @endif>{{ $length }} days</a>
+                        <a href="{{ route('employer.analytics', ['days' => $length] + $params) }}" @if (!$week && $length === $days) aria-current="page" @endif>{{ $length }} days</a>
                     @endforeach
                 </nav>
             </div>
@@ -109,7 +110,7 @@
                 </div>
                 <div class="analytics-rates">
                     <div><span>Click-through rate</span><strong>{{ App\Services\EmployerAnalytics::rate($totals) }}</strong></div>
-                    <div><span>Current {{ $company ? 'company ' : '' }}followers</span><strong>{{ number_format($followers) }}</strong></div>
+                    <div><span>{{ $week ? 'New' : 'Current' }} {{ $company ? 'company ' : '' }}followers</span><strong>{{ number_format($followers) }}</strong></div>
                 </div>
             </section>
         </div>
@@ -133,7 +134,7 @@
                         <span>Position</span><span>Impressions</span><span>Viewers</span><span>Saves</span><span>Clicks</span><span>Click-through</span>
                     </div>
                     @foreach ($comparison as $job)
-                        <a class="analytics-row" href="{{ route('employer.analytics', ['listing' => $job->id, 'days' => $days]) }}">
+                        <a class="analytics-row" href="{{ route('employer.analytics', $period + ['listing' => $job->id]) }}">
                             <div class="em-main">
                                 <strong class="em-link">{{ $job->title }}</strong>
                                 <p>{{ $job->company }} · {{ $job->city ? $job->city.', '.$job->state_code : 'Remote' }}</p>
@@ -158,9 +159,9 @@
         <details class="analytics-notes">
             <summary>How these numbers are counted</summary>
             <p>Impressions count a job card visible for one second or more. Listing views count opened jobs. Each counts once per job and browser session each UTC day. Traffic sources reflect the first view of that job each day.</p>
-            <p>Unique viewers count each session once across the selected jobs and dates. Daily counts can include returning viewers. Saves count new bookmarks, even if removed later. Followers are current company totals.</p>
+            <p>Unique viewers count each session once across the selected jobs and dates. Daily counts can include returning viewers. Saves count new bookmarks, even if removed later. {{ $week ? 'New followers count company follows created during this week that still exist, including paused updates.' : 'Followers are current company totals.' }}</p>
             <p>Link clicks include repeat visits to application or job details links. Click-through is the share of viewers who clicked the same job after viewing it during this period. Completed applications are only known to the destination site.</p>
-            <p>Today is included and still in progress. Before event tracking began, only first views, link clicks and remaining bookmarks were available. Historical impressions and traffic sources are unavailable.</p>
+            <p>{{ $week ? 'This digest covers a completed Monday through Sunday in UTC. Demo jobs and inactive companies are excluded.' : 'Today is included and still in progress.' }} Before event tracking began, only first views, link clicks and remaining bookmarks were available. Historical impressions and traffic sources are unavailable.</p>
         </details>
     </div>
 </x-employer.layout>

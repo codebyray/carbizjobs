@@ -1,4 +1,4 @@
-@props(['eyebrow' => 'Account notification', 'preheader' => 'A message from Car Business Jobs.'])
+@props(['employer' => false, 'eyebrow' => 'Account notification', 'preheader' => 'A message from Car Business Jobs.'])
 <x-mail::layout :eyebrow="$eyebrow" :preheader="$preheader">
 {{-- Header --}}
 <x-slot:header>
@@ -21,7 +21,7 @@
 
 {{-- Footer --}}
 <x-slot:footer>
-<x-mail::footer>
+<x-mail::footer :employer="$employer">
 © {{ date('Y') }} {{ config('app.name') }}. {{ __('All rights reserved.') }}
 </x-mail::footer>
 </x-slot:footer>

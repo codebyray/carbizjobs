@@ -10,6 +10,8 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Schedule::command('employers:weekly-digest')->timezone('America/New_York')->weeklyOn(1, '09:00')->withoutOverlapping();
+
 Schedule::command('notifications:remind')->hourly()->withoutOverlapping();
 
 Schedule::command('notifications:deliver')->everyMinute()->withoutOverlapping(5);

@@ -10,6 +10,16 @@ Visit `/notifications/preferences` to manage inbox and email independently. Both
 - **Administrators** receive requests to review companies, listings, job reports and payments needing attention, plus failed provider imports. Each recipient needs the relevant review permissions. Preview imports do not create notices.
 - **Candidates** receive updates for active saved searches and employers they follow. The existing daily or weekly digest handles email. The matching search opens from the inbox. Pausing a search or following its confirmed unsubscribe link pauses both channels for that search. Muting both channels still advances the search window.
 
+## Weekly employer performance digest
+
+The scheduler runs `employers:weekly-digest` on Mondays at 9 a.m. America/New_York. The reporting week starts Monday at 00:00 UTC and ends immediately before the following Monday. One notice per verified employer covers all their active companies. Employers can control inbox and email independently under **Weekly performance digest** in notification preferences. Both start enabled.
+
+- Employers need portal and listing access. A digest requires recorded activity on a direct job, at least one new company follow, or a still-live listing published before the end of the reporting week. Demo listings, inactive companies and partner jobs are excluded.
+- The email compares weekly impressions, distinct viewers, saves and outbound clicks with the previous week. A new follower is a company follow created during the week that still exists, including a paused follow. Following two companies counts twice. No candidate details are included.
+- The report lists up to three jobs ranked by clicks, then viewers and impressions. It highlights up to three jobs expiring in the next seven days and two suggested improvements. Recommendations prioritize weekly traffic signals, then missing listing details. Expirations are shown in Eastern time.
+- Analytics links use `?week=YYYY-MM-DD` for a completed Monday-to-Sunday period. Filters and listing links preserve it. The rolling period buttons return to live reporting. When the prior comparison week falls outside retention, the link opens current analytics with a notice.
+- Delivery uses the existing notification worker. It rechecks access, preferences, company status and listing ownership. The email is rebuilt at delivery, so removed jobs and withdrawn follows may change totals. A digest pending when another reporting week closes is skipped.
+
 ## Application follow-ups
 
 The hourly `notifications:remind` command checks candidate follow-ups from 9 a.m. Eastern on the chosen date and catches up on missed days. The dashboard shows the first three outstanding dates, including past dates until the candidate clears or reschedules them. Each scheduled date gets at most one reminder per entry. Clearing the date, rejecting, archiving or deleting the entry stops pending delivery. Moving the follow-up to a new date schedules another check.
@@ -30,6 +40,8 @@ Apply migrations, use a persistent queue connection and configure the mail trans
 
 | Command | Behavior |
 | --- | --- |
+| `php artisan employers:weekly-digest --dry-run` | Count eligible employers still missing a digest for the previous complete week. No messages are created. |
+| `php artisan employers:weekly-digest` | Prepare missing notices after a missed Monday run. The unique employer and week key prevents duplicates. |
 | `php artisan notifications:remind --dry-run` | Count deadline events in the current windows before deduplication and recipient preferences. |
 | `php artisan notifications:deliver --dry-run` | Count pending portal emails without dispatching them. |
 | `php artisan notifications:remind` | Hourly. Process candidate follow-ups and create listing reminders near seven days, one day and expiration, plus timed placement end notices. Skip local samples and one-time bumps. |

@@ -4,6 +4,8 @@ namespace App\Jobs;
 
 use App\Enums\NoticeTopic;
 use App\Notifications\PortalNotice;
+use App\Services\EmployerDigest;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -41,8 +43,13 @@ class DeliverNotice implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $message = new PortalNotice($topic, $notice->data);
-        if (! $message->isActionable($user)) {
+        $details = $notice->data;
+        if ($topic === NoticeTopic::WeeklyPerformance) {
+            $week = CarbonImmutable::parse($details['parameters']['week'], 'UTC');
+            $details['digest'] = (new EmployerDigest($user, $week))->report();
+        }
+        $message = new PortalNotice($topic, $details);
+        if (! $message->isActionable($user) || ($topic === NoticeTopic::WeeklyPerformance && ! $details['digest'])) {
             $notice->update(['mail_status' => 'skipped']);
 
             return;

@@ -2,9 +2,13 @@
 
 namespace App\Services;
 
+use App\Enums\EmployerStatus;
+use App\Models\JobAlert;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 final class EmployerAnalytics
@@ -20,18 +24,31 @@ final class EmployerAnalytics
 
     public readonly CarbonImmutable $end;
 
-    public function __construct(private User $owner, private int $days, private ?int $company, private ?int $listing)
+    public function __construct(private User $owner, private int $days, private ?int $company, private ?int $listing, private ?CarbonImmutable $week = null)
     {
-        $this->end = CarbonImmutable::tomorrow('UTC');
+        $this->end = $week?->addWeek() ?? CarbonImmutable::tomorrow('UTC');
         $this->start = $this->end->subDays($days);
+    }
+
+    private function jobs(): HasManyThrough
+    {
+        $jobs = $this->owner->jobListings();
+        if ($this->week) {
+            $jobs->withoutSamples()->where('employers.status', EmployerStatus::Active);
+        }
+        if ($this->company) {
+            $jobs->where('job_listings.employer_id', $this->company);
+        }
+        if ($this->listing) {
+            $jobs->where('job_listings.id', $this->listing);
+        }
+
+        return $jobs;
     }
 
     private function events(bool $previous = false): Builder
     {
-        $jobs = $this->owner->jobListings()
-            ->when($this->company, fn ($q, $id) => $q->where('job_listings.employer_id', $id))
-            ->when($this->listing, fn ($q, $id) => $q->where('job_listings.id', $id))
-            ->select('job_listings.id')->toBase();
+        $jobs = $this->jobs()->select('job_listings.id')->toBase();
 
         return DB::table('listing_events as e')->whereIn('e.job_listing_id', $jobs)
             ->where('e.created_at', '>=', $previous ? $this->start->subDays($this->days) : $this->start)
@@ -58,10 +75,34 @@ final class EmployerAnalytics
         ) then e.visitor_id end) as converted", [$this->end]);
     }
 
+    public function totals(bool $previous = false): object
+    {
+        return self::metrics($this->events($previous))->first();
+    }
+
+    public function newFollowers(): int
+    {
+        $companies = $this->owner->employers()->where('status', EmployerStatus::Active)
+            ->when($this->company, fn ($q, $id) => $q->whereKey($id))->select('id')->toBase();
+
+        return JobAlert::whereIn('employer_id', $companies)
+            ->where('created_at', '>=', $this->start)->where('created_at', '<', $this->end)->count();
+    }
+
+    public function topJobs(): Collection
+    {
+        $counts = self::metrics($this->events())->addSelect('e.job_listing_id')->groupBy('e.job_listing_id');
+
+        return $this->jobs()->joinSub($counts, 'stats', 'stats.job_listing_id', '=', 'job_listings.id')
+            ->select(['job_listings.id', 'job_listings.title', 'employers.name as company', 'stats.viewers', 'stats.clicks'])
+            ->orderByDesc('stats.clicks')->orderByDesc('stats.viewers')->orderByDesc('stats.impressions')
+            ->orderBy('job_listings.id')->limit(3)->toBase()->get();
+    }
+
     public function report(): array
     {
         $totals = $this->withConversions(self::metrics($this->events()))->first();
-        $previous = self::metrics($this->events(true))->first();
+        $previous = $this->totals(true);
         $byDay = self::metrics($this->events())->selectRaw('date(e.created_at) as day')
             ->groupByRaw('date(e.created_at)')->get()->keyBy('day');
         $series = [];
@@ -84,9 +125,17 @@ final class EmployerAnalytics
         $counts = $this->withConversions(self::metrics($this->events()))
             ->addSelect('e.job_listing_id')->groupBy('e.job_listing_id');
 
-        return $this->owner->jobListings()->when($this->company, fn ($q, $id) => $q->where('job_listings.employer_id', $id))
+        return $this->jobs()
             ->leftJoinSub($counts, 'stats', 'stats.job_listing_id', '=', 'job_listings.id')
-            ->where(fn ($q) => $q->whereNotNull('job_listings.published_at')->orWhereNotNull('stats.job_listing_id'))
+            ->where(function ($q) {
+                $q->whereNotNull('stats.job_listing_id')->orWhere(function ($term) {
+                    $term->whereNotNull('job_listings.published_at');
+                    if ($this->week) {
+                        $term->where('job_listings.published_at', '<', $this->end)
+                            ->where('job_listings.expires_at', '>', $this->start);
+                    }
+                });
+            })
             ->select(['job_listings.id', 'job_listings.title', 'job_listings.employer_id', 'job_listings.city', 'job_listings.state_code',
                 'employers.name as company', 'stats.viewers', 'stats.impressions', 'stats.clicks', 'stats.saves', 'stats.converted'])
             ->orderByRaw('coalesce(stats.viewers, 0) desc')->orderByDesc('job_listings.id')

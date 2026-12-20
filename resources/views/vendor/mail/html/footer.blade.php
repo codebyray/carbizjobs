@@ -1,14 +1,19 @@
+@props(['employer' => false])
 <tr>
 <td>
 <table class="footer" align="center" width="620" cellpadding="0" cellspacing="0" role="presentation">
 <tr>
 <td class="content-cell" align="center">
 {{ Illuminate\Mail\Markdown::parse($slot) }}
-<p class="footer-description">Find your next role at a dealership or auto shop in the US.</p>
+<p class="footer-description">{{ $employer ? 'Reach automotive professionals across the US.' : 'Find your next role at a dealership or auto shop in the US.' }}</p>
 <p class="footer-links">
+@if ($employer)
+<a href="{{ route('employer.analytics') }}">Analytics</a>
+@else
 <a href="{{ route('jobs.index') }}">Browse jobs</a>
+@endif
 <span aria-hidden="true"> &nbsp;•&nbsp; </span>
-<a href="{{ route('dashboard') }}">My account</a>
+<a href="{{ route('dashboard') }}">{{ $employer ? 'Manage listings' : 'My account' }}</a>
 <span aria-hidden="true"> &nbsp;•&nbsp; </span>
 <a href="{{ route('home') }}">Car Business Jobs</a>
 </p>

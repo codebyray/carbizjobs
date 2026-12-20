@@ -159,7 +159,13 @@ class JobListing extends Model
     #[Scope]
     protected function discoverable(Builder $query): void
     {
-        $query->visible()->whereRaw("lower(apply_url) not like '%://carbizjobs.invalid/%'")
+        $query->visible()->withoutSamples();
+    }
+
+    #[Scope]
+    protected function withoutSamples(Builder $query): void
+    {
+        $query->whereRaw("lower(apply_url) not like '%://carbizjobs.invalid/%'")
             ->whereRaw("lower(apply_url) not like '%://carbizjobs.invalid'");
     }
 

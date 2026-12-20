@@ -15,7 +15,11 @@
                 </div>
                 @foreach ($topics as $topic)
                     <div class="grid grid-cols-[1fr_3.5rem_3.5rem] items-center gap-2 border-t border-zinc-200 p-4 dark:border-zinc-700">
-                        <span>{{ $topic->label() }}</span>
+                        <span>{{ $topic->label() }}
+                            @if ($topic === \App\Enums\NoticeTopic::WeeklyPerformance)
+                                <small class="block mt-1">Mondays at 9 a.m. Eastern. Includes listing activity, new followers, upcoming expirations and tips.</small>
+                            @endif
+                        </span>
                         @foreach (['inbox','mail'] as $channel)
                             <label class="grid cursor-pointer place-items-center py-2">
                                 <span class="sr-only">{{ $topic->label() }} by {{ $channel === 'mail' ? 'email' : 'inbox' }}</span>

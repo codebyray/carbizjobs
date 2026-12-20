@@ -9,6 +9,7 @@ enum NoticeTopic: string
     case Companies = 'companies';
     case Listings = 'listings';
     case Expiration = 'expiration';
+    case WeeklyPerformance = 'weekly_performance';
     case Upgrades = 'upgrades';
     case FollowUp = 'application_follow_up';
     case Following = 'following';
@@ -25,6 +26,7 @@ enum NoticeTopic: string
             self::Companies => 'Company decisions',
             self::Listings => 'Job submissions and decisions',
             self::Expiration => 'Listing expiration reminders',
+            self::WeeklyPerformance => 'Weekly performance digest',
             self::Upgrades => 'Upgrade receipts, refunds and expiration',
             self::FollowUp => 'Application follow-up reminders',
             self::Following => 'New jobs at followed employers',
@@ -45,7 +47,7 @@ enum NoticeTopic: string
 
         return match ($this) {
             self::Companies => $user->can(['employer-portal', 'company.own.view']),
-            self::Listings, self::Expiration => $user->can(['employer-portal', 'jobs.own.view']),
+            self::Listings, self::Expiration, self::WeeklyPerformance => $user->can(['employer-portal', 'jobs.own.view']),
             self::Upgrades => $user->can('employer-portal'),
             self::FollowUp => $user->can(['candidate-portal', 'applications.own.view']),
             self::Matches, self::Following => $user->can(['candidate-portal', 'job-alerts.own.view']),
