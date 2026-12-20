@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ExternalJob;
 use App\Models\JobListing;
+use App\Models\ProviderMonth;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -23,6 +24,9 @@ class JobOutboundController
         ]);
         $click->user()->associate($request->user());
         $click->save();
+        if ($job instanceof ExternalJob && isset(config('job-feeds')[$job->source->slug])) {
+            ProviderMonth::forProvider($job->source->slug)->increment('clicks');
+        }
 
         return redirect()->away($url);
     }

@@ -154,6 +154,28 @@
                         </section>
                     @endif
                 @endforeach
+                @foreach ($liveProviders as $provider)
+                    <section class="job-section" wire:key="live-{{ $provider->id }}-{{ md5(json_encode($boardQuery)) }}"
+                        x-data="{ busy:false, result:null }">
+                        <h2 class="text-xl font-bold">More openings from {{ $provider->name }}</h2>
+                        <p class="my-3 text-sm">Search this partner using your keywords, location and radius. Other board filters do not apply.</p>
+                        @if ($provider->isAffiliate())<p class="mb-3 text-sm">Sponsored results. We may earn a referral fee for clicks or applications.</p>@endif
+                        <button type="button" class="board-button" :disabled="busy"
+                            @click="busy=true; result=null; try { result=await $wire.searchPartner(@js($provider->slug)) } catch { result={error:'Search unavailable.'} } finally { busy=false }"
+                            x-text="busy ? 'Searching…' : 'Search partner jobs'">Search partner jobs</button>
+                        <div aria-live="polite" class="mt-3">
+                            <p x-text="result?.error || (result?.jobs?.length === 0 ? 'No additional results.' : '')"></p>
+                            <template x-for="item in result?.jobs || []" :key="item.ticket">
+                                <form method="POST" target="_blank" rel="noopener noreferrer" action="{{ route('jobs.live.out',$provider->slug) }}" class="my-3 rounded-xl border border-slate-200 bg-white p-5">
+                                    @csrf
+                                    <input type="hidden" name="ticket" :value="item.ticket">
+                                    <button type="submit" class="job-title" x-text="item.title"></button>
+                                    <p><span x-text="item.employer"></span> · <span x-text="item.location"></span> · via {{ $provider->name }}</p>
+                                </form>
+                            </template>
+                        </div>
+                    </section>
+                @endforeach
                 @if ($total === 0)
                     <section class="empty-board">
                         <flux:icon.magnifying-glass class="size-9"/>

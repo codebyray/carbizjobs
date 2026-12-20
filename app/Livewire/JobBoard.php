@@ -6,10 +6,13 @@ use App\Enums\PromotionType;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\JobPromotion;
+use App\Models\JobSource;
+use App\Services\Feeds\LiveJobSearch;
 use App\Support\JobFacets;
 use App\Support\JobLocation;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Renderless;
 use Livewire\Attributes\Url;
@@ -75,6 +78,25 @@ class JobBoard extends Component
     public function suggestLocations(string $term): array
     {
         return JobLocation::suggestions($term);
+    }
+
+    #[Renderless]
+    public function searchPartner(string $slug, LiveJobSearch $search): array
+    {
+        $source = JobSource::liveProviders()->firstWhere('slug', $slug);
+        abort_unless($source, 404);
+        $rate = 'provider-search:'.$slug.':'.request()->ip();
+        if (RateLimiter::tooManyAttempts($rate, 10)) {
+            return ['error' => 'Please wait a minute before searching again.'];
+        }
+        RateLimiter::hit($rate, 60);
+        try {
+            $radius = in_array((int) $this->radius, JobLocation::DISTANCES, true) ? (string) (int) $this->radius : JobLocation::DEFAULT_MILES;
+
+            return ['jobs' => $search->search($source, mb_substr($this->keywords, 0, 100), mb_substr($this->location, 0, 100), $radius)];
+        } catch (\Throwable) {
+            return ['error' => 'The partner search is unavailable. Please try again later.'];
+        }
     }
 
     public function search(): void
@@ -167,6 +189,7 @@ class JobBoard extends Component
         ];
 
         return view('livewire.job-board', [
+            'liveProviders' => JobSource::liveProviders(),
             'boardQuery' => array_filter($query, fn ($value) => $value !== ''),
             'area' => $location,
             'distances' => JobLocation::DISTANCES,

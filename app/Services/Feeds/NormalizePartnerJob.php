@@ -29,13 +29,23 @@ final class NormalizePartnerJob
         $this->states = State::pluck('code')->all();
     }
 
-    public function normalize(array $row, array $hosts): ?array
+    public function normalize(array $row, array $hosts, FeedPolicy $policy): ?array
     {
         if (! isset($row['country'], $row['industry'])) {
             throw new FeedException('Each job must specify its country and industry.');
         }
         if ($row['country'] !== 'US' || $row['industry'] !== 'automotive') {
             return null;
+        }
+
+        if (! isset($row['category']) && $policy->driver !== 'thejobsapi') {
+            throw new FeedException('Partner jobs require a category.');
+        }
+        if (is_string($row['title'] ?? null) && is_string($row['company'] ?? null)) {
+            if (! $policy->allows($row['title'], $row['company'])) {
+                return null;
+            }
+            $row['category'] = $policy->category($row['title'], $row['category'] ?? null);
         }
 
         $remote = ($row['workplace'] ?? 'onsite') === 'remote';
@@ -69,6 +79,9 @@ final class NormalizePartnerJob
 
         $start = CarbonImmutable::parse($row['published_at'])->utc();
         $end = CarbonImmutable::parse($row['expires_at'])->utc();
+        if ($days = $policy->values['lifetime_days']) {
+            $end = $end->min($start->addDays($days));
+        }
         if ($start->gt(now()) || $end->lte(now())) {
             return null;
         }

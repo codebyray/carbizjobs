@@ -26,6 +26,7 @@ class ExternalJob extends Model
             'published_at' => 'datetime',
             'expires_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'hidden_at' => 'datetime',
             'withdrawn_at' => 'datetime',
         ];
     }
@@ -38,14 +39,20 @@ class ExternalJob extends Model
     #[Scope]
     protected function visible(Builder $query): void
     {
-        $query->whereNull('withdrawn_at')
+        $query->whereNull('withdrawn_at')->whereNull('hidden_at')
             ->where('published_at', '<=', now())
             ->where('expires_at', '>', now())
             ->whereHas('source', fn (Builder $q) => $q->available())
-            // Retain the first active copy and automatically fall back if it disappears.
+            // A higher priority wins. Break ties by the earliest available record.
             ->whereNotExists(fn ($other) => $other->selectRaw('1')->from('external_jobs as prior')
                 ->whereColumn('prior.deduplication_key', 'external_jobs.deduplication_key')
-                ->whereColumn('prior.id', '<', 'external_jobs.id')
+                ->join('job_sources as preferred', 'preferred.id', '=', 'prior.job_source_id')
+                ->crossJoin('job_sources as current_source')
+                ->whereColumn('current_source.id', 'external_jobs.job_source_id')
+                ->where(fn ($rank) => $rank->whereColumn('preferred.priority', '>', 'current_source.priority')
+                    ->orWhere(fn ($tie) => $tie->whereColumn('preferred.priority', 'current_source.priority')
+                        ->whereColumn('prior.id', '<', 'external_jobs.id')))
+                ->whereNull('prior.hidden_at')
                 ->whereNull('prior.withdrawn_at')
                 ->where('prior.published_at', '<=', now())->where('prior.expires_at', '>', now())
                 ->whereIn('prior.job_source_id', JobSource::available()->select('id')))

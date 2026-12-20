@@ -117,7 +117,9 @@ Admins with `subscriptions.manage` can inspect Upgrade orders. If payment arrive
 
 ## Partner feeds
 
-See [Partner feed setup](docs/partner-feeds.md) for the approved dealership JSON format, USAJOBS eligibility, attribution and troubleshooting. Preview the federal feed with `php artisan jobs:sync usajobs --preview`. To publish eligible results, run `php artisan jobs:sync usajobs --enable` or use **Partner feeds** in the admin portal. Each source can be paused independently.
+Run `php artisan migrate` for provider management. See [Partner feed setup](docs/partner-feeds.md) for The Jobs API, JSON and XML snapshots, live search, budgets and reporting. Set `THEJOBSAPI_KEY` privately, review limits under **Partner feeds**, then run `php artisan jobs:sync thejobsapi --preview` before enabling the provider. Previews use API credits. No paid providers are enabled automatically.
+
+Preview the federal feed with `php artisan jobs:sync usajobs --preview`. To publish eligible results, run `php artisan jobs:sync usajobs --enable` or use **Partner feeds** in the admin portal. Each source can be paused independently.
 
 Enabled feeds refresh every six hours when the Laravel scheduler runs. Use `php artisan schedule:work` locally and run `php artisan schedule:run` every minute in production. Imported jobs disappear after 36 hours without a successful refresh.
 

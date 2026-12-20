@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class JobImportRun extends Model
 {
+    public array $sample = [];
+
     public $timestamps = false;
 
     protected function casts(): array

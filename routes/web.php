@@ -3,11 +3,13 @@
 use App\Http\Controllers\Admin\FeedController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\ListingController;
 use App\Http\Controllers\Employer\OrderController;
 use App\Http\Controllers\JobOutboundController;
+use App\Http\Controllers\LiveJobOutboundController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Models\Department;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -31,6 +33,7 @@ Route::domain($domain)->group(function () use ($domain) {
 
         return to_route('jobs.index', ['department' => $active->slug] + request()->query());
     })->name('jobs.department');
+    Route::post('/jobs/live/{slug}/out', LiveJobOutboundController::class)->middleware('throttle:30,1')->name('jobs.live.out');
     Route::get('/jobs/{kind}/{id}/out', JobOutboundController::class)
         ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('jobs.out');
 
@@ -84,6 +87,10 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
     ->middleware(['auth', 'verified', 'can:admin.access'])->controller(ModerationController::class)->group(function () {
         Route::middleware(['can:settings.manage', 'can:jobs.moderate'])->group(function () {
             Route::get('feeds', [FeedController::class, 'index'])->name('feeds.index');
+            Route::get('feeds/{slug}', [ProviderController::class, 'show'])->name('feeds.show');
+            Route::put('feeds/{slug}', [ProviderController::class, 'settings'])->name('feeds.settings');
+            Route::put('feeds/{slug}/jobs/{job}', [ProviderController::class, 'visibility'])->whereNumber('job')->name('feeds.visibility');
+            Route::put('feeds/{slug}/revenue', [ProviderController::class, 'revenue'])->middleware('can:subscriptions.manage')->name('feeds.revenue');
             Route::post('feeds/{slug}', [FeedController::class, 'update'])->middleware('throttle:10,1')->name('feeds.update');
         });
 

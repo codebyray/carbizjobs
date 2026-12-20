@@ -2,6 +2,13 @@
 
 // Each slug must identify one approved publisher for the life of its feed.
 return array_filter([
+    'thejobsapi' => [
+        'name' => 'The Jobs API',
+        'driver' => 'thejobsapi',
+        'token' => env('THEJOBSAPI_KEY'),
+        'website' => 'https://thejobsapi.com',
+    ],
+
     'usajobs' => [
         'name' => 'USAJOBS',
         'driver' => 'usajobs',
@@ -12,8 +19,9 @@ return array_filter([
     // Copy this entry with a distinct slug and settings for each additional partner.
     'partner' => env('PARTNER_FEED_URL') ? [
         'name' => env('PARTNER_FEED_NAME', 'Dealership careers'),
-        'driver' => 'json',
+        'driver' => env('PARTNER_FEED_DRIVER', 'json'),
         'url' => env('PARTNER_FEED_URL'),
+        'affiliate' => env('PARTNER_FEED_AFFILIATE', false),
         'token' => env('PARTNER_FEED_TOKEN'),
         'hosts' => array_map('trim', explode(',', env('PARTNER_JOB_HOSTS', ''))),
     ] : null,

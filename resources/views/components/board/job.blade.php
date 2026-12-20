@@ -12,7 +12,10 @@
             @if ($featured || $job->highlighted || $job->bumped_at)
                 <span class="paid-label">Promoted</span>
             @endif
-            @if ($kind === 'partner') <span>via {{ $job->source->attribution ?: $job->source->name }}</span> @endif
+            @if ($kind === 'partner')
+                <span>via {{ $job->source->attribution ?: $job->source->name }}</span>
+                @if ($job->source->isAffiliate()) <span class="paid-label">Sponsored</span> @endif
+            @endif
         </div>
     </div>
     <div class="job-place"><flux:icon.map-pin/> <span>{{ $location }}

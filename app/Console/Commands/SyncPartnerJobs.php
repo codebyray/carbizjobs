@@ -23,13 +23,16 @@ class SyncPartnerJobs extends Command
         }
 
         $sources = $slug ? [$slug] : JobSource::where('is_enabled', true)
-            ->whereIn('slug', array_keys(config('job-feeds')))->pluck('slug')->all();
+            ->whereIn('slug', array_keys(array_filter(config('job-feeds'), fn ($feed) => $feed['driver'] !== 'live')))->pluck('slug')->all();
         $result = self::SUCCESS;
         foreach ($sources as $source) {
             try {
                 $run = $sync->run($source, $this->option('enable'), $this->option('preview'));
                 $this->info(sprintf('%s %s · %d eligible · %d skipped · %d withdrawn',
                     $source, $this->option('preview') ? 'preview' : 'synced', $run->imported, $run->skipped, $run->removed));
+                foreach ($run->sample as $sample) {
+                    $this->line(implode(' · ', array_filter($sample)));
+                }
             } catch (FeedException $e) {
                 $this->error($source.' · '.$e->getMessage());
                 $result = self::FAILURE;
