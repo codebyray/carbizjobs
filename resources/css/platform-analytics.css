@@ -1,0 +1,76 @@
+.platform-analytics {
+    --direct: #0973d0;
+    --imported: #0e998a;
+    --prior: #8da1bb;
+}
+.dark .platform-analytics { --direct: #55afff; --imported: #32d3b0; --prior: #758ead }
+.platform-analytics .analytics-panels { align-items: stretch; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr) }
+.platform-analytics .portal-section { min-width: 0 }
+.platform-analytics .up { color: var(--positive) }
+.platform-analytics .down { color: var(--negative) }
+.platform-context, .platform-now { font-size: 13px; font-weight: 600; color: var(--secondary) }
+.platform-now, .chart-legend, .chart-legend span, .inventory-content dt, .inventory-companies span, .growth-choices button span {
+    display: flex; gap: 8px; align-items: center;
+}
+.platform-now { color: var(--positive) }
+.platform-now::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor }
+.platform-chart { min-width: 0; padding-top: 1px }
+.chart-legend { flex-wrap: wrap; padding: 20px 22px 0; gap: 8px 22px; font-size: 14px; color: var(--secondary) }
+.chart-legend strong { color: var(--text) }
+.chart-key { width: 10px; height: 10px; border-radius: 3px; background: var(--direct) }
+.chart-key.imported { background: var(--imported) }
+.chart-key.previous { background: var(--prior) }
+.platform-chart .activity-plot { margin-top: 28px; height: 202px }
+.platform-chart .activity-bars > span { justify-content: center; gap: 1px }
+.platform-chart .activity-bars i { background: var(--direct); opacity: .9; width: 75%; flex: none; margin: 0; border-radius: 2px }
+.platform-chart .stacked > span { flex-direction: column-reverse; align-items: center; justify-content: flex-start; gap: 0 }
+.platform-chart .stacked i + i { background: var(--imported) }
+.platform-chart .paired i { width: 40%; max-width: 28px; min-width: 0 }
+.platform-chart .paired i + i { background: var(--prior) }
+.platform-chart .current i { opacity: 1 }
+.platform-inventory { display: flex; flex-direction: column }
+.inventory-content { flex: 1; display: flex; align-items: center; gap: 24px; padding: 18px 22px; flex-wrap: wrap; justify-content: center }
+.inventory-ring {
+    width: 132px; height: 132px; border-radius: 50%; display: grid; place-items: center; flex: none;
+    background: conic-gradient(var(--direct) var(--share), var(--imported) 0);
+}
+.inventory-ring > div {
+    border-radius: 50%; width: 108px; height: 108px; background: var(--panel);
+    display: flex; flex-direction: column; justify-content: center; text-align: center; font-size: 13px; color: var(--secondary);
+}
+.inventory-ring strong { color: var(--text); font-size: 25px }
+.inventory-content dl { display: grid; gap: 12px; flex: 1; min-width: 200px; font-size: 14px }
+.inventory-content dl div, .inventory-companies { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.inventory-content dd span { display: inline-block; text-align: right; min-width: 58px; color: var(--secondary); font-size: 13px }
+.inventory-companies { background: var(--subtle); padding: 15px 22px; border-top: 1px solid var(--stroke); font-size: 14px; font-weight: 600 }
+.inventory-companies svg { color: var(--action) }
+.inventory-companies strong { font-size: 21px }
+.platform-growth { display: grid; grid-template-columns: minmax(310px, 1fr) minmax(0, 2fr) }
+.growth-choices { display: grid; align-content: center; padding: 16px; border-right: 1px solid var(--stroke); gap: 6px }
+.growth-choices button {
+    display: grid; grid-template-columns: 1fr auto minmax(36px, auto); align-items: center; text-align: right; gap: 12px;
+    padding: 15px 12px; border-radius: 10px; border: 1px solid transparent; font-size: 14px;
+}
+.growth-choices button span { text-align: left; font-weight: 600 }
+.growth-choices button svg { flex: none; color: var(--action) }
+.growth-choices button:hover { background: var(--subtle) }
+.growth-choices button[aria-pressed=true] { border-color: var(--action); background: color-mix(in srgb, var(--action) 7%, var(--panel)) }
+.growth-choices small { font-size: 13px }
+.platform-growth .activity-plot { height: 150px }
+@media (max-width: 825px), (min-width: 1024px) and (max-width: 1110px) {
+    .platform-analytics .analytics-panels, .platform-growth { grid-template-columns: minmax(0, 1fr) }
+    .growth-choices { border: 0; border-bottom: 1px solid var(--stroke); padding: 10px; gap: 2px }
+    .growth-choices button { padding: 12px 8px }
+    .inventory-ring { width: 112px; height: 112px }
+    .inventory-ring > div { width: 92px; height: 92px }
+}
+@media (max-width: 620px) {
+    .chart-legend { padding: 16px 14px 0; font-size: 12px; gap: 8px 14px }
+    .chart-legend span { gap: 5px }
+    .platform-chart .activity-plot { margin: 25px 16px 44px 44px; height: 155px; font-size: 11px }
+    .platform-chart .activity-gridline span { right: calc(100% + 6px) }
+    .inventory-content { gap: 16px; padding: 16px }
+    .inventory-content dl { min-width: 175px; font-size: 13px }
+    .inventory-content dd span { min-width: 44px; font-size: 12px }
+    .platform-chart .paired > span { gap: 0 }
+}

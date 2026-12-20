@@ -4,7 +4,7 @@
     $remote = $job->workplace === App\Enums\Workplace::Remote;
     $place = $remote ? 'Remote · '.implode(', ', $job->eligible_states ?: ['US']) : implode(', ', array_filter([$job->city, $job->state_code]));
 @endphp
-<article class="recommended-job" @if ($directJob) data-impression="recommendations:{{ $job->id }}" @endif>
+<article class="recommended-job" data-impression="recommendations:{{ $job->id }}{{ $directJob ? '' : ':partner' }}">
     <div class="recommendation-summary">
         @if ($directJob && ! $job->is_confidential)
             <x-employer.logo :company="$job->employer"/>

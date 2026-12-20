@@ -13,6 +13,7 @@ final class ListingImpressionController
     {
         $data = $request->validate([
             'source' => ['required', 'string', Rule::in(['search', 'company', 'directory', 'related', 'recommendations', 'saved'])],
+            'kind' => ['sometimes', Rule::in(['direct', 'partner'])],
             'ids' => ['required', 'array', 'list', 'max:30'],
             'ids.*' => ['integer', 'min:1', 'distinct'],
         ]);
@@ -20,7 +21,9 @@ final class ListingImpressionController
             abort_unless($request->user()?->can('candidate-portal'), 403);
         }
 
-        ListingEvents::impressions($request, $data['ids'], $data['source']);
+        $partner = ($data['kind'] ?? 'direct') === 'partner';
+        abort_if($partner && ! in_array($data['source'], ['search', 'recommendations', 'saved'], true), 422);
+        ListingEvents::impressions($request, $data['ids'], $data['source'], $partner);
 
         return response()->noContent();
     }

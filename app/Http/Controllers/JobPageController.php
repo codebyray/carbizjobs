@@ -35,9 +35,7 @@ final class JobPageController
             return redirect()->to($job->publicUrl(), 301);
         }
 
-        if ($direct) {
-            ListingView::record($request, $job);
-        }
+        ListingView::record($request, $job);
         $indexable = $direct && ! $job->isSample();
         $company = $direct ? $job->publicCompanyName() : $job->company_name;
         $location = $job->workplace === Workplace::Remote ? 'Remote, US' : implode(', ', array_filter([$job->city, $job->state_code]));

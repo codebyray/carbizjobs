@@ -168,6 +168,15 @@ Run `php artisan migrate` and `npm run build`. The job and company editors estim
 
 The listing preview suggests a paid option only at 90% completeness or higher, with no active promotion or pending checkout, and only when the existing checkout rules allow that option. Suggestions never create orders. Outbound clicks do not measure completed applications.
 
+## Platform analytics
+
+Run `php artisan migrate`, build the assets and keep the scheduler running. Verified users with both `admin.access` and `reports.view` can open **Analytics** on the admin host at `/analytics` (or `/admin/analytics` in single-host mode). Select 7, 30 or 90 UTC dates including today. Changes show the difference from the preceding period. Choose a metric, then hover, tap or use the arrow keys in the chart to inspect a day.
+
+- The live board shows active companies and currently visible direct and imported jobs after duplicate checks. The date range only changes activity and growth. Demo listings and demo accounts are excluded.
+- Registrations use account creation dates and current roles. Direct publications include approved renewals. New imports use the first local creation date for each stored record, including records that may be hidden as duplicates. Refreshing an existing record does not count as a new import.
+- Job views and impressions each count once per job, browser session and UTC day. They can exceed the number of unique viewers shown to an employer. Saves count bookmark additions. Outbound clicks include repeat visits and cannot confirm a completed application.
+- Only stored partner jobs contribute to imported activity. The migration copies retained clicks and existing bookmarks from the last 180 UTC dates. Earlier clicks may include unfiltered traffic. Earlier impressions, views and removed saves cannot be recovered. The daily prune covers both event tables. Deleting partner jobs also removes their events and can change historical counts.
+
 ## Employer analytics
 
 Run `php artisan migrate`, build the assets and keep the scheduler running. Verified employers with access to their listings can open **Analytics** at `/analytics` on the app host. The dashboard compares the last 7, 30 or 90 UTC calendar days including today with the preceding period, using absolute changes. Filter by company or select a job to see its own charts. The listing preview retains its lifetime counters.

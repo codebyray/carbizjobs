@@ -163,9 +163,13 @@ class JobBoard extends Component
     }
 
     #[Renderless]
-    public function recordView(int $id): void
+    public function recordView(int $id, string $kind = 'direct'): void
     {
-        $job = JobListing::visible()->with('employer')->find($id);
+        $job = match ($kind) {
+            'direct' => JobListing::visible()->with('employer')->find($id),
+            'partner' => ExternalJob::visible()->find($id),
+            default => null,
+        };
         if ($job) {
             ListingView::record(request(), $job, 'search');
         }

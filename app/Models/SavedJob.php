@@ -28,7 +28,7 @@ class SavedJob extends Model
             DB::transaction(function () use ($model, $id, $source) {
                 $job = $model::visible()->findOrFail($id);
                 $bookmark = $job->saves()->firstOrCreate(['user_id' => auth()->id()]);
-                if ($bookmark->wasRecentlyCreated && $job instanceof JobListing && ListingView::countable(request(), $job)) {
+                if ($bookmark->wasRecentlyCreated && ListingView::countable(request(), $job)) {
                     ListingEvents::record($job, 'save', $source ?? ListingEvents::source(request()));
                 }
                 if ($bookmark->wasRecentlyCreated && auth()->user()->can(['applications.own.view', 'applications.own.create'])) {

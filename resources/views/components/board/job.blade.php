@@ -1,4 +1,4 @@
-<article x-data @if ($kind === 'direct') data-impression="search:{{ $job->id }}" @endif {{ $attributes->class(['job-card', 'feature-card' => $featured, 'job-row' => !$featured, 'highlighted' => $job->highlighted]) }}>
+<article x-data data-impression="search:{{ $job->id }}{{ $kind === 'partner' ? ':partner' : '' }}" {{ $attributes->class(['job-card', 'feature-card' => $featured, 'job-row' => !$featured, 'highlighted' => $job->highlighted]) }}>
     <div class="company-icon" aria-hidden="true">
         @if($logo)
             <img src="{{ $logo }}" width="48" height="48" loading="lazy" decoding="async" alt="">
@@ -8,7 +8,7 @@
     </div>
     <div class="job-info">
         <h3><a class="job-title" href="{{ $job->publicUrl() }}" aria-haspopup="dialog"
-            @click="if (!$event.metaKey && !$event.ctrlKey && !$event.shiftKey && !$event.altKey) { $event.preventDefault(); $refs.details.showModal(); @if ($kind === 'direct') $wire.recordView({{ $job->id }}) @endif }">{{ $job->title }}</a></h3>
+            @click="if (!$event.metaKey && !$event.ctrlKey && !$event.shiftKey && !$event.altKey) { $event.preventDefault(); $refs.details.showModal(); $wire.recordView({{ $job->id }}, '{{ $kind }}') }">{{ $job->title }}</a></h3>
         <div class="company-name">
             @if ($companyUrl)
                 <a class="company-link" href="{{ $companyUrl }}">{{ $company }}</a>

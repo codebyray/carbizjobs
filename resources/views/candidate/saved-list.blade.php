@@ -5,7 +5,7 @@
             $kind = $item->job_listing_id ? 'direct' : 'partner';
             $id = $item->job_listing_id ?? $item->external_job_id;
         @endphp
-        <div class="listing-line" @if ($job && $kind === 'direct') data-impression="saved:{{ $job->id }}" @endif>
+        <div class="listing-line" @if ($job) data-impression="saved:{{ $job->id }}{{ $kind === 'partner' ? ':partner' : '' }}" @endif>
             <span class="em-logo"><flux:icon.bookmark variant="solid" class="size-5"/></span>
             <div class="em-main">
                 @if ($job)

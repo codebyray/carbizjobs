@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AnalyticsController as AdminAnalyticsController;
 use App\Http\Controllers\Admin\FeedController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
@@ -181,6 +182,8 @@ Route::domain($domain)->get('/companies/{slug}', [CompanyProfileController::clas
 
 Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')->name('admin.')
     ->middleware(['auth', 'verified', 'can:admin.access'])->controller(ModerationController::class)->group(function () {
+        Route::get('analytics', AdminAnalyticsController::class)->middleware('can:reports.view')->name('analytics');
+
         Route::middleware(['can:settings.manage', 'can:jobs.moderate'])->group(function () {
             Route::get('feeds', [FeedController::class, 'index'])->name('feeds.index');
             Route::get('feeds/{slug}', [ProviderController::class, 'show'])->name('feeds.show');

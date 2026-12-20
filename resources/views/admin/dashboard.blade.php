@@ -4,9 +4,14 @@
             <h1>Review queue</h1>
             <p>Approve companies first, then review each job for publication.</p>
         </div>
-        @isset($jobs)
-            <a class="em-btn primary" href="{{ route('admin.listings.index') }}">All jobs <flux:icon.arrow-right class="size-4"/></a>
-        @endisset
+        <div class="em-row">
+            @can('reports.view')
+                <a class="em-btn" href="{{ route('admin.analytics') }}"><flux:icon.chart-bar class="size-4"/> Analytics</a>
+            @endcan
+            @isset($jobs)
+                <a class="em-btn primary" href="{{ route('admin.listings.index') }}">All jobs <flux:icon.arrow-right class="size-4"/></a>
+            @endisset
+        </div>
     </div>
     @if ($reportCount ?? 0)
         <div class="message">

@@ -18,8 +18,12 @@ Schedule::command('notifications:deliver')->everyMinute()->withoutOverlapping(5)
 
 Schedule::command('jobs:alerts')->everyFifteenMinutes()->withoutOverlapping();
 
-Schedule::call(fn () => DB::table('listing_events')->where('created_at', '<', now()->startOfDay()->subDays(179))->delete())
-    ->dailyAt('03:40')->name('listing-events:prune')->withoutOverlapping();
+Schedule::call(function () {
+    $cutoff = now()->startOfDay()->subDays(179);
+    foreach (['listing_events', 'external_job_events'] as $table) {
+        DB::table($table)->where('created_at', '<', $cutoff)->delete();
+    }
+})->dailyAt('03:40')->name('listing-events:prune')->withoutOverlapping();
 
 Schedule::command('jobs:sync')->everySixHours()->withoutOverlapping(45);
 

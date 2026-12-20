@@ -6,7 +6,8 @@ if ('IntersectionObserver' in window && document.querySelector('meta[name="csrf-
     let flushTimer;
 
     function flush() {
-        for (const [source, jobs] of pending) {
+        for (const [key, jobs] of pending) {
+            const [source, kind] = key.split(':');
             const ids = Array.from(jobs);
             while (ids.length) {
                 fetch('/listing-impressions', {
@@ -17,7 +18,7 @@ if ('IntersectionObserver' in window && document.querySelector('meta[name="csrf-
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                     },
-                    body: JSON.stringify({source, ids: ids.splice(0, 30)}),
+                    body: JSON.stringify({source, kind, ids: ids.splice(0, 30)}),
                 }).catch(() => {}); // Analytics must never interrupt job browsing.
             }
         }
@@ -37,9 +38,10 @@ if ('IntersectionObserver' in window && document.querySelector('meta[name="csrf-
             stop(card);
             if (!card.isConnected || document.hidden || key !== card.dataset.impression) return;
             observer.unobserve(card);
-            const [source, id] = key.split(':');
-            if (!pending.has(source)) pending.set(source, new Set());
-            pending.get(source).add(Number(id));
+            const [source, id, kind = 'direct'] = key.split(':');
+            const batch = source + ':' + kind;
+            if (!pending.has(batch)) pending.set(batch, new Set());
+            pending.get(batch).add(Number(id));
             flushTimer ??= setTimeout(flush, 150);
         }, 1000));
     }

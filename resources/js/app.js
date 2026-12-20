@@ -1,5 +1,6 @@
 import './impressions';
 import './quality';
+import './platform-analytics';
 
 document.addEventListener('alpine:init', () => {
     Alpine.data('zipLookup', (endpoint, zip) => ({

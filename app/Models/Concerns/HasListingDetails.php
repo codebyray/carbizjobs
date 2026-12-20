@@ -11,6 +11,8 @@ use App\Models\JobListing;
 use App\Models\SavedJob;
 use App\Models\State;
 use App\Models\ZipCode;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Validator;
@@ -78,6 +80,13 @@ trait HasListingDetails
             'id' => $this->getKey(),
             ...($via && $this instanceof JobListing ? ['via' => $via] : []),
         ]);
+    }
+
+    #[Scope]
+    protected function withoutSamples(Builder $query): void
+    {
+        $query->whereRaw("lower(apply_url) not like '%://carbizjobs.invalid/%'")
+            ->whereRaw("lower(apply_url) not like '%://carbizjobs.invalid'");
     }
 
     public function isSample(): bool

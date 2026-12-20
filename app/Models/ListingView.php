@@ -12,19 +12,21 @@ class ListingView extends Model
 {
     public const UPDATED_AT = null;
 
-    public static function record(Request $request, JobListing $job, ?string $source = null): void
+    public static function record(Request $request, JobListing|ExternalJob $job, ?string $source = null): void
     {
         if (! self::countable($request, $job)) {
             return;
         }
-        $job->views()->firstOrCreate(['visitor_id' => ListingEvents::visitor()]);
+        if ($job instanceof JobListing) {
+            $job->views()->firstOrCreate(['visitor_id' => ListingEvents::visitor()]);
+        }
         ListingEvents::record($job, 'view', $source ?? ListingEvents::source($request));
     }
 
-    public static function countable(Request $request, JobListing $job): bool
+    public static function countable(Request $request, JobListing|ExternalJob $job): bool
     {
         return ! $request->isMethod('head') && ! $request->prefetch()
-            && auth()->id() !== $job->employer->user_id && ! auth()->user()?->can('admin.access')
+            && ($job instanceof ExternalJob || auth()->id() !== $job->employer->user_id) && ! auth()->user()?->can('admin.access')
             && ! preg_match('/bot\b|crawler|spider|preview|slurp/i', (string) $request->userAgent());
     }
 

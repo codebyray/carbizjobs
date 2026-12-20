@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\ListingView;
 use Illuminate\Http\Request;
@@ -42,17 +43,20 @@ final class ListingEvents
         return session()->remember('job_visitor', fn () => (string) Str::uuid());
     }
 
-    public static function record(JobListing $job, string $event, string $source): void
+    public static function record(JobListing|ExternalJob $job, string $event, string $source): void
     {
-        DB::table('listing_events')->insertOrIgnore(self::row($job, $event, $source));
+        DB::table($job instanceof ExternalJob ? 'external_job_events' : 'listing_events')->insertOrIgnore(self::row($job, $event, $source));
     }
 
-    public static function impressions(Request $request, array $ids, string $source): void
+    public static function impressions(Request $request, array $ids, string $source, bool $partner = false): void
     {
-        $jobs = JobListing::visible()->whereKey($ids)->with('employer:id,user_id')->get(['id', 'employer_id', 'is_confidential']);
+        $jobs = $partner
+            ? ExternalJob::visible()->whereKey($ids)->get(['id'])
+            : JobListing::visible()->whereKey($ids)->with('employer:id,user_id')
+                ->get(['id', 'employer_id', 'is_confidential']);
         $rows = [];
         foreach ($jobs as $job) {
-            if ($job->is_confidential && in_array($source, ['company', 'directory'], true)) {
+            if (! $partner && $job->is_confidential && in_array($source, ['company', 'directory'], true)) {
                 continue;
             }
             if (ListingView::countable($request, $job)) {
@@ -60,16 +64,16 @@ final class ListingEvents
             }
         }
         if ($rows) {
-            DB::table('listing_events')->insertOrIgnore($rows);
+            DB::table($partner ? 'external_job_events' : 'listing_events')->insertOrIgnore($rows);
         }
     }
 
-    private static function row(JobListing $job, string $event, string $source): array
+    private static function row(JobListing|ExternalJob $job, string $event, string $source): array
     {
         $at = now();
 
         return [
-            'job_listing_id' => $job->id,
+            ($job instanceof ExternalJob ? 'external_job_id' : 'job_listing_id') => $job->id,
             'event' => $event,
             'source' => $source,
             'visitor_id' => $event === 'save' ? null : self::visitor(),

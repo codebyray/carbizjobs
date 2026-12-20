@@ -33,6 +33,9 @@
                     <flux:sidebar.item icon="squares-2x2" :href="route($dashboard)" :current="request()->routeIs($dashboard)">
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
+                    @if (auth()->user()->can(['admin.access', 'reports.view']))
+                        <flux:sidebar.item icon="chart-bar" :href="route('admin.analytics')" :current="request()->routeIs('admin.analytics')">Analytics</flux:sidebar.item>
+                    @endif
                     @if (auth()->user()->can(['admin.access', 'employers.view']))
                         @if (auth()->user()->can(['jobs.moderate', 'jobs.view']))
                             <flux:sidebar.item icon="clipboard-document-check" :href="route('admin.listings.index')" :current="request()->routeIs('admin.listings.*')">

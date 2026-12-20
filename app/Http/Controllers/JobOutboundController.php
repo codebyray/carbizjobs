@@ -20,7 +20,8 @@ class JobOutboundController
             && in_array(strtolower((string) parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)
             && parse_url($url, PHP_URL_HOST) !== 'carbizjobs.invalid', 404);
 
-        if ($job instanceof JobListing && ! ListingView::countable($request, $job)) {
+        $countable = ListingView::countable($request, $job);
+        if ($job instanceof JobListing && ! $countable) {
             return redirect()->away($url);
         }
         $click = $job->clicks()->make([
@@ -28,7 +29,7 @@ class JobOutboundController
         ]);
         $click->user()->associate($request->user());
         $click->save();
-        if ($job instanceof JobListing) {
+        if ($countable) {
             ListingEvents::record($job, 'click', ListingEvents::source($request));
         }
         if ($job instanceof ExternalJob && isset(config('job-feeds')[$job->source->slug])) {
