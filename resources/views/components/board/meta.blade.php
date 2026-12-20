@@ -1,4 +1,4 @@
-@props(['title', 'description', 'canonical', 'indexable' => true])
+@props(['title', 'description', 'canonical', 'indexable' => true, 'image' => null])
 <title>{{ $title }} | Car Business Jobs</title>
 <meta name="description" content="{{ $description }}">
 <link rel="canonical" href="{{ $canonical }}">
@@ -10,4 +10,4 @@
 <meta property="og:title" content="{{ $title }}">
 <meta property="og:description" content="{{ $description }}">
 <meta property="og:url" content="{{ $canonical }}">
-<meta property="og:image" content="{{ asset('images/automotive.webp') }}">
+<meta property="og:image" content="{{ $image ?: asset('images/automotive.webp') }}">

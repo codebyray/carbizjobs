@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
 
 class DemoJobs extends Command
 {
-    protected $signature = 'jobs:demo {--remove : Remove only the local preview data}';
+    protected $signature = 'jobs:demo {--remove : Remove only the local preview data} {--profiles-only : Fill missing example company details without refreshing jobs}';
 
     protected $description = 'Load or remove the local job board examples';
 
@@ -61,7 +61,10 @@ class DemoJobs extends Command
             if ($this->option('remove')) {
                 $this->removeSamples();
             } else {
-                $this->seedSamples();
+                if (! $this->option('profiles-only')) {
+                    $this->seedSamples();
+                }
+                $this->seedProfile();
             }
         });
 
@@ -133,6 +136,25 @@ class DemoJobs extends Command
                 $promotion = $order->promotion()->firstOrNew([]);
                 $order->promotion()->save($promotion->forceFill(['starts_at' => $posted, 'ends_at' => $job->expires_at]));
             }
+        }
+    }
+
+    private function seedProfile(): void
+    {
+        $company = Employer::whereSlug('cbj-example-summit-motor-group')
+            ->whereHas('user', fn ($query) => $query->whereEmail(self::OWNER))->first();
+        if (! $company) {
+            return;
+        }
+
+        $company->description ??= 'Summit Motor Group is a Denver dealership with a full-service repair shop. Our service advisors, technicians and customer care team help drivers across the Front Range.';
+        $company->culture ??= 'New technicians work alongside a senior tech on diagnostic jobs. We set aside time each week for hands-on training in the shop.';
+        $company->benefits ??= "Paid ASE certification training\nAnnual tool allowance\nMedical and dental coverage\nPaid time off";
+        if (! $company->zip_code && ! $company->city && ! $company->state_code && ($zip = ZipCode::find('80202'))) {
+            $company->fill(['zip_code' => $zip->code, 'city' => $zip->city, 'state_code' => $zip->state_code]);
+        }
+        if ($company->isDirty()) {
+            $company->save();
         }
     }
 

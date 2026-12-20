@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import "./board.css";
+@import "./company.css";
 @import "./auth.css";
 @import "./employer.css";
 @import "./portal.css";

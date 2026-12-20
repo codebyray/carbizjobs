@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\CandidateController;
+use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\ListingController;
@@ -110,11 +111,13 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     Route::middleware(['auth', 'verified', 'can:employer-portal'])->name('employer.')->group(function () {
         Route::get('locations/{zip}', [CompanyController::class, 'location'])->where('zip', '[0-9]{5}')->name('location');
         Route::get('companies', [CompanyController::class, 'index'])->middleware('can:company.own.view')->name('companies.index');
+        Route::get('companies/{company}/preview', [CompanyProfileController::class, 'preview'])
+            ->middleware('can:company.own.view')->name('companies.preview');
         Route::middleware('can:company.own.update')->name('companies.')->group(function () {
             Route::get('companies/create', [CompanyController::class, 'form'])->name('create');
             Route::post('companies', [CompanyController::class, 'save'])->name('store');
             Route::get('companies/{company}/edit', [CompanyController::class, 'form'])->name('edit');
-            Route::put('companies/{company}', [CompanyController::class, 'save'])->name('update');
+            Route::put('companies/{company}', [CompanyController::class, 'save'])->whereNumber('company')->name('update');
         });
 
         Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
@@ -137,6 +140,10 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     });
     require __DIR__.'/settings.php';
 });
+
+// Keep the account /companies/create route first on single-host installations.
+Route::domain($domain)->get('/companies/{slug}', [CompanyProfileController::class, 'show'])
+    ->where('slug', '[a-z0-9-]+')->name('companies.show');
 
 Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')->name('admin.')
     ->middleware(['auth', 'verified', 'can:admin.access'])->controller(ModerationController::class)->group(function () {

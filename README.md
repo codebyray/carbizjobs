@@ -77,23 +77,33 @@ Each job category belongs to one automotive department. Both kinds of listing sh
 
 ## Free employer posting
 
-Run `php artisan storage:link` once on each local installation to serve uploaded company logos. Verified employers manage their own profiles at `/companies` on the app host. Start at `/jobs/create` to add a company and continue straight to the job editor. New companies and changes to a company name or logo require approval. Jobs for a company awaiting approval are hidden from the public board.
+Run `php artisan storage:link` once on each local installation to serve uploaded company logos. Verified employers manage their own profiles at `/companies` on the app host. Start at `/jobs/create` to add a company and continue straight to the job editor. New companies and changes to a company name, website, logo or cover photo require approval. Jobs for a company awaiting approval are hidden from the public board.
 
 - Select a category, employment type and workplace. On-site and hybrid jobs use a U.S. ZIP code. Remote jobs can be nationwide or limited to specific states. Pay is entered in dollars and stored in cents.
 - Provide a public application or job details URL. The confidential option hides the name and logo on the board. Review the text and destination link for identifying details.
 - Save and preview a draft. The preview opens the destination without recording a click. Submit for review at no charge. The 30-day term starts on publication.
 - Use `/dashboard` to filter by status, see outbound clicks, withdraw a pending job, or close a published job. Editing a rejected, expired or closed job returns it to draft. Resubmit it for review.
 
+## Public company profiles
+
+Run `php artisan migrate` to add profile fields and assign each existing company a unique public URL. The internal slug stays unchanged. Public links such as `/companies/summit-motor-group` stay stable through name changes. Duplicate names receive a numeric suffix.
+
+Employers use **Companies → Edit profile** to add a logo, cover image, website, description, workplace culture and benefits (one per line). The ZIP lookup supplies the city and state. The profile omits the contact phone, street address, ZIP code and account information. Keep private details out of the text and uploaded images. The default banner uses the board’s automotive photo.
+
+A profile is public when its company is active and has a live direct job displaying its name. Confidential, expired, withdrawn, draft and partner jobs never appear on the page. Without an eligible opening the public URL returns 404 and the employer can preview saved content privately from **Companies**. Once an eligible opening is live again the same URL works. Changes to branding or the website temporarily hide the profile and listings during review. Text edits take effect immediately for an approved company. Existing listing and upgrade terms keep running.
+
+For local demos, `php artisan jobs:demo --profiles-only` fills missing Summit Motor Group profile fields without refreshing jobs. Demo-only profiles are excluded from indexing and the sitemap.
+
 ## Admin moderation
 
 Run `php artisan migrate` to add the moderation history table. Sign in with a verified administrator account. The admin dashboard opens at the root of the admin subdomain, or at `/admin` for a single-host installation. The queue shows the oldest five pending companies and jobs. Use Companies and Review jobs to search all records by status. Private drafts and partner jobs stay out of the queue.
 
-1. Open a pending company. Confirm its identity and contact details. Approve it or request changes with a reason. The employer can revise the rejected profile and resubmit from Companies.
+1. Open a pending company. Confirm its identity, website, images, public profile text and contact details. Approve it or request changes with a reason. The employer can revise the rejected profile and resubmit from Companies.
 2. Review each job separately. Inspect the actual destination and the candidate preview. Preview clicks do not affect analytics. Only an active company can have a job published. The destination and taxonomy are checked again at publication.
 3. Publish the job for 30 days or request changes. Closing a published job requires a reason. Employers see feedback in their portal and can edit and resubmit. Suspending a company blocks edits and hides its jobs immediately. Reinstatement restores only jobs with time left.
 4. Each decision records the reviewer, time, status change and feedback. If the underlying submission changes before a decision, the reviewer must check the refreshed details. Reviewers cannot decide their own submissions.
 
-Access requires `admin.access` and `employers.view`. Company decisions require `employers.update`. Job review requires `jobs.view` and `jobs.moderate`. Publication additionally requires `jobs.publish`. No email is sent by moderation.
+Access requires `admin.access` and `employers.view`. Company decisions require `employers.update`. Job review requires `jobs.view` and `jobs.moderate`. Publication additionally requires `jobs.publish`. Review notifications follow each recipient’s preferences.
 
 ## Optional paid upgrades
 

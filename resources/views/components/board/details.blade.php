@@ -3,7 +3,14 @@
 @else
     <h2>{{ $job->title }}</h2>
 @endif
-<p>{{ $company }} · {{ $location }}</p>
+<p>
+    @if ($companyUrl)
+        <a class="company-link" href="{{ $companyUrl }}">{{ $company }}</a>
+    @else
+        {{ $company }}
+    @endif
+    · {{ $location }}
+</p>
 <div class="job-meta">
     <span>{{ $job->employmentType->name }}</span>
     <span>{{ $workplace }}</span>

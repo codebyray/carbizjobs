@@ -38,10 +38,13 @@
         </div>
         @if (session('notice'))<div class="message success" role="status">{{ session('notice') }}</div>@endif
         <x-board.job :job="$job" standalone/>
-        @if ($indexable && !$job->is_confidential && $job->employer->description)
+        @if ($kind === 'direct' && ! $job->is_confidential)
             <section class="em-card em-fields">
                 <h2>About {{ $job->publicCompanyName() }}</h2>
-                <p class="whitespace-pre-line">{{ $job->employer->description }}</p>
+                @if ($job->employer->description)
+                    <p class="whitespace-pre-line">{{ Str::limit($job->employer->description, 360) }}</p>
+                @endif
+                <a class="em-link" href="{{ $job->employer->publicUrl() }}">View company and open positions →</a>
             </section>
         @endif
         @if ($links)

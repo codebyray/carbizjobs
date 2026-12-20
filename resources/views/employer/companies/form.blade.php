@@ -17,8 +17,12 @@
                 @if ($company->status->value === 'rejected')
                     <div class="message error">{{ $company->latestReview?->notes ?? 'Revise your company profile before resubmitting.' }}</div>
                 @elseif ($company->status->value === 'active')
-                    <div class="message">Changing the company name or logo hides this company’s listings until the new branding is approved.</div>
+                    <div class="message">Changing the name, logo, cover photo or website sends the company back for approval. Its profile and listings will be hidden during review. Listing and upgrade dates stay the same.</div>
                 @endif
+                <div>
+                    <h2>Public profile</h2>
+                    <p>After approval, your profile is public while you have at least one live, non-confidential job.</p>
+                </div>
                 <label>Company name<input name="name" maxlength="150" required value="{{ old('name', $company->name) }}" autocomplete="organization" placeholder="Dealership or shop name"></label>
                 <label>Website (optional)<input type="url" name="website" value="{{ old('website', $company->website) }}" placeholder="https://example.com"></label>
                 @if ($company->logo_path)
@@ -27,12 +31,38 @@
                 <label>Logo (optional)<input type="file" name="logo" accept="image/png,image/jpeg,image/webp">
                     <small>PNG, JPG or WebP up to 2 MB. Square images work best.</small>
                 </label>
+                @if ($company->cover_path)
+                    <div>
+                        <img class="mb-3 aspect-[4/1] w-full rounded-lg object-cover" src="{{ $company->coverUrl() }}" alt="Current company cover">
+                        <label class="em-check"><input type="checkbox" name="remove_cover" value="1" @checked(old('remove_cover'))> Remove current cover</label>
+                    </div>
+                @endif
+                <label>Cover photo (optional)<input type="file" name="cover" accept="image/png,image/jpeg,image/webp">
+                    <small>Choose a wide PNG, JPG or WebP up to 4 MB. Use at least 800 × 240 pixels. Keep the subject near the center.</small>
+                </label>
+                <x-employer.zip :model="$company"/>
+                <small>Only the city and state appear on your profile. Keep private contact information out of the text and photos.</small>
+            </section>
+            <section class="em-card em-fields">
+                <h2>Working here</h2>
                 <label>About the company (optional)<textarea name="description" rows="3" maxlength="3000">{{ old('description', $company->description) }}</textarea></label>
+                <label>Workplace culture (optional)
+                    <textarea name="culture" rows="4" maxlength="2000" placeholder="How does your team work together? What training or career paths do you offer?">{{ old('culture', $company->culture) }}</textarea>
+                </label>
+                <label>Benefits (optional)
+                    <textarea name="benefits" rows="4" maxlength="1500" placeholder="Paid ASE training&#10;Tool allowance&#10;Health and dental coverage">{{ old('benefits', $company->benefits) }}</textarea>
+                    <small>List one benefit per line.</small>
+                </label>
+            </section>
+            <section class="em-card em-fields">
+                <div>
+                    <h2>Private contact details</h2>
+                    <p>Only your account and the review team can see these fields.</p>
+                </div>
                 <div class="em-pair">
                     <label>Phone (optional)<input type="tel" name="phone" maxlength="30" value="{{ old('phone', $company->phone) }}"></label>
                     <label>Address (optional)<input name="address" maxlength="255" value="{{ old('address', $company->address) }}"></label>
                 </div>
-                <x-employer.zip :model="$company"/>
             </section>
             <button type="submit" class="em-btn primary">{{ $company->status->value === 'rejected' ? 'Resubmit company for review' : ($posting ? 'Save and continue to job' : 'Save company') }}</button>
         </form>

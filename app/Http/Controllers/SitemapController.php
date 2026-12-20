@@ -8,7 +8,7 @@ use Illuminate\Http\Response;
 
 final class SitemapController
 {
-    // Each listing contributes at most five URLs including its browse pages.
+    // Each listing contributes at most six URLs including its company and browse pages.
     private const PER_FILE = 2500;
 
     public function __invoke(?int $page = null): Response
@@ -21,10 +21,13 @@ final class SitemapController
         } else {
             abort_if($page !== null && ($pages === 1 || $page > $pages), 404);
             $urls = $page === null || $page === 1 ? [route('home'), route('jobs.index')] : [];
-            $jobs = $query->select(['id', 'title', 'workplace', 'city', 'state_code', 'job_category_id'])
-                ->with(['state', 'category.department'])->orderBy('id')->forPage($page ?? 1, self::PER_FILE)->get();
+            $jobs = $query->select(['id', 'title', 'workplace', 'city', 'state_code', 'job_category_id', 'employer_id', 'is_confidential'])
+                ->with(['state', 'category.department', 'employer:id,profile_slug'])->orderBy('id')->forPage($page ?? 1, self::PER_FILE)->get();
             foreach ($jobs as $job) {
                 $urls[] = $job->publicUrl();
+                if (! $job->is_confidential) {
+                    $urls[] = $job->employer->publicUrl();
+                }
                 array_push($urls, ...array_keys(JobDirectory::links($job)));
             }
         }

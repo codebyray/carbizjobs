@@ -100,7 +100,7 @@ test('partner pages, demo listings, filtered boards, accounts and outbound URLs 
 
 test('only populated public directories are linked and every sitemap entry resolves', function () {
     $job = $this->opening;
-    JobListing::factory()->published()->create(['title' => 'Second technician']);
+    $second = JobListing::factory()->published()->create(['title' => 'Second technician']);
     $draft = JobListing::factory()->create();
     $this->get(route('robots'))->assertOk()->assertSee('Sitemap: '.route('sitemap'));
     $this->get('https://app.carbizjobs.test/robots.txt')->assertSee('Disallow: /')->assertDontSee('Sitemap');
@@ -108,7 +108,8 @@ test('only populated public directories are linked and every sitemap entry resol
         ->assertDontSee($draft->publicUrl())->assertSee($job->publicUrl());
     $xml = simplexml_load_string($map->getContent());
     $urls = array_map(fn ($node) => (string) $node->loc, iterator_to_array($xml->url, false));
-    expect($urls)->toHaveCount(8)->toContain(route('jobs.place', ['california', 'moreno-valley']),
+    expect($urls)->toHaveCount(10)->toContain($job->employer->publicUrl(), $second->employer->publicUrl(),
+        route('jobs.place', ['california', 'moreno-valley']),
         route('jobs.category', ['automotive-technician', 'california']));
     foreach ($urls as $url) {
         $this->get($url)->assertOk()->assertSee('rel="canonical" href="'.$url.'"', false);

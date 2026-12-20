@@ -15,6 +15,13 @@
                 <div class="em-main">
                     <strong>{{ $company->name }}</strong>
                     <p>{{ $company->job_listings_count }} {{ Str::plural('listing', $company->job_listings_count) }}</p>
+                    <div class="em-row mt-2 text-sm">
+                        @if ($company->public_openings_exists)
+                            <a class="em-link" href="{{ $company->publicUrl() }}">View public profile ↗</a>
+                        @else
+                            <a class="em-link" href="{{ route('employer.companies.preview', $company) }}">Preview profile →</a>
+                        @endif
+                    </div>
                     @if (in_array($company->status->value, ['rejected', 'suspended']) && $company->latestReview?->notes)
                         <p class="whitespace-pre-line">{{ $company->latestReview->notes }}</p>
                     @endif
@@ -29,5 +36,5 @@
         @endforelse
     </section>
     {{ $companies->links() }}
-    <p>New companies are reviewed before their listings go live. You can submit jobs while your company is pending.</p>
+    <p>You can submit jobs while your company is pending. Your public page appears once an approved job shows the company name.</p>
 </x-employer.layout>

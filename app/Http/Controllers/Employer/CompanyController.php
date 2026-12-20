@@ -8,6 +8,7 @@ use App\Models\ZipCode;
 use App\Rules\PublicWebLink;
 use App\Services\BoardNotices;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ class CompanyController
     public function index(Request $request): View
     {
         return view('employer.companies.index', [
-            'companies' => $request->user()->employers()->with('latestReview')->withCount('jobListings')->orderBy('name')->paginate(12),
+            'companies' => $request->user()->employers()->with('latestReview')->withCount('jobListings')->withExists('publicOpenings')->orderBy('name')->paginate(12),
         ]);
     }
 
@@ -42,6 +43,9 @@ class CompanyController
             'name' => ['required', 'string', 'max:150'],
             'website' => ['nullable', 'string', new PublicWebLink],
             'description' => ['nullable', 'string', 'max:3000'],
+            'culture' => ['nullable', 'string', 'max:2000'],
+            'benefits' => ['nullable', 'string', 'max:1500'],
+            'cover' => ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg,webp', 'max:4096', 'dimensions:min_width=800,min_height=240,max_width=6000,max_height=4096'],
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string', 'max:255'],
             'zip_code' => ['nullable', 'string', 'regex:/^\d{5}$/', 'exists:zip_codes,code'],
@@ -49,26 +53,37 @@ class CompanyController
         ]);
         $values['zip_code'] ??= null;
         $zip = $request->filled('zip_code') ? ZipCode::findOrFail($values['zip_code']) : null;
-        unset($values['logo']);
-        $path = null;
-        if ($request->hasFile('logo')) {
-            $path = $request->file('logo')->store('company-logos', 'public');
-            if (! $path) {
-                throw ValidationException::withMessages(['logo' => 'Unable to store the logo. Please try again.']);
-            }
-        }
+        unset($values['logo'], $values['cover']);
+        $images = ['logo' => 'company-logos', 'cover' => 'company-covers'];
+        $uploads = [];
 
         try {
-            [$company, $previous] = DB::transaction(function () use ($company, $request, $values, $zip, $path) {
+            foreach ($images as $field => $folder) {
+                if ($request->hasFile($field)) {
+                    $path = $request->file($field)->store($folder, 'public');
+                    if (! $path) {
+                        throw ValidationException::withMessages([$field => "Unable to store the $field. Please try again."]);
+                    }
+                    $uploads[$field] = $path;
+                }
+            }
+
+            [$company, $previous] = DB::transaction(function () use ($company, $request, $values, $zip, $images, $uploads) {
                 $profile = $company->exists ? Employer::lockForUpdate()->findOrFail($company->id) : $company;
                 abort_unless($profile->user_id === $request->user()->id && $profile->status !== EmployerStatus::Suspended, 403);
-                $previous = $profile->logo_path;
+                $previous = [];
                 $profile->fill($values + ['city' => $zip?->city, 'state_code' => $zip?->state_code]);
-                if ($path || $request->boolean('remove_logo')) {
-                    $profile->logo_path = $path;
+                foreach ($images as $field => $folder) {
+                    if (isset($uploads[$field]) || $request->boolean('remove_'.$field)) {
+                        $attribute = $field.'_path';
+                        if (Str::startsWith($profile->$attribute ?? '', $folder.'/')) {
+                            $previous[] = $profile->$attribute;
+                        }
+                        $profile->$attribute = $uploads[$field] ?? null;
+                    }
                 }
 
-                if ($profile->isDirty(['name', 'logo_path']) || $profile->status === EmployerStatus::Rejected) {
+                if ($profile->isDirty(['name', 'logo_path', 'cover_path', 'website']) || $profile->status === EmployerStatus::Rejected) {
                     $profile->status = EmployerStatus::Pending;
                 }
                 $profile->save();
@@ -79,14 +94,19 @@ class CompanyController
                 return [$profile, $previous];
             });
         } catch (\Throwable $error) {
-            if ($path) {
-                Storage::disk('public')->delete($path);
+            if ($uploads) {
+                Storage::disk('public')->delete(array_values($uploads));
+            }
+
+            // Two new employers can reserve the same name before either transaction commits.
+            if (! $company->exists && $error instanceof UniqueConstraintViolationException && str_contains($error->getMessage(), 'profile_slug')) {
+                throw ValidationException::withMessages(['name' => 'Another company just registered this name. Save again to get a unique profile link.']);
             }
 
             throw $error;
         }
 
-        if ($previous && $previous !== $company->logo_path && Str::startsWith($previous, 'company-logos/')) {
+        if ($previous) {
             Storage::disk('public')->delete($previous);
         }
 
@@ -94,7 +114,9 @@ class CompanyController
             return to_route('employer.listings.create', ['company' => $company->id]);
         }
 
-        return to_route('employer.companies.index')->with('notice', 'Company profile saved.');
+        return to_route('employer.companies.index')->with('notice', $company->status === EmployerStatus::Pending
+            ? 'Company saved and submitted for review. Your profile and jobs are hidden until approval.'
+            : 'Company profile saved.');
     }
 
     public function location(string $zip): array

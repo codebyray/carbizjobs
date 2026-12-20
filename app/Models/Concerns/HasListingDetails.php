@@ -2,6 +2,7 @@
 
 namespace App\Models\Concerns;
 
+use App\Enums\PayBasis;
 use App\Enums\Workplace;
 use App\Models\EmploymentType;
 use App\Models\JobCategory;
@@ -33,6 +34,33 @@ trait HasListingDetails
                 'expires_at' => ['nullable', 'date', Rule::when(filled($listing->published_at), 'after:published_at')],
             ])->validate();
         });
+    }
+
+    public function payLabel(): string
+    {
+        $min = $this->pay_min_cents;
+        $max = $this->pay_max_cents;
+        $usd = fn ($value) => '$'.number_format($value / 100, $value % 100 ? 2 : 0);
+
+        if ($min === null && $max === null) {
+            return $this->pay_notes ?? '';
+        }
+
+        $range = match (true) {
+            $min === null => 'Up to '.$usd($max),
+            $max === null => 'From '.$usd($min),
+            $min === $max => $usd($min),
+            default => $usd($min).' – '.$usd($max),
+        };
+
+        return $range.match ($this->pay_basis) {
+            PayBasis::Hourly => ' / hr',
+            PayBasis::Annual => ' / yr',
+            PayBasis::FlatRate => ' flat rate',
+            PayBasis::Commission => ' commission',
+            PayBasis::BasePlusCommission => ' + commission',
+            default => '',
+        };
     }
 
     public function publicSlug(): string

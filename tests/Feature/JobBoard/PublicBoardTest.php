@@ -24,6 +24,9 @@ test('sample board is ordered, searchable, filterable and removable without touc
     $this->seed(JobBoardSeeder::class);
     $this->artisan('jobs:demo')->assertSuccessful();
     $this->artisan('jobs:demo')->assertSuccessful();
+    $this->artisan('jobs:demo --profiles-only')->assertSuccessful();
+    $this->get(route('companies.show', 'summit-motor-group'))->assertOk()->assertSee('Annual tool allowance')
+        ->assertSee('Automotive Technician')->assertSee('noindex, follow');
     $this->assertDatabaseCount('job_listings', 13);
     $this->assertDatabaseCount('external_jobs', 4);
 

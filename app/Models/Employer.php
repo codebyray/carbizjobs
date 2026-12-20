@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\EmployerStatus;
+use App\Support\CompanySlug;
 use App\Support\JobIdentity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'website', 'logo_path', 'description', 'phone', 'address', 'city', 'state_code', 'zip_code'])]
+#[Fillable(['name', 'website', 'logo_path', 'description', 'culture', 'benefits', 'phone', 'address', 'city', 'state_code', 'zip_code'])]
 class Employer extends Model
 {
     use HasFactory, SoftDeletes;
@@ -45,11 +46,27 @@ class Employer extends Model
         });
 
         static::creating(function (self $employer): void {
+            $employer->profile_slug = CompanySlug::available($employer->name);
             $employer->slug ??= Str::limit(Str::slug($employer->name), 200, '').'-'.Str::lower(Str::ulid());
         });
     }
 
     private const ACCEPTING = [EmployerStatus::Active, EmployerStatus::Pending];
+
+    public function publicUrl(): string
+    {
+        return route('companies.show', $this->profile_slug);
+    }
+
+    public function coverUrl(): ?string
+    {
+        return $this->cover_path ? Storage::disk('public')->url($this->cover_path) : null;
+    }
+
+    public function publicOpenings(): HasMany
+    {
+        return $this->jobListings()->visible()->where('is_confidential', false);
+    }
 
     public function logoUrl(): ?string
     {

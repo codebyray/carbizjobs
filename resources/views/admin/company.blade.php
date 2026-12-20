@@ -16,6 +16,9 @@
                         <x-employer.logo :company="$company"/>
                         <h2>{{ $company->name }}</h2>
                     </div>
+                    @if ($company->cover_path)
+                        <img class="aspect-[4/1] w-full rounded-lg object-cover" src="{{ $company->coverUrl() }}" alt="Company cover">
+                    @endif
                     <div class="em-pair">
                         <div>
                             <strong>Account owner</strong>
@@ -37,7 +40,21 @@
                             <p><a class="em-link" target="_blank" rel="noopener noreferrer" href="{{ $company->website }}">{{ $company->website }} ↗</a></p>
                         </div>
                     @endif
-                    <p class="whitespace-pre-line">{{ $company->description ?? 'No company description provided.' }}</p>
+                    <div>
+                        <strong>About the company</strong>
+                        <p class="whitespace-pre-line">{{ $company->description ?? 'No company description provided.' }}</p>
+                    </div>
+                    @foreach (['culture' => 'Workplace culture', 'benefits' => 'Benefits'] as $field => $label)
+                        @if ($company->$field)
+                            <div>
+                                <strong>{{ $label }}</strong>
+                                <p class="whitespace-pre-line">{{ $company->$field }}</p>
+                            </div>
+                        @endif
+                    @endforeach
+                    @if ($publicProfile)
+                        <a class="em-link" href="{{ $company->publicUrl() }}">View public profile ↗</a>
+                    @endif
                 </section>
             </div>
             <aside>
