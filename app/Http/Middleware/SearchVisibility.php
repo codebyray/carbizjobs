@@ -12,7 +12,7 @@ final class SearchVisibility
     {
         $response = $next($request);
 
-        if (! $request->routeIs('home', 'jobs.index', 'jobs.listing', 'jobs.partner', 'jobs.show', 'jobs.place', 'jobs.category', 'companies.show', 'sitemap', 'sitemap.jobs', 'robots')) {
+        if (! $request->routeIs('home', 'jobs.index', 'jobs.listing', 'jobs.partner', 'jobs.show', 'jobs.place', 'jobs.category', 'companies.show', 'companies.index', 'sitemap', 'sitemap.jobs', 'robots')) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         } elseif ($request->routeIs('jobs.partner')) {
             $response->headers->set('X-Robots-Tag', 'noindex, follow');

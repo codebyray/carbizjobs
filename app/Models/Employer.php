@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BusinessType;
 use App\Enums\EmployerStatus;
 use App\Support\CompanySlug;
 use App\Support\JobIdentity;
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'website', 'logo_path', 'description', 'culture', 'benefits', 'phone', 'address', 'city', 'state_code', 'zip_code'])]
+#[Fillable(['name', 'business_type', 'website', 'logo_path', 'description', 'culture', 'benefits', 'phone', 'address', 'city', 'state_code', 'zip_code'])]
 class Employer extends Model
 {
     use HasFactory, SoftDeletes;
@@ -30,6 +31,7 @@ class Employer extends Model
     {
         return [
             'status' => EmployerStatus::class,
+            'business_type' => BusinessType::class,
         ];
     }
 
@@ -65,7 +67,7 @@ class Employer extends Model
 
     public function publicOpenings(): HasMany
     {
-        return $this->jobListings()->visible()->where('is_confidential', false);
+        return $this->jobListings()->publiclyAttributed();
     }
 
     public function logoUrl(): ?string

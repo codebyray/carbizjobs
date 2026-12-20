@@ -1,0 +1,122 @@
+.company-nav [aria-current] { color: #066dc4 }
+.company-directory .board-hero {
+    padding-block: clamp(32px, 4vw, 54px);
+    background-position: center, right center;
+    background-size: cover;
+    background-image: linear-gradient(90deg, #071529 12%, #071529e8 36%, #07152966 67%, #0715291a), var(--hero-image);
+}
+.company-directory h1 { font-size: clamp(34px, 4vw, 50px) }
+.company-directory .board-hero p { margin: 12px 0 24px; text-wrap: balance }
+.company-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 130px minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 7px;
+    background: white;
+    border-radius: 13px;
+    color: var(--ink);
+    box-shadow: 0 8px 25px #020d221f;
+}
+.company-search label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-inline: 16px;
+    min-width: 0;
+}
+.company-search label + label { border-left: 1px solid #d3dce6 }
+.company-search :is(input,select) { width: 100%; min-width: 0; height: 36px; font-size: 16px }
+.company-search input::placeholder, .company-search svg { color: #607189 }
+.company-search svg, .company-card svg { flex: none }
+.company-search .board-button { min-height: 50px; padding-inline: 26px; font-size: 16px }
+.company-results { padding-block: 32px 60px; scroll-margin-top: 12px }
+.company-results-bar, .company-results-bar label, .company-card :is(a, footer, li span) {
+    display: flex;
+    align-items: center;
+}
+.company-results-bar { gap: 16px; flex-wrap: wrap; margin-bottom: 20px }
+.company-results-bar label { margin-left: auto; gap: 10px; color: var(--muted); font-size: 14px }
+.company-results-bar select {
+    font-weight: 600; color: var(--ink); padding: 9px 12px;
+    border: 1px solid var(--line); border-radius: 9px; background: white;
+}
+.company-area { color: var(--muted); margin: -8px 0 20px; overflow-wrap: anywhere }
+.company-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-bottom: 28px }
+.company-card, .company-empty {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: white;
+    box-shadow: 0 3px 9px #101d3305;
+    overflow-wrap: anywhere;
+}
+.company-card { display: flex; flex-direction: column; padding-inline: 21px }
+.company-card .company-identity { gap: 14px; padding-block: 21px }
+.company-card .em-logo { height: 52px; width: 52px; border-radius: 13px }
+.company-card span.em-logo { background: #edf6ff; border-color: #d4eaff; font-size: 18px }
+.company-card h3, .company-empty h3 { font-size: 19px; font-weight: 700; letter-spacing: -.025em; line-height: 1.25 }
+.company-card p, .company-card li span { color: var(--muted); font-size: 14px; margin-top: 4px; gap: 5px }
+.company-card ul { flex: 1 }
+.company-card li { border-top: 1px solid #e6edf6 }
+.company-card li a { justify-content: space-between; gap: 14px; padding-block: 14px }
+.company-card li strong { font-weight: 600 }
+.company-card li a > svg { color: #8294ac }
+.company-card footer {
+    border-top: 1px solid #e6edf6; justify-content: space-between; gap: 10px;
+    padding-block: 16px; font-size: 14px; font-weight: 600; flex-wrap: wrap;
+}
+.company-card footer span { color: #09634b; background: #e6f7ef; font-size: 13px; border-radius: 7px; padding: 4px 9px }
+.company-card footer a { gap: 6px }
+.company-card footer a, .company-card a:hover, .company-card li a:hover > svg { color: #066dc4 }
+.company-card a:hover :is(h3,strong), .company-card footer a:hover { text-decoration: underline; text-underline-offset: 3px }
+.company-empty { padding: 52px 20px; text-align: center; display: grid; justify-items: center; gap: 14px }
+.company-empty svg { color: var(--blue) }
+.company-empty p { color: var(--muted); margin-bottom: 6px }
+@media (min-width: 891px) and (max-width: 1140px) {
+    .board-nav nav { gap: 16px }
+    .board-nav .board-brand { width: 190px }
+    .board-nav .board-actions { gap: 12px }
+    .board-nav .board-button { padding-inline: 14px }
+}
+@media (max-width: 1020px) {
+    .company-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .company-search label { padding-inline: 10px }
+    .company-search .board-button { padding-inline: 16px }
+    .company-search { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 108px minmax(0, 1fr) auto }
+}
+@media (max-width: 860px) {
+    .company-search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px; row-gap: 8px }
+    .company-search label:nth-child(4) { grid-column: 1 / 3; border-left: 0 }
+    .company-search .board-button { min-height: 44px }
+}
+@media (max-width: 680px) {
+    .company-directory h1 { font-size: clamp(25px, 8vw, 36px) }
+    .company-directory .board-hero {
+        padding-block: 26px;
+        background-image: linear-gradient(90deg, #071529fa, #07152999), var(--hero-image);
+    }
+    .company-directory .board-hero p { font-size: 15px; margin: 9px 0 18px }
+    .company-grid { grid-template-columns: minmax(0, 1fr); gap: 15px }
+    .company-card { padding-inline: 17px }
+    .company-card .company-identity { padding-block: 17px }
+    .company-search { grid-template-columns: minmax(0, 1fr) 105px; row-gap: 0; padding: 9px }
+    .company-search label { height: 48px }
+    .company-search label:first-child, .company-search label:nth-child(4), .company-search button { grid-column: 1 / -1 }
+    .company-search label:nth-child(2), .company-search label:nth-child(4) { border: 0; border-top: 1px solid var(--line) }
+    .company-search label:nth-child(3) { border-top: 1px solid var(--line) }
+    .company-search button { margin-top: 6px }
+    .company-results { padding-block: 24px 40px }
+    .company-results-bar { gap: 12px; margin-bottom: 16px }
+    .company-results-bar h2 { font-size: 20px }
+    .company-results-bar label { width: 100%; justify-content: space-between }
+    .company-results-bar select { font-size: 16px }
+    .company-results-bar .board-clear { margin-left: auto }
+}
+@media (max-width: 365px) {
+    .company-search label:nth-child(2) { gap: 6px; padding-inline: 6px }
+    .company-search input::placeholder { font-size: 14px }
+}
+@media (max-width: 540px) {
+    .company-nav .board-brand { width: min(42vw, 190px) }
+    .company-nav .board-actions { font-size: 13px; gap: 12px }
+    .company-nav .board-actions [aria-current], .company-nav .board-actions:not(:has([aria-current])) > a:first-child { display: none }
+}

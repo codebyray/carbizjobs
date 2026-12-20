@@ -24,6 +24,15 @@
                     <p>After approval, your profile is public while you have at least one live, non-confidential job.</p>
                 </div>
                 <label>Company name<input name="name" maxlength="150" required value="{{ old('name', $company->name) }}" autocomplete="organization" placeholder="Dealership or shop name"></label>
+                <label>Business type (optional)
+                    <select name="business_type">
+                        <option value="">Not specified</option>
+                        @foreach (\App\Enums\BusinessType::cases() as $type)
+                            <option value="{{ $type->value }}" @selected(old('business_type', $company->business_type?->value) === $type->value)>{{ $type->label() }}</option>
+                        @endforeach
+                    </select>
+                    <small>Helps candidates filter the company directory. You can leave this blank and still appear in searches.</small>
+                </label>
                 <label>Website (optional)<input type="url" name="website" value="{{ old('website', $company->website) }}" placeholder="https://example.com"></label>
                 @if ($company->logo_path)
                     <div class="em-row"><x-employer.logo :company="$company"/><label class="em-check"><input type="checkbox" name="remove_logo" value="1"> Remove current logo</label></div>

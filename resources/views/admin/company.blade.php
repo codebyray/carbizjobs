@@ -14,7 +14,10 @@
                 <section class="em-card em-fields">
                     <div class="em-row">
                         <x-employer.logo :company="$company"/>
-                        <h2>{{ $company->name }}</h2>
+                        <div>
+                            <h2>{{ $company->name }}</h2>
+                            @if ($company->business_type)<p>{{ $company->business_type->label() }}</p>@endif
+                        </div>
                     </div>
                     @if ($company->cover_path)
                         <img class="aspect-[4/1] w-full rounded-lg object-cover" src="{{ $company->coverUrl() }}" alt="Company cover">

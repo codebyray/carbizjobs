@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\CandidateController;
+use App\Http\Controllers\CompanyDirectoryController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer\CompanyController;
@@ -37,6 +38,8 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('/sitemaps/jobs-{page}.xml', SitemapController::class)->where('page', '[1-9][0-9]{0,6}')->name('sitemap.jobs');
     Route::get('/jobs/in/{state}/{city?}', JobDirectoryController::class)->name('jobs.place');
     Route::get('/jobs/category/{category}/{state?}', JobDirectoryController::class)->name('jobs.category');
+    // On single-host sites, /companies belongs to the employer account.
+    Route::get($domain ? '/companies' : '/hiring-companies', CompanyDirectoryController::class)->name('companies.index');
     Route::view('/', 'welcome')->name('home');
     Route::view('/jobs', 'welcome')->name('jobs.index');
     Route::get('/jobs/department/{department}', function (string $department) {

@@ -7,6 +7,7 @@
             </a>
             <nav aria-label="Main" :class="{ 'is-open': menu }">
                 <a href="{{ route('jobs.index', $boardQuery) }}" class="current" @click="menu = false">Find jobs</a>
+                <a href="{{ route('companies.index') }}">Companies</a>
                 <div class="relative" @click.outside="departments = false" @focusout="if (!$el.contains($event.relatedTarget)) departments = false">
                     <button type="button" @click="departments = !departments" :aria-expanded="departments">
                         Departments <flux:icon.chevron-down class="size-4"/>
@@ -209,6 +210,7 @@
         <div class="board-wrap">
             <a href="{{ route('home') }}"><img src="{{ asset('images/logo_white.png') }}" width="210" height="30" alt="Car Business Jobs"></a>
             <a href="{{ route('jobs.index', $boardQuery) }}">Find jobs</a>
+            <a href="{{ route('companies.index') }}">Companies</a>
             <button @click="$refs.hiring.showModal()">For employers</button>
             @guest <a href="{{ route('register') }}">Create account</a> @endguest
             <span>© {{ now()->year }} Car Business Jobs</span>

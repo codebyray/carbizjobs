@@ -57,6 +57,7 @@
                         </flux:sidebar.item>
                     @endif
                     @can('candidate-portal')
+                        <flux:sidebar.item icon="building-office" icon:trailing="arrow-up-right" :href="route('companies.index')" :current="false">Browse companies</flux:sidebar.item>
                         @can('jobs.saved.view')
                             <flux:sidebar.item icon="bookmark" :href="route('candidate.saved')" :current="request()->routeIs('candidate.saved')">Saved jobs</flux:sidebar.item>
                         @endcan

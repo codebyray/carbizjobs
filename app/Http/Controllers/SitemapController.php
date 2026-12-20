@@ -21,6 +21,9 @@ final class SitemapController
         } else {
             abort_if($page !== null && ($pages === 1 || $page > $pages), 404);
             $urls = $page === null || $page === 1 ? [route('home'), route('jobs.index')] : [];
+            if (($page === null || $page === 1) && (clone $query)->where('is_confidential', false)->exists()) {
+                $urls[] = route('companies.index');
+            }
             $jobs = $query->select(['id', 'title', 'workplace', 'city', 'state_code', 'job_category_id', 'employer_id', 'is_confidential'])
                 ->with(['state', 'category.department', 'employer:id,profile_slug'])->orderBy('id')->forPage($page ?? 1, self::PER_FILE)->get();
             foreach ($jobs as $job) {

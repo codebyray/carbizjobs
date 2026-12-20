@@ -92,7 +92,15 @@ Employers use **Companies → Edit profile** to add a logo, cover image, website
 
 A profile is public when its company is active and has a live direct job displaying its name. Confidential, expired, withdrawn, draft and partner jobs never appear on the page. Without an eligible opening the public URL returns 404 and the employer can preview saved content privately from **Companies**. Once an eligible opening is live again the same URL works. Changes to branding or the website temporarily hide the profile and listings during review. Text edits take effect immediately for an approved company. Existing listing and upgrade terms keep running.
 
-For local demos, `php artisan jobs:demo --profiles-only` fills missing Summit Motor Group profile fields without refreshing jobs. Demo-only profiles are excluded from indexing and the sitemap.
+For local demos, `php artisan jobs:demo --profiles-only` fills empty business types on sample employers and missing Summit Motor Group profile fields without refreshing jobs. Demo-only profiles are excluded from indexing and the sitemap.
+
+## Employer directory
+
+The public **Companies** link opens `/companies` on the public site. On single-host installations the directory uses `/hiring-companies` so employer account management keeps its existing URL. Apply the business type migration with `php artisan migrate`. Employers can set their optional type under **Companies → Edit profile**. Unclassified employers are included in the unfiltered results.
+
+The directory lists approved employers with at least one live, non-confidential direct opening. Searches combine company names and job titles with job locations. A city or ZIP uses the board’s 25-mile default, with exact and other distance options. A state also includes remote jobs open to that state. A company's headquarters alone cannot satisfy a location filter. The cards show up to two matching jobs and the count is scoped to that search. A profile link opens all of the company's public positions.
+
+Sort by name, number of matching openings or most recent matching posting. Filters and sorting are preserved in pagination links. Filtered searches and empty results are marked noindex.
 
 ## Admin moderation
 

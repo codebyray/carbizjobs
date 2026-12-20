@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\BusinessType;
 use App\Enums\EmployerStatus;
 use App\Enums\ListingStatus;
 use App\Enums\PromotionType;
@@ -141,8 +142,26 @@ class DemoJobs extends Command
 
     private function seedProfile(): void
     {
-        $company = Employer::whereSlug('cbj-example-summit-motor-group')
-            ->whereHas('user', fn ($query) => $query->whereEmail(self::OWNER))->first();
+        $types = [
+            'summit-motor-group' => BusinessType::Dealership,
+            'pacific-coast-auto' => BusinessType::Repair,
+            'apex-automotive' => BusinessType::Dealership,
+            'northline-motors' => BusinessType::Parts,
+            'canyon-auto-group' => BusinessType::Dealership,
+            'blue-ridge-motors' => BusinessType::Repair,
+            'lakefront-automotive' => BusinessType::Collision,
+            'silverline-auto' => BusinessType::Dealership,
+        ];
+        $companies = Employer::whereHas('user', fn ($query) => $query->whereEmail(self::OWNER))
+            ->where('slug', 'like', 'cbj-example-%')->get()->keyBy('slug');
+        foreach ($types as $slug => $type) {
+            $example = $companies->get('cbj-example-'.$slug);
+            if ($example && ! $example->business_type) {
+                $example->update(['business_type' => $type]);
+            }
+        }
+
+        $company = $companies->get('cbj-example-summit-motor-group');
         if (! $company) {
             return;
         }

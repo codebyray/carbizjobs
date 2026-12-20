@@ -21,6 +21,7 @@ Use `$job->publicUrl()` for candidate links, shares and emails. Old numeric URLs
 | `/jobs/partner/service-advisor-denver-co-123` | Readable link with attribution, noindex and no structured posting. |
 | `/jobs/in/colorado`, `/jobs/in/colorado/denver` | Physical jobs in the state or city. Remote openings appear in the appropriate category and board searches. |
 | `/jobs/category/service-advisor`, `/jobs/category/service-advisor/colorado` | Active categories with visible direct openings. Empty collections return 404. |
+| `/companies` | Directory of approved companies hiring now. Check combined searches, business types, sorting and the separate employer account route. The single-host directory uses `/hiring-companies`. |
 | `/companies/summit-motor-group` | Approved employer profiles appear while a named opening is live. Check that confidential jobs are omitted from both the list and count. |
 | `/jobs?q=technician` | Filter results use noindex with the base board as canonical. |
 

@@ -10,19 +10,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="board antialiased">
-    <header class="board-header">
-        <div class="board-wrap board-nav">
-            <a class="board-brand" href="{{ route('home') }}"><img src="{{ asset('images/logo.png') }}" width="300" height="43" alt="Car Business Jobs"></a>
-            <div class="board-actions">
-                <a href="{{ route('jobs.index') }}">All jobs</a>
-                @auth
-                    <a class="board-clear" href="{{ route(auth()->user()->dashboardRoute()) }}">Dashboard</a>
-                @else
-                    <a class="board-clear" href="{{ route('login') }}">Sign in</a>
-                @endauth
-            </div>
-        </div>
-    </header>
+    <x-board.company-header/>
     <main class="careers">
         @if ($preview)
             <div class="board-wrap careers-preview">
@@ -38,6 +26,9 @@
                     <div class="careers-eyebrow">Careers at</div>
                     <h1>{{ $company->name }}</h1>
                     <div class="careers-facts">
+                        @if ($company->business_type)
+                            <span><flux:icon.building-office class="size-4"/>{{ $company->business_type->label() }}</span>
+                        @endif
                         @if ($location)
                             <span><flux:icon.map-pin class="size-4"/>{{ $location }}</span>
                         @endif

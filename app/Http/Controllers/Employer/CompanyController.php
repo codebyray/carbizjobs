@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Employer;
 
+use App\Enums\BusinessType;
 use App\Enums\EmployerStatus;
 use App\Models\Employer;
 use App\Models\ZipCode;
@@ -14,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CompanyController
@@ -41,6 +43,7 @@ class CompanyController
 
         $values = $request->validate([
             'name' => ['required', 'string', 'max:150'],
+            'business_type' => ['nullable', 'string', Rule::enum(BusinessType::class)],
             'website' => ['nullable', 'string', new PublicWebLink],
             'description' => ['nullable', 'string', 'max:3000'],
             'culture' => ['nullable', 'string', 'max:2000'],
