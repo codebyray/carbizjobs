@@ -22,7 +22,7 @@
                 <section class="listing-panel listing-related">
                     <h2>Similar openings</h2>
                     @foreach ($related as $opening)
-                        <a href="{{ $opening->publicUrl() }}">
+                        <a data-impression="related:{{ $opening->id }}" href="{{ $opening->publicUrl('related') }}">
                             <div>
                                 <strong>{{ $opening->title }}</strong>
                                 <p>{{ $opening->publicCompanyName() }} · {{ $opening->city ? $opening->city.', '.$opening->state_code : 'Remote' }}</p>

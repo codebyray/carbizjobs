@@ -1,4 +1,5 @@
 @props(['title', 'description', 'canonical', 'indexable' => true, 'image' => null])
+<meta name="csrf-token" content="{{ csrf_token() }}">
 <title>{{ $title }} | Car Business Jobs</title>
 <meta name="description" content="{{ $description }}">
 <link rel="canonical" href="{{ $canonical }}">

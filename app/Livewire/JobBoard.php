@@ -136,13 +136,13 @@ class JobBoard extends Component
     {
         $job = JobListing::visible()->with('employer')->find($id);
         if ($job) {
-            ListingView::record(request(), $job);
+            ListingView::record(request(), $job, 'search');
         }
     }
 
     public function setSaved(string $kind, int $id, bool $save): void
     {
-        SavedJob::setForCandidate($kind, $id, $save);
+        SavedJob::setForCandidate($kind, $id, $save, 'search');
     }
 
     public function render(): View

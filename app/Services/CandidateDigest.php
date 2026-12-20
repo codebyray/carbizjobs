@@ -83,7 +83,7 @@ final class CandidateDigest
             'place' => $job->city ? $job->city.', '.$job->state_code : 'Remote · '.implode(', ', $job->eligible_states ?: ['US']),
             'source' => $partner ? ($job->source->attribution ?: $job->source->name) : null,
             'affiliate' => $partner && $job->source->isAffiliate(),
-            'url' => $job->publicUrl(),
+            'url' => $job->publicUrl('alerts'),
         ];
     }
 }

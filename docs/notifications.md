@@ -45,6 +45,16 @@ Renewing an expired job resubmits the same listing for moderation. The next 30 f
 
 The listing page shows lifetime unique browser sessions, outbound clicks, current saves and click-through rate. A visitor ID is a random UUID stored in the session. Opening the listing dialog and the dedicated page counts once for the same visitor and listing. Views exclude owners, staff, recognized crawlers and prefetches. Click-through is the share of distinct viewers with a subsequent outbound click, including same-second clicks. Older clicks remain in total clicks. External application completion is unknown.
 
+## Employer analytics
+
+The portal reports aggregate activity for the signed-in employer’s direct jobs. Partner jobs stay separate. Company followers count current subscriptions, including paused updates. Following multiple companies contributes once to each. No candidate names, private tracker information or individual visitor identifiers are displayed.
+
+- An impression requires at least half the card in the viewport for one continuous second while the tab is visible. JavaScript batches up to 30 IDs at a time. This is a browser signal, so blocked scripts and fast navigation can undercount impressions.
+- The server rechecks visibility and excludes owners, staff, recognized crawlers, HEAD requests and prefetches. A daily unique key counts at most one impression and one detail view per job and browser session per UTC date. Board dialogs and standalone pages share that key.
+- Sources reflect the first daily view for that session and job. Links and same-site board referrals supply source labels. The event table stores no full referrers, search terms, IPs or candidate account IDs. Missing or unrecognized sources count as direct or unknown.
+- Daily and period viewer totals each count distinct browser sessions within their own scope. A session viewing several jobs counts once overall and once per viewed job. Click-through counts viewers with a subsequent outbound click on the same job within the period, including the same second. Each successful click still adds to the click total.
+- Saving a job adds an event only when the bookmark is created. Removing it leaves the aggregate history in place. Saving it again adds a new event. No application completion is inferred.
+
 ## Reports
 
 Guests and signed-in users can flag a public direct or partner job. Reports are rate limited and deduplicated per job and reporter each day. The report key uses a keyed hash of a user ID or a random session identifier. Reporter contact information is not requested. The admin **Reported jobs** queue shows the submitted reason and details. Use the existing moderation or provider controls to change visibility, then mark the report resolved or dismissed. Review status, reviewer and time are retained even if a partner listing is removed.

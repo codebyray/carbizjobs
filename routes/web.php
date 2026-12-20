@@ -9,6 +9,7 @@ use App\Http\Controllers\CandidateController;
 use App\Http\Controllers\CompanyDirectoryController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Employer\AnalyticsController;
 use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\ListingController;
 use App\Http\Controllers\Employer\OrderController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\JobDirectoryController;
 use App\Http\Controllers\JobOutboundController;
 use App\Http\Controllers\JobPageController;
 use App\Http\Controllers\JobReportController;
+use App\Http\Controllers\ListingImpressionController;
 use App\Http\Controllers\LiveJobOutboundController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RecommendationController;
@@ -37,6 +39,7 @@ Route::get('/robots.txt', function () use ($domain) {
 })->name('robots');
 
 Route::domain($domain)->group(function () use ($domain) {
+    Route::post('/listing-impressions', ListingImpressionController::class)->middleware('throttle:60,1');
     Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
     Route::get('/sitemaps/jobs-{page}.xml', SitemapController::class)->where('page', '[1-9][0-9]{0,6}')->name('sitemap.jobs');
     Route::get('/jobs/in/{state}/{city?}', JobDirectoryController::class)->name('jobs.place');
@@ -81,6 +84,8 @@ Route::domain($domain)->group(function () use ($domain) {
 
 Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     if ($domain) {
+        Route::post('/listing-impressions', ListingImpressionController::class)
+            ->middleware(['auth', 'verified', 'can:candidate-portal', 'throttle:60,1']);
         Route::get('/', fn () => to_route('dashboard'));
     }
 
@@ -142,6 +147,7 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     });
 
     Route::middleware(['auth', 'verified', 'can:employer-portal'])->name('employer.')->group(function () {
+        Route::get('analytics', AnalyticsController::class)->middleware('can:jobs.own.view')->name('analytics');
         Route::get('locations/{zip}', [CompanyController::class, 'location'])->where('zip', '[0-9]{5}')->name('location');
         Route::get('companies', [CompanyController::class, 'index'])->middleware('can:company.own.view')->name('companies.index');
         Route::get('companies/{company}/preview', [CompanyProfileController::class, 'preview'])

@@ -61,7 +61,7 @@
             <section id="openings" aria-labelledby="openings-heading">
                 <h2 id="openings-heading">Open positions</h2>
                 @forelse ($jobs as $job)
-                    <a class="careers-opening" href="{{ $job->publicUrl() }}">
+                    <a class="careers-opening" @unless ($preview) data-impression="company:{{ $job->id }}" @endunless href="{{ $job->publicUrl('company') }}">
                         <div>
                             <h3>{{ $job->title }}</h3>
                             <div class="careers-facts">

@@ -96,7 +96,7 @@
                             <ul>
                                 @foreach ($company->publicOpenings as $job)
                                     <li>
-                                        <a href="{{ $job->publicUrl() }}">
+                                        <a data-impression="directory:{{ $job->id }}" href="{{ $job->publicUrl('directory') }}">
                                             <div>
                                                 <strong>{{ $job->title }}</strong>
                                                 <span><flux:icon.map-pin class="size-4"/>{{ $job->workplace === \App\Enums\Workplace::Remote ? 'Remote · '.implode(', ', $job->eligible_states ?: ['US']) : $job->city.', '.$job->state_code }}</span>

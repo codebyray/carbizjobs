@@ -25,9 +25,9 @@
         </div>
         <section class="em-card em-list" aria-label="Current openings">
             @foreach ($jobs as $job)
-                <div class="listing-line">
+                <div class="listing-line" data-impression="search:{{ $job->id }}">
                     <div class="em-main">
-                        <h2><a class="em-link" href="{{ $job->publicUrl() }}">{{ $job->title }}</a></h2>
+                        <h2><a class="em-link" href="{{ $job->publicUrl('search') }}">{{ $job->title }}</a></h2>
                         <p>{{ $job->publicCompanyName() }} · {{ $job->workplace === App\Enums\Workplace::Remote ? 'Remote · '.implode(', ', $job->eligible_states ?: ['US']) : $job->city.', '.$job->state_code }} · {{ $job->employmentType->name }}</p>
                         @if ($job->summary)<p>{{ Str::limit($job->summary, 180) }}</p>@endif
                     </div>

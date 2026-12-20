@@ -4,7 +4,7 @@
     $remote = $job->workplace === App\Enums\Workplace::Remote;
     $place = $remote ? 'Remote · '.implode(', ', $job->eligible_states ?: ['US']) : implode(', ', array_filter([$job->city, $job->state_code]));
 @endphp
-<article class="recommended-job">
+<article class="recommended-job" @if ($directJob) data-impression="recommendations:{{ $job->id }}" @endif>
     <div class="recommendation-summary">
         @if ($directJob && ! $job->is_confidential)
             <x-employer.logo :company="$job->employer"/>
@@ -12,7 +12,7 @@
             <span class="em-logo"><flux:icon.briefcase class="size-5"/></span>
         @endif
         <div class="em-main">
-            <a class="em-link" href="{{ $job->publicUrl() }}"><strong>{{ $job->title }}</strong></a>
+            <a class="em-link" href="{{ $job->publicUrl('recommendations') }}"><strong>{{ $job->title }}</strong></a>
             <p>{{ $directJob ? $job->publicCompanyName() : $job->company_name }} · {{ $place }}</p>
             @unless ($directJob)
                 <small>via {{ $job->source->attribution ?: $job->source->name }}</small>
@@ -31,6 +31,7 @@
             @if (auth()->user()->can(['jobs.saved.view', 'jobs.saved.create']))
                 <form method="POST" action="{{ route('candidate.bookmark', $target) }}">
                     @csrf @method('PUT')
+                    <input type="hidden" name="via" value="recommendations">
                     <button class="em-btn" aria-label="Save {{ $job->title }}"><flux:icon.bookmark class="size-4"/> Save</button>
                 </form>
             @endif

@@ -5,11 +5,11 @@
             $kind = $item->job_listing_id ? 'direct' : 'partner';
             $id = $item->job_listing_id ?? $item->external_job_id;
         @endphp
-        <div class="listing-line">
+        <div class="listing-line" @if ($job && $kind === 'direct') data-impression="saved:{{ $job->id }}" @endif>
             <span class="em-logo"><flux:icon.bookmark variant="solid" class="size-5"/></span>
             <div class="em-main">
                 @if ($job)
-                    <a class="em-link" href="{{ $job->publicUrl() }}"><strong>{{ $job->title }}</strong></a>
+                    <a class="em-link" href="{{ $job->publicUrl('saved') }}"><strong>{{ $job->title }}</strong></a>
                     <p>{{ $kind === 'direct' ? $job->publicCompanyName() : $job->company_name }} · {{ $job->city ? $job->city.', '.$job->state_code : 'Remote' }}</p>
                     @if ($kind === 'partner')<small>via {{ $job->source->attribution ?: $job->source->name }}</small>@endif
                 @else

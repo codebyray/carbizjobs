@@ -77,6 +77,7 @@
                     <form action="{{ route('candidate.bookmark', [$kind, $job->id]) }}" method="POST">
                         @csrf @method($job->is_saved ? 'DELETE' : 'PUT')
                         <input type="hidden" name="return_to" value="listing">
+                        <input type="hidden" name="via" value="{{ $via }}">
                         <button class="listing-save"><flux:icon.bookmark class="size-4" :variant="$job->is_saved ? 'solid' : 'outline'"/>{{ $job->is_saved ? 'Remove saved job' : 'Save job' }}</button>
                     </form>
                 @endcan

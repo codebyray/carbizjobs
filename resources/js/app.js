@@ -1,3 +1,5 @@
+import './impressions';
+
 document.addEventListener('alpine:init', () => {
     Alpine.data('zipLookup', (endpoint, zip) => ({
         zip,

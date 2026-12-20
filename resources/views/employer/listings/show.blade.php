@@ -17,7 +17,10 @@
             <div class="message error">{{ $listing->review_notes }}</div>
         @endif
         <x-board.job :job="$listing" :preview="true"/>
-        <div class="em-heading"><h2>Listing performance</h2><small>All time</small></div>
+        <div class="em-heading">
+            <h2>Lifetime performance</h2>
+            <a class="em-link" href="{{ route('employer.analytics', ['listing' => $listing->id]) }}">View analytics →</a>
+        </div>
         <div class="em-stats">
             <div><span>Unique viewers</span><strong>{{ number_format($listing->views_count) }}</strong></div>
             <div><span>Link clicks</span><strong>{{ number_format($listing->clicks_count) }}</strong></div>

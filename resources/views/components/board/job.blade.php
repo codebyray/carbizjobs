@@ -1,4 +1,4 @@
-<article x-data {{ $attributes->class(['job-card', 'feature-card' => $featured, 'job-row' => !$featured, 'highlighted' => $job->highlighted]) }}>
+<article x-data @if ($kind === 'direct') data-impression="search:{{ $job->id }}" @endif {{ $attributes->class(['job-card', 'feature-card' => $featured, 'job-row' => !$featured, 'highlighted' => $job->highlighted]) }}>
     <div class="company-icon" aria-hidden="true">
         @if($logo)
             <img src="{{ $logo }}" width="48" height="48" loading="lazy" decoding="async" alt="">

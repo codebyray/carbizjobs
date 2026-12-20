@@ -71,11 +71,12 @@ trait HasListingDetails
         return Str::slug(($title ?: 'automotive-job').' '.$place);
     }
 
-    public function publicUrl(): string
+    public function publicUrl(?string $via = null): string
     {
         return route($this instanceof JobListing ? 'jobs.listing' : 'jobs.partner', [
             'slug' => $this->publicSlug(),
             'id' => $this->getKey(),
+            ...($via && $this instanceof JobListing ? ['via' => $via] : []),
         ]);
     }
 

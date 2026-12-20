@@ -2,28 +2,29 @@
 
 namespace App\Models;
 
+use App\Services\ListingEvents;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 #[Fillable(['visitor_id'])]
 class ListingView extends Model
 {
     public const UPDATED_AT = null;
 
-    public static function record(Request $request, JobListing $job): void
+    public static function record(Request $request, JobListing $job, ?string $source = null): void
     {
-        if (! self::countable($request, $job) || $request->isMethod('head') || $request->prefetch()) {
+        if (! self::countable($request, $job)) {
             return;
         }
-        $visitor = session()->remember('job_visitor', fn () => (string) Str::uuid());
-        $job->views()->firstOrCreate(['visitor_id' => $visitor]);
+        $job->views()->firstOrCreate(['visitor_id' => ListingEvents::visitor()]);
+        ListingEvents::record($job, 'view', $source ?? ListingEvents::source($request));
     }
 
     public static function countable(Request $request, JobListing $job): bool
     {
-        return auth()->id() !== $job->employer->user_id && ! auth()->user()?->can('admin.access')
+        return ! $request->isMethod('head') && ! $request->prefetch()
+            && auth()->id() !== $job->employer->user_id && ! auth()->user()?->can('admin.access')
             && ! preg_match('/bot\b|crawler|spider|preview|slurp/i', (string) $request->userAgent());
     }
 

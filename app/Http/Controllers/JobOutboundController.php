@@ -6,9 +6,9 @@ use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\ListingView;
 use App\Models\ProviderMonth;
+use App\Services\ListingEvents;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class JobOutboundController
 {
@@ -24,10 +24,13 @@ class JobOutboundController
             return redirect()->away($url);
         }
         $click = $job->clicks()->make([
-            'visitor_id' => $request->session()->remember('job_visitor', fn () => (string) Str::uuid()),
+            'visitor_id' => ListingEvents::visitor(),
         ]);
         $click->user()->associate($request->user());
         $click->save();
+        if ($job instanceof JobListing) {
+            ListingEvents::record($job, 'click', ListingEvents::source($request));
+        }
         if ($job instanceof ExternalJob && isset(config('job-feeds')[$job->source->slug])) {
             ProviderMonth::forProvider($job->source->slug)->increment('clicks');
         }

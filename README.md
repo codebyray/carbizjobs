@@ -151,6 +151,12 @@ Enabled feeds refresh every six hours when the Laravel scheduler runs. Use `php 
 
 Run `php artisan migrate` before deploying the portal changes. Restart the queue workers and keep the scheduler running. The bell on verified accounts opens the latest four updates. The full inbox supports unread filtering, marking individual items read or unread and marking everything read. The inbox and email preferences are separate for each available topic. See [Portal notifications and job lifecycle](docs/notifications.md) for delivery, retries, moderation, reports and analytics.
 
+## Employer analytics
+
+Run `php artisan migrate`, build the assets and keep the scheduler running. Verified employers with access to their listings can open **Analytics** at `/analytics` on the app host. The dashboard compares the last 7, 30 or 90 UTC calendar days including today with the preceding period, using absolute changes. Filter by company or select a job to see its own charts. The listing preview retains its lifetime counters.
+
+The migration imports up to 180 days of direct job activity from first views, outbound clicks and remaining bookmarks. Earlier activity has no source attribution. Impressions, repeat daily views and removed bookmarks cannot be reconstructed. The daily `listing-events:prune` task retains 180 UTC dates in the analytics table. See [measurement details](docs/notifications.md#employer-analytics).
+
 ## Candidate job recommendations
 
 Run `php artisan migrate`. Verified candidates can open **Recommended jobs** at `/recommendations` on the app host. The dashboard previews three openings. The full list shows up to 12 direct jobs followed by up to eight stored partner jobs. Both use public board visibility and duplicate rules. Recommendations make no provider requests and send no notifications.

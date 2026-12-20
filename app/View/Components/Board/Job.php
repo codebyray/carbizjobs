@@ -5,6 +5,7 @@ namespace App\View\Components\Board;
 use App\Enums\Workplace;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
+use App\Services\ListingEvents;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 use Illuminate\View\Component;
@@ -36,6 +37,7 @@ class Job extends Component
             'pay' => $job->payLabel(),
             'location' => $location,
             'kind' => $direct ? 'direct' : 'partner',
+            'via' => $this->standalone ? ListingEvents::source(request()) : 'search',
             'demo' => $demo,
             'workplace' => $job->workplace === Workplace::Onsite ? 'On-site' : ucfirst($job->workplace->value),
             'posted' => $job->published_at ? $job->published_at->shortAbsoluteDiffForHumans().' ago' : null,

@@ -3,6 +3,7 @@
 use App\Models\JobSource;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -14,6 +15,9 @@ Schedule::command('notifications:remind')->hourly()->withoutOverlapping();
 Schedule::command('notifications:deliver')->everyMinute()->withoutOverlapping(5);
 
 Schedule::command('jobs:alerts')->everyFifteenMinutes()->withoutOverlapping();
+
+Schedule::call(fn () => DB::table('listing_events')->where('created_at', '<', now()->startOfDay()->subDays(179))->delete())
+    ->dailyAt('03:40')->name('listing-events:prune')->withoutOverlapping();
 
 Schedule::command('jobs:sync')->everySixHours()->withoutOverlapping(45);
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\TargetsJob;
+use App\Services\ListingEvents;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,7 @@ class SavedJob extends Model
 
     public $timestamps = false;
 
-    public static function setForCandidate(string $kind, int $id, bool $save): void
+    public static function setForCandidate(string $kind, int $id, bool $save, ?string $source = null): void
     {
         Gate::authorize('candidate-portal');
         Gate::authorize('jobs.saved.view');
@@ -24,9 +25,12 @@ class SavedJob extends Model
             'direct' => JobListing::class, 'partner' => ExternalJob::class, default => abort(404),
         };
         if ($save) {
-            DB::transaction(function () use ($model, $id) {
+            DB::transaction(function () use ($model, $id, $source) {
                 $job = $model::visible()->findOrFail($id);
                 $bookmark = $job->saves()->firstOrCreate(['user_id' => auth()->id()]);
+                if ($bookmark->wasRecentlyCreated && $job instanceof JobListing && ListingView::countable(request(), $job)) {
+                    ListingEvents::record($job, 'save', $source ?? ListingEvents::source(request()));
+                }
                 if ($bookmark->wasRecentlyCreated && auth()->user()->can(['applications.own.view', 'applications.own.create'])) {
                     auth()->user()->applications()->firstOrCreate(JobApplication::target($job), ['saved_job_id' => $bookmark->id]);
                 }

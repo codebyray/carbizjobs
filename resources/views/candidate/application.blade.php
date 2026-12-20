@@ -19,7 +19,7 @@
                     <p>This job is no longer on the board. Your private record is still available.</p>
                 @endif
             </div>
-            @if ($job)<a class="em-btn" href="{{ $job->publicUrl() }}">View listing <flux:icon.arrow-up-right class="size-4"/></a>@endif
+            @if ($job)<a class="em-btn" href="{{ $job->publicUrl('saved') }}">View listing <flux:icon.arrow-up-right class="size-4"/></a>@endif
         </div>
         <form method="POST" action="{{ $editing ? route('candidate.applications.update', $application) : route('candidate.applications.store', [$kind, $job->id]) }}"
             x-data="{ status: @js(old('status', $application->status->value)) }">

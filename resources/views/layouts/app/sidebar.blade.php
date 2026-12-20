@@ -72,6 +72,9 @@
                         @endcan
                     @endcan
                     @can('employer-portal')
+                        @can('jobs.own.view')
+                            <flux:sidebar.item icon="chart-bar" :href="route('employer.analytics')" :current="request()->routeIs('employer.analytics')">Analytics</flux:sidebar.item>
+                        @endcan
                         @can('jobs.own.create')
                             <flux:sidebar.item icon="plus-circle" :href="route('employer.listings.create')" :current="request()->routeIs('employer.listings.create')">
                                 Post a job
