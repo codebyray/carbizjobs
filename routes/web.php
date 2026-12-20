@@ -21,6 +21,7 @@ use App\Http\Controllers\CandidateDirectoryController;
 use App\Http\Controllers\CandidateProfileController;
 use App\Http\Controllers\CompanyDirectoryController;
 use App\Http\Controllers\CompanyProfileController;
+use App\Http\Controllers\ContactRequestController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer\AnalyticsController;
 use App\Http\Controllers\Employer\CompanyController;
@@ -63,6 +64,8 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('/jobs/category/{category}/{state?}', JobDirectoryController::class)->name('jobs.category');
     Route::get('candidates', CandidateDirectoryController::class)->name('candidates.index');
     Route::get('candidates/@{handle}', [CandidateProfileController::class, 'show'])->where('handle', '[a-z0-9-]{3,32}')->name('candidates.show');
+    Route::post('candidates/@{handle}/contact', [ContactRequestController::class, 'store'])->where('handle', '[a-z0-9-]{3,32}')
+        ->middleware(['auth', 'verified', 'can:employer-portal', 'throttle:10,1,contact-send-'])->name('candidates.contact');
     Route::put('candidates/@{handle}/save', [ShortlistController::class, 'save'])->where('handle', '[a-z0-9-]{3,32}')
         ->middleware(['auth', 'verified', 'can:employer-portal', 'throttle:40,1,shortlist-save-'])->name('candidates.save');
     Route::get('candidates/@{handle}/photo', [CandidateProfileController::class, 'photo'])->where('handle', '[a-z0-9-]{3,32}')->name('candidates.photo');
@@ -155,6 +158,10 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         ->whereNumber('alert')->middleware(['signed', 'throttle:20,1'])->name('alerts.unsubscribe');
 
     Route::middleware(['auth', 'verified', 'can:candidate-portal'])->name('candidate.')->group(function () {
+        Route::prefix('contact-requests')->name('contacts.')->middleware('can:profile.own.view')->controller(ContactRequestController::class)->group(function () {
+            Route::get('/', 'received')->name('index');
+            Route::patch('{id}', 'respond')->whereNumber('id')->middleware(['can:profile.own.update', 'throttle:30,1,contact-review-'])->name('respond');
+        });
         Route::prefix('professional-profile')->middleware('can:profile.own.view')->name('profile.')->controller(CandidateProfileController::class)->group(function () {
             Route::get('/', 'edit')->name('edit');
             Route::get('preview', 'preview')->name('preview');
@@ -203,6 +210,9 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     });
 
     Route::middleware(['auth', 'verified', 'can:employer-portal'])->name('employer.')->group(function () {
+        Route::get('sent-requests', [ContactRequestController::class, 'sent'])->name('contacts.index');
+        Route::post('sent-requests/{handle}', [ContactRequestController::class, 'store'])->where('handle', '[a-z0-9-]{3,32}')
+            ->middleware('throttle:10,1,contact-send-')->name('contacts.store');
         Route::prefix('shortlists')->name('shortlists.')->controller(ShortlistController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('lists', 'createList')->middleware('throttle:30,1,shortlist-create-')->name('create');

@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Actions;
+
+use App\Enums\EmployerStatus;
+use App\Enums\NoticeTopic;
+use App\Models\CandidateProfile;
+use App\Models\ContactRequest;
+use App\Models\User;
+use App\Services\NoticeCenter;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class ContactCandidate
+{
+    public function send(User $sender, string $handle, array $data): ContactRequest
+    {
+        return DB::transaction(function () use ($sender, $handle, $data) {
+            // Serialize sends across every company owned by the same account.
+            $sender = User::lockForUpdate()->findOrFail($sender->id);
+            abort_unless($sender->hasVerifiedEmail() && $sender->can('employer-portal'), 403);
+            $company = $sender->employers()->where('status', EmployerStatus::Active)->lockForUpdate()->findOrFail($data['employer_id']);
+            $profile = CandidateProfile::visibleTo($sender)->where('handle', $handle)->where('user_id', '!=', $sender->id)
+                ->where('accepts_contact', true)->lockForUpdate()->firstOrFail();
+            if ($profile->contactRequests()->preventsContact($sender)->exists()) {
+                throw ValidationException::withMessages(['candidate' => 'Another request is unavailable for this candidate.']);
+            }
+            if (! empty($data['job_listing_id']) && ! $company->publicOpenings()->whereKey($data['job_listing_id'])->lockForUpdate()->first()) {
+                throw ValidationException::withMessages(['job_listing_id' => 'Choose a live, non-confidential job at this company.']);
+            }
+            $recent = ContactRequest::where('sender_id', $sender->id);
+            if ((clone $recent)->where('created_at', '>', now()->subHour())->count() >= config('recruiting.hourly_limit')
+                || $recent->where('created_at', '>', now()->subDay())->count() >= config('recruiting.daily_limit')) {
+                throw ValidationException::withMessages(['limit' => 'You reached the contact request limit. Try again later.'])->status(429);
+            }
+            $contact = new ContactRequest;
+            $contact->sender_id = $sender->id;
+            $contact->employer_id = $company->id;
+            $contact->job_listing_id = $data['job_listing_id'] ?? null;
+            $contact->introduction = $data['introduction'];
+            $profile->contactRequests()->save($contact);
+
+            NoticeCenter::send($profile->user, NoticeTopic::Inquiries, 'New employer contact request',
+                'An approved employer sent you an introduction. Review it and choose whether to connect.',
+                'candidate.contacts.index', ['request' => $contact->id], 'inquiry-'.$contact->id);
+
+            return $contact;
+        });
+    }
+
+    public function respond(User $candidate, int $id, string $action): void
+    {
+        DB::transaction(function () use ($candidate, $id, $action) {
+            $profile = CandidateProfile::where('user_id', $candidate->id)->lockForUpdate()->firstOrFail();
+            $contact = $profile->contactRequests()->lockForUpdate()->findOrFail($id);
+            $latest = $profile->contactRequests()->where('sender_id', $contact->sender_id)->latest('id')->value('id');
+            $next = match ($action) {
+                'accept' => $contact->canAccept() ? 'accepted' : null,
+                'decline' => $contact->status === 'pending' ? 'declined' : null,
+                'block' => in_array($contact->status, ['pending', 'accepted', 'declined', 'closed'], true) ? 'blocked' : null,
+                'unblock' => $contact->status === 'blocked' ? 'closed' : null,
+                default => null,
+            };
+            if ($latest !== $contact->id || ! $next) {
+                throw ValidationException::withMessages(['action' => 'This request has changed or is no longer available. Refresh and try again.']);
+            }
+            $contact->status = $next;
+            $contact->responded_at = now();
+            $contact->saveOrFail();
+
+            if (in_array($action, ['accept', 'decline'], true) && $contact->senderEligible()) {
+                NoticeCenter::send($contact->sender, NoticeTopic::InquiryResponses,
+                    $action === 'accept' ? 'Contact request accepted' : 'Contact request closed',
+                    $action === 'accept' ? 'A candidate has expressed interest in your introduction.' : 'A candidate declined your contact request.',
+                    'employer.contacts.index', ['request' => $id], 'response-'.$id, ['status' => $next]);
+            }
+        });
+    }
+}

@@ -16,6 +16,8 @@ enum NoticeTopic: string
     case WeeklyPerformance = 'weekly_performance';
     case Upgrades = 'upgrades';
     case FollowUp = 'application_follow_up';
+    case Inquiries = 'employer_inquiries';
+    case InquiryResponses = 'inquiry_responses';
     case Following = 'following';
     case Matches = 'matches';
     case CompanyQueue = 'company_queue';
@@ -39,6 +41,8 @@ enum NoticeTopic: string
             self::WeeklyPerformance => 'Weekly performance digest',
             self::Upgrades => 'Upgrade receipts, refunds and expiration',
             self::FollowUp => 'Application follow-up reminders',
+            self::Inquiries => 'Employer contact requests',
+            self::InquiryResponses => 'Candidate responses to contact requests',
             self::Following => 'New jobs at followed employers',
             self::Matches => 'New matches for saved searches',
             self::CompanyQueue => 'Companies awaiting review',
@@ -69,7 +73,8 @@ enum NoticeTopic: string
             self::Support, self::Security => true,
             self::Companies => $user->can(['employer-portal', 'company.own.view']),
             self::Listings, self::Expiration, self::WeeklyPerformance => $user->can(['employer-portal', 'jobs.own.view']),
-            self::Upgrades => $user->can('employer-portal'),
+            self::Inquiries => $user->can(['candidate-portal', 'profile.own.view']),
+            self::InquiryResponses, self::Upgrades => $user->can('employer-portal'),
             self::FollowUp => $user->can(['candidate-portal', 'applications.own.view']),
             self::Matches, self::Following => $user->can(['candidate-portal', 'job-alerts.own.view']),
             self::CompanyQueue => $user->can(['admin.access', 'employers.view']),

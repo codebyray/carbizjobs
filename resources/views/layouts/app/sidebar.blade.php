@@ -86,6 +86,7 @@
                         @endcan
                         @can('profile.own.view')
                             <flux:sidebar.item icon="identification" :href="route('candidate.profile.edit')" :current="request()->routeIs('candidate.profile.*')">Professional profile</flux:sidebar.item>
+                            <flux:sidebar.item icon="inbox" :href="route('candidate.contacts.index')" :current="request()->routeIs('candidate.contacts.*')">Contact requests</flux:sidebar.item>
                         @endcan
                         @can('jobs.saved.view')
                             <flux:sidebar.item icon="bookmark" :href="route('candidate.saved')" :current="request()->routeIs('candidate.saved')">Saved jobs</flux:sidebar.item>
@@ -111,6 +112,7 @@
                             </flux:sidebar.item>
                         @endif
                         <flux:sidebar.item icon="bookmark-square" :href="route('employer.shortlists.index')" :current="request()->routeIs('employer.shortlists.*')">Candidate shortlists</flux:sidebar.item>
+                        <flux:sidebar.item icon="paper-airplane" :href="route('employer.contacts.index')" :current="request()->routeIs('employer.contacts.*')">Sent requests</flux:sidebar.item>
                         @can('company.own.view')
                             <flux:sidebar.item icon="building-office" :href="route('employer.companies.index')" :current="request()->routeIs('employer.companies.*')">
                                 Companies

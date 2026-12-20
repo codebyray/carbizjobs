@@ -3,6 +3,7 @@
     use App\Models\PlatformSetting;
     $query = array_filter($filters, fn ($value) => filled($value));
     $return = $query + ['page' => $candidates->currentPage()];
+    $contactOptions = \App\Support\ContactOptions::forProfiles(auth()->user(), $candidates->pluck('candidate_profile_id')->all());
     $directory = PlatformSetting::option('candidate_directory');
     $filtering = array_diff_key($query, ['list'=>true,'sort'=>true]);
     $choices = collect([[null, 'All saved', $total, 'bookmark'], ['unfiled', 'Unfiled', $unfiled, 'archive-box']])
@@ -100,4 +101,5 @@
             <p class="mt-4 text-sm">Only profiles you can currently view appear here.</p>
         </div>
     </div>
+    @include('contacts.composer')
 </x-employer.layout>

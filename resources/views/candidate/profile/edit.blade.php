@@ -29,13 +29,13 @@
                 @endif
                 @can('profile.own.update')
                     <form method="POST" action="{{ route('candidate.profile.visibility') }}" class="grid gap-4"
-                        data-confirm="Change who can see your saved profile and photo? Unsaved edits will be lost. Shared copies may remain elsewhere."
+                        data-confirm="Update your profile visibility and contact preferences? Turning contact off will close any pending requests. Unsaved edits will be lost. Shared copies may remain elsewhere."
                         x-data="{ audience: @js($profile->visibility) }">
                         @csrf
                         @method('PATCH')
                         <input type="hidden" name="revision" value="{{ $profile->revision }}">
                         <label>Who can see my profile?
-                            <select name="visibility" x-model="audience" @change="$refs.discovery.checked = false; $refs.indexing.checked = false">
+                            <select name="visibility" x-model="audience" @change="$refs.discovery.checked = false; $refs.indexing.checked = false; $refs.contact.checked = false">
                                 @foreach (CandidateProfile::VISIBILITY as $value => $label)
                                     <option value="{{ $value }}" @selected($profile->visibility === $value)>{{ $label }}</option>
                                 @endforeach
@@ -48,6 +48,13 @@
                             <input type="checkbox" name="discoverable" x-ref="discovery" value="1" @checked($profile->discoverable) :disabled="audience === 'private'">
                             List me in the candidate directory for this audience
                         </label>
+                        <div x-show="audience !== 'private'" x-cloak>
+                            <label class="em-check">
+                                <input type="checkbox" name="accepts_contact" x-ref="contact" value="1" @checked($profile->accepts_contact) :disabled="audience === 'private'">
+                                Allow contact requests from approved employers
+                            </label>
+                            <small>Review introductions in Contact requests. Your email stays private. Turning this off closes pending requests.</small>
+                        </div>
                         @unless (\App\Models\PlatformSetting::option('candidate_directory'))
                             <p>The directory is paused. Your preference applies when it reopens.</p>
                         @endunless

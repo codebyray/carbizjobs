@@ -31,12 +31,17 @@ final class CandidateProfile extends Model
 
     protected function casts(): array
     {
-        return ['experience' => 'encrypted:array', 'discoverable' => 'boolean', 'indexable' => 'boolean', 'revision' => 'integer'];
+        return ['experience' => 'encrypted:array', 'discoverable' => 'boolean', 'accepts_contact' => 'boolean', 'indexable' => 'boolean', 'revision' => 'integer'];
     }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function contactRequests(): HasMany
+    {
+        return $this->hasMany(ContactRequest::class);
     }
 
     public function saves(): HasMany

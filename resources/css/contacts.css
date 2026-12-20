@@ -1,0 +1,44 @@
+.contact-trigger, .contact-dialog footer button {
+    display: inline-flex; justify-content: center; align-items: center; gap: 7px;
+    cursor: pointer; font-weight: 650; font-size: 14px; line-height: 20px;
+    padding: 8px 13px; min-height: 38px; border-radius: 9px;
+    border: 1px solid var(--stroke,#c1d9f5); color: var(--action,#075fae); background: var(--panel,white);
+}
+.contact-trigger:hover, .contact-dialog footer button:hover { background: var(--subtle,#eaf5ff) }
+.board-hero .contact-trigger { min-height: 44px; padding-inline: 16px; font-size: 15px }
+.shortlist-actions .contact-trigger { order: 1; width: 100% }
+@media(max-width:680px){ .shortlist-actions .contact-trigger { width: auto } }
+.contact-dialog {
+    border-radius: 18px; width: min(520px,calc(100% - 28px)); max-height: calc(100dvh - 36px);
+    background: var(--panel,white); color: var(--text,#10213b); margin: auto; padding: 0;
+    box-shadow: 0 24px 80px #00112a55; font-size: 15px; overflow-wrap: anywhere;
+}
+.contact-dialog::backdrop { background: #03132bb0; backdrop-filter: blur(3px) }
+body:has(.contact-dialog[open]) { overflow: hidden }
+.contact-dialog :is(header,footer), .contact-row {
+    display: flex; align-items: center; gap: 12px; padding: 18px 22px; flex-wrap: wrap;
+}
+.contact-dialog header, .contact-card header { border-bottom: 1px solid var(--stroke,#dbe5f0) }
+.contact-dialog header h2 { font-size: 20px; font-weight: 700; flex: 1; line-height: 1.3 }
+.contact-dialog header button { padding: 8px; cursor: pointer }
+.contact-dialog footer, .contact-card footer { border-top: 1px solid var(--stroke,#dbe5f0); background: var(--subtle,#f6f9fd) }
+.contact-dialog footer { justify-content: end }
+.contact-dialog footer .send { color: white; background: #076fc7; border-color: transparent }
+.contact-dialog footer .send:hover { background: #045fab }
+.contact-dialog footer .send:disabled { opacity: .65; cursor: wait }
+.contact-fields { padding: 20px 22px; display: grid; gap: 15px; grid-template-columns: minmax(0,1fr) }
+.contact-fields p { font-size: 14px; line-height: 1.45; color: var(--secondary,#54677f) }
+.contact-fields label { display: grid; font-weight: 650; gap: 6px; font-size: 14px; min-width: 0 }
+.contact-fields :is(select,textarea) {
+    background: var(--panel,white); color: inherit; padding: 10px 12px; font-weight: 500;
+    border: 1px solid var(--stroke,#c6d5e7); border-radius: 9px; min-width: 0; width: 100%; resize: vertical;
+}
+.contact-fields [role=alert] { color: var(--negative,#b42340); font-weight: 600; font-size: 14px }
+.contact-card { overflow: hidden }
+.contact-body { padding: 20px 22px; display: grid; gap: 14px; line-height: 1.65 }
+.contact-card footer form:last-child { margin-left: auto }
+@media(max-width:600px) {
+    .contact-card footer form:last-child { margin-left: 0 }
+    .contact-row, .contact-body { padding: 16px }
+    .contact-fields :is(select,textarea) { font-size: 16px }
+}

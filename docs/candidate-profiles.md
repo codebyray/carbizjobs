@@ -22,6 +22,14 @@ A verified employer can save a visible profile from the directory or a direct li
 
 Saving stores a reference to the profile. The app checks the current audience and account eligibility for results, list counts and edits. Directory discovery only controls whether someone appears in the directory. When profile access is withdrawn, saved details and notes are hidden. They reappear if the same profile becomes accessible again. Deleting the profile removes its bookmarks and notes.
 
-## Follow-up
+## Employer contact requests
 
-Before expanding discovery, consider candidate-controlled contact requests, individual blocking and a dedicated report action. The support form currently accepts concerns.
+Requests default to off. Candidates can allow them under **Professional profile** with either the Public or Employers only audience. A shared link works without directory discovery. Turning requests off or going private closes pending requests. A private profile also disappears from the sender’s history.
+
+Verified employer accounts can choose an active company, introduce themselves and optionally attach one of its live, non-confidential listings. **Contact** appears in the directory, on the profile and in shortlists. **Sent requests** tracks outcomes. The listing link disappears if the job becomes unavailable.
+
+Candidates manage requests under **Contact requests** on the app host. Accepting signals interest without sharing account details or opening a conversation. Declining closes the request. Blocking stops new requests from the sender across all their companies without telling them about the block. Unblocking leaves prior requests closed. Use the support form to report concerns.
+
+The limits in `config/recruiting.php` apply across companies. Each account can send five requests per rolling hour and twenty per rolling day. Pending and accepted requests prevent repeats. A decline, closure or unblock starts a 30-day waiting period.
+
+Introductions are encrypted in storage. Notifications omit the text and point to the request in the recipient’s account. Candidates and employers can set separate inbox and email preferences for new requests and responses. Queued emails recheck access and request status before delivery.

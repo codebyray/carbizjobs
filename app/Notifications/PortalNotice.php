@@ -6,6 +6,7 @@ use App\Enums\EmployerStatus;
 use App\Enums\ListingStatus;
 use App\Enums\NoticeTopic;
 use App\Enums\SupportAction;
+use App\Models\ContactRequest;
 use App\Models\Employer;
 use App\Models\JobListing;
 use App\Models\JobReport;
@@ -35,6 +36,9 @@ final class PortalNotice extends Notification
         return match ($this->topic) {
             NoticeTopic::Support => SupportTicket::where('reference', $id)->where('user_id', $user->id)->exists(),
             NoticeTopic::SupportQueue => SupportTicket::where('reference', $id)->whereNotNull('verified_at')->exists(),
+            NoticeTopic::Inquiries => ContactRequest::receivedBy($user)->find($parameters['request'])?->canAccept() ?? false,
+            NoticeTopic::InquiryResponses => ContactRequest::sentBy($user)->whereKey($parameters['request'])
+                ->where('status', $this->details['context']['status'])->exists(),
             NoticeTopic::FollowUp => $user->applications()->active()->whereKey($parameters['id'])
                 ->whereDate('follow_up_on', $parameters['date'])->whereNotNull('reminded_at')->exists(),
             NoticeTopic::Following => Employer::where('profile_slug', $parameters['slug'])->has('publicOpenings')->exists(),

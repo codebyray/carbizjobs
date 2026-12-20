@@ -24,6 +24,7 @@
         @endif
     </div>
     <div class="shortlist-actions">
+        @include('contacts.trigger')
         <small>Saved {{ $entry->created_at->format('M j, Y') }}</small>
         <div class="flex gap-2">
             <button class="em-btn" @click="$refs.edit.showModal()" aria-label="Edit lists and note for {{ $profile->display_name }}">

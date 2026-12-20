@@ -112,6 +112,7 @@ final class CandidateProfileController
             'visibility' => ['required', Rule::in(array_keys(CandidateProfile::VISIBILITY))],
             'discoverable' => 'sometimes|boolean',
             'indexable' => 'sometimes|boolean',
+            'accepts_contact' => 'sometimes|boolean',
         ]);
         DB::transaction(function () use ($request, $data) {
             $profile = CandidateProfile::where('user_id', $request->user()->id)->lockForUpdate()->firstOrFail();
@@ -121,6 +122,10 @@ final class CandidateProfileController
                 throw ValidationException::withMessages(['visibility' => 'Save a headline and an introduction before sharing your profile.']);
             }
             $profile->discoverable = $profile->visibility !== 'private' && $request->boolean('discoverable');
+            $profile->accepts_contact = $profile->visibility !== 'private' && $request->boolean('accepts_contact');
+            if (! $profile->accepts_contact) {
+                $profile->contactRequests()->where('status', 'pending')->update(['status' => 'closed', 'responded_at' => now()]);
+            }
             $profile->indexable = $profile->visibility === 'public' && $request->boolean('indexable');
             $profile->revision++;
             $profile->saveOrFail();

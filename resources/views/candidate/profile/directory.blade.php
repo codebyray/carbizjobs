@@ -1,5 +1,6 @@
 @php
     use App\Models\CandidateProfile;
+    $contactOptions = \App\Support\ContactOptions::forProfiles(auth()->user(), $profiles->pluck('id')->all());
 @endphp
 <x-board.layout>
     <x-slot:head>
@@ -76,6 +77,7 @@
                         <footer class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 text-sm font-semibold">
                             <span class="text-emerald-700">{{ CandidateProfile::AVAILABILITY[$profile->availability] ?? '' }}</span>
                             <div class="flex flex-wrap items-center gap-3">
+                                @include('contacts.trigger')
                                 <x-board.save-candidate :profile="$profile" compact/>
                                 <a class="text-blue-700" href="{{ $profile->url() }}">View profile →</a>
                             </div>
@@ -94,4 +96,5 @@
             {{ $profiles->links() }}
         </section>
     </main>
+    @include('contacts.composer')
 </x-board.layout>

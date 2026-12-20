@@ -2,6 +2,7 @@
     use App\Models\CandidateProfile;
     $photo = $profile->photo ? ($preview ? route('candidate.profile.photo') : route('candidates.photo', $profile->handle)) : null;
     $history = collect($profile->experience)->filter(fn ($job) => $job['visible'] ?? false);
+    $contactOptions = $preview ? [] : \App\Support\ContactOptions::forProfiles(auth()->user(), [$profile->id]);
     $public = ! $preview && $profile->visibility === 'public';
 @endphp
 <x-board.layout>
@@ -34,6 +35,7 @@
                 </div>
                 @unless ($preview)
                     <div class="flex flex-wrap gap-3">
+                        @include('contacts.trigger')
                         <x-board.save-candidate :profile="$profile"/>
                         @if ($public)
                             <a href="{{ $profile->url() }}" data-copy-profile data-candidate class="board-button"><flux:icon.link class="size-4"/> Copy profile link</a>
@@ -108,4 +110,5 @@
             </aside>
         </div>
     </main>
+    @include('contacts.composer')
 </x-board.layout>
