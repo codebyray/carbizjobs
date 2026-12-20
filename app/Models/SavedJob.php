@@ -3,13 +3,36 @@
 namespace App\Models;
 
 use App\Models\Concerns\TargetsJob;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 
+#[Fillable(['user_id'])]
 class SavedJob extends Model
 {
     use TargetsJob;
 
     public $timestamps = false;
+
+    public static function setForCandidate(string $kind, int $id, bool $save): void
+    {
+        Gate::authorize('candidate-portal');
+        Gate::authorize('jobs.saved.view');
+        Gate::authorize($save ? 'jobs.saved.create' : 'jobs.saved.delete');
+        $model = match ($kind) {
+            'direct' => JobListing::class, 'partner' => ExternalJob::class, default => abort(404),
+        };
+        if ($save) {
+            $model::visible()->findOrFail($id)->saves()->firstOrCreate(['user_id' => auth()->id()]);
+        } else {
+            auth()->user()->savedJobs()->where($kind === 'direct' ? 'job_listing_id' : 'external_job_id', $id)->delete();
+        }
+    }
+
+    public function listing(): JobListing|ExternalJob|null
+    {
+        return $this->job_listing_id ? $this->jobListing : $this->externalJob;
+    }
 
     protected function casts(): array
     {

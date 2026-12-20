@@ -36,6 +36,14 @@
                             Upgrade orders
                         </flux:sidebar.item>
                     @endif
+                    @can('candidate-portal')
+                        @can('jobs.saved.view')
+                            <flux:sidebar.item icon="bookmark" :href="route('candidate.saved')" :current="request()->routeIs('candidate.saved')">Saved jobs</flux:sidebar.item>
+                        @endcan
+                        @can('job-alerts.own.view')
+                            <flux:sidebar.item icon="bell" :href="route('candidate.alerts.index')" :current="request()->routeIs('candidate.alerts.*')">Job alerts</flux:sidebar.item>
+                        @endcan
+                    @endcan
                     @can('employer-portal')
                         <flux:sidebar.item icon="plus-circle" :href="route('employer.listings.create')" :current="request()->routeIs('employer.listings.create')">
                             Post a job

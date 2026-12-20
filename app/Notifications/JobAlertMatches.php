@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Models\JobAlert;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\URL;
+
+final class JobAlertMatches extends Notification
+{
+    public function __construct(public JobAlert $alert, public array $matches, public string $summary) {}
+
+    public function via(object $notifiable): array
+    {
+        return ['mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        return (new MailMessage)
+            ->subject('New matches for '.$this->alert->name)
+            ->markdown('mail.job-alert', [
+                'alert' => $this->alert,
+                'matches' => $this->matches,
+                'summary' => $this->summary,
+                'searchUrl' => route('jobs.index', $this->alert->filters),
+                'unsubscribeUrl' => URL::temporarySignedRoute('alerts.unsubscribe', now()->addDays(90), ['alert' => $this->alert->id]),
+            ]);
+    }
+}

@@ -324,3 +324,14 @@
 }
 
 .board .company-name .paid-label { font-size: 11px; font-weight: 650; color: #476482; margin-left: 5px }
+
+.job-save {
+    position: relative; justify-self: end; align-self: center;
+    display: grid; place-items: center; margin: -7px; width: 36px; height: 36px;
+    border-radius: 50%; color: #556579; background: #f1f5f9;
+}
+.job-save:hover, .job-save[aria-pressed=true] { background: #e0f1ff; color: #076bc3 }
+.feature-card .job-save { align-self: end }
+.board-candidate { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; margin-bottom: 20px }
+.board-candidate a { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; color: #0468be }
+.board-candidate a:hover { text-decoration: underline }

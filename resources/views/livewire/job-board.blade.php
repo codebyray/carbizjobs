@@ -117,6 +117,18 @@
                         @if ($area->hint) <span class="w-full text-sm">{{ $area->hint }}</span> @endif
                     </div>
                 @endif
+                @if (auth()->guest() || auth()->user()->can('candidate-portal'))
+                    <div class="board-candidate">
+                        @if (auth()->guest() || auth()->user()->can(['job-alerts.own.view','job-alerts.own.create']))
+                            <a href="{{ route('candidate.alerts.create', Arr::except($boardQuery,'sort')) }}">
+                                <flux:icon.bell class="size-5"/> Get alerts for this search
+                            </a>
+                        @endif
+                        @can('jobs.saved.view')
+                            <a href="{{ route('candidate.saved') }}"><flux:icon.bookmark class="size-5"/> Saved jobs</a>
+                        @endcan
+                    </div>
+                @endif
                 @if ($featured->isNotEmpty())
                     <section class="feature-block" aria-label="Featured jobs" x-data="featureRail" wire:key="featured-{{ implode('-', $featured->modelKeys()) }}">
                         <div class="section-head">

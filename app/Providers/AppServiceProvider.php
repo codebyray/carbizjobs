@@ -27,6 +27,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
+        Gate::define('candidate-portal', fn (User $user) => $user->hasVerifiedEmail() && $user->hasRole('candidate') && $user->can('candidate.dashboard.view'));
+
         Gate::define('employer-portal', fn (User $user) => $user->hasRole('employer') && $user->can('employer.dashboard.view'));
     }
 

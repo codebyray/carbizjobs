@@ -4,10 +4,12 @@ use App\Http\Controllers\Admin\FeedController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProviderController;
+use App\Http\Controllers\CandidateController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\ListingController;
 use App\Http\Controllers\Employer\OrderController;
+use App\Http\Controllers\JobAlertController;
 use App\Http\Controllers\JobOutboundController;
 use App\Http\Controllers\LiveJobOutboundController;
 use App\Http\Controllers\StripeWebhookController;
@@ -33,6 +35,8 @@ Route::domain($domain)->group(function () use ($domain) {
 
         return to_route('jobs.index', ['department' => $active->slug] + request()->query());
     })->name('jobs.department');
+    Route::get('/jobs/{kind}/{id}', [CandidateController::class, 'show'])
+        ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('jobs.show');
     Route::post('/jobs/live/{slug}/out', LiveJobOutboundController::class)->middleware('throttle:30,1')->name('jobs.live.out');
     Route::get('/jobs/{kind}/{id}/out', JobOutboundController::class)
         ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('jobs.out');
@@ -54,6 +58,24 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         ->withoutMiddleware(PreventRequestForgery::class)->name('stripe.webhook');
 
     Route::get('dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
+    Route::match(['get', 'post'], 'job-alerts/{alert}/unsubscribe', [JobAlertController::class, 'unsubscribe'])
+        ->whereNumber('alert')->middleware(['signed', 'throttle:20,1'])->name('alerts.unsubscribe');
+
+    Route::middleware(['auth', 'verified', 'can:candidate-portal'])->name('candidate.')->group(function () {
+        Route::get('saved-jobs', [CandidateController::class, 'saved'])->middleware('can:jobs.saved.view')->name('saved');
+        Route::match(['put', 'delete'], 'saved-jobs/{kind}/{id}', [CandidateController::class, 'bookmark'])
+            ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('bookmark');
+        Route::prefix('job-alerts')->controller(JobAlertController::class)->middleware('can:job-alerts.own.view')->name('alerts.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('create', 'form')->middleware('can:job-alerts.own.create')->name('create');
+            Route::post('/', 'save')->middleware(['can:job-alerts.own.create', 'throttle:15,1'])->name('store');
+            Route::get('{id}/edit', 'form')->whereNumber('id')->middleware('can:job-alerts.own.update')->name('edit');
+            Route::put('{id}', 'save')->whereNumber('id')->middleware('can:job-alerts.own.update')->name('update');
+            Route::patch('{id}/status', 'status')->whereNumber('id')->middleware('can:job-alerts.own.update')->name('status');
+            Route::delete('{id}', 'delete')->whereNumber('id')->middleware('can:job-alerts.own.delete')->name('delete');
+        });
+    });
+
     Route::middleware(['auth', 'verified', 'can:employer-portal'])->name('employer.')->group(function () {
         Route::get('locations/{zip}', [CompanyController::class, 'location'])->where('zip', '[0-9]{5}')->name('location');
         Route::get('companies', [CompanyController::class, 'index'])->middleware('can:company.own.view')->name('companies.index');

@@ -12,7 +12,7 @@ use Illuminate\View\Component;
 
 class Job extends Component
 {
-    public function __construct(public JobListing|ExternalJob $job, public bool $featured = false, public bool $preview = false) {}
+    public function __construct(public JobListing|ExternalJob $job, public bool $featured = false, public bool $preview = false, public bool $standalone = false) {}
 
     private function pay(): string
     {
@@ -52,7 +52,7 @@ class Job extends Component
             ? 'Remote · '.implode(', ', $job->eligible_states ?: ['U.S.'])
             : implode(', ', array_filter([$job->city, $job->state_code]));
 
-        return view($this->preview ? 'components.employer.preview' : 'components.board.job', [
+        return view(($this->preview || $this->standalone) ? 'components.employer.preview' : 'components.board.job', [
             'company' => $company,
             'initials' => Str::of($company)->explode(' ')->take(2)->map(fn ($word) => Str::substr($word, 0, 1))->implode(''),
             'logo' => $logo,

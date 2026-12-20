@@ -30,6 +30,10 @@ class DashboardController
             return $this->employer($request, $title);
         }
 
+        if ($user->can('candidate-portal')) {
+            return app(CandidateController::class)->dashboard($request);
+        }
+
         return view('dashboard', ['title' => $title, 'user' => $user]);
     }
 

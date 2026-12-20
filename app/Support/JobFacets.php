@@ -60,13 +60,13 @@ final class JobFacets
         ];
 
         foreach ($this->options as $field => $options) {
-            $keys = in_array($field, self::MULTI, true) ? explode(',', $values[$field]) : [$values[$field]];
+            $keys = in_array($field, self::MULTI, true) ? explode(',', $values[$field] ?? '') : [$values[$field] ?? ''];
             $this->selected[$field] = array_intersect_key($options, array_flip($keys));
             $this->counts[$field] = array_fill_keys(array_keys($options), 0);
         }
     }
 
-    public function apply(Builder $jobs): void
+    public function apply(Builder $jobs, bool $counts = true): void
     {
         $filters = $this->selected;
         if ($filters['posted']) {
@@ -85,7 +85,9 @@ final class JobFacets
         }
 
         // Count each source once before narrowing the multiple-choice groups.
-        $this->countOptions(clone $jobs);
+        if ($counts) {
+            $this->countOptions(clone $jobs);
+        }
 
         if ($filters['department']) {
             $jobs->whereIn('job_category_id', array_keys(array_intersect($this->departmentByCategory, array_keys($filters['department']))));

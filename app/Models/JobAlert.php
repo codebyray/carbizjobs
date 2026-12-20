@@ -14,8 +14,16 @@ class JobAlert extends Model
         return [
             'filters' => 'array',
             'is_enabled' => 'boolean',
+            'last_checked_at' => 'datetime',
+            'next_check_at' => 'datetime',
             'last_sent_at' => 'datetime',
         ];
+    }
+
+    public function startWindow(): void
+    {
+        $this->last_checked_at = now();
+        $this->next_check_at = $this->is_enabled ? now()->addDays($this->frequency === 'daily' ? 1 : 7) : null;
     }
 
     public function user(): BelongsTo

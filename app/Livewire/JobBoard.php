@@ -7,9 +7,11 @@ use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\JobPromotion;
 use App\Models\JobSource;
+use App\Models\SavedJob;
 use App\Services\Feeds\LiveJobSearch;
 use App\Support\JobFacets;
 use App\Support\JobLocation;
+use App\Support\JobSearch;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\RateLimiter;
@@ -59,8 +61,6 @@ class JobBoard extends Component
     #[Url]
     public string $sort = 'newest';
 
-    private const FILTERS = ['department', 'category', 'type', 'states', 'workplace', 'posted', 'pay'];
-
     public function updated(string $name): void
     {
         if (! str_starts_with($name, 'paginators.')) {
@@ -108,7 +108,7 @@ class JobBoard extends Component
 
     public function removeFilter(string $field, string $value = ''): void
     {
-        if (in_array($field, self::FILTERS, true)) {
+        if (in_array($field, JobSearch::FILTERS, true)) {
             $this->$field = implode(',', array_diff(explode(',', $this->$field), [$value]));
         } elseif (in_array($field, ['keywords', 'location'], true)) {
             $this->reset($field);
@@ -118,43 +118,13 @@ class JobBoard extends Component
 
     public function clearFilters(): void
     {
-        $this->reset('keywords', 'location', 'radius', 'sort', ...self::FILTERS);
+        $this->reset('keywords', 'location', 'radius', 'sort', ...JobSearch::FILTERS);
         $this->resetListingPages();
     }
 
-    private function filter(Builder $jobs, JobLocation $location, JobFacets $facets): Builder
+    public function setSaved(string $kind, int $id, bool $save): void
     {
-        $location->apply($jobs);
-
-        $terms = preg_split('/\s+/u', trim(mb_substr($this->keywords, 0, 100)), 8, PREG_SPLIT_NO_EMPTY);
-        foreach (array_unique($terms) as $term) {
-            $like = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-            $jobs->where(function (Builder $query) use ($like, $term) {
-                $query->whereRaw("title LIKE ? ESCAPE '!'", [$like])
-                    ->orWhereRaw("summary LIKE ? ESCAPE '!'", [$like])
-                    ->orWhereRaw("description LIKE ? ESCAPE '!'", [$like])
-                    ->orWhereRaw("city LIKE ? ESCAPE '!'", [$like])
-                    ->orWhere('state_code', strtoupper($term))
-                    ->orWhereHas('category', fn ($q) => $q->whereRaw("name LIKE ? ESCAPE '!'", [$like]));
-                if ($query->getModel() instanceof JobListing) {
-                    $query->orWhere(fn ($q) => $q->where('is_confidential', false)
-                        ->whereHas('employer', fn ($q) => $q->whereRaw("name LIKE ? ESCAPE '!'", [$like])));
-                } else {
-                    $query->orWhereRaw("company_name LIKE ? ESCAPE '!'", [$like]);
-                }
-            });
-        }
-
-        $facets->apply($jobs);
-        $jobs->select($jobs->getModel()->getTable().'.*');
-        if ($location->hasDistance()) {
-            $jobs->addSelect('nearby.distance_miles');
-            if ($this->sort === 'nearest') {
-                $jobs->orderByRaw('nearby.distance_miles IS NULL')->orderBy('nearby.distance_miles');
-            }
-        }
-
-        return $jobs->orderBy('published_at', $this->sort === 'oldest' ? 'asc' : 'desc')->orderByDesc('id');
+        SavedJob::setForCandidate($kind, $id, $save);
     }
 
     public function render(): View
@@ -163,10 +133,16 @@ class JobBoard extends Component
         if ($this->sort === 'nearest' && ! $location->hasDistance()) {
             $this->reset('sort');
         }
-        $facets = new JobFacets($this->only(self::FILTERS));
-        $direct = $this->filter(JobListing::visible()->with(['employer', 'employmentType']), $location, $facets);
-        $partners = $this->filter(ExternalJob::visible()->with(['source', 'employmentType']), $location, $facets);
+        $facets = new JobFacets($this->only(JobSearch::FILTERS));
+        $direct = JobSearch::filter(JobListing::visible()->with(['employer', 'employmentType']), $location, $facets, $this->keywords, $this->sort);
+        $partners = JobSearch::filter(ExternalJob::visible()->with(['source', 'employmentType']), $location, $facets, $this->keywords, $this->sort);
         $featured = fn (Builder $q) => $q->active(PromotionType::Featured);
+
+        if (auth()->user()?->can(['candidate-portal', 'jobs.saved.view'])) {
+            foreach ([$direct, $partners] as $query) {
+                $query->withExists(['saves as is_saved' => fn ($q) => $q->where('user_id', auth()->id())]);
+            }
+        }
 
         $rail = (clone $direct)->whereHas('promotions', $featured);
         $direct->whereDoesntHave('promotions', $featured);
@@ -181,7 +157,7 @@ class JobBoard extends Component
                 ->orderByDesc('bumps.bumped_at')->orderByDesc('job_listings.id');
         }
 
-        $query = $this->only(self::FILTERS) + [
+        $query = $this->only(JobSearch::FILTERS) + [
             'q' => $this->keywords,
             'location' => $this->location,
             'radius' => $this->radius !== JobLocation::DEFAULT_MILES ? $this->radius : '',

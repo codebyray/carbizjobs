@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'markdown' => ['paths' => [resource_path('views/vendor/mail')]],
 
     /*
     |--------------------------------------------------------------------------

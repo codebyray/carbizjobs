@@ -4,6 +4,7 @@
 return array_filter([
     'thejobsapi' => [
         'name' => 'The Jobs API',
+        'alerts' => true,
         'driver' => 'thejobsapi',
         'token' => env('THEJOBSAPI_KEY'),
         'website' => 'https://thejobsapi.com',
@@ -11,6 +12,7 @@ return array_filter([
 
     'usajobs' => [
         'name' => 'USAJOBS',
+        'alerts' => true,
         'driver' => 'usajobs',
         'website' => 'https://www.usajobs.gov',
         'hosts' => ['www.usajobs.gov'],
@@ -21,6 +23,7 @@ return array_filter([
         'name' => env('PARTNER_FEED_NAME', 'Dealership careers'),
         'driver' => env('PARTNER_FEED_DRIVER', 'json'),
         'url' => env('PARTNER_FEED_URL'),
+        'alerts' => env('PARTNER_FEED_ALERTS', false),
         'affiliate' => env('PARTNER_FEED_AFFILIATE', false),
         'token' => env('PARTNER_FEED_TOKEN'),
         'hosts' => array_map('trim', explode(',', env('PARTNER_JOB_HOSTS', ''))),
