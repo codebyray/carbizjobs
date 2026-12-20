@@ -11,6 +11,7 @@ use App\Models\JobListing;
 use App\Models\JobReport;
 use App\Models\JobSource;
 use App\Models\ProviderMonth;
+use App\Models\SupportTicket;
 use App\Models\User;
 use Spatie\Permission\Models\Role;
 
@@ -31,6 +32,10 @@ final class AuditLog
         'Access' => [
             'role-created' => 'Role created', 'role-updated' => 'Role updated',
             'role-deleted' => 'Role deleted', 'roles-assigned' => 'Staff roles changed',
+        ],
+        'Support' => [
+            'ticket-reply' => 'Support reply sent', 'ticket-note' => 'Internal support note added',
+            'ticket-updated' => 'Support ticket updated',
         ],
         'Help Center' => [
             'help-article-created' => 'Help article created', 'help-article-updated' => 'Help article updated',
@@ -58,6 +63,7 @@ final class AuditLog
     ];
 
     public const TYPES = [
+        'ticket' => SupportTicket::class,
         'article' => HelpArticle::class, 'category' => HelpCategory::class,
         'user' => User::class, 'role' => Role::class, 'company' => Employer::class,
         'job' => JobListing::class, 'report' => JobReport::class, 'feed' => JobSource::class,
@@ -78,6 +84,7 @@ final class AuditLog
                 'Account security' => ['users.view', 'users.security'],
                 'Accounts' => ['users.view', 'users.moderate'],
                 'Access' => ['roles.manage'],
+                'Support' => ['support.manage'],
                 'Help Center' => ['help.manage'],
                 'Companies' => ['employers.view'],
                 'Job listings' => ['employers.view', 'jobs.view', 'jobs.moderate'],
@@ -104,6 +111,7 @@ final class AuditLog
         $identifier = str($type)->headline().' '.($id ? '#'.$id : '(configured)');
         $subject = $allowed ? $event->subject : null;
         $name = $allowed ? match ($type) {
+            'ticket' => $subject?->number(),
             'user', 'company', 'category' => $subject?->name,
             'role' => $event->reference ?? $subject?->name,
             'job', 'partner-job', 'article' => $subject?->title,
@@ -129,6 +137,7 @@ final class AuditLog
         }
 
         return match (true) {
+            $event->subject instanceof SupportTicket => route('admin.support.show', $event->subject),
             $event->subject instanceof HelpArticle => route('admin.help.edit', $event->subject_id),
             $event->subject instanceof HelpCategory => route('admin.help.categories.edit', $event->subject_id),
             $event->subject instanceof User => route('admin.users.show', $event->subject_id),

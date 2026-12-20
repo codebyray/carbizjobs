@@ -1,0 +1,76 @@
+.support-contact {
+    display: flex; gap: 20px; align-items: center; padding: 26px 30px; margin: 24px 0;
+    background: linear-gradient(115deg, #08345d, #071529); color: white; border-radius: 16px;
+}
+.support-contact > svg { color: #86d3ff; flex: none }
+.support-contact p { margin-top: 6px; color: #d0e2f3 }
+.support-contact a {
+    display: inline-flex; align-items: center; gap: 8px; flex: none; margin-left: auto; padding: 12px 18px;
+    background: white; color: #0b2443; font-weight: 650; font-size: 14px; border-radius: 9px;
+}
+.support-contact a:hover { background: #dff1ff }
+.help-reader .support-contact { align-items: start; flex-direction: column; margin-top: 0 }
+.help-reader .support-contact a { margin: 0 }
+.support-public { padding-block: 38px 64px; min-height: 72vh }
+.support-access { margin: 24px auto; max-width: 560px }
+.support-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(295px, 1fr); gap: 22px }
+.support-grid > *, .support-grid form { min-width: 0 }
+.support-stack { display: grid; gap: 18px }
+.support-heading, .support-entry header, .support-file, .support-switch, .support-switch button {
+    display: flex; align-items: center; gap: 10px;
+}
+.support-heading { padding: 18px 22px; border-bottom: 1px solid var(--line) }
+.support-heading svg, .support-result > svg, .support-file svg { color: var(--blue); flex: none }
+.support-entry { padding: 23px; scroll-margin-top: 90px }
+.support-entry + .support-entry { border-top: 1px solid var(--line) }
+.support-entry small, .support-result small { display: block; font-size: 13px; margin-top: 3px }
+.support-symbol { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 12px; color: var(--blue); background: color-mix(in srgb, var(--blue) 10%, var(--surface)) }
+.support-body { margin-top: 16px; white-space: pre-wrap; line-height: 1.65 }
+.support-private { background: color-mix(in srgb, #efac30 11%, var(--surface)); border-radius: 12px }
+.support-private .support-symbol { background: color-mix(in srgb, #efac30 16%, var(--surface)); color: var(--warning) }
+.support-private-label { color: var(--warning); font-size: 13px; font-weight: 650; margin-left: 8px }
+.support-file { padding: 12px; margin-top: 12px; background: var(--soft); border-radius: 10px; font-size: 14px }
+.support-file div { min-width: 0; flex: 1 }
+.support-file .em-btn { padding: 8px; flex: none }
+.support-switch { padding: 12px 18px; border-bottom: 1px solid var(--line) }
+.support-switch button { padding: 10px 14px; border-radius: 9px; font-size: 14px; font-weight: 600 }
+.support-switch button[aria-pressed=true] { background: color-mix(in srgb, var(--blue) 10%, var(--surface)); color: var(--blue) }
+.support-switch button:last-child[aria-pressed=true] { background: color-mix(in srgb, #efac30 16%, var(--surface)); color: var(--warning) }
+.support-drop {
+    position: relative; display: flex; align-items: center; gap: 9px; padding: 20px; justify-content: center;
+    border-radius: 12px; background: var(--soft); border: 1px dashed color-mix(in srgb, var(--blue) 42%, var(--line));
+}
+.support-drop strong, .support-drop svg, .support-upload li button { color: var(--blue) }
+.support-drop:hover, .support-drop:focus-within { outline: 2px solid var(--blue) }
+.support-upload .support-drop input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer }
+.support-upload li { display: flex; gap: 10px; justify-content: space-between; font-size: 14px; border-top: 1px solid var(--line); padding: 10px 0 }
+.support-upload li button { font-weight: 650 }
+[data-ticket-form][aria-busy=true] button[type=submit] { opacity: .65; cursor: wait }
+.support-result {
+    display: grid; grid-template-columns: minmax(0,1fr) 170px 170px 18px; align-items: center;
+    gap: 14px; padding: 16px 22px; font-size: 14px; border-top: 1px solid var(--line);
+}
+.support-result:hover { background: var(--soft) }
+.support-result > div:first-child strong { font-size: 16px; display: block; margin-block: 5px }
+.support-result .em-badge { justify-self: start }
+.employer .support-late { color: var(--danger) }
+.employer .support-grid textarea { resize: vertical }
+.support-directory .portal-filter { flex-wrap: wrap }
+.support-directory .portal-filter select { max-width: 100%; min-width: 0 }
+@media (max-width: 1120px) {
+    .support-grid { grid-template-columns: minmax(0, 1fr) }
+    .support-result { grid-template-columns: minmax(0, 1fr) auto }
+    .support-result > div:first-child { grid-column: 1 / -1 }
+    .support-result > svg { display: none }
+}
+@media (max-width: 700px) {
+    .support-contact { flex-direction: column; align-items: start; padding: 22px }
+    .support-contact a { margin: 0 }
+    .support-entry, .support-result { padding: 16px }
+    .support-switch { padding: 10px; gap: 5px }
+    .support-switch button { padding: 10px }
+    .support-result { gap: 6px }
+    .support-file { flex-wrap: wrap }
+    .support-directory .portal-filter select { width: 100%; flex: auto }
+    .support-private-label { display: block; margin-left: 0 }
+}

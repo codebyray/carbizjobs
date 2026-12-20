@@ -3,6 +3,7 @@
 use App\Actions\ModerateAccount;
 use App\Models\JobSource;
 use App\Models\LoginActivity;
+use App\Models\SupportTicket;
 use App\Services\PlatformHealth;
 use App\Services\PlatformSignals;
 use Illuminate\Foundation\Inspiring;
@@ -15,6 +16,8 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::call(fn () => PlatformSignals::record('scheduler'))->everyMinute()->name('health:heartbeat');
+
+Schedule::call(fn () => SupportTicket::purgeUnverified())->name('support:purge-unverified')->hourly()->withoutOverlapping();
 
 Schedule::call(fn () => LoginActivity::pruneHistory())->name('accounts:prune-history')->daily()->withoutOverlapping();
 

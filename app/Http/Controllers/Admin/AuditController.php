@@ -11,6 +11,7 @@ use App\Models\JobListing;
 use App\Models\JobReport;
 use App\Models\JobSource;
 use App\Models\ProviderMonth;
+use App\Models\SupportTicket;
 use App\Models\User;
 use App\Support\AuditLog;
 use Illuminate\Contracts\View\View;
@@ -67,6 +68,7 @@ final class AuditController
         $title = fn ($query) => $query->select('id', 'title');
         $id = fn ($query) => $query->select('id');
         $subject->constrain([
+            SupportTicket::class => fn ($query) => $query->select('id', 'reference'),
             HelpCategory::class => $name, HelpArticle::class => $title,
             User::class => $name, Employer::class => $name, Role::class => $name,
             JobListing::class => $title, ExternalJob::class => $title,

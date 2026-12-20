@@ -42,6 +42,9 @@
                     @if (auth()->user()->can(['admin.access', 'roles.manage']))
                         <flux:sidebar.item icon="shield-check" :href="route('admin.roles.index')" :current="request()->routeIs('admin.roles.*')">Roles &amp; permissions</flux:sidebar.item>
                     @endif
+                    @if (auth()->user()->can(['admin.access', 'support.manage']))
+                        <flux:sidebar.item icon="inbox" :href="route('admin.support.index')" :current="request()->routeIs('admin.support.*')">Support queue</flux:sidebar.item>
+                    @endif
                     @if (auth()->user()->can(['admin.access', 'help.manage']))
                         <flux:sidebar.item icon="book-open" :href="route('admin.help.index')" :current="request()->routeIs('admin.help.*')">Help articles</flux:sidebar.item>
                     @endif
@@ -114,6 +117,7 @@
                 <div class="portal-nav-group">
                     <h2>Account</h2>
                     @if (auth()->user()->hasVerifiedEmail())
+                        <flux:sidebar.item icon="lifebuoy" :href="route('support.index')" :current="request()->routeIs('support.*')">My requests</flux:sidebar.item>
                         <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')">Notifications</flux:sidebar.item>
                     @endif
                     <flux:sidebar.item icon="cog-6-tooth" :href="route('profile.edit')" :current="request()->routeIs('profile.edit', 'security.edit', 'security.sessions', 'appearance.edit')">Settings</flux:sidebar.item>

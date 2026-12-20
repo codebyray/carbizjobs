@@ -99,6 +99,7 @@
                     </div>
                 @endif
             @endisset
+            @include('support.contact')
         </div>
     </main>
     <x-board.footer/>

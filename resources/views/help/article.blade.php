@@ -37,6 +37,7 @@
                 </form>
             </article>
             <aside>
+                @include('support.contact')
                 <h2>More help</h2>
                 <div class="help-list">
                     @foreach ($related as $other)

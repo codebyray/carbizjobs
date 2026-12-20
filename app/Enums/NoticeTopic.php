@@ -6,6 +6,8 @@ use App\Models\User;
 
 enum NoticeTopic: string
 {
+    case Support = 'support';
+    case SupportQueue = 'support_queue';
     case Security = 'security';
     case AccountStatus = 'account_status';
     case Companies = 'companies';
@@ -27,6 +29,8 @@ enum NoticeTopic: string
     public function label(): string
     {
         return match ($this) {
+            self::Support => 'My support requests',
+            self::SupportQueue => 'Support team activity',
             self::Security => 'Account security',
             self::AccountStatus => 'Account status',
             self::Companies => 'Company decisions',
@@ -61,7 +65,8 @@ enum NoticeTopic: string
         }
 
         return match ($this) {
-            self::Security => true,
+            self::SupportQueue => $user->can(['admin.access', 'support.manage']),
+            self::Support, self::Security => true,
             self::Companies => $user->can(['employer-portal', 'company.own.view']),
             self::Listings, self::Expiration, self::WeeklyPerformance => $user->can(['employer-portal', 'jobs.own.view']),
             self::Upgrades => $user->can('employer-portal'),

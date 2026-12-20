@@ -18,6 +18,11 @@ final class SearchVisibility
             $response->headers->set('X-Robots-Tag', 'noindex, follow');
         }
 
+        if ($request->routeIs('support.*', 'guest.support.*', 'admin.support.*')) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+            $response->headers->set('Referrer-Policy', 'no-referrer');
+        }
+
         return $response;
     }
 }

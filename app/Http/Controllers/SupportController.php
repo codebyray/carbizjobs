@@ -1,0 +1,226 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\SupportTicket;
+use App\Services\TicketDesk;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+final class SupportController
+{
+    public function index(Request $request): View
+    {
+        $staff = $request->routeIs('admin.support.*');
+        $filters = $request->validate([
+            'q' => 'nullable|string|max:100',
+            'category' => ['nullable', Rule::in(array_keys(SupportTicket::CATEGORIES))],
+            'status' => ['nullable', Rule::in(array_keys(SupportTicket::STATUSES))],
+            'queue' => ['nullable', Rule::in($staff ? ['mine', 'unassigned', 'overdue', 'active'] : ['active'])],
+        ]);
+        $query = SupportTicket::whereNotNull('verified_at')
+            ->when(! $staff, fn ($q) => $q->where('user_id', $request->user()->id));
+        $active = (clone $query)->whereIn('status', ['open', 'in_progress']);
+        $counts = $staff ? [
+            'active' => (clone $active)->count(),
+            'unassigned' => (clone $active)->whereNull('assigned_to')->count(),
+            'mine' => (clone $active)->where('assigned_to', $request->user()->id)->count(),
+            'overdue' => (clone $active)->where('response_due_at', '<', now())->count(),
+        ] : [];
+
+        $queue = $filters['queue'] ?? null;
+        if ($queue) {
+            $query = $active;
+            match ($queue) {
+                'mine' => $query->where('assigned_to', $request->user()->id),
+                'unassigned' => $query->whereNull('assigned_to'),
+                'overdue' => $query->where('response_due_at', '<', now()),
+                default => null,
+            };
+        }
+        if (filled($filters['q'] ?? null)) {
+            $term = trim($filters['q']);
+            $like = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $query->where(function ($q) use ($term, $like) {
+                $q->whereRaw("subject LIKE ? ESCAPE '!'", [$like]);
+                if (preg_match('/^(?:SUP-|#)?([0-9]{1,18})$/i', $term, $match)) {
+                    $q->orWhere('id', (int) $match[1]);
+                }
+            });
+        }
+        $tickets = $query->when($staff, fn ($q) => $q->with(['assignee:id,name', 'requester:id,name']))
+            ->when($filters['status'] ?? null, fn ($q, $value) => $q->where('status', $value))
+            ->when($filters['category'] ?? null, fn ($q, $value) => $q->where('category', $value))
+            ->when($staff, fn ($q) => $q->orderByRaw('CASE WHEN response_due_at IS NULL THEN 1 ELSE 0 END')->orderBy('response_due_at'))
+            ->latest('last_activity_at')->latest('id')->paginate(15)->withQueryString();
+
+        return view('support.index', compact('tickets', 'filters', 'counts', 'staff', 'queue'));
+    }
+
+    public function create(Request $request): View|RedirectResponse
+    {
+        $guest = $request->routeIs('guest.support.*');
+        if ($guest && $request->user()?->hasVerifiedEmail()) {
+            return to_route('support.create');
+        }
+
+        return view('support.create', compact('guest'));
+    }
+
+    public function store(Request $request, TicketDesk $desk): RedirectResponse
+    {
+        $guest = $request->routeIs('guest.support.*');
+        $data = $request->validate($this->messageRules() + [
+            'subject' => 'required|string|max:150',
+            'category' => ['required', Rule::in(array_keys(SupportTicket::CATEGORIES))],
+            'priority' => ['required', Rule::in(['low', 'normal', 'high'])],
+        ] + ($guest ? [
+            'name' => 'required|string|max:100',
+            'email' => 'required|string|email:rfc|max:254',
+        ] : []));
+
+        if ($guest) {
+            $this->limitEmail($data['email']);
+        }
+        $ticket = $desk->create($guest ? null : $request->user(), $data);
+
+        return $guest
+            ? to_route('guest.support.show', $ticket)->with('notice', 'Check your email to confirm your request.')
+            : to_route('support.show', $ticket)->with('notice', $ticket->number().' submitted.');
+    }
+
+    public function show(Request $request, SupportTicket $ticket): View
+    {
+        $guest = $request->routeIs('guest.support.*');
+        $staff = $request->routeIs('admin.support.*');
+        if ($guest && $ticket->guest() && ! $this->hasGrant($request, $ticket)) {
+            return view('support.access', ['ticket' => $ticket, 'valid' => false]);
+        }
+        $this->authorizeThread($request, $ticket);
+        $messages = $ticket->conversation($staff)->when($staff, fn ($q) => $q->with('author:id,name'))
+            ->latest('id')->paginate(25);
+        $agents = $staff ? SupportTicket::agents()->get(['id', 'name']) : collect();
+
+        return view('support.show', compact('guest', 'staff', 'ticket', 'messages', 'agents'));
+    }
+
+    public function reply(Request $request, SupportTicket $ticket, TicketDesk $desk): RedirectResponse
+    {
+        $this->authorizeThread($request, $ticket);
+        $staff = $request->routeIs('admin.support.*');
+        $guest = $request->routeIs('guest.support.*');
+        $data = $request->validate($this->messageRules() + [
+            'mode' => $staff ? 'required|in:reply,note' : 'prohibited',
+            'internal' => 'prohibited',
+        ]);
+        $internal = $staff && $data['mode'] === 'note';
+        $desk->reply($ticket, $guest ? null : $request->user(), $data, $staff, $internal);
+
+        $route = $staff ? 'admin.support.show' : ($guest ? 'guest.support.show' : 'support.show');
+
+        return redirect(route($route, $ticket).'#latest')->with('notice', $internal ? 'Internal note added.' : 'Reply sent.');
+    }
+
+    public function manage(Request $request, SupportTicket $ticket, TicketDesk $desk): RedirectResponse
+    {
+        $this->authorizeThread($request, $ticket);
+        $data = $request->validate([
+            'revision' => 'required|integer|min:1',
+            'assigned_to' => 'present|nullable|integer|min:1',
+            'category' => ['required', Rule::in(array_keys(SupportTicket::CATEGORIES))],
+            'priority' => ['required', Rule::in(array_keys(SupportTicket::PRIORITIES))],
+            'status' => ['required', Rule::in(array_keys(SupportTicket::STATUSES))],
+        ]);
+        $desk->manage($ticket, $request->user(), $data);
+
+        return to_route('admin.support.show', $ticket)->with('notice', 'Ticket details saved.');
+    }
+
+    public function file(Request $request, SupportTicket $ticket, int $message, int $file): StreamedResponse
+    {
+        $this->authorizeThread($request, $ticket);
+        $entry = $ticket->conversation($request->routeIs('admin.support.*'))->findOrFail($message);
+        $attachment = $entry->attachments[$file] ?? null;
+        abort_unless($attachment && Storage::disk('local')->exists($attachment['path']), 404);
+        $inline = $request->boolean('preview') && in_array($attachment['mime'], ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], true);
+
+        return Storage::disk('local')->response($attachment['path'], $attachment['name'], [
+            'Content-Type' => $inline ? $attachment['mime'] : 'application/octet-stream',
+            'Content-Security-Policy' => "sandbox; default-src 'none'",
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ], $inline ? 'inline' : 'attachment');
+    }
+
+    public function access(Request $request, SupportTicket $ticket): View
+    {
+        abort_unless($ticket->guest(), 404);
+        $valid = $request->hasValidSignature() && $request->integer('version') === $ticket->access_version;
+
+        return view('support.access', compact('ticket', 'valid'));
+    }
+
+    public function confirm(Request $request, SupportTicket $ticket, TicketDesk $desk): RedirectResponse
+    {
+        abort_unless($ticket->guest() && $request->hasValidSignature(), 403);
+        // The signature covers the URL, never a version supplied in the request body.
+        $version = (int) $request->query('version');
+        if (! $desk->confirmGuest($ticket, $version)) {
+            return to_route('guest.support.show', $ticket)->with('notice', 'This link has already been used.');
+        }
+        $request->session()->regenerate();
+        $request->session()->put('support.access.'.$ticket->reference, now()->addMinutes(config('support.guest_session_minutes'))->timestamp);
+
+        return to_route('guest.support.show', $ticket)->with('notice', 'Your support request is ready.');
+    }
+
+    public function resend(Request $request, SupportTicket $ticket, TicketDesk $desk): RedirectResponse
+    {
+        abort_unless($ticket->guest(), 404);
+        $data = $request->validate(['email' => 'required|string|email:rfc|max:254']);
+        $this->limitEmail($data['email']);
+        if (strcasecmp($ticket->guest_email, $data['email']) === 0) {
+            $desk->sendLink($ticket);
+        }
+
+        return to_route('guest.support.show', $ticket)->with('notice', 'If the address matches, a link will arrive shortly.');
+    }
+
+    private function hasGrant(Request $request, SupportTicket $ticket): bool
+    {
+        return $ticket->verified_at && $request->session()->get('support.access.'.$ticket->reference, 0) > now()->timestamp;
+    }
+
+    private function authorizeThread(Request $request, SupportTicket $ticket): void
+    {
+        abort_unless($ticket->verified_at, 404);
+        // Staff access always goes through the admin host, permission and 2FA middleware.
+        abort_unless(match (true) {
+            $request->routeIs('admin.support.*') => $request->user()->can(['admin.access', 'support.manage']),
+            $request->routeIs('guest.support.*') => $ticket->guest() && $this->hasGrant($request, $ticket),
+            default => $ticket->user_id === $request->user()->id,
+        }, 404);
+    }
+
+    private function limitEmail(string $email): void
+    {
+        $key = 'support-mail:'.hash('sha256', Str::lower($email));
+        abort_if(RateLimiter::tooManyAttempts($key, 4), 429);
+        RateLimiter::hit($key, 3600);
+    }
+
+    private function messageRules(): array
+    {
+        return [
+            'body' => 'required|string|max:8000',
+            'attachments' => 'sometimes|array|max:5',
+            'attachments.*' => ['required', 'file', 'max:20480', 'mimes:pdf,png,jpg,jpeg,webp,txt,csv,doc,docx,xls,xlsx', 'extensions:pdf,png,jpg,jpeg,webp,txt,csv,doc,docx,xls,xlsx'],
+        ];
+    }
+}

@@ -32,6 +32,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StripeWebhookController;
+use App\Http\Controllers\SupportController;
 use App\Http\Middleware\RequireStaffTwoFactor;
 use App\Models\Department;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -54,6 +55,16 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('/jobs/category/{category}/{state?}', JobDirectoryController::class)->name('jobs.category');
     // On single-host sites, /companies belongs to the employer account.
     Route::get($domain ? '/companies' : '/hiring-companies', CompanyDirectoryController::class)->name('companies.index');
+    Route::prefix('help')->name('guest.support.')->controller(SupportController::class)->group(function () {
+        Route::get('contact', 'create')->name('create');
+        Route::post('contact', 'store')->middleware('throttle:5,1,support-store-')->name('store');
+        Route::get('requests/{ticket}/access', 'access')->middleware('throttle:20,1,support-access-')->name('access');
+        Route::post('requests/{ticket}/access', 'confirm')->middleware('throttle:10,1,support-confirm-')->name('confirm');
+        Route::post('requests/{ticket}/resend', 'resend')->middleware('throttle:3,1,support-resend-')->name('resend');
+        Route::get('requests/{ticket}', 'show')->name('show');
+        Route::post('requests/{ticket}/reply', 'reply')->middleware('throttle:10,1,support-reply-')->name('reply');
+        Route::get('requests/{ticket}/files/{message}/{file}', 'file')->whereNumber(['message', 'file'])->name('file');
+    });
     Route::prefix('help')->name('help.')->controller(HelpCenterController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('topics/{slug}', 'category')->where('slug', '[a-z0-9-]+')->name('category');
@@ -101,6 +112,15 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
 
     Route::post('stripe/webhook', StripeWebhookController::class)
         ->withoutMiddleware(PreventRequestForgery::class)->name('stripe.webhook');
+
+    Route::middleware(['auth', 'verified'])->prefix('support')->name('support.')->controller(SupportController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('create', 'create')->name('create');
+        Route::post('/', 'store')->middleware('throttle:5,1,support-store-')->name('store');
+        Route::get('{ticket}', 'show')->name('show');
+        Route::post('{ticket}/reply', 'reply')->middleware('throttle:10,1,support-reply-')->name('reply');
+        Route::get('{ticket}/files/{message}/{file}', 'file')->whereNumber(['message', 'file'])->name('file');
+    });
 
     Route::middleware(['auth', 'verified'])->prefix('notifications')->name('notifications.')->controller(NotificationController::class)->group(function () {
         Route::get('/', 'index')->name('index');
@@ -196,6 +216,14 @@ Route::domain($domain)->get('/companies/{slug}', [CompanyProfileController::clas
 
 Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')->name('admin.')
     ->middleware(['auth', 'verified', 'can:admin.access', RequireStaffTwoFactor::class])->controller(ModerationController::class)->group(function () {
+        Route::middleware('can:support.manage')->prefix('support')->name('support.')->controller(SupportController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('{ticket}', 'show')->name('show');
+            Route::post('{ticket}/reply', 'reply')->middleware('throttle:30,1,support-reply-')->name('reply');
+            Route::patch('{ticket}', 'manage')->middleware('throttle:30,1,support-manage-')->name('manage');
+            Route::get('{ticket}/files/{message}/{file}', 'file')->whereNumber(['message', 'file'])->name('file');
+        });
+
         Route::middleware('can:help.manage')->prefix('help')->name('help.')->controller(HelpController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('articles/create', 'article')->name('create');

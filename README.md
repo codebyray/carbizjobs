@@ -105,6 +105,14 @@ The public Help Center is at `/help`. Run `php artisan migrate`, build the asset
 - Slugs are fixed on creation. Renaming a guide or changing its category keeps shared links working. Public URLs use `/help/topics/{slug}` and `/help/articles/{slug}`. Filtered searches are excluded from indexing. Popular articles are ordered by recorded views, with titles breaking ties. Opening a guide counts once per browser session.
 - Readers can rate a published article with Yes or No. The latest choice replaces the previous vote per article and signed-in account or guest session. The admin article directory shows both totals. Feedback stays with the article across edits.
 
+## Support tickets
+
+- Guests can start at `/help/contact`. The team receives the request only after the guest confirms their email. Links expire in 30 minutes. Confirming a link invalidates earlier links and grants access to that ticket in the current session for two hours. Use the original link to request a fresh one. The scheduler removes unconfirmed requests and their files after 24 hours on its hourly cleanup.
+- Verified users can create and track requests at `/support` on the app host. The staff queue is at `/support` on the admin host, or `/admin/support` in single-host mode. The migration grants `support.manage` to the existing admin role. Staff also need `admin.access` and must meet the site's staff sign-in requirements.
+- Public staff replies pause the response clock. Requester replies reopen resolved requests. Closed requests require staff to reopen them. Internal notes and their files stay in the staff conversation and send no requester notification. Response targets in `config/support.php` use elapsed hours, including weekends.
+- Run the scheduler and queue worker for inbox and email delivery. Guest access emails use the default queue. Account and staff updates use the existing notification preferences and delivery process. Preserve the application key for encrypted message bodies, guest details and file metadata.
+- Store uploads on the private local disk under `storage/app/private/support`. Keep this directory persistent and shared across web instances. Downloads and previews check access to both the ticket and message. Allow up to five files of 20 MB each per message. Set PHP and web server request limits above 100 MB to allow multipart overhead. File type, extension and size checks are in place. Malware scanning is not included.
+
 ## Job board data
 
 New installations seed the roles and job board reference tables during setup. Existing installations can apply just the job board changes without resetting role permissions.

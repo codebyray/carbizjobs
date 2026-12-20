@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\UserStatus;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
+
+final class SupportTicket extends Model
+{
+    public const CATEGORIES = [
+        'account' => 'Account & sign-in', 'search' => 'Job search & alerts',
+        'applications' => 'Applications', 'company' => 'Company verification',
+        'listing' => 'Job listings', 'billing' => 'Billing & upgrades',
+        'technical' => 'Technical problem', 'other' => 'Other',
+    ];
+
+    public const STATUSES = [
+        'open' => 'Open', 'in_progress' => 'In progress', 'waiting' => 'Waiting for requester',
+        'resolved' => 'Resolved', 'closed' => 'Closed',
+    ];
+
+    public const PRIORITIES = ['low' => 'Low', 'normal' => 'Normal', 'high' => 'High', 'urgent' => 'Urgent'];
+
+    protected $hidden = ['guest_email', 'guest_name', 'access_version'];
+
+    protected $attributes = ['status' => 'open', 'priority' => 'normal', 'revision' => 1, 'access_version' => 1];
+
+    protected function casts(): array
+    {
+        return [
+            'guest_email' => 'encrypted', 'guest_name' => 'encrypted', 'verified_at' => 'datetime',
+            'last_activity_at' => 'datetime', 'first_response_at' => 'datetime', 'response_due_at' => 'datetime',
+            'resolved_at' => 'datetime', 'revision' => 'integer', 'access_version' => 'integer',
+        ];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'reference';
+    }
+
+    public function number(): string
+    {
+        return 'SUP-'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT);
+    }
+
+    public function requester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(SupportMessage::class);
+    }
+
+    public function conversation(bool $staff): HasMany
+    {
+        return $this->messages()->when(! $staff, fn ($q) => $q->where('internal', false));
+    }
+
+    public function guest(): bool
+    {
+        return $this->guest_email !== null;
+    }
+
+    public function waitingForStaff(): bool
+    {
+        return in_array($this->status, ['open', 'in_progress'], true);
+    }
+
+    public function updateDeadline(): void
+    {
+        $this->response_due_at = $this->waitingForStaff() && $this->verified_at
+            ? $this->last_activity_at->addHours(config('support.response_hours.'.$this->priority)) : null;
+    }
+
+    public static function agents(): Builder
+    {
+        return User::where('status', UserStatus::Active)->whereNotNull('email_verified_at')
+            ->permission('admin.access')->permission('support.manage')->orderBy('name');
+    }
+
+    public static function purgeUnverified(): void
+    {
+        self::whereNull('verified_at')->where('created_at', '<', now()->subDay())->eachById(function (self $ticket) {
+            if (self::whereKey($ticket->id)->whereNull('verified_at')->delete()) {
+                Storage::disk('local')->deleteDirectory('support/'.$ticket->reference);
+            }
+        });
+    }
+}

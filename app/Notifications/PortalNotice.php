@@ -8,6 +8,7 @@ use App\Enums\NoticeTopic;
 use App\Models\Employer;
 use App\Models\JobListing;
 use App\Models\JobReport;
+use App\Models\SupportTicket;
 use App\Models\User;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -22,6 +23,8 @@ final class PortalNotice extends Notification
         $id = $parameters[0] ?? null;
 
         return match ($this->topic) {
+            NoticeTopic::Support => SupportTicket::where('reference', $id)->where('user_id', $user->id)->exists(),
+            NoticeTopic::SupportQueue => SupportTicket::where('reference', $id)->whereNotNull('verified_at')->exists(),
             NoticeTopic::FollowUp => $user->applications()->active()->whereKey($parameters['id'])
                 ->whereDate('follow_up_on', $parameters['date'])->whereNotNull('reminded_at')->exists(),
             NoticeTopic::Following => Employer::where('profile_slug', $parameters['slug'])->has('publicOpenings')->exists(),
