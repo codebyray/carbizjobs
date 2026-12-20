@@ -2,7 +2,9 @@
     <section class="candidate-search" style="--hero-image: url('{{ asset('images/automotive.webp') }}')">
         <h1>Welcome, {{ Str::before($user->name, ' ') }}</h1>
         <p>Search automotive jobs at dealerships and repair shops across the US.</p>
-        <form class="portal-filter" action="{{ route('jobs.index') }}" method="GET" role="search">
+        @php($remember = $recommendations && ($user->recommendation_preferences['use_history'] ?? false))
+        <form class="portal-filter" action="{{ route($remember ? 'candidate.recommendations.search' : 'jobs.index') }}" method="{{ $remember ? 'POST' : 'GET' }}" role="search">
+            @if ($remember) @csrf @endif
             <label>
                 <flux:icon.magnifying-glass class="size-5"/>
                 <input name="q" type="search" maxlength="100" placeholder="Job title or keyword" aria-label="Job title or keyword">
@@ -20,6 +22,17 @@
         </form>
     </section>
     <div class="portal-columns">
+        @if ($preview?->isNotEmpty())
+            <section class="portal-section col-span-full">
+                <x-portal.section-title icon="sparkles" :title="$recommendations->personalized ? 'Recommended for you' : 'Latest openings'"
+                    :href="route($recommendations->personalized ? 'candidate.recommendations.index' : 'candidate.recommendations.preferences')" :action="$recommendations->personalized ? 'View all' : 'Personalize'"/>
+                <div class="recommendation-preview">
+                    @foreach ($preview as $job)
+                        @include('candidate.recommended-job', ['compact' => true])
+                    @endforeach
+                </div>
+            </section>
+        @endif
         @can('jobs.saved.view')
             <section class="portal-section">
                 <x-portal.section-title icon="bookmark" title="Recently saved" :href="route('candidate.saved')" action="All saved jobs"/>

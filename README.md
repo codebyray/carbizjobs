@@ -151,6 +151,14 @@ Enabled feeds refresh every six hours when the Laravel scheduler runs. Use `php 
 
 Run `php artisan migrate` before deploying the portal changes. Restart the queue workers and keep the scheduler running. The bell on verified accounts opens the latest four updates. The full inbox supports unread filtering, marking individual items read or unread and marking everything read. The inbox and email preferences are separate for each available topic. See [Portal notifications and job lifecycle](docs/notifications.md) for delivery, retries, moderation, reports and analytics.
 
+## Candidate job recommendations
+
+Run `php artisan migrate`. Verified candidates can open **Recommended jobs** at `/recommendations` on the app host. The dashboard previews three openings. The full list shows up to 12 direct jobs followed by up to eight stored partner jobs. Both use public board visibility and duplicate rules. Recommendations make no provider requests and send no notifications.
+
+Location, radius, work arrangement and up to ten categories narrow the pool. Within each source group, named employers the candidate follows earn eight points. Matching any of the three most recently updated active job alerts earns four points. Matching an opted-in search earns four more. Sharing a category or ZIP with a visible job among the last 30 bookmarks earns three or two points respectively. Each reason counts once. Ties favor newer jobs. Without explicit filters, candidates with activity see only matching jobs. New candidates start with the latest openings.
+
+Saved, tracked and hidden jobs are excluded. **Not interested** hides a job for that candidate only. Undo it immediately or restore all hidden jobs in **Job preferences**. Search history is off by default. Opting in keeps the last three distinct submitted searches from the dashboard or public board. Clearing history or disabling it deletes the stored searches. Preferences and searches are encrypted with the application key. Tracking notes and labels are never used.
+
 ## Candidate application tracker
 
 Run `php artisan migrate` and restart the queue workers. Existing bookmarks start as Saved on the app host at `/applications`. The migration adds the update permission to the existing candidate role. A full role reset is unnecessary.

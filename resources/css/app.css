@@ -8,6 +8,7 @@
 @import "./employer.css";
 @import "./portal.css";
 @import "./applications.css";
+@import "./recommendations.css";
 @import '../../vendor/livewire/flux/dist/flux.css';
 
 @source '../views';

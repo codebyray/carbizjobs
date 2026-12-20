@@ -20,6 +20,7 @@ use App\Http\Controllers\JobPageController;
 use App\Http\Controllers\JobReportController;
 use App\Http\Controllers\LiveJobOutboundController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Models\Department;
@@ -103,6 +104,16 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('saved-jobs', [CandidateController::class, 'saved'])->middleware('can:jobs.saved.view')->name('saved');
         Route::match(['put', 'delete'], 'saved-jobs/{kind}/{id}', [CandidateController::class, 'bookmark'])
             ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('bookmark');
+        Route::prefix('recommendations')->controller(RecommendationController::class)->middleware('can:jobs.view')->name('recommendations.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('preferences', 'preferences')->name('preferences');
+            Route::put('preferences', 'update')->name('update');
+            Route::post('search', 'search')->name('search');
+            Route::delete('history', 'clearHistory')->name('clear-history');
+            Route::delete('hidden', 'restore')->name('restore');
+            Route::match(['put', 'delete'], 'hidden/{kind}/{id}', 'dismiss')
+                ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('dismiss');
+        });
         Route::prefix('applications')->controller(ApplicationController::class)->middleware('can:applications.own.view')->name('applications.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('track/{kind}/{id}', 'track')->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('track');

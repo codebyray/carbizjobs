@@ -10,6 +10,7 @@ use App\Models\JobSource;
 use App\Models\ListingView;
 use App\Models\SavedJob;
 use App\Services\Feeds\LiveJobSearch;
+use App\Services\RecommendationHistory;
 use App\Support\JobFacets;
 use App\Support\JobLocation;
 use App\Support\JobSearch;
@@ -104,6 +105,13 @@ class JobBoard extends Component
     {
         $this->keywords = trim(mb_substr($this->keywords, 0, 100));
         $this->location = trim(mb_substr($this->location, 0, 100));
+
+        $user = auth()->user();
+        if ($user?->can(['candidate-portal', 'jobs.view']) && ($user->recommendation_preferences['use_history'] ?? false)) {
+            RecommendationHistory::recordBoardSearch($user, $this->only(JobSearch::FILTERS) + [
+                'q' => $this->keywords, 'location' => $this->location, 'radius' => $this->radius,
+            ]);
+        }
         $this->resetListingPages();
     }
 

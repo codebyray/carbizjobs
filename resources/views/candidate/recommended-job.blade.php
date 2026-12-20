@@ -1,0 +1,43 @@
+@php
+    $directJob = $job instanceof App\Models\JobListing;
+    $target = [$directJob ? 'direct' : 'partner', $job->id];
+    $remote = $job->workplace === App\Enums\Workplace::Remote;
+    $place = $remote ? 'Remote · '.implode(', ', $job->eligible_states ?: ['US']) : implode(', ', array_filter([$job->city, $job->state_code]));
+@endphp
+<article class="recommended-job">
+    <div class="recommendation-summary">
+        @if ($directJob && ! $job->is_confidential)
+            <x-employer.logo :company="$job->employer"/>
+        @else
+            <span class="em-logo"><flux:icon.briefcase class="size-5"/></span>
+        @endif
+        <div class="em-main">
+            <a class="em-link" href="{{ $job->publicUrl() }}"><strong>{{ $job->title }}</strong></a>
+            <p>{{ $directJob ? $job->publicCompanyName() : $job->company_name }} · {{ $place }}</p>
+            @unless ($directJob)
+                <small>via {{ $job->source->attribution ?: $job->source->name }}</small>
+            @endunless
+            @unless ($compact)
+                <p>{{ implode(' · ', array_filter([$job->employmentType->name, $remote ? null : $facets->options['workplace'][$job->workplace->value], $job->payLabel(), $job->published_at->diffForHumans()])) }}</p>
+            @endunless
+        </div>
+    </div>
+    <div class="match-reasons">
+        <flux:icon.sparkles class="size-4 shrink-0"/>
+        {{ implode(' · ', array_slice($job->match_reasons, 0, $compact ? 1 : 3)) }}
+    </div>
+    @unless ($compact)
+        <div class="em-row">
+            @if (auth()->user()->can(['jobs.saved.view', 'jobs.saved.create']))
+                <form method="POST" action="{{ route('candidate.bookmark', $target) }}">
+                    @csrf @method('PUT')
+                    <button class="em-btn" aria-label="Save {{ $job->title }}"><flux:icon.bookmark class="size-4"/> Save</button>
+                </form>
+            @endif
+            <form method="POST" action="{{ route('candidate.recommendations.dismiss', $target) }}">
+                @csrf @method('PUT')
+                <button class="dismiss-job" aria-label="Not interested in {{ $job->title }}">Not interested</button>
+            </form>
+        </div>
+    @endunless
+</article>

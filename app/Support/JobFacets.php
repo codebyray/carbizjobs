@@ -65,6 +65,20 @@ final class JobFacets
             'posted' => [1 => 'Last 24 hours', 7 => 'Last 7 days', 30 => 'Last 30 days'],
         ];
 
+        $this->selectFilters($values);
+    }
+
+    public function forSearch(array $values): self
+    {
+        $selection = clone $this;
+        $selection->totals = [];
+        $selection->selectFilters($values);
+
+        return $selection;
+    }
+
+    private function selectFilters(array $values): void
+    {
         foreach ($this->options as $field => $options) {
             $keys = in_array($field, self::MULTI, true) ? explode(',', $values[$field] ?? '') : [$values[$field] ?? ''];
             $this->selected[$field] = array_intersect_key($options, array_flip($keys));

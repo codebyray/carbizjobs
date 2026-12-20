@@ -6,6 +6,7 @@ use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\SavedJob;
 use App\Models\User;
+use App\Services\JobRecommendations;
 use App\Support\JobFacets;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +26,10 @@ final class CandidateController
             : collect();
         $facets = new JobFacets([]);
 
-        return view('candidate.dashboard', compact('user', 'saved', 'alerts', 'follows', 'followUps', 'facets'));
+        $recommendations = $user->can('jobs.view') ? new JobRecommendations($user, $facets) : null;
+        $preview = $recommendations?->preview();
+
+        return view('candidate.dashboard', compact('recommendations', 'preview', 'user', 'saved', 'alerts', 'follows', 'followUps', 'facets'));
     }
 
     private function savedQuery(User $user)
