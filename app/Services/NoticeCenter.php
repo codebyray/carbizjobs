@@ -36,13 +36,13 @@ final class NoticeCenter
         return $notice->wasRecentlyCreated;
     }
 
-    public static function admins(NoticeTopic $topic, string $title, string $message, string $route, array $parameters = [], ?int $except = null): void
+    public static function admins(NoticeTopic $topic, string $title, string $message, string $route, array $parameters = [], ?int $except = null, ?string $event = null): void
     {
         $access = fn ($query) => $query->where('name', 'admin.access');
         User::whereNotNull('email_verified_at')->where(fn ($query) => $query->whereHas('roles.permissions', $access)->orWhereHas('permissions', $access))
             ->when($except, fn ($q) => $q->whereKeyNot($except))->with(['roles.permissions', 'permissions'])
-            ->eachById(function (User $admin) use ($topic, $title, $message, $route, $parameters) {
-                self::send($admin, $topic, $title, $message, $route, $parameters);
+            ->eachById(function (User $admin) use ($topic, $title, $message, $route, $parameters, $event) {
+                self::send($admin, $topic, $title, $message, $route, $parameters, $event);
             });
     }
 }

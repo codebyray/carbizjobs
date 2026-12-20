@@ -13,6 +13,7 @@
 @import "./platform-analytics.css";
 @import "./revenue.css";
 @import "./search-intelligence.css";
+@import "./health.css";
 @import "./quality.css";
 @import '../../vendor/livewire/flux/dist/flux.css';
 

@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -128,6 +129,12 @@ class JobListing extends Model
         // A new publication of a closed listing must not inherit paid placement.
         static::updated(function (self $listing): void {
             if ($listing->wasChanged('status') && $listing->getRawOriginal('status') === ListingStatus::Published->value) {
+                // A renewal clears the old term. Preserve completed expirations for the health report.
+                $expiry = $listing->getOriginal('expires_at');
+                if ($expiry && $expiry->lte(now()) && parse_url($listing->getRawOriginal('apply_url'), PHP_URL_HOST) !== 'carbizjobs.invalid') {
+                    DB::table('expired_listing_terms')->insertOrIgnore(['listing_id' => $listing->id, 'expired_at' => $expiry]);
+                }
+
                 // Stop the comparison period here, even if the placement itself already ended.
                 $listing->orders()->where('listing_published_at', $listing->getRawOriginal('published_at'))
                     ->where('listing_ends_at', '>', now())->update(['listing_ends_at' => now()]);

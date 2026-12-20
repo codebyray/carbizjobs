@@ -185,6 +185,8 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
         Route::get('analytics', AdminAnalyticsController::class)->middleware('can:reports.view')->name('analytics');
         Route::get('analytics/search', [AdminAnalyticsController::class, 'search'])
             ->middleware('can:reports.view')->name('analytics.search');
+        Route::get('analytics/health', [AdminAnalyticsController::class, 'health'])
+            ->middleware(['can:reports.view', 'can:settings.manage'])->name('analytics.health');
         Route::get('analytics/revenue', [AdminAnalyticsController::class, 'revenue'])
             ->middleware(['can:reports.view', 'can:subscriptions.manage'])->name('analytics.revenue');
 

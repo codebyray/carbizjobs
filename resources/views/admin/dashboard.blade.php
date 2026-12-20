@@ -5,6 +5,9 @@
             <p>Approve companies first, then review each job for publication.</p>
         </div>
         <div class="em-row">
+            @if(auth()->user()->can(['reports.view', 'settings.manage']))
+                <a class="em-btn" href="{{ route('admin.analytics.health') }}"><flux:icon.signal class="size-4"/> Platform health</a>
+            @endif
             @can('reports.view')
                 <a class="em-btn" href="{{ route('admin.analytics') }}"><flux:icon.chart-bar class="size-4"/> Analytics</a>
             @endcan

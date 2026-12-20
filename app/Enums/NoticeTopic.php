@@ -19,6 +19,7 @@ enum NoticeTopic: string
     case Reports = 'reports';
     case Payments = 'payments';
     case Feeds = 'feeds';
+    case Health = 'platform_health';
 
     public function label(): string
     {
@@ -36,6 +37,7 @@ enum NoticeTopic: string
             self::Reports => 'Reported jobs',
             self::Payments => 'Payments needing attention',
             self::Feeds => 'Partner feed failures',
+            self::Health => 'Platform health alerts',
         };
     }
 
@@ -55,13 +57,14 @@ enum NoticeTopic: string
             self::JobQueue => $user->can(['admin.access', 'employers.view', 'jobs.view', 'jobs.moderate']),
             self::Reports => $user->can(['admin.access', 'jobs.moderate', 'reports.view']),
             self::Payments => $user->can(['admin.access', 'subscriptions.manage']),
+            self::Health => $user->can(['admin.access', 'reports.view', 'settings.manage']),
             self::Feeds => $user->can(['admin.access', 'settings.manage', 'jobs.moderate']),
         };
     }
 
     public function enabled(User $user, string $channel): bool
     {
-        return $user->notification_preferences[$this->value][$channel] ?? true;
+        return $user->notification_preferences[$this->value][$channel] ?? ($this !== self::Health || $channel === 'inbox');
     }
 
     public static function forUser(User $user): array

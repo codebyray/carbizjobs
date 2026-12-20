@@ -11,6 +11,16 @@
 7. Cache configuration, routes and views for this environment. Run `php artisan jobs:launch-check`. The command returns a nonzero exit code for failed checks. It checks configuration and database state without making provider requests, sending mail, charging customers or modifying records.
 8. Run `php artisan schedule:run` every minute and supervise queue workers. Restart long-running workers for each release. Verify the schedule with `php artisan schedule:list`, inspect due alerts with `php artisan jobs:alerts --dry-run` and monitor failed jobs. Check portal email and reminder counts with `php artisan notifications:deliver --dry-run` and `php artisan notifications:remind --dry-run`. See [notification operations](notifications.md) for retry behavior.
 
+## Platform monitoring
+
+After migration, restart supervised `php artisan queue:work` processes on the default queue. Check **Analytics → Platform health** after the next scheduler tick and worker loop. Both signals become overdue after five minutes. Each scheduled task has its own grace period from the first scheduler tick. Weekly tasks can show **Waiting** until their first scheduled run.
+
+Run `php artisan health:check` from a monitor independent of the Laravel scheduler. Alert on a nonzero exit or a missing result. The command is read-only and includes open moderation and payment reviews as well as runtime warnings. A stopped scheduler cannot deliver its own warning. Use a separate external availability check for the site.
+
+- For a backlog, inspect worker logs and the default queue before scaling or restarting workers. Check `php artisan queue:failed` and preview pending and failed email with `php artisan notifications:deliver --retry --dry-run` before retrying individual deliveries.
+- For overdue imports, check the last successful sync and provider limits. Enabled snapshot feeds are overdue after 12 hours. Listings disappear from public results after 36 hours without a refresh.
+- For Stripe exceptions, compare the timestamp with signed deliveries in Stripe and check the upgrade order before taking action. The dashboard only records the last processing error for a matching order. A successful retry can still leave that error visible for 24 hours.
+
 ## Public search
 
 Use `$job->publicUrl()` for candidate links, shares and emails. Old numeric URLs and outdated title or location slugs redirect permanently to the current URL after checking visibility. A removed or expired listing returns 404. Only an explicit application or job details click should follow the outbound route.

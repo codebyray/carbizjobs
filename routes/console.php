@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\JobSource;
+use App\Services\PlatformHealth;
+use App\Services\PlatformSignals;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -10,13 +12,15 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('employers:weekly-digest')->timezone('America/New_York')->weeklyOn(1, '09:00')->withoutOverlapping();
+Schedule::call(fn () => PlatformSignals::record('scheduler'))->everyMinute()->name('health:heartbeat');
 
-Schedule::command('notifications:remind')->hourly()->withoutOverlapping();
+Schedule::command('employers:weekly-digest')->name('employers:weekly-digest')->timezone('America/New_York')->weeklyOn(1, '09:00')->withoutOverlapping();
 
-Schedule::command('notifications:deliver')->everyMinute()->withoutOverlapping(5);
+Schedule::command('notifications:remind')->name('notifications:remind')->hourly()->withoutOverlapping();
 
-Schedule::command('jobs:alerts')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('notifications:deliver')->name('notifications:deliver')->everyMinute()->withoutOverlapping(5);
+
+Schedule::command('jobs:alerts')->name('jobs:alerts')->everyFifteenMinutes()->withoutOverlapping();
 
 Schedule::call(function () {
     $cutoff = now()->startOfDay()->subDays(179);
@@ -25,11 +29,14 @@ Schedule::call(function () {
     }
 })->dailyAt('03:40')->name('listing-events:prune')->withoutOverlapping();
 
+Schedule::call(fn () => DB::table('expired_listing_terms')->where('expired_at', '<', now('UTC')->startOfDay()->subDays(179))->delete())
+    ->dailyAt('03:50')->name('expired-terms:prune')->withoutOverlapping();
+
 Schedule::call(fn () => DB::table('search_daily_totals')
     ->where('day', '<', now('UTC')->subDays(179)->toDateString())->delete())
     ->dailyAt('03:45')->name('search-demand:prune')->withoutOverlapping();
 
-Schedule::command('jobs:sync')->everySixHours()->withoutOverlapping(45);
+Schedule::command('jobs:sync')->name('jobs:sync')->everySixHours()->withoutOverlapping(45);
 
 Schedule::call(function () {
     JobSource::whereIn('slug', array_keys(config('job-feeds')))->eachById(function ($source) {
@@ -40,3 +47,6 @@ Schedule::call(function () {
         }
     });
 })->dailyAt('03:20')->name('providers:prune')->withoutOverlapping();
+
+Schedule::call(fn () => app(PlatformHealth::class)->notify())
+    ->everyFiveMinutes()->name('health:monitor')->withoutOverlapping(5);

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\ListingHealthTrends;
 use App\Services\PlatformAnalytics;
+use App\Services\PlatformHealth;
 use App\Services\RevenueAnalytics;
 use App\Services\SearchIntelligence;
 use Illuminate\Contracts\View\View;
@@ -18,6 +20,15 @@ final class AnalyticsController
     public function search(Request $request): View
     {
         return view('admin.search', (new SearchIntelligence($this->days($request)))->report());
+    }
+
+    public function health(Request $request, PlatformHealth $health): View
+    {
+        $days = $this->days($request);
+        $admin = $request->user();
+        $trends = $admin->can(['jobs.view', 'jobs.moderate', 'employers.view']) ? ListingHealthTrends::report($days) : [];
+
+        return view('admin.health', $health->snapshot($admin) + $trends + ['days' => $days]);
     }
 
     public function revenue(Request $request): View

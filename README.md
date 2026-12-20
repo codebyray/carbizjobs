@@ -196,6 +196,15 @@ Run `php artisan migrate` and rebuild assets. Verified administrators with `repo
 - Rankings require five searches. The no-results list requires five unsuccessful searches with the same recognized role or area grouping. Markets require ten searches with at least half returning zero to two jobs. They rank by that count. Narrow filters and radius choices can also limit matches.
 - Keep the scheduler running. `search-demand:prune` retains 180 UTC dates for consecutive 90-day comparisons.
 
+### Platform health
+
+Open **Analytics → Platform health** on the admin host at `/analytics/health` with `admin.access`, `reports.view` and `settings.manage`. Moderation and payment details require their respective permissions. Run migrations and restart queue workers on deployment. See [platform monitoring](docs/launch.md#platform-monitoring) and [alert preferences](docs/notifications.md#platform-health-alerts).
+
+- Check scheduler, worker and task activity, ready jobs aged 10+ minutes, failed jobs in the last 24 hours, failed or late portal mail and overdue candidate alerts. Queue depth supports Redis and database queues. The failure count uses Laravel’s database failure log.
+- Review enabled feeds, open reports, flagged payments and signed webhook processing errors. Refreshing reads local records and the queue without requesting imports, sending email or contacting Stripe. These checks cannot confirm delivery to a recipient or external service uptime.
+- Compare direct listing expirations and newly filed reports over 7, 30 or 90 UTC dates against the preceding period. Reports include reviewed cases. Completed listing terms are preserved across renewal for 180 UTC dates. Expirations already cleared by earlier renewals cannot be reconstructed.
+- Run `php artisan health:check` independently of the scheduler. It exits nonzero for any item requiring attention, including a missing scheduler or worker check-in.
+
 ## Employer analytics
 
 Run `php artisan migrate`, build the assets and keep the scheduler running. Verified employers with access to their listings can open **Analytics** at `/analytics` on the app host. The dashboard compares the last 7, 30 or 90 UTC calendar days including today with the preceding period, using absolute changes. Filter by company or select a job to see its own charts. The listing preview retains its lifetime counters.

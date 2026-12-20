@@ -4,11 +4,17 @@ Verified users open the bell in the top bar or visit `/notifications` on the app
 
 ## Delivery preferences
 
-Visit `/notifications/preferences` to manage inbox and email independently. Both channels start enabled for applicable topics. Disabling a channel affects future updates and leaves existing inbox history in place. Verification and password recovery are separate.
+Visit `/notifications/preferences` to manage inbox and email independently. Both channels start enabled for applicable topics except **Platform health alerts**, which start with inbox only. Disabling a channel affects future updates and leaves existing inbox history in place. Verification and password recovery are separate.
 
 - **Employers** receive company decisions, job submissions and publication decisions, expiration reminders, upgrade receipts, partial and full refund updates, and the end of timed placements.
 - **Administrators** receive requests to review companies, listings, job reports and payments needing attention, plus failed provider imports. Each recipient needs the relevant review permissions. Preview imports do not create notices.
 - **Candidates** receive updates for active saved searches and employers they follow. The existing daily or weekly digest handles email. The matching search opens from the inbox. Pausing a search or following its confirmed unsubscribe link pauses both channels for that search. Muting both channels still advances the search window.
+
+## Platform health alerts
+
+Every five minutes the scheduler checks operational signals. Verified administrators with reporting and settings access can opt into email under **Platform health alerts**. Each failing runtime check or scheduled task generates at most one alert per administrator per UTC day. Opening or refreshing the dashboard never sends notices.
+
+Feed freshness and signed Stripe processing exceptions use the existing feed and payment preferences and permissions. These reminders are limited to one per provider or Stripe check per administrator per UTC day. Existing immediate notices for failed imports, reported jobs and orders needing review still apply. See [platform monitoring](launch.md#platform-monitoring) for outage detection and recovery.
 
 ## Weekly employer performance digest
 

@@ -1,0 +1,58 @@
+.health { font-size: 14px }
+.health .portal-section { min-width: 0 }
+.health .health-actions { margin-bottom: 20px }
+.health .health-actions .portal-section-title:only-child { border: 0 }
+.health .health-actions .portal-section-title:has(+ div) { background: color-mix(in srgb, var(--warning) 8%, var(--panel)) }
+.health .health-actions .portal-section-title:has(+ div) svg:first-child { color: var(--warning) }
+.health .health-actions .portal-section-title:only-child h2 svg { color: var(--positive) }
+.health-line, .health-checks section > div {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px 16px;
+}
+.health-line { padding: 13px 22px; overflow-wrap: anywhere }
+.health-line + .health-line { border-top: 1px solid var(--stroke) }
+.health-line a, .health-chart a { display: inline-flex; gap: 6px; align-items: center; font-weight: 650; color: var(--action); flex: none }
+.health-line a:hover, .health-chart a:hover { text-decoration: underline }
+.health-line p, .health-checks p, .health-foot, .health-chart p, .health-info p { color: var(--secondary); margin-top: 4px; font-size: 13px; line-height: 1.5 }
+.health-status {
+    flex: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 650; font-size: 12px;
+    color: var(--warning); background: color-mix(in srgb, currentColor 11%, transparent); padding: 5px 9px; border-radius: 20px;
+}
+.health-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+.health-status.good { color: var(--positive) }
+.health-status.neutral { color: var(--secondary) }
+.health-status.failed { color: var(--negative) }
+.health-checks, .health-columns, .health-side { display: grid; gap: 16px; align-items: start }
+.health-checks { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch }
+.health-checks section, .health-info { padding: 18px 20px }
+.health-checks section > div { flex-wrap: wrap; margin-bottom: 8px }
+.health .health-checks h2, .health .health-info h2 { font-size: 16px; letter-spacing: -.02em }
+.health-columns { grid-template-columns: 1.1fr 1fr; margin-top: 20px }
+.health-side { min-width: 0 }
+.health-info p { margin-top: 12px }
+.health-trends { margin-top: 20px }
+.health-chart { display: grid; grid-template-columns: minmax(250px, 1fr) minmax(0, 2.4fr); scroll-margin-top: 164px }
+.health-chart > div:first-child { display: grid; align-content: center; padding: 20px; gap: 14px; border-right: 1px solid var(--stroke) }
+.health-chart button {
+    padding: 15px; border: 1px solid var(--stroke); border-radius: 10px; display: grid;
+    grid-template-columns: 1fr auto; align-items: center; text-align: left; gap: 4px; font-weight: 600;
+}
+.health-chart button[aria-pressed=true], .health-chart button:hover { border-color: var(--action); background: var(--subtle) }
+.health-chart button strong { font-size: 20px }
+.health-chart button small { grid-column: 1/-1; color: var(--secondary) }
+.health-chart .platform-context { display: block; padding: 20px 22px 0; color: var(--text) }
+.health-chart .activity-plot { height: 155px }
+.health-foot { padding: 15px 22px; border-top: 1px solid var(--stroke) }
+@media (max-width: 950px), (min-width: 1024px) and (max-width: 1230px) {
+    .health-checks { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .health-columns { grid-template-columns: 1fr }
+    .health-side { grid-row: 1 }
+}
+@media (max-width: 720px) {
+    .health-checks, .health-chart { grid-template-columns: minmax(0, 1fr) }
+    .health-checks { gap: 10px }
+    .health-chart > div:first-child { border-right: none; border-bottom: 1px solid var(--stroke) }
+    .health .portal-section-title { row-gap: 12px }
+    .health-line, .health-checks section, .health-info, .health-foot { padding: 14px 16px }
+    .health-actions .health-line { flex-wrap: wrap }
+    .health .analytics-period a { justify-content: center }
+}

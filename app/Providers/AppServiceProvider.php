@@ -3,10 +3,15 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\PlatformSignals;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Events\ScheduledTaskFailed;
+use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -26,6 +31,14 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        Queue::looping(PlatformSignals::worker(...));
+        Event::listen(ScheduledTaskFinished::class, function ($event) {
+            if ($event->task->exitCode === 0) {
+                PlatformSignals::task($event->task, true);
+            }
+        });
+        Event::listen(ScheduledTaskFailed::class, fn ($event) => PlatformSignals::task($event->task, false));
 
         Gate::define('candidate-portal', fn (User $user) => $user->hasVerifiedEmail() && $user->hasRole('candidate') && $user->can('candidate.dashboard.view'));
 

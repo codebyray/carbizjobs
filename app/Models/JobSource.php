@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
 
 class JobSource extends Model
@@ -78,6 +79,11 @@ class JobSource extends Model
     public function externalJobs(): HasMany
     {
         return $this->hasMany(ExternalJob::class);
+    }
+
+    public function latestImport(): HasOne
+    {
+        return $this->hasOne(JobImportRun::class)->latestOfMany();
     }
 
     public function importRuns(): HasMany

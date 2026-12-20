@@ -9,9 +9,4 @@
         @endforeach
     </nav>
 </div>
-<nav class="em-tabs" aria-label="Analytics reports">
-    @foreach (['admin.analytics' => 'Overview', 'admin.analytics.revenue' => 'Revenue', 'admin.analytics.search' => 'Search intelligence'] as $route => $label)
-        @continue($route === 'admin.analytics.revenue' && ! auth()->user()->can('subscriptions.manage'))
-        <a href="{{ route($route, ['days' => $days]) }}" @if(request()->routeIs($route)) aria-current="page" @endif>{{ $label }}</a>
-    @endforeach
-</nav>
+@include('admin.analytics-tabs')

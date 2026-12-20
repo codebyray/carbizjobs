@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\ApplyStripePayment;
 use App\Models\JobOrder;
+use App\Services\PlatformSignals;
 use App\Services\StripeCheckout;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -11,6 +12,7 @@ use Stripe\Charge;
 use Stripe\Checkout\Session;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\Webhook;
+use Throwable;
 
 class StripeWebhookController
 {
@@ -38,11 +40,17 @@ class StripeWebhookController
             return response()->noContent();
         }
 
-        if ($event->type === 'charge.refunded' && $object instanceof Charge) {
-            $payments->refund($order, $object);
-        } elseif (in_array($event->type, ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.expired'], true)
-            && $object instanceof Session) {
-            $payments->session($order, $object);
+        try {
+            if ($event->type === 'charge.refunded' && $object instanceof Charge) {
+                $payments->refund($order, $object);
+            } elseif (in_array($event->type, ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.expired'], true)
+                && $object instanceof Session) {
+                $payments->session($order, $object);
+            }
+        } catch (Throwable $error) {
+            // Only verified events matched to this site's orders reach this point.
+            PlatformSignals::record('stripe:exception', false);
+            throw $error;
         }
 
         return response()->noContent();

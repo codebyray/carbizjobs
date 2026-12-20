@@ -1,0 +1,1 @@
+<span @class(['health-status', 'good' => $state === 'Healthy', 'neutral' => in_array($state, ['Waiting', 'Running', 'On demand']), 'failed' => in_array($state, ['Failed', 'Stale', 'Unavailable', 'Stalled'])])>{{ $state }}</span>

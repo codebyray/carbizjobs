@@ -83,9 +83,11 @@ test('orders use server prices, signed events and a single promotion for seven d
         ->and($order->duration_days)->toBe(7)->and($order->paid_at)->toBeNull()->and($order->user_id)->toBe($this->owner->id);
     $session = ($this->session)($order);
     ($this->event)($session, 'checkout.session.completed', 'invalid')->assertStatus(400);
+    $this->assertDatabaseMissing('platform_signals', ['name' => 'stripe:exception']);
     foreach (['amount_total' => 123, 'currency' => 'cad', 'id' => 'cs_wrong', 'client_reference_id' => 'wrong', 'livemode' => true] as $key => $value) {
         ($this->event)([$key => $value] + $session)->assertStatus(422);
     }
+    $this->assertDatabaseHas('platform_signals', ['name' => 'stripe:exception', 'successful' => false]);
     ($this->event)(['payment_status' => 'unpaid'] + $session)->assertNoContent();
     $this->assertDatabaseCount('job_promotions', 0);
     ($this->event)($session)->assertNoContent();
