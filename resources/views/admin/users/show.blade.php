@@ -20,7 +20,14 @@
     <div class="portal-columns user-details">
         <div>
             <section class="portal-section">
-                <header class="portal-section-title"><h2><flux:icon.identification class="size-5"/> Account details</h2></header>
+                <header class="portal-section-title">
+                    <h2><flux:icon.identification class="size-5"/> Account details</h2>
+                    @can('roles.manage')
+                        <a class="em-link" href="{{ route('admin.users.roles', $account) }}">
+                            {{ auth()->user()->is($account) ? 'View access' : 'Manage roles' }} <flux:icon.arrow-right class="size-4"/>
+                        </a>
+                    @endcan
+                </header>
                 <dl class="user-facts">
                     <div>
                         <dt>Roles</dt>

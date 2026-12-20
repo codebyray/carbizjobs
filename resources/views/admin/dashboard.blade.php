@@ -1,8 +1,13 @@
 <x-employer.layout title="Admin dashboard">
     <div class="em-heading">
         <div>
-            <h1>Review queue</h1>
-            <p>Approve companies first, then review each job for publication.</p>
+            @isset($companies)
+                <h1>Review queue</h1>
+                <p>{{ auth()->user()->can('employers.update') ? 'Approve companies first, then review each job for publication.' : 'Check company status before reviewing submissions.' }}</p>
+            @else
+                <h1>Staff dashboard</h1>
+                <p>Welcome, {{ auth()->user()->name }}.</p>
+            @endisset
         </div>
         <div class="em-row">
             @if(auth()->user()->can(['reports.view', 'settings.manage']))
@@ -79,6 +84,25 @@
             @endisset
         </div>
     @else
-        <p>Your account doesn’t have company review access.</p>
+        <section class="portal-section">
+            <header class="portal-section-title"><h2><flux:icon.squares-2x2 class="size-5"/> Staff tools</h2></header>
+            <div class="access-card">
+                <div class="em-row">
+                    @can('users.view')
+                        <a class="em-btn" href="{{ route('admin.users.index') }}"><flux:icon.users class="size-5"/> Find a user</a>
+                    @endcan
+                    @can('roles.manage')
+                        <a class="em-btn" href="{{ route('admin.roles.index') }}"><flux:icon.shield-check class="size-5"/> Roles &amp; permissions</a>
+                    @endcan
+                    @can('reports.view')
+                        <a class="em-btn" href="{{ route('admin.analytics.weekly') }}"><flux:icon.chart-bar class="size-5"/> Weekly reports</a>
+                    @endcan
+                    @can('subscriptions.manage')
+                        <a class="em-btn" href="{{ route('admin.orders.index') }}"><flux:icon.credit-card class="size-5"/> Upgrade orders</a>
+                    @endcan
+                    <a class="em-btn" href="{{ route('notifications.index') }}"><flux:icon.bell class="size-5"/> Notifications</a>
+                </div>
+            </div>
+        </section>
     @endisset
 </x-employer.layout>

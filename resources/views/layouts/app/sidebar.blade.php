@@ -39,6 +39,9 @@
                     @if (auth()->user()->can(['admin.access', 'users.view']))
                         <flux:sidebar.item icon="users" :href="route('admin.users.index')" :current="request()->routeIs('admin.users.*')">Users</flux:sidebar.item>
                     @endif
+                    @if (auth()->user()->can(['admin.access', 'roles.manage']))
+                        <flux:sidebar.item icon="shield-check" :href="route('admin.roles.index')" :current="request()->routeIs('admin.roles.*')">Roles &amp; permissions</flux:sidebar.item>
+                    @endif
                     @if (auth()->user()->can(['admin.access', 'employers.view']))
                         @if (auth()->user()->can(['jobs.moderate', 'jobs.view']))
                             <flux:sidebar.item icon="clipboard-document-check" :href="route('admin.listings.index')" :current="request()->routeIs('admin.listings.*')">
@@ -63,6 +66,9 @@
                         </flux:sidebar.item>
                     @endif
                     @can('candidate-portal')
+                        @if ($accountRole === 'Admin')
+                            <h2 class="mt-5">Job search</h2>
+                        @endif
                         @can('jobs.view')
                             <flux:sidebar.item icon="sparkles" :href="route('candidate.recommendations.index')" :current="request()->routeIs('candidate.recommendations.*')">Recommended jobs</flux:sidebar.item>
                         @endcan
@@ -78,6 +84,9 @@
                         @endcan
                     @endcan
                     @can('employer-portal')
+                        @if ($accountRole === 'Admin')
+                            <h2 class="mt-5">Hiring</h2>
+                        @endif
                         @can('jobs.own.view')
                             <flux:sidebar.item icon="chart-bar" :href="route('employer.analytics')" :current="request()->routeIs('employer.analytics')">Analytics</flux:sidebar.item>
                         @endcan

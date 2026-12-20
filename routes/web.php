@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\FeedController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProviderController;
+use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\CandidateController;
@@ -183,9 +184,24 @@ Route::domain($domain)->get('/companies/{slug}', [CompanyProfileController::clas
 
 Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')->name('admin.')
     ->middleware(['auth', 'verified', 'can:admin.access'])->controller(ModerationController::class)->group(function () {
+        Route::middleware('can:roles.manage')->prefix('roles')->name('roles.')->group(function () {
+            Route::get('/', [RoleController::class, 'index'])->name('index');
+            Route::get('{role}', [RoleController::class, 'show'])->whereNumber('role')->name('show');
+            Route::middleware('can:permissions.manage')->group(function () {
+                Route::get('create', [RoleController::class, 'create'])->name('create');
+                Route::post('/', [RoleController::class, 'store'])->name('store');
+                Route::put('{role}', [RoleController::class, 'update'])->whereNumber('role')->name('update');
+                Route::delete('{role}', [RoleController::class, 'destroy'])->whereNumber('role')->name('destroy');
+            });
+        });
+
         Route::middleware('can:users.view')->prefix('users')->name('users.')->group(function () {
             Route::get('/', [AdminUserController::class, 'index'])->name('index');
             Route::get('{user}', [AdminUserController::class, 'show'])->whereNumber('user')->name('show');
+            Route::get('{user}/roles', [RoleController::class, 'assignments'])->whereNumber('user')
+                ->middleware('can:roles.manage')->name('roles');
+            Route::put('{user}/roles', [RoleController::class, 'assign'])->whereNumber('user')
+                ->middleware('can:roles.manage')->name('roles.update');
             Route::post('{user}/support/{action}', [AdminUserController::class, 'support'])
                 ->whereNumber('user')->whereIn('action', ['verification', 'password-reset'])
                 ->middleware(['can:users.update', 'throttle:10,1'])->name('support');

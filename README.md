@@ -67,6 +67,15 @@ The migration grants `users.moderate` to the existing admin role. Account action
 - Suspensions last 1, 3, 7 (default), 14 or 30 days, or until manually lifted. Bans require manual reinstatement. The scheduler checks for expired suspensions every minute. Keep the scheduler and queue worker running for automatic reinstatement and status email delivery. Monitor **Suspension expiry** under platform health.
 - Restrictions invalidate prior sessions, remember tokens and password reset links. Job alerts pause without changing preferences. Public employer listings disappear while access is restricted. Listing and paid promotion expiration dates continue to run. Only eligible jobs return after reinstatement.
 
+### Roles and permissions
+
+Open **Administration → Roles & permissions** at `/roles` on the admin host or `/admin/roles` in single-host mode. Choose Account support, Job reviewer or Analyst as a starting point, or create a custom staff role. The templates are suggestions and create no database records until saved. No additional migration or seed step is needed after account moderation.
+
+- Verified staff need `admin.access` and `roles.manage` for the directory. Creating, editing or deleting a custom role also requires `permissions.manage`. The built-in admin, candidate and employer roles are protected. Only code-defined staff permissions can be selected. Every staff role includes the admin dashboard. Permission changes apply to existing members on their next request.
+- **Users → User details → Manage roles** also requires `users.view`. It shows current effective permissions, including any direct grants. Staff roles are additive. The editor preserves candidate and employer identities and existing direct permissions. New grants require an active, verified account. Only a full administrator with permission management can grant or remove the admin role.
+- Managers cannot edit their own assignments or a role they hold, grant access they lack, remove an account’s last role or delete an assigned role. Changing a user’s staff assignments ends their sessions and invalidates outstanding password reset links. The user must sign in again.
+- Each write requires a reason and a confirmation in the UI. Changes and reasons are recorded in the encrypted audit comment. The role directory shows recent role changes, and each account’s access page shows its recent assignments.
+
 ## Job board data
 
 New installations seed the roles and job board reference tables during setup. Existing installations can apply just the job board changes without resetting role permissions.
