@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\ListingStatus;
 use App\Models\JobListing;
+use App\Models\PlatformSetting;
 use App\Models\User;
 
 class JobListingPolicy
@@ -28,18 +29,18 @@ class JobListingPolicy
 
     public function submit(User $user, JobListing $listing): bool
     {
-        return $this->view($user, $listing) && $user->can('jobs.own.submit')
+        return PlatformSetting::option('posting') && $this->view($user, $listing) && $user->can('jobs.own.submit')
             && $listing->status === ListingStatus::Draft && $listing->employer->acceptsListings();
     }
 
     public function renew(User $user, JobListing $listing): bool
     {
-        return $this->update($user, $listing) && $user->can('jobs.own.submit') && $listing->effectiveStatus() === ListingStatus::Expired;
+        return PlatformSetting::option('posting') && $this->update($user, $listing) && $user->can('jobs.own.submit') && $listing->effectiveStatus() === ListingStatus::Expired;
     }
 
     public function duplicate(User $user, JobListing $listing): bool
     {
-        return $this->view($user, $listing) && $user->can(['jobs.own.create', 'jobs.own.update']) && $listing->employer->acceptsListings();
+        return PlatformSetting::option('posting') && $this->view($user, $listing) && $user->can(['jobs.own.create', 'jobs.own.update']) && $listing->employer->acceptsListings();
     }
 
     public function unpublish(User $user, JobListing $listing): bool

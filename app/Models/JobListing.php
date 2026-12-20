@@ -103,13 +103,18 @@ class JobListing extends Model
         return $this->hasManyThrough(JobPromotion::class, JobOrder::class);
     }
 
+    public static function termDays(): int
+    {
+        return PlatformSetting::option('listing_days');
+    }
+
     // Set the initial term before the shared listing validation runs.
     protected static function booting(): void
     {
         static::saving(function (self $listing): void {
             if ($listing->status === ListingStatus::Published && $listing->isDirty('status')) {
                 $listing->published_at ??= now();
-                $listing->expires_at ??= $listing->published_at->addDays(self::DURATION_DAYS);
+                $listing->expires_at ??= $listing->published_at->addDays(self::termDays());
             }
         });
     }

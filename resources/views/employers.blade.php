@@ -3,10 +3,12 @@
     use App\Models\JobListing;
     use App\Services\StripeCheckout;
 
-    $days = JobListing::DURATION_DAYS;
+    $days = JobListing::termDays();
     $postingUrl = auth()->guest()
         ? route('register', ['role' => 'employer'])
         : (auth()->user()->can(['employer-portal', 'jobs.own.create']) ? route('employer.listings.create') : null);
+    $paused = ! \App\Models\PlatformSetting::option('posting') || (auth()->guest() && ! \App\Models\PlatformSetting::option('employer_registration'));
+    $upgrades = \App\Models\PlatformSetting::option('paid_upgrades');
 @endphp
 <x-board.layout>
     <x-slot:head>
@@ -21,16 +23,19 @@
                 <h1>Hire automotive talent.<span>Post for free.</span></h1>
                 <p>Reach technicians, service advisors and sales teams across the US. List your job for {{ $days }} days and send candidates straight to your application or job details page.</p>
                 <div class="hiring-actions">
-                    @if ($postingUrl)
+                    @if ($paused)
+                        <p>New postings or registrations are temporarily paused.</p>
+                    @elseif ($postingUrl)
                         <a class="board-button" href="{{ $postingUrl }}">Post a Job Free <flux:icon.arrow-right class="size-5"/></a>
                     @else
                         <a class="board-button" href="#account">How to post <flux:icon.arrow-down class="size-5"/></a>
                     @endif
-                    <a href="#pricing">Compare upgrades <flux:icon.arrow-down class="size-4"/></a>
+                    @if ($upgrades) <a href="#pricing">Compare upgrades <flux:icon.arrow-down class="size-4"/></a> @endif
                 </div>
             </div>
         </section>
 
+        @if ($upgrades)
         <section class="board-wrap hiring-section" id="pricing">
             <h2>Listing options</h2>
             <p>Preview each option below. You can upgrade a free listing once it goes live.</p>
@@ -91,6 +96,7 @@
             </div>
         </section>
 
+        @endif
         <section class="hiring-steps">
             <div class="board-wrap hiring-section">
                 <h2>How to post a job</h2>
@@ -123,7 +129,7 @@
                 </details>
                 <details>
                     <summary>When does my listing go live?</summary>
-                    <p>We review your company first, then each job individually. Your {{ $days }} days start on publication. If we request changes, you can edit and resubmit from your dashboard.</p>
+                    <p>{{ \App\Models\PlatformSetting::option('review_jobs') ? 'We review your company first, then each job individually.' : 'Approved companies can publish new jobs immediately.' }} Your {{ $days }} days start on publication. If we request changes, you can edit and resubmit from your dashboard.</p>
                 </details>
                 <details>
                     <summary>Where do candidates apply?</summary>
@@ -145,7 +151,9 @@
         </section>
         <section class="hiring-start" id="account">
             <div class="board-wrap">
-                @if ($postingUrl)
+                @if ($paused)
+                        <p>New postings or registrations are temporarily paused.</p>
+                    @elseif ($postingUrl)
                     <div>
                         <h2>Ready to hire?</h2>
                         @guest

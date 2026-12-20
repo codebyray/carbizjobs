@@ -4,9 +4,9 @@
             <h1>Job listings</h1>
             <p>Manage your openings and track candidate interest.</p>
         </div>
-        @can('jobs.own.create')
+        @if (auth()->user()->can('jobs.own.create') && \App\Models\PlatformSetting::option('posting'))
             <a class="em-btn primary" href="{{ route('employer.listings.create') }}"><flux:icon.plus class="size-4"/> Post a job</a>
-        @endcan
+        @endif
     </div>
     <div class="portal-metrics">
         <x-portal.metric icon="briefcase" tone="green" label="Live jobs" :value="$liveCount" :href="route('dashboard', ['status' => 'live'])"/>
@@ -59,10 +59,10 @@
                 @if ($filter || $live || $search !== '')
                     <a href="{{ route('dashboard') }}" class="em-link">View all listings</a>
                 @else
-                    <p>List a job for 30 days free. Send candidates straight to your application or job details page.</p>
-                    @can('jobs.own.create')
+                    <p>List a job for {{ \App\Models\JobListing::termDays() }} days free. Send candidates straight to your application or job details page.</p>
+                    @if (auth()->user()->can('jobs.own.create') && \App\Models\PlatformSetting::option('posting'))
                         <a class="em-btn primary" href="{{ route('employer.listings.create') }}">Get started</a>
-                    @endcan
+                    @endif
                 @endif
             </div>
         @endforelse

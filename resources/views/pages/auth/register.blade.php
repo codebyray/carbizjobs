@@ -7,6 +7,9 @@
 
         <x-auth-session-status class="text-center" :status="session('status')" />
 
+        @if (! \App\Models\PlatformSetting::option('candidate_registration') && ! \App\Models\PlatformSetting::option('employer_registration'))
+            <p>New registrations are temporarily paused.</p>
+        @else
         <form method="POST" action="{{ route('register.store') }}" class="flex flex-col gap-4">
             @csrf
 
@@ -14,6 +17,7 @@
                 <legend class="sr-only">{{ __('Account type') }}</legend>
                 <div class="grid grid-cols-2 gap-3">
                     @foreach (['candidate' => __('Find a job'), 'employer' => __('Hire for my team')] as $role => $goal)
+                        @continue(! \App\Models\PlatformSetting::option($role.'_registration'))
                         <label class="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-300 p-3 transition hover:border-blue-400 has-checked:border-[#0676d7] has-checked:bg-sky-50 has-checked:ring-1 has-checked:ring-[#0676d7] sm:gap-3 sm:p-4">
                             <input type="radio" name="role" value="{{ $role }}"
                                 class="mt-0.5 size-4 shrink-0 cursor-pointer accent-[#0676d7]"
@@ -76,6 +80,7 @@
                 </flux:button>
             </div>
         </form>
+        @endif
 
         <div class="space-x-1 rtl:space-x-reverse text-center text-sm text-slate-600">
             <span>{{ __('Already have an account?') }}</span>

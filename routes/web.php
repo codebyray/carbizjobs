@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\FeedController;
 use App\Http\Controllers\Admin\HelpController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\PlatformSettingsController;
 use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SupportAdminController;
@@ -221,6 +222,10 @@ Route::domain($domain)->get('/companies/{slug}', [CompanyProfileController::clas
 
 Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')->name('admin.')
     ->middleware(['auth', 'verified', 'can:admin.access', RequireStaffTwoFactor::class])->controller(ModerationController::class)->group(function () {
+        Route::middleware('can:settings.manage')->controller(PlatformSettingsController::class)->group(function () {
+            Route::get('platform-settings', 'edit')->name('platform.edit');
+            Route::put('platform-settings', 'update')->name('platform.update');
+        });
         Route::middleware('can:support.manage')->prefix('support')->name('support.')->controller(SupportController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('automation', [SupportAutomationController::class, 'index'])->middleware('can:settings.manage')->name('automation');

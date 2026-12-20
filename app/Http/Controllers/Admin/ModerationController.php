@@ -128,7 +128,7 @@ class ModerationController
         $review->handle($request, $listing->employer, $listing);
 
         return to_route('admin.listings.show', $listing)->with('notice', match ($request->input('action')) {
-            'publish' => 'Job published. Its free 30-day term has started.',
+            'publish' => 'Job published. Its free '.JobListing::termDays().'-day term has started.',
             'reject' => 'Job returned for changes. The employer can see your feedback.',
             'close' => 'Listing closed and removed from the board.',
         });

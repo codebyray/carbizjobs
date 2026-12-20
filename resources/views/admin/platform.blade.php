@@ -1,0 +1,57 @@
+<x-employer.layout title="Platform settings">
+    <div class="em-heading">
+        <div>
+            <h1>Platform settings</h1>
+            <p>Changes apply to future activity. Current listings and existing orders keep their original terms.</p>
+        </div>
+    </div>
+    <form method="POST" action="{{ route('admin.platform.update') }}" data-confirm="Apply these platform settings across Car Business Jobs now?" class="grid gap-5">
+        @csrf
+        @method('PUT')
+        <input type="hidden" name="revision" value="{{ old('revision', $revision) }}">
+        <div class="grid items-start gap-5 xl:grid-cols-2">
+            <section class="em-card em-fields">
+                <h2>Listings and upgrades</h2>
+                <label>Free listing duration (days)
+                    <input type="number" min="2" max="365" name="listing_days" value="{{ old('listing_days', $options['listing_days']) }}" required>
+                </label>
+                <p>Placements must be shorter than the free listing period. A bump moves a job up once.</p>
+                @foreach (\App\Enums\PromotionType::cases() as $type)
+                    @php($key = $type->value)
+                    <div class="em-pair">
+                        <label>{{ $type->label() }} (USD)
+                            <input type="number" step="0.01" min="0.50" max="9999.99" name="{{ $key }}_price" value="{{ old($key.'_price', number_format($options[$key.'_cents']/100, 2, '.', '')) }}" required>
+                        </label>
+                        @if ($type !== \App\Enums\PromotionType::Bump)
+                            <label>{{ $type->label() }} duration (days)
+                                <input type="number" min="1" max="364" name="{{ $key }}_days" value="{{ old($key.'_days', $options[$key.'_days']) }}" required>
+                            </label>
+                        @endif
+                    </div>
+                @endforeach
+            </section>
+            <section class="em-card em-fields">
+                <h2>Registration and posting</h2>
+                @foreach (\App\Models\PlatformSetting::SWITCHES as $key => $label)
+                    @if ($key === 'review_jobs')
+                        <h2>Moderation</h2>
+                        <p>Turning off review allows approved companies to publish immediately. Other companies still need approval.</p>
+                    @elseif ($key === 'paid_upgrades')
+                        <h2>Features</h2>
+                    @endif
+                    <input type="hidden" name="{{ $key }}" value="0">
+                    <label class="em-check"><input type="checkbox" name="{{ $key }}" value="1" @checked(old($key, $options[$key]))> {{ $label }}</label>
+                @endforeach
+            </section>
+        </div>
+        <section class="em-card em-fields">
+            <h2>Public contact information</h2>
+            <p>These details appear on the Contact us page. Leave both blank to use the support form alone.</p>
+            <div class="em-pair">
+                <label>Email address<input type="email" name="contact_email" value="{{ old('contact_email', $options['contact_email']) }}"></label>
+                <label>Phone number<input type="tel" name="contact_phone" value="{{ old('contact_phone', $options['contact_phone']) }}"></label>
+            </div>
+        </section>
+        <div class="flex justify-end"><button class="em-btn primary">Save platform settings</button></div>
+    </form>
+</x-employer.layout>

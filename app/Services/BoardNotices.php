@@ -18,7 +18,7 @@ final class BoardNotices
     public static function submitted(JobListing $job): void
     {
         NoticeCenter::send($job->employer->user, NoticeTopic::Listings, 'Job submitted for review',
-            $job->title.' is in review. Your free 30 days start when the job is published.', 'employer.listings.show', [$job->id]);
+            $job->title.' is in review. Your free '.JobListing::termDays().' days start when the job is published.', 'employer.listings.show', [$job->id]);
         NoticeCenter::admins(NoticeTopic::JobQueue, 'Job awaiting review', $job->title.' is ready for review.',
             'admin.listings.show', [$job->id], $job->employer->user_id);
     }

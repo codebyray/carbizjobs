@@ -29,10 +29,12 @@
             @else
                 <a href="{{ route('login') }}">Sign in</a>
             @endauth
+            @if (\App\Models\PlatformSetting::option('posting'))
             @if (auth()->user()?->can(['employer-portal', 'jobs.own.create']))
                 <a class="board-button" href="{{ route('employer.listings.create') }}"><flux:icon.plus class="size-4"/> Post a job</a>
             @else
                 <a class="board-button" href="{{ route('employers') }}"><flux:icon.plus class="size-4"/> Post a job</a>
+            @endif
             @endif
             <button type="button" class="mobile-only" aria-label="Toggle navigation" :aria-expanded="menu" @click="menu = !menu">
                 <flux:icon.bars-3 class="size-6"/>

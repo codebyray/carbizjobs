@@ -11,6 +11,7 @@ use App\Models\HelpCategory;
 use App\Models\JobListing;
 use App\Models\JobReport;
 use App\Models\JobSource;
+use App\Models\PlatformSetting;
 use App\Models\ProviderMonth;
 use App\Models\SupportAutomationSetting;
 use App\Models\SupportReply;
@@ -38,6 +39,7 @@ final class AuditLog
             'role-created' => 'Role created', 'role-updated' => 'Role updated',
             'role-deleted' => 'Role deleted', 'roles-assigned' => 'Staff roles changed',
         ],
+        'Platform settings' => ['platform-settings' => 'Platform settings updated'],
         'Support' => [
             'support-rules' => 'Support automations updated', 'ticket-reminder' => 'Requester reminder',
             'ticket-auto-closed' => 'Ticket closed after inactivity', 'ticket-overdue' => 'Overdue support alert',
@@ -74,6 +76,7 @@ final class AuditLog
     ];
 
     public const TYPES = [
+        'platform' => PlatformSetting::class,
         'automation' => SupportAutomationSetting::class,
         'ticket' => SupportTicket::class, 'reply' => SupportReply::class,
         'article' => HelpArticle::class, 'category' => HelpCategory::class,
@@ -96,6 +99,7 @@ final class AuditLog
                 'Account security' => ['users.view', 'users.security'],
                 'Accounts' => ['users.view', 'users.moderate'],
                 'Access' => ['roles.manage'],
+                'Platform settings' => ['settings.manage'],
                 'Support' => ['support.manage'],
                 'Help Center' => ['help.manage'],
                 'Companies' => ['employers.view'],
@@ -159,6 +163,7 @@ final class AuditLog
         }
 
         return match (true) {
+            $event->subject instanceof PlatformSetting => route('admin.platform.edit'),
             $event->subject instanceof SupportAutomationSetting => route('admin.support.automation'),
             $event->subject instanceof SupportReply => route('admin.support.replies').'#reply-'.$event->subject_id,
             $event->subject instanceof SupportTicket => route('admin.support.show', $event->subject),

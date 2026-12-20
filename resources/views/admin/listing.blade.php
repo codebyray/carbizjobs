@@ -54,7 +54,7 @@
                             <h2>Job decision</h2>
                             @if ($company->status->value === 'active')
                                 @can('jobs.publish')
-                                    <x-admin.decision :subject="$job->title" :url="$url" :version="$version" action="publish" label="Publish free for 30 days"/>
+                                    <x-admin.decision :subject="$job->title" :url="$url" :version="$version" action="publish" label="Publish free for {{ \App\Models\JobListing::termDays() }} days"/>
                                     <hr>
                                 @endcan
                             @endif

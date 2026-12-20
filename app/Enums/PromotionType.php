@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Models\PlatformSetting;
+
 enum PromotionType: string
 {
     case Highlighted = 'highlighted';
@@ -28,7 +30,7 @@ enum PromotionType: string
 
     public function cents(): int
     {
-        return config('promotions.prices.'.$this->value);
+        return PlatformSetting::option($this->value.'_cents');
     }
 
     public function price(): string
@@ -40,6 +42,6 @@ enum PromotionType: string
 
     public function days(): int
     {
-        return $this === self::Bump ? 0 : 7;
+        return $this === self::Bump ? 0 : PlatformSetting::option($this->value.'_days');
     }
 }

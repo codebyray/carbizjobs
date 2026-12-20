@@ -1,11 +1,11 @@
 @props(['title'])
 <x-layouts::app :title="$title">
     <div class="employer">
-        @php($actionError = request()->routeIs('admin.users.*', 'admin.roles.*', 'security.sessions', 'admin.support.*', 'support.*') ? $errors->first() : null)
+        @php($actionError = request()->routeIs('admin.users.*', 'admin.roles.*', 'security.sessions', 'admin.platform.*', 'admin.support.*', 'support.*') ? $errors->first() : null)
         @if (session('notice') || $actionError)
             <x-portal-toast :error="(bool) $actionError" :message="$actionError ?: session('notice')" />
         @endif
-        @if ($errors->any() && ! request()->routeIs('admin.users.*', 'admin.roles.*', 'security.sessions', 'admin.support.*', 'support.*'))
+        @if ($errors->any() && ! request()->routeIs('admin.users.*', 'admin.roles.*', 'security.sessions', 'admin.platform.*', 'admin.support.*', 'support.*'))
             <div role="alert" class="message error">
                 <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
             </div>

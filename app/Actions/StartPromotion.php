@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Enums\PromotionType;
 use App\Models\JobListing;
 use App\Models\JobOrder;
+use App\Models\PlatformSetting;
 use App\Services\StripeCheckout;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,7 @@ class StartPromotion
 {
     public static function unavailable(JobListing $job, PromotionType $type, Collection $active): ?string
     {
-        if ($type->cents() < 50 || ! StripeCheckout::enabled()) {
+        if (! PlatformSetting::option('paid_upgrades') || $type->cents() < 50 || ! StripeCheckout::enabled()) {
             return 'Checkout is unavailable.';
         }
 
@@ -26,7 +27,7 @@ class StartPromotion
         }
 
         if ($job->expires_at->lessThanOrEqualTo(now()->addDays($type->days())->addHour())) {
-            return $type->days() ? 'This listing has too little time left for 7 full days.' : 'This listing expires in under an hour.';
+            return $type->days() ? 'This listing has too little time left for '.$type->days().' full days.' : 'This listing expires in under an hour.';
         }
 
         return self::conflict($type, $active);

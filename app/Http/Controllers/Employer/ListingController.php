@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Employer;
 
 use App\Actions\StartPromotion;
+use App\Enums\EmployerStatus;
 use App\Enums\ListingStatus;
 use App\Enums\PromotionType;
 use App\Http\Requests\ListingRequest;
@@ -10,6 +11,7 @@ use App\Models\Department;
 use App\Models\EmploymentType;
 use App\Models\JobListing;
 use App\Models\ListingView;
+use App\Models\PlatformSetting;
 use App\Models\State;
 use App\Services\BoardNotices;
 use App\Services\ListingInsights;
@@ -24,6 +26,7 @@ class ListingController
 {
     public function create(Request $request): View|RedirectResponse
     {
+        abort_unless(PlatformSetting::option('posting'), 403);
         if (! $request->user()->employers()->accepting()->exists()) {
             return to_route('employer.companies.create', ['posting' => 1]);
         }
@@ -52,6 +55,7 @@ class ListingController
 
     public function save(ListingRequest $request, ?JobListing $listing = null): RedirectResponse
     {
+        abort_unless($listing || PlatformSetting::option('posting'), 403);
         $job = DB::transaction(function () use ($request, $listing) {
             $company = $request->user()->employers()->accepting()->lockForUpdate()
                 ->findOrFail($request->validated('employer_id'));
@@ -82,7 +86,7 @@ class ListingController
         $offers = [];
         $active = $listing->promotions()->active()->with('order')->get();
         $pending = $listing->orders()->pending()->where('user_id', auth()->id())->first();
-        if (Gate::allows('promote', $listing) && ! $pending) {
+        if (PlatformSetting::option('paid_upgrades') && Gate::allows('promote', $listing) && ! $pending) {
             foreach (PromotionType::cases() as $type) {
                 $offers[] = [$type, StartPromotion::unavailable($listing, $type, $active)];
             }
@@ -99,32 +103,42 @@ class ListingController
 
     public function submit(JobListing $listing): RedirectResponse
     {
-        DB::transaction(function () use ($listing) {
-            $job = JobListing::lockForUpdate()->findOrFail($listing->id);
-            Gate::authorize('submit', $job);
-            $job->ensureReadyForReview();
+        $published = $this->submitListing($listing, 'submit');
 
-            $job->forceFill(['status' => ListingStatus::Pending, 'submitted_at' => now()])->save();
-            BoardNotices::submitted($job);
-        });
-
-        return to_route('dashboard')->with('notice', 'Submitted for review. Your free 30 days start when the job is published.');
+        return to_route('dashboard')->with('notice', $published ? 'Job published.' : 'Submitted for review. Your free '.JobListing::termDays().' days start when the job is published.');
     }
 
     public function renew(JobListing $listing): RedirectResponse
     {
-        DB::transaction(function () use ($listing) {
+        $published = $this->submitListing($listing, 'renew');
+
+        return to_route('employer.listings.show', $listing)->with('notice', $published ? 'Job renewed.' : 'Renewal submitted. Your next '.JobListing::termDays().' days are free and start after approval.');
+    }
+
+    private function submitListing(JobListing $listing, string $action): bool
+    {
+        return DB::transaction(function () use ($listing, $action) {
             $job = JobListing::lockForUpdate()->findOrFail($listing->id);
-            Gate::authorize('renew', $job);
+            Gate::authorize($action, $job);
             $job->ensureReadyForReview();
+            // Close the previous term and any placements before publishing a renewal.
             $job->forceFill([
                 'status' => ListingStatus::Pending, 'submitted_at' => now(),
                 'published_at' => null, 'expires_at' => null, 'reviewed_at' => null, 'reviewed_by' => null, 'review_notes' => null,
             ])->save();
-            BoardNotices::submitted($job);
-        });
+            $review = PlatformSetting::option($action === 'renew' ? 'review_renewals' : 'review_jobs');
+            if ($review || $job->employer->status !== EmployerStatus::Active) {
+                BoardNotices::submitted($job);
 
-        return to_route('employer.listings.show', $listing)->with('notice', 'Renewal submitted. Your next 30 days are free and start after approval.');
+                return false;
+            }
+
+            $job->status = ListingStatus::Published;
+            $job->saveOrFail();
+            BoardNotices::reviewed($job->employer, $job, 'publish');
+
+            return true;
+        });
     }
 
     public function duplicate(JobListing $listing): RedirectResponse

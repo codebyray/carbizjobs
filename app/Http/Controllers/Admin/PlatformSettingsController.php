@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\PromotionType;
+use App\Models\AdminAuditEvent;
+use App\Models\PlatformSetting;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class PlatformSettingsController
+{
+    public function edit(): View
+    {
+        $settings = PlatformSetting::findOrFail(1);
+
+        return view('admin.platform', ['revision' => $settings->revision, 'options' => $settings->options + PlatformSetting::defaults()]);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        $rules = [
+            'revision' => 'required|integer|min:1',
+            'listing_days' => 'required|integer|between:2,365',
+            'highlighted_days' => 'required|integer|min:1|lt:listing_days',
+            'featured_days' => 'required|integer|min:1|lt:listing_days',
+            'contact_email' => 'nullable|string|email|max:254',
+            'contact_phone' => ['nullable', 'string', 'regex:/^[0-9()+. -]{7,30}$/', 'regex:/[0-9]/'],
+        ] + array_fill_keys(array_keys(PlatformSetting::SWITCHES), 'required|boolean');
+        foreach (PromotionType::cases() as $type) {
+            $rules[$type->value.'_price'] = 'required|numeric|decimal:0,2|between:0.50,9999.99';
+        }
+        $data = $request->validate($rules);
+        $options = [];
+        foreach (PlatformSetting::SWITCHES as $key => $label) {
+            $options[$key] = $request->boolean($key);
+        }
+        foreach (PromotionType::cases() as $type) {
+            $options[$type->value.'_cents'] = (int) round(100 * $data[$type->value.'_price']);
+        }
+        foreach (['listing_days', 'highlighted_days', 'featured_days'] as $key) {
+            $options[$key] = (int) $data[$key];
+        }
+        foreach (['contact_email', 'contact_phone'] as $key) {
+            $options[$key] = $data[$key] ?? null;
+        }
+
+        DB::transaction(function () use ($data, $request, $options) {
+            $settings = PlatformSetting::lockForUpdate()->findOrFail(1);
+            if ($settings->revision !== (int) $data['revision']) {
+                throw ValidationException::withMessages(['revision' => 'Settings changed in another session. Reload before saving.']);
+            }
+
+            $before = $settings->options + PlatformSetting::defaults();
+            if ($before != $options) {
+                $settings->options = $options;
+                $settings->revision++;
+                $settings->saveOrFail();
+                $event = AdminAuditEvent::begin($request->user(), $settings, 'platform-settings');
+                $event->compare($before, $options);
+                $event->finish('completed');
+            }
+        });
+        $request->attributes->remove(PlatformSetting::class);
+
+        return to_route('admin.platform.edit')->with('notice', 'Platform settings saved.');
+    }
+}

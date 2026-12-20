@@ -90,7 +90,7 @@ class ReviewSubmission
 
             $job->ensureReadyForReview();
             $job->published_at = now();
-            $job->expires_at = $job->published_at->addDays(JobListing::DURATION_DAYS);
+            $job->expires_at = $job->published_at->addDays(JobListing::termDays());
         }
 
         return $status;

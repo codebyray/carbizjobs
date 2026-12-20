@@ -36,10 +36,12 @@
             <div><span>Click-through</span><strong>{{ $clickRate === null ? '—' : $clickRate.'%' }}</strong></div>
         </div>
         <p class="text-sm">Each browser session counts once per listing. Click-through measures the share of viewers who followed your external link. Completed applications are tracked by your own site.</p>
-        @if ($status->value === 'expired')
-            <p>This job has expired. Renew it free for another 30 days after review. Previous upgrades won’t carry over.</p>
+        @if (! \App\Models\PlatformSetting::option('posting') && in_array($status->value, ['expired','draft']))
+            <p>New submissions and renewals are temporarily paused.</p>
+        @elseif ($status->value === 'expired')
+            <p>This job has expired. Renew it free for another {{ \App\Models\JobListing::termDays() }} days{{ \App\Models\PlatformSetting::option('review_renewals') ? ' after review' : '' }}. Previous upgrades won’t carry over.</p>
         @elseif ($status->value === 'draft')
-            <p>Submission is free. Your 30 days start when this job is published.</p>
+            <p>Submission is free. Your {{ \App\Models\JobListing::termDays() }} days start when this job is published.</p>
         @elseif ($status->value === 'pending')
             <p>Your job is waiting for review. Withdraw it to make changes.</p>
         @elseif ($status->value === 'published')
@@ -50,7 +52,7 @@
             @can('renew', $listing)
                 <form method="POST" action="{{ route('employer.listings.renew',$listing) }}">
                     @csrf
-                    <button class="em-btn primary">Renew free for 30 days</button>
+                    <button class="em-btn primary">Renew free for {{ \App\Models\JobListing::termDays() }} days</button>
                 </form>
             @endcan
             @can('duplicate', $listing)
@@ -62,7 +64,7 @@
             @can('submit', $listing)
                 <form method="POST" action="{{ route('employer.listings.submit', $listing) }}">
                     @csrf
-                    <button class="em-btn primary">Submit for review</button>
+                    <button class="em-btn primary">{{ \App\Models\PlatformSetting::option('review_jobs') || $listing->employer->status !== \App\Enums\EmployerStatus::Active ? 'Submit for review' : 'Publish job' }}</button>
                 </form>
             @endcan
             @can('update', $listing)

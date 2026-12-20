@@ -30,7 +30,7 @@ final class SendReminders extends Command
                     if ($job->isSample()) {
                         return;
                     }
-                    $message = $job->title.($days ? ' closes on '.$job->expires_at->format('M j, Y · g:i A T').'.' : ' is no longer on the board. Still hiring? Renew for another 30 days free after review.');
+                    $message = $job->title.($days ? ' closes on '.$job->expires_at->format('M j, Y · g:i A T').'.' : ' is no longer on the board. Still hiring? Renew for another '.JobListing::termDays().' days free after review.');
                     if ($preview || NoticeCenter::send($job->employer->user, NoticeTopic::Expiration, $title, $message, 'employer.listings.show', [$job->id],
                         'term-'.$job->id.'-'.$job->expires_at->timestamp.'-'.$days)) {
                         $count++;

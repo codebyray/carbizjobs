@@ -74,6 +74,9 @@
                             Upgrade orders
                         </flux:sidebar.item>
                     @endif
+                    @if (auth()->user()->can(['admin.access', 'settings.manage']))
+                        <flux:sidebar.item icon="cog-6-tooth" :href="route('admin.platform.edit')" :current="request()->routeIs('admin.platform.*')">Platform settings</flux:sidebar.item>
+                    @endif
                     @can('candidate-portal')
                         @if ($accountRole === 'Admin')
                             <h2 class="mt-5">Job search</h2>
@@ -99,11 +102,11 @@
                         @can('jobs.own.view')
                             <flux:sidebar.item icon="chart-bar" :href="route('employer.analytics')" :current="request()->routeIs('employer.analytics')">Analytics</flux:sidebar.item>
                         @endcan
-                        @can('jobs.own.create')
+                        @if (auth()->user()->can('jobs.own.create') && \App\Models\PlatformSetting::option('posting'))
                             <flux:sidebar.item icon="plus-circle" :href="route('employer.listings.create')" :current="request()->routeIs('employer.listings.create')">
                                 Post a job
                             </flux:sidebar.item>
-                        @endcan
+                        @endif
                         @can('company.own.view')
                             <flux:sidebar.item icon="building-office" :href="route('employer.companies.index')" :current="request()->routeIs('employer.companies.*')">
                                 Companies
@@ -114,14 +117,13 @@
                         </flux:sidebar.item>
                     @endcan
                 </div>
-                <div class="portal-nav-group">
-                    <h2>Account</h2>
-                    @if (auth()->user()->hasVerifiedEmail())
+                @if (auth()->user()->hasVerifiedEmail())
+                    <div class="portal-nav-group">
+                        <h2>Account</h2>
                         <flux:sidebar.item icon="lifebuoy" :href="route('support.index')" :current="request()->routeIs('support.*')">My requests</flux:sidebar.item>
                         <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')">Notifications</flux:sidebar.item>
-                    @endif
-                    <flux:sidebar.item icon="cog-6-tooth" :href="route('profile.edit')" :current="request()->routeIs('profile.edit', 'security.edit', 'security.sessions', 'appearance.edit')">Settings</flux:sidebar.item>
-                </div>
+                    </div>
+                @endif
             </nav>
             <div class="portal-board-link portal-nav-group">
                 <flux:sidebar.item icon="question-mark-circle" icon:trailing="arrow-up-right" :href="route('help.index')" :current="false">Help Center</flux:sidebar.item>
