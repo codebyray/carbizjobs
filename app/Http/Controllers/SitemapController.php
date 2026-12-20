@@ -23,6 +23,13 @@ final class SitemapController
         } else {
             abort_if($page !== null && ($pages === 1 || $page > $pages), 404);
             $urls = $page === null || $page === 1 ? [route('home'), route('jobs.index'), route('employers')] : [];
+            if ($page === null || $page === 1) {
+                foreach (config('information') as $slug => $info) {
+                    if (empty($info['draft'])) {
+                        $urls[] = route('info.'.$slug);
+                    }
+                }
+            }
             if (($page === null || $page === 1) && HelpArticle::published()->exists()) {
                 $urls[] = route('help.index');
                 foreach (HelpCategory::visible()->get(['slug']) as $category) {

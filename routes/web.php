@@ -60,6 +60,9 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('/jobs/category/{category}/{state?}', JobDirectoryController::class)->name('jobs.category');
     // On single-host sites, /companies belongs to the employer account.
     Route::get($domain ? '/companies' : '/hiring-companies', CompanyDirectoryController::class)->name('companies.index');
+    foreach (config('information') as $slug => $page) {
+        Route::view('/'.$slug, 'information', ['slug' => $slug, 'page' => $page])->name('info.'.$slug);
+    }
     Route::view('/trust-and-safety', 'support.safety')->name('safety');
     Route::prefix('help')->name('guest.support.')->controller(SupportController::class)->group(function () {
         Route::get('contact', 'create')->name('create');
