@@ -26,9 +26,10 @@ final class ListingEvents
     {
         $source = $request->input('via');
         if ($source === null && $request->routeIs('jobs.listing')) {
-            // Keep the public board's links canonical. Discard the full referrer and all search terms.
+            // Only use the board path. Never store the referrer or search terms.
             $referrer = parse_url((string) $request->headers->get('referer'));
-            if (($referrer['host'] ?? null) === $request->getHost() && in_array($referrer['path'] ?? '/', ['/', '/jobs'], true)) {
+            if (($referrer['host'] ?? null) === $request->getHost() && (in_array($referrer['path'] ?? '/', ['/', '/jobs'], true)
+                || str_starts_with($referrer['path'] ?? '', '/jobs/department/'))) {
                 return 'search';
             }
         }

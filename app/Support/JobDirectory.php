@@ -15,6 +15,7 @@ final class JobDirectory
         $category = $job->category;
         $active = $category->is_active && $category->department->is_active;
         if ($active) {
+            $links[route('jobs.department', $category->department->slug)] = $category->department->name.' jobs';
             $links[route('jobs.category', $category->slug)] = $category->name.' jobs';
         }
 

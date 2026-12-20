@@ -8,7 +8,7 @@ use Illuminate\Http\Response;
 
 final class SitemapController
 {
-    // Each listing contributes at most six URLs including its company and browse pages.
+    // Each listing contributes at most seven URLs including its company and browse pages.
     private const PER_FILE = 2500;
 
     public function __invoke(?int $page = null): Response

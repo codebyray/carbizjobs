@@ -7,7 +7,7 @@
                     <span class="em-badge {{ $alert->is_enabled ? 'active' : '' }}">{{ $alert->is_enabled ? ucfirst($alert->frequency) : 'Paused' }}</span>
                 </div>
                 <p>{{ App\Support\JobSearch::describe($alert->filters,$facets) }}</p>
-                <p><a class="em-link" href="{{ route('jobs.index',$alert->filters) }}">View matches</a>
+                <p><a class="em-link" href="{{ App\Support\JobSearch::url($alert->filters) }}">View matches</a>
                     @if ($alert->last_sent_at) · Last sent {{ $alert->last_sent_at->format('M j, Y') }} @endif
                 </p>
             </div>

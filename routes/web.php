@@ -50,18 +50,13 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::view('/', 'welcome')->name('home');
     Route::view('/jobs', 'welcome')->name('jobs.index');
     Route::get('/jobs/department/{department}', function (string $department) {
-        $slug = match ($department) {
-            'sales-department' => 'sales',
-            'parts-department' => 'parts',
-            'service-department' => 'service',
-            'admin-office-department' => 'accounting-office',
-            'it-tech-department' => 'marketing-technology',
-            default => $department,
-        };
-        $active = Department::where('is_active', true)->whereSlug($slug)->firstOrFail();
+        $active = Department::where('is_active', true)->whereSlug($department)->firstOrFail();
 
-        return to_route('jobs.index', ['department' => $active->slug] + request()->query());
-    })->name('jobs.department');
+        return view('welcome', [
+            'department' => $active,
+            'hasOpenings' => $active->jobListings()->discoverable()->exists(),
+        ]);
+    })->where('department', '[a-z0-9-]+')->name('jobs.department');
     Route::get('/jobs/{slug}-{id}', [JobPageController::class, 'show'])
         ->where('slug', '[a-z0-9-]+')->whereNumber('id')->name('jobs.listing');
     Route::get('/jobs/partner/{slug}-{id}', [JobPageController::class, 'show'])

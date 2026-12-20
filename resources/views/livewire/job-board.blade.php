@@ -22,7 +22,7 @@
             </section>
         @else
             <div class="board-wrap all-heading">
-                <h1>All jobs <span class="job-count">{{ number_format($total) }}</span></h1>
+                <h1>{{ $departmentPage ? ($facets->options['department'][$department] ?? 'All').' jobs' : 'All jobs' }} <span class="job-count">{{ number_format($total) }}</span></h1>
                 <button type="button" class="mobile-filters" @click="showFilters = !showFilters" :aria-expanded="showFilters">
                     <flux:icon.adjustments-horizontal class="size-4"/> Filters
                 </button>

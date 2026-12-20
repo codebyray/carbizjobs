@@ -20,6 +20,7 @@ Use `$job->publicUrl()` for candidate links, shares and emails. Old numeric URLs
 | `/jobs/automotive-technician-denver-co-123` | Visible direct openings have canonical URLs. Eligible listings with full descriptions include JobPosting JSON-LD. |
 | `/jobs/partner/service-advisor-denver-co-123` | Readable link with attribution, noindex and no structured posting. |
 | `/jobs/in/colorado`, `/jobs/in/colorado/denver` | Physical jobs in the state or city. Remote openings appear in the appropriate category and board searches. |
+| `/jobs/department/sales` | The full board filtered to Sales. The clean department URL is canonical. Only active departments with discoverable direct openings are included in the sitemap. Extra filters, empty departments and partner-only results use noindex. |
 | `/jobs/category/service-advisor`, `/jobs/category/service-advisor/colorado` | Active categories with visible direct openings. Empty collections return 404. |
 | `/companies` | Directory of approved companies hiring now. Check combined searches, business types, sorting and the separate employer account route. The single-host directory uses `/hiring-companies`. |
 | `/companies/summit-motor-group` | Approved employer profiles appear while a named opening is live. Check that confidential jobs are omitted from both the list and count. |

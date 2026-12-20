@@ -12,6 +12,18 @@ final class JobSearch
 {
     public const FILTERS = ['department', 'category', 'type', 'states', 'workplace', 'posted', 'pay'];
 
+    public static function boardRoute(array $filters): string
+    {
+        $slug = $filters['department'] ?? '';
+
+        return is_string($slug) && preg_match('/^[a-z0-9-]+$/D', $slug) ? 'jobs.department' : 'jobs.index';
+    }
+
+    public static function url(array $filters): string
+    {
+        return route(self::boardRoute($filters), $filters);
+    }
+
     public static function criteria(array $input): array
     {
         $facets = new JobFacets([]);

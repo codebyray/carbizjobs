@@ -110,9 +110,11 @@ test('only populated public directories are linked and every sitemap entry resol
         ->assertDontSee($draft->publicUrl())->assertSee($job->publicUrl());
     $xml = simplexml_load_string($map->getContent());
     $urls = array_map(fn ($node) => (string) $node->loc, iterator_to_array($xml->url, false));
-    expect($urls)->toHaveCount(12)->toContain(route('employers'), route('companies.index'), $job->employer->publicUrl(), $second->employer->publicUrl(),
+    expect($urls)->toHaveCount(13)->toContain(route('jobs.department', 'technicians'), route('employers'), route('companies.index'), $job->employer->publicUrl(), $second->employer->publicUrl(),
         route('jobs.place', ['california', 'moreno-valley']),
         route('jobs.category', ['automotive-technician', 'california']));
+    $this->get(route('jobs.department', 'technicians'))->assertOk()->assertSee('Second technician')
+        ->assertDontSee('noindex, follow')->assertHeaderMissing('X-Robots-Tag');
     foreach ($urls as $url) {
         $this->get($url)->assertOk()->assertSee('rel="canonical" href="'.$url.'"', false);
     }

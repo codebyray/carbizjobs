@@ -72,7 +72,7 @@ final class SendJobAlert implements ShouldBeUnique, ShouldQueue
                         'View new openings at this employer you follow.', 'companies.show', ['slug' => $company->profile_slug]);
                 } else {
                     NoticeCenter::send($user, $topic, 'New jobs match your search',
-                        $alert->name.' has new openings. View all matches on the job board.', 'jobs.index', $criteria);
+                        $alert->name.' has new openings. View all matches on the job board.', JobSearch::boardRoute($criteria), $criteria);
                 }
             }
             $mail = $topic->enabled($user, 'mail') ? $digest->matches('mail') : [];

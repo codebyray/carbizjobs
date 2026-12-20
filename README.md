@@ -191,7 +191,7 @@ Email verification, password resets and job alerts share the header, footer and 
 
 ## Public board and local preview
 
-The homepage uses checkbox menus with draft selections. Apply commits the choices and Cancel discards them. Find jobs opens the full `/jobs` sidebar with the same search. The old `/jobs/department/{slug}` links redirect to this board. Multiple choices within a group match any selected value. Different groups narrow the results together. Counts include featured, direct and eligible partner jobs once, and exclude the options selected within the group being counted.
+The homepage uses checkbox menus with draft selections. Apply commits the choices and Cancel discards them. Find jobs opens the full `/jobs` sidebar with the same search. Each active department has its own full board, such as `/jobs/department/sales`. Extra filters stay in the query string. Searches across multiple departments use `/jobs`. Multiple choices within a group match any selected value. Different groups narrow the results together. Counts include featured, direct and eligible partner jobs once, and exclude the options selected within the group being counted.
 
 Search terms match across job titles, summaries, descriptions, cities, state codes, categories and public employer names. Use the pay filter to find jobs with numeric pay or a minimum starting rate in the selected unit. Hourly and annual amounts are kept separate. URLs preserve search and filter choices, for example `/jobs?department=service,technicians&states=CA,CO`.
 

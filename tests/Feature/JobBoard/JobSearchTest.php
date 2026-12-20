@@ -2,6 +2,7 @@
 
 use App\Enums\Workplace;
 use App\Livewire\JobBoard;
+use App\Models\Department;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\JobSource;
@@ -24,18 +25,39 @@ test('the home bar and all jobs sidebar accept the same filters and department l
             ->assertSee('Summit Motor Group')->assertSee('Warranty Administrator')
             ->assertDontSee('Lone Star Fleet');
     }
+    $sales = route('jobs.department', 'sales');
+    $this->get(route('home', ['department' => 'sales', 'type' => 'full-time']))
+        ->assertSee('href="'.$sales.'?type=full-time"', false);
+    $this->get($sales)->assertSee('noindex, follow');
+    $this->get(route('sitemap'))->assertDontSee($sales);
+    $this->get(route('home'))->assertSee('href="'.$sales.'"', false)->assertDontSee('jobs?department=sales');
+    $this->get($sales)->assertOk()->assertHeaderMissing('X-Robots-Tag')
+        ->assertSee('Sales jobs in the automotive industry')->assertSee('Remove Sales')
+        ->assertSee('rel="canonical" href="'.$sales.'"', false)->assertDontSee('Remove Technicians');
     $this->get(route('jobs.department', ['department' => 'service', 'type' => 'contract']))
-        ->assertRedirect(route('jobs.index', ['department' => 'service', 'type' => 'contract']));
-    foreach ([
-        'sales-department' => 'sales',
-        'parts-department' => 'parts',
-        'service-department' => 'service',
-        'admin-office-department' => 'accounting-office',
-        'it-tech-department' => 'marketing-technology',
-    ] as $old => $new) {
-        $this->get(route('jobs.department', $old))->assertRedirect(route('jobs.index', ['department' => $new]));
-    }
+        ->assertOk()->assertSee('Service jobs')->assertSee('Remove Service')->assertSee('Remove Contract')
+        ->assertSee('1 job found')->assertSee('noindex, follow')
+        ->assertSee('rel="canonical" href="'.route('jobs.department', 'service').'"', false);
     $this->get(route('jobs.department', 'unknown'))->assertNotFound();
+    $this->get(route('jobs.department', 'sales-department'))->assertNotFound();
+    Department::whereSlug('sales')->update(['is_active' => false]);
+    $this->get($sales)->assertNotFound();
+});
+
+test('sidebar changes use department paths and retain additional filters only when applicable', function () {
+    $params = ['department' => 'sales', 'location' => 'Denver', 'radius' => '0'];
+    Livewire::test(JobBoard::class, ['allJobs' => true])
+        ->set('location', 'Denver')->set('radius', '0')->set('department', 'sales')
+        ->assertRedirect(route('jobs.department', $params));
+    Livewire::test(JobBoard::class, ['allJobs' => true, 'departmentSlug' => 'sales'])
+        ->assertSet('department', 'sales')->set('type', 'contract')
+        ->call('removeFilter', 'department', 'sales')
+        ->assertRedirect(route('jobs.index', ['type' => 'contract']));
+    Livewire::test(JobBoard::class, ['allJobs' => true, 'departmentSlug' => 'sales'])
+        ->set('department', 'sales,service')
+        ->assertRedirect(route('jobs.index', ['department' => 'sales,service']));
+    Livewire::test(JobBoard::class, ['allJobs' => true, 'departmentSlug' => 'sales'])
+        ->set('location', 'Denver')->call('clearFilters')->assertRedirect(route('jobs.index'));
 });
 
 test('counts respect other filters and removing a selection preserves the rest', function () {

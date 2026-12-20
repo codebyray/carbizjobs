@@ -6,7 +6,7 @@
             <img src="{{ asset('images/logo.png') }}" width="300" height="43" alt="Car Business Jobs">
         </a>
         <nav aria-label="Main" :class="{ 'is-open': menu }">
-            <a href="{{ route('jobs.index', $boardQuery) }}" class="current" @click="menu = false">Find jobs</a>
+            <a href="{{ App\Support\JobSearch::url($boardQuery) }}" class="current" @click="menu = false">Find jobs</a>
             <a href="{{ route('companies.index') }}">Companies</a>
             <div class="relative" @click.outside="departments = false" @focusout="if (!$el.contains($event.relatedTarget)) departments = false">
                 <button type="button" @click="departments = !departments" :aria-expanded="departments">
@@ -14,7 +14,7 @@
                 </button>
                 <div class="department-menu" x-cloak x-show="departments">
                     @foreach($departments as $slug => $name)
-                        <a href="{{ route('jobs.index', ['department' => $slug]) }}">{{ $name }}</a>
+                        <a href="{{ route('jobs.department', $slug) }}">{{ $name }}</a>
                     @endforeach
                 </div>
             </div>

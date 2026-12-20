@@ -30,6 +30,9 @@ class JobBoard extends Component
     #[Locked]
     public bool $allJobs = false;
 
+    #[Locked]
+    public bool $departmentPage = false;
+
     #[Url(as: 'q')]
     public string $keywords = '';
 
@@ -63,10 +66,34 @@ class JobBoard extends Component
     #[Url]
     public string $sort = 'newest';
 
+    public function mount(?string $departmentSlug = null): void
+    {
+        if ($departmentSlug !== null) {
+            $this->departmentPage = true;
+            $this->department = $departmentSlug;
+        }
+    }
+
     public function updated(string $name): void
     {
         if (! str_starts_with($name, 'paginators.')) {
             $this->resetListingPages();
+        }
+        if ($name === 'department') {
+            $this->syncDepartment();
+        }
+    }
+
+    private function syncDepartment(): void
+    {
+        if (! $this->allJobs) {
+            return;
+        }
+
+        // A change of landing page needs a new heading, canonical URL and search metadata.
+        $filters = $this->boardQuery();
+        if ($this->departmentPage || JobSearch::boardRoute($filters) === 'jobs.department') {
+            $this->redirect(JobSearch::url($filters));
         }
     }
 
@@ -123,12 +150,16 @@ class JobBoard extends Component
             $this->reset($field);
         }
         $this->resetListingPages();
+        if ($field === 'department') {
+            $this->syncDepartment();
+        }
     }
 
     public function clearFilters(): void
     {
         $this->reset('keywords', 'location', 'radius', 'sort', ...JobSearch::FILTERS);
         $this->resetListingPages();
+        $this->syncDepartment();
     }
 
     #[Renderless]
@@ -143,6 +174,16 @@ class JobBoard extends Component
     public function setSaved(string $kind, int $id, bool $save): void
     {
         SavedJob::setForCandidate($kind, $id, $save, 'search');
+    }
+
+    private function boardQuery(): array
+    {
+        return array_filter($this->only(JobSearch::FILTERS) + [
+            'q' => $this->keywords,
+            'location' => $this->location,
+            'radius' => $this->radius !== JobLocation::DEFAULT_MILES ? $this->radius : '',
+            'sort' => $this->sort !== 'newest' ? $this->sort : '',
+        ], fn ($value) => $value !== '');
     }
 
     public function render(): View
@@ -175,13 +216,6 @@ class JobBoard extends Component
                 ->orderByDesc('bumps.bumped_at')->orderByDesc('job_listings.id');
         }
 
-        $query = $this->only(JobSearch::FILTERS) + [
-            'q' => $this->keywords,
-            'location' => $this->location,
-            'radius' => $this->radius !== JobLocation::DEFAULT_MILES ? $this->radius : '',
-            'sort' => $this->sort !== 'newest' ? $this->sort : '',
-        ];
-
         $featuredJobs = $rail->get();
         $directJobs = $direct
             ->withExists(['promotions as highlighted' => fn (Builder $q) => $q->active(PromotionType::Highlighted)])
@@ -195,7 +229,7 @@ class JobBoard extends Component
 
         return view('livewire.job-board', [
             'liveProviders' => JobSource::liveProviders(),
-            'boardQuery' => array_filter($query, fn ($value) => $value !== ''),
+            'boardQuery' => $this->boardQuery(),
             'area' => $location,
             'distances' => JobLocation::DISTANCES,
             'facets' => $facets,
