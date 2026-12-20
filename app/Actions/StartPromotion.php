@@ -79,6 +79,8 @@ class StartPromotion
             $order->currency = 'USD';
             $order->duration_days = $type->days();
             $order->listing_published_at = $job->published_at;
+            $order->listing_ends_at = $job->expires_at;
+            $order->listing_link_type = $job->link_type;
             $order->checkout_expires_at = now()->addHour();
             $job->orders()->save($order);
 

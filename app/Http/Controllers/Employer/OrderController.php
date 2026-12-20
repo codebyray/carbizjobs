@@ -7,6 +7,7 @@ use App\Actions\StartPromotion;
 use App\Enums\PromotionType;
 use App\Models\JobListing;
 use App\Models\JobOrder;
+use App\Services\PromotionPerformance;
 use App\Services\StripeCheckout;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -19,10 +20,29 @@ class OrderController
 {
     public function index(Request $request): View
     {
-        return view('employer.orders.index', [
-            'orders' => $request->user()->jobOrders()->whereNotNull('reference')
-                ->with('jobListing')->latest('id')->paginate(15),
+        $input = $request->validate([
+            'reports' => 'sometimes|boolean',
+            'listing' => 'sometimes|integer|min:1',
+            'company' => 'sometimes|integer|min:1',
         ]);
+        $user = $request->user();
+        $orders = $user->jobOrders()->whereNotNull('reference');
+        $reports = $request->boolean('reports') || isset($input['listing']) || isset($input['company']);
+        $company = $listing = null;
+        if ($reports) {
+            Gate::authorize('jobs.own.view');
+            $company = isset($input['company']) ? $user->employers()->findOrFail($input['company']) : null;
+            $jobs = $user->jobListings()->when($company, fn ($q) => $q->where('job_listings.employer_id', $company->id));
+            if (isset($input['listing'])) {
+                $jobs->where('job_listings.id', $input['listing']);
+                $listing = (clone $jobs)->firstOrFail();
+            }
+            $orders->whereIn('job_listing_id', $jobs->select('job_listings.id')->toBase())
+                ->whereNotNull('paid_at')->whereHas('promotion')->latest('paid_at');
+        }
+        $orders = $orders->with(['promotion', 'jobListing.employer'])->latest('id')->paginate(15)->withQueryString();
+
+        return view('employer.orders.index', compact('orders', 'reports', 'listing', 'company'));
     }
 
     public function checkout(JobListing $listing, PromotionType $type, StartPromotion $start, StripeCheckout $stripe, ApplyStripePayment $payments): RedirectResponse
@@ -62,7 +82,10 @@ class OrderController
             }
         }
 
-        return view('employer.orders.show', compact('order'));
+        $report = $order->paid_at && $order->promotion && $order->jobListing && Gate::allows('view', $order->jobListing)
+            ? PromotionPerformance::report($order) : null;
+
+        return view('employer.orders.show', compact('order', 'report'));
     }
 
     public function cancel(Request $request, JobOrder $order, StripeCheckout $stripe, ApplyStripePayment $payments): RedirectResponse

@@ -77,6 +77,8 @@ test('only verified owners can start checkout for a visible listing with enough 
 
 test('orders use server prices, signed events and a single promotion for seven days', function (string $type, int $amount) {
     $order = ($this->start)($type);
+    expect($order->listing_ends_at->eq($this->job->expires_at))->toBeTrue()
+        ->and($order->listing_link_type)->toBe($this->job->link_type);
     expect($order->amount_cents)->toBe($amount)->and($order->currency)->toBe('USD')
         ->and($order->duration_days)->toBe(7)->and($order->paid_at)->toBeNull()->and($order->user_id)->toBe($this->owner->id);
     $session = ($this->session)($order);

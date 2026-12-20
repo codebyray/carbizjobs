@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\LinkType;
 use App\Enums\PromotionType;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,6 +18,8 @@ class JobOrder extends Model
             'type' => PromotionType::class,
             'checkout_expires_at' => 'datetime',
             'listing_published_at' => 'datetime',
+            'listing_ends_at' => 'datetime',
+            'listing_link_type' => LinkType::class,
             'paid_at' => 'datetime',
             'refunded_at' => 'datetime',
             'cancelled_at' => 'datetime',

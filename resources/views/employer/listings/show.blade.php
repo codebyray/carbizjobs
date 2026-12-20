@@ -24,7 +24,10 @@
         @endif
         <div class="em-heading">
             <h2>Lifetime performance</h2>
-            <a class="em-link" href="{{ route('employer.analytics', ['listing' => $listing->id]) }}">View analytics →</a>
+            <div class="em-row">
+                <a class="em-link" href="{{ route('employer.orders.index', ['reports' => 1, 'listing' => $listing->id]) }}">Upgrade reports →</a>
+                <a class="em-link" href="{{ route('employer.analytics', ['listing' => $listing->id]) }}">View analytics →</a>
+            </div>
         </div>
         <div class="em-stats">
             <div><span>Unique viewers</span><strong>{{ number_format($listing->views_count) }}</strong></div>

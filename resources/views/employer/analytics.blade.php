@@ -19,6 +19,9 @@
                 <p>{{ $company?->name ?? 'All companies' }} · {{ $start->format($start->year === $end->year ? 'M j' : 'M j, Y') }} – {{ $end->format('M j, Y') }} UTC</p>
             </div>
             <div class="em-row">
+                <a class="em-link" href="{{ route('employer.orders.index', ['reports' => 1, 'company' => $company?->id, 'listing' => $listing?->id]) }}">
+                    Upgrade reports →
+                </a>
                 @if (!$listing && $companies->count() > 1)
                     <form method="GET" action="{{ route('employer.analytics') }}">
                         <input type="hidden" name="days" value="{{ $days }}">

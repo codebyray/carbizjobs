@@ -55,6 +55,16 @@ The portal reports aggregate activity for the signed-in employer’s direct jobs
 - Daily and period viewer totals each count distinct browser sessions within their own scope. A session viewing several jobs counts once overall and once per viewed job. Click-through counts viewers with a subsequent outbound click on the same job within the period, including the same second. Each successful click still adds to the click total.
 - Saving a job adds an event only when the bookmark is created. Removing it leaves the aggregate history in place. Saving it again adds a new event. No application completion is inferred.
 
+### Paid upgrade reports
+
+Open **Upgrade reports** from Analytics, a listing preview or Upgrade orders. Company and listing links retain the selected scope. Reports use the promotion dates independently of the analytics date selector. Only the purchaser with current access to the listing can see a report. Unapplied payments and removed listings retain their receipts.
+
+- The measurement period starts when placement begins. Highlighted and Featured run until the recorded end, early revocation, full refund or listing closure. A bump changes placement once, so its report measures at most the first 24 hours. This reporting convention leaves sort order and upgrade eligibility unchanged.
+- A running promotion compares elapsed time with the same duration immediately before activation. After the promotion ends, the following period fills in over the same duration. Counts use UTC timestamps, including the start and excluding the end. Short or unavailable baselines suppress the change calculation. Windows outside the 180-day event history are unavailable.
+- New purchases record the original listing term and destination type. Earlier orders can use the current listing only while the original publication matches. An unknown historical end date leaves the after period unavailable. The report counts observed activity across all sources, including periods when the company may have been hidden for review.
+- Cost per click uses the original price less refunds divided by all outbound clicks in the measurement period. It is unavailable with no clicks, no remaining charge or missing history. Application links and details links are labeled separately. Completed applications are unknown.
+- Changes describe observed traffic. Other promotions can overlap, so a click may appear in multiple reports. Adding those totals would double count some activity.
+
 ## Reports
 
 Guests and signed-in users can flag a public direct or partner job. Reports are rate limited and deduplicated per job and reporter each day. The report key uses a keyed hash of a user ID or a random session identifier. Reporter contact information is not requested. The admin **Reported jobs** queue shows the submitted reason and details. Use the existing moderation or provider controls to change visibility, then mark the report resolved or dismissed. Review status, reviewer and time are retained even if a partner listing is removed.

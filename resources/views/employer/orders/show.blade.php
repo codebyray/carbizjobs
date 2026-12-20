@@ -40,7 +40,10 @@
                 </div>
             @endif
         </section>
-        @if ($order->jobListing)
+        @if ($report)
+            @include('employer.orders.performance', $report)
+        @endif
+        @if ($order->jobListing && auth()->user()->can('view', $order->jobListing))
             <a class="em-link" href="{{ route('employer.listings.show', $order->jobListing) }}#upgrades">View listing →</a>
         @endif
     </div>

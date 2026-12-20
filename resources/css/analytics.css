@@ -88,3 +88,42 @@
     .analytics-rates div { padding: 0 14px }
     .analytics-rates span { font-size: 12px }
 }
+
+/* Upgrade order reports */
+.employer .report-link { display: block; color: var(--action); margin-top: 6px; font-weight: 650 }
+.upgrade-report { margin: 0 0 22px; scroll-margin-top: 85px; font-variant-numeric: tabular-nums }
+.upgrade-report-body { padding: 22px; font-size: 14px }
+.upgrade-report-body p { line-height: 1.55; margin-top: 10px }
+.upgrade-summary { display: grid; grid-template-columns: repeat(3, 1fr); margin: 14px 0 }
+.upgrade-summary div + div { border-left: 1px solid var(--stroke); padding-left: 20px }
+.upgrade-summary dt { color: var(--secondary); font-weight: 600 }
+.upgrade-summary dd { font-size: clamp(20px, 3vw, 28px); font-weight: 700 }
+.upgrade-report .report-note {
+    display: flex; gap: 6px 16px; justify-content: space-between; flex-wrap: wrap; margin: 18px 0;
+    padding: 14px 16px; border-radius: 10px; background: var(--subtle); align-items: center;
+}
+.upgrade-report .gain { color: var(--positive) }
+.upgrade-report .loss { color: var(--negative) }
+.upgrade-comparison { width: 100%; table-layout: fixed }
+.upgrade-comparison :is(th, td) { padding: 12px 14px; text-align: right; border-bottom: 1px solid var(--stroke) }
+.upgrade-comparison th:first-child { text-align: left; width: 27%; padding-left: 0 }
+.upgrade-comparison .measured { background: color-mix(in srgb, var(--action) 8%, var(--panel)); color: var(--action); font-weight: 700 }
+.upgrade-comparison th.measured { border-radius: 9px 9px 0 0 }
+.upgrade-comparison td span[aria-hidden], .upgrade-comparison td i { display: block; height: 5px; border-radius: 5px }
+.upgrade-comparison td span[aria-hidden] { background: var(--stroke); margin-top: 5px }
+.upgrade-comparison td i { background: var(--secondary) }
+.upgrade-comparison .measured i { background: var(--action) }
+.upgrade-dates { margin: 18px 0; font-size: 13px }
+.upgrade-dates div { display: grid; grid-template-columns: 68px 1fr; margin: 5px 0 }
+.upgrade-dates dt { font-weight: 650 }
+.upgrade-dates dd { color: var(--secondary) }
+@media (max-width: 620px) {
+    .upgrade-report-body { padding: 15px }
+    .upgrade-summary { gap: 8px; font-size: 12px }
+    .upgrade-summary div { display: flex; flex-direction: column; justify-content: space-between }
+    .upgrade-summary div + div { padding-left: 8px }
+    .upgrade-comparison { font-size: 12px }
+    .upgrade-comparison :is(th, td) { padding: 10px 4px }
+    .upgrade-comparison th:first-child { width: 31% }
+    .upgrade-dates div { display: block; margin: 10px 0 }
+}

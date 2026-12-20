@@ -128,6 +128,9 @@ class JobListing extends Model
         // A new publication of a closed listing must not inherit paid placement.
         static::updated(function (self $listing): void {
             if ($listing->wasChanged('status') && $listing->getRawOriginal('status') === ListingStatus::Published->value) {
+                // Stop the comparison period here, even if the placement itself already ended.
+                $listing->orders()->where('listing_published_at', $listing->getRawOriginal('published_at'))
+                    ->where('listing_ends_at', '>', now())->update(['listing_ends_at' => now()]);
                 JobPromotion::whereIn('job_order_id', $listing->orders()->select('id'))
                     ->whereNull('revoked_at')->where('ends_at', '>', now())->update(['revoked_at' => now()]);
             }

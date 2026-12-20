@@ -38,7 +38,7 @@ final class EmployerAnalytics
             ->where('e.created_at', '<', $previous ? $this->start : $this->end);
     }
 
-    private function metrics(Builder $events): Builder
+    public static function metrics(Builder $events): Builder
     {
         return $events->selectRaw("
             count(case when e.event = 'impression' then 1 end) as impressions,
@@ -60,9 +60,9 @@ final class EmployerAnalytics
 
     public function report(): array
     {
-        $totals = $this->withConversions($this->metrics($this->events()))->first();
-        $previous = $this->metrics($this->events(true))->first();
-        $byDay = $this->metrics($this->events())->selectRaw('date(e.created_at) as day')
+        $totals = $this->withConversions(self::metrics($this->events()))->first();
+        $previous = self::metrics($this->events(true))->first();
+        $byDay = self::metrics($this->events())->selectRaw('date(e.created_at) as day')
             ->groupByRaw('date(e.created_at)')->get()->keyBy('day');
         $series = [];
         for ($day = $this->start; $day < $this->end; $day = $day->addDay()) {
@@ -81,7 +81,7 @@ final class EmployerAnalytics
 
     public function comparison()
     {
-        $counts = $this->withConversions($this->metrics($this->events()))
+        $counts = $this->withConversions(self::metrics($this->events()))
             ->addSelect('e.job_listing_id')->groupBy('e.job_listing_id');
 
         return $this->owner->jobListings()->when($this->company, fn ($q, $id) => $q->where('job_listings.employer_id', $id))

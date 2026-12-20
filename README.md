@@ -174,6 +174,10 @@ Run `php artisan migrate`, build the assets and keep the scheduler running. Veri
 
 The migration imports up to 180 days of direct job activity from first views, outbound clicks and remaining bookmarks. Earlier activity has no source attribution. Impressions, repeat daily views and removed bookmarks cannot be reconstructed. The daily `listing-events:prune` task retains 180 UTC dates in the analytics table. See [measurement details](docs/notifications.md#employer-analytics).
 
+## Paid upgrade performance
+
+Run `php artisan migrate` and `npm run build`. On the app host, open **Upgrade orders → Upgrade reports** or follow **Upgrade reports** from a listing or Analytics. Each applied order compares impressions, unique viewers, saves and outbound clicks before, during and after placement. The report includes net spend and cost per click. A one-time bump uses a 24-hour measurement window. See [reporting periods, refunds and limitations](docs/notifications.md#paid-upgrade-reports).
+
 ## Candidate job recommendations
 
 Run `php artisan migrate`. Verified candidates can open **Recommended jobs** at `/recommendations` on the app host. The dashboard previews three openings. The full list shows up to 12 direct jobs followed by up to eight stored partner jobs. Both use public board visibility and duplicate rules. Recommendations make no provider requests and send no notifications.
