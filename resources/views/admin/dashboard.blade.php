@@ -1,9 +1,8 @@
 <x-employer.layout title="Admin dashboard">
     <div class="em-heading">
         <div>
-            <div class="em-kicker">Admin dashboard</div>
             <h1>Review queue</h1>
-            <p>Review the company first, then publish each job individually.</p>
+            <p>Approve companies first, then review each job for publication.</p>
         </div>
         @isset($jobs)
             <a class="em-btn primary" href="{{ route('admin.listings.index') }}">All jobs <flux:icon.arrow-right class="size-4"/></a>
@@ -22,30 +21,56 @@
         </div>
     @endif
     @isset($companies)
-        <div class="em-stats">
-            <div><span>Companies to review</span><strong>{{ $companyCount }}</strong></div>
+        <div class="portal-metrics">
+            <x-portal.metric icon="building-office" label="Companies to review" :value="$companyCount"
+                :href="route('admin.companies.index', ['status' => 'pending'])" />
             @isset($jobs)
-                <div><span>Jobs to review</span><strong>{{ $jobCount }}</strong></div>
-                <div><span>Live jobs</span><strong>{{ $liveCount }}</strong></div>
+                <x-portal.metric icon="clipboard-document-check" tone="amber" label="Jobs to review" :value="$jobCount"
+                    :href="route('admin.listings.index', ['status' => 'pending'])" />
+                <x-portal.metric icon="briefcase" tone="green" label="Live jobs" :value="$liveCount"
+                    :href="route('admin.listings.index', ['status' => 'live'])" />
             @endisset
-            <div><span>Active companies</span><strong>{{ $activeCount }}</strong></div>
+            <x-portal.metric icon="building-office-2" tone="purple" label="Active companies" :value="$activeCount"
+                :href="route('admin.companies.index', ['status' => 'active'])" />
         </div>
-        <div class="em-heading">
-            <h2>Company approvals</h2>
-            <a class="em-link" href="{{ route('admin.companies.index') }}">All companies →</a>
+        <div class="portal-columns">
+            <div>
+                <section class="portal-section">
+                    <x-portal.section-title icon="building-office" title="Company approvals"
+                        :href="route('admin.companies.index', $companyCount ? ['status' => 'pending'] : [])"
+                        :action="$companyCount ? 'All pending' : 'All companies'" />
+                    <x-admin.companies :companies="$companies" empty="No companies awaiting review."/>
+                </section>
+                @isset($jobs)
+                    <section class="portal-section">
+                        <x-portal.section-title icon="clipboard-document-check" title="Job submissions"
+                            :href="route('admin.listings.index', ['status' => 'pending'])" action="All pending jobs" />
+                        <x-admin.listings :jobs="$jobs" empty="No jobs awaiting review."/>
+                    </section>
+                @endisset
+            </div>
+            @isset($recentJobs)
+                <section class="portal-section">
+                    <x-portal.section-title icon="briefcase" title="Recently published"
+                        :href="route('admin.listings.index', ['status' => 'live'])" action="All live jobs" />
+                    <div class="em-card em-list">
+                        @forelse ($recentJobs as $job)
+                            <a class="listing-line" href="{{ route('admin.listings.show', $job) }}">
+                                <x-employer.logo :company="$job->employer"/>
+                                <div class="em-main">
+                                    <strong>{{ $job->title }}</strong>
+                                    <p>{{ $job->employer->name }} · <time datetime="{{ $job->published_at->toAtomString() }}">{{ $job->published_at->diffForHumans() }}</time></p>
+                                </div>
+                                <flux:icon.chevron-right class="size-4"/>
+                            </a>
+                        @empty
+                            <p class="p-6">Published jobs will appear here while they’re live.</p>
+                        @endforelse
+                    </div>
+                </section>
+            @endisset
         </div>
-        <x-admin.companies :companies="$companies" empty="No companies awaiting review."/>
-        @if ($companyCount > $companies->count())
-            <a class="em-link" href="{{ route('admin.companies.index', ['status' => 'pending']) }}">View all {{ $companyCount }} pending companies</a>
-        @endif
     @else
         <p>Your account doesn’t have company review access.</p>
-    @endisset
-    @isset($jobs)
-        <div class="em-heading">
-            <h2>Job submissions</h2>
-            <a class="em-link" href="{{ route('admin.listings.index', ['status' => 'pending']) }}">All pending jobs →</a>
-        </div>
-        <x-admin.listings :jobs="$jobs" empty="No jobs awaiting review."/>
     @endisset
 </x-employer.layout>

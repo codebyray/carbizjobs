@@ -1,18 +1,36 @@
 <x-employer.layout title="Candidate dashboard">
-    <div class="em-heading">
-        <div>
-            <div class="em-kicker">Candidate dashboard</div>
-            <h1>Welcome, {{ Str::before($user->name, ' ') }}</h1>
-            <p>Keep track of openings and get new matches in your inbox.</p>
-        </div>
-        <a class="em-btn primary" href="{{ route('jobs.index') }}"><flux:icon.magnifying-glass class="size-4"/> Find jobs</a>
+    <section class="candidate-search" style="--hero-image: url('{{ asset('images/automotive.webp') }}')">
+        <h1>Welcome, {{ Str::before($user->name, ' ') }}</h1>
+        <p>Search automotive jobs at dealerships and repair shops across the US.</p>
+        <form class="portal-filter" action="{{ route('jobs.index') }}" method="GET" role="search">
+            <label>
+                <flux:icon.magnifying-glass class="size-5"/>
+                <input name="q" type="search" maxlength="100" placeholder="Job title or keyword" aria-label="Job title or keyword">
+            </label>
+            <label>
+                <flux:icon.map-pin class="size-5"/>
+                <input name="location" maxlength="100" placeholder="City, state or ZIP" aria-label="City, state or ZIP">
+            </label>
+            <select name="radius" aria-label="Search radius">
+                @foreach (\App\Support\JobLocation::DISTANCES as $miles)
+                    <option value="{{ $miles }}" @selected((string) $miles === \App\Support\JobLocation::DEFAULT_MILES)>{{ $miles ? $miles.' miles' : 'Exact location' }}</option>
+                @endforeach
+            </select>
+            <button class="em-btn primary" type="submit">Find jobs <flux:icon.arrow-right class="size-4"/></button>
+        </form>
+    </section>
+    <div class="portal-columns">
+        @can('jobs.saved.view')
+            <section class="portal-section">
+                <x-portal.section-title icon="bookmark" title="Recently saved" :href="route('candidate.saved')" action="All saved jobs"/>
+                @include('candidate.saved-list', ['compact' => true])
+            </section>
+        @endcan
+        @can('job-alerts.own.view')
+            <section class="portal-section">
+                <x-portal.section-title icon="envelope" title="Job alerts" :href="route('candidate.alerts.index')" action="Manage alerts"/>
+                @include('candidate.alert-list', ['compact' => true])
+            </section>
+        @endcan
     </div>
-    @can('jobs.saved.view')
-        <div class="em-heading"><h2>Recently saved</h2><a class="em-link" href="{{ route('candidate.saved') }}">All saved jobs →</a></div>
-        @include('candidate.saved-list')
-    @endcan
-    @can('job-alerts.own.view')
-        <div class="em-heading"><h2>Job alerts</h2><a class="em-link" href="{{ route('candidate.alerts.index') }}">Manage alerts →</a></div>
-        @include('candidate.alert-list',['compact'=>true])
-    @endcan
 </x-employer.layout>

@@ -1,39 +1,37 @@
 <x-employer.layout :title="$title">
     <div class="em-heading">
         <div>
-            <div class="em-kicker">{{ $title }}</div>
             <h1>Job listings</h1>
-            @if ($liveCount)
-                <p>Open a live listing to see optional upgrades.</p>
-            @endif
+            <p>Manage your openings and track candidate interest.</p>
         </div>
         @can('jobs.own.create')
             <a class="em-btn primary" href="{{ route('employer.listings.create') }}"><flux:icon.plus class="size-4"/> Post a job</a>
         @endcan
     </div>
-    <div class="em-stats">
-        <div><span>Live jobs</span><strong>{{ $liveCount }}</strong></div>
-        <div><span>In review</span><strong>{{ $counts->get('pending', 0) }}</strong></div>
-        <div><span>Drafts</span><strong>{{ $counts->get('draft', 0) }}</strong></div>
-        <div><span>All listings</span><strong>{{ $counts->sum() }}</strong></div>
+    <div class="portal-metrics">
+        <x-portal.metric icon="briefcase" tone="green" label="Live jobs" :value="$liveCount" :href="route('dashboard', ['status' => 'live'])"/>
+        <x-portal.metric icon="clock" tone="amber" label="In review" :value="$counts->get('pending', 0)" :href="route('dashboard', ['status' => 'pending'])"/>
+        <x-portal.metric icon="pencil-square" label="Drafts" :value="$counts->get('draft', 0)" :href="route('dashboard', ['status' => 'draft'])"/>
+        <x-portal.metric icon="clipboard-document-list" tone="purple" label="All listings" :value="$counts->sum()" :href="route('dashboard')"/>
     </div>
-    <nav class="em-tabs" aria-label="Filter by status">
-        <a href="{{ route('dashboard') }}" @if (!$filter) aria-current="page" @endif>All jobs</a>
-        @foreach (\App\Enums\ListingStatus::cases() as $status)
-            <a href="{{ route('dashboard', ['status' => $status->value]) }}" @if ($filter === $status) aria-current="page" @endif>{{ $status->label() }}</a>
-        @endforeach
-    </nav>
     <section class="em-card em-list" aria-label="Your jobs">
+        <x-portal.filter :search="$search" :status="$filter" :live="$live" :statuses="\App\Enums\ListingStatus::cases()" />
+        @if ($listings->isNotEmpty())
+            <div class="hiring-row hiring-labels" aria-hidden="true">
+                <span>Position</span><span>Status</span><span>Viewers</span><span>Saves</span><span>Clicks</span>
+            </div>
+        @endif
         @forelse ($listings as $job)
-            <a href="{{ route('employer.listings.show', $job) }}" class="listing-line">
-                <x-employer.logo :company="$job->employer"/>
-                <div class="em-main">
-                    <strong>{{ $job->title }}</strong>
-                    <p>{{ $job->employer->name }} · {{ $job->workplace->value === 'remote' ? 'Remote' : $job->city.', '.$job->state_code }}</p>
-                    <small>{{ $job->views_count }} {{ Str::plural('viewer',$job->views_count) }} · {{ $job->saves_count }} saved</small>
-                    @foreach ($job->promotions->unique('order.type.value') as $promotion)
-                        <small class="em-link">{{ $promotion->order->type->label() }}</small>
-                    @endforeach
+            <a href="{{ route('employer.listings.show', $job) }}" class="listing-line hiring-row">
+                <div class="flex min-w-0 items-center gap-3">
+                    <x-employer.logo :company="$job->employer"/>
+                    <div class="em-main">
+                        <strong>{{ $job->title }}</strong>
+                        <p>{{ $job->employer->name }} · {{ $job->workplace->value === 'remote' ? 'Remote' : $job->city.', '.$job->state_code }}</p>
+                        @foreach ($job->promotions->unique('order.type.value') as $promotion)
+                            <small class="em-link">{{ $promotion->order->type->label() }}</small>
+                        @endforeach
+                    </div>
                 </div>
                 <div class="em-status">
                     <span class="em-badge {{ $job->effectiveStatus()->value }}">{{ $job->effectiveStatus()->label() }}</span>
@@ -43,24 +41,25 @@
                         <small>{{ $job->effectiveStatus()->value === 'expired' ? 'Expired' : 'Expires' }} {{ $job->expires_at->format('M j, Y') }}</small>
                     @endif
                 </div>
-                <span class="em-clicks">{{ $job->clicks_count }} {{ Str::plural('click', $job->clicks_count) }}</span>
+                <span>{{ $job->views_count }} <small>{{ Str::plural('viewer', $job->views_count) }}</small></span>
+                <span>{{ $job->saves_count }} <small>saved</small></span>
+                <span>{{ $job->clicks_count }} <small>{{ Str::plural('click', $job->clicks_count) }}</small></span>
                 <flux:icon.chevron-right class="size-4"/>
             </a>
         @empty
             <div class="em-empty">
                 <flux:icon.briefcase class="size-8"/>
-                <h2>{{ $filter ? 'No jobs in this view' : 'Post your first job' }}</h2>
-                @if ($filter)
+                <h2>{{ ($filter || $live || $search !== '') ? 'No jobs in this view' : 'Post your first job' }}</h2>
+                @if ($filter || $live || $search !== '')
                     <a href="{{ route('dashboard') }}" class="em-link">View all listings</a>
                 @else
                     <p>List a job for 30 days free. Send candidates straight to your application or job details page.</p>
-                    <a class="em-btn primary" href="{{ route('employer.listings.create') }}">Get started</a>
+                    @can('jobs.own.create')
+                        <a class="em-btn primary" href="{{ route('employer.listings.create') }}">Get started</a>
+                    @endcan
                 @endif
             </div>
         @endforelse
     </section>
     {{ $listings->links() }}
-    <div class="em-footer">
-        <a href="{{ route('employer.companies.index') }}">Manage companies</a>
-    </div>
 </x-employer.layout>

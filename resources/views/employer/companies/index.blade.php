@@ -1,6 +1,9 @@
 <x-employer.layout title="Companies">
     <div class="em-heading">
-        <div><div class="em-kicker">Employer dashboard</div><h1>Companies</h1></div>
+        <div>
+            <h1>Companies</h1>
+            <p>Manage your company profiles and check approval status.</p>
+        </div>
         @can('company.own.update')
             <a href="{{ route('employer.companies.create') }}" class="em-btn primary"><flux:icon.plus class="size-4"/> Add company</a>
         @endcan

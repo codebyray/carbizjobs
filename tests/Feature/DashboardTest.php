@@ -20,6 +20,7 @@ test('verified accounts see the dashboard for their permissions', function (stri
     $this->actingAs($user)->get(route($role === 'admin' ? 'admin.dashboard' : 'dashboard'))
         ->assertOk()
         ->assertSeeText($title)
+        ->assertSee('data-test="portal-page">Dashboard</span>', false)
         ->assertSee(route('profile.edit'))
         ->assertSee(route('security.edit'))
         ->assertSee(route('appearance.edit'))
@@ -54,4 +55,24 @@ test('the public board, accounts and admin area use the correct hosts', function
 
     $this->actingAs(User::factory()->create()->assignRole('admin'))
         ->get(route('dashboard'))->assertRedirect(route('admin.dashboard'));
+});
+
+test('the portal header names the active page across account roles', function (string $role, string $route, string $page) {
+    $this->seed(RolesAndPermissionsSeeder::class);
+    $user = User::factory()->create()->assignRole($role);
+    $this->actingAs($user)->get(route($route))->assertOk()
+        ->assertSee('data-test="portal-page">'.$page.'</span>', false)
+        ->assertDontSee('Car Business Jobs Administration');
+})->with([
+    ['admin', 'admin.companies.index', 'Companies'],
+    ['candidate', 'candidate.saved', 'Saved jobs'],
+    ['employer', 'employer.orders.index', 'Upgrade orders'],
+    ['employer', 'profile.edit', 'Profile settings'],
+]);
+
+test('candidate dashboard searches the public board with the usual radius', function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+    $this->actingAs(User::factory()->create()->assignRole('candidate'))
+        ->get(route('dashboard'))->assertOk()
+        ->assertSeeInOrder(['action="'.route('jobs.index').'"', 'name="q"', 'name="location"', 'name="radius"', 'value="25" selected'], false);
 });

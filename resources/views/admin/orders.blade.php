@@ -1,7 +1,6 @@
 <x-employer.layout title="Upgrade orders">
     <div class="em-heading">
         <div>
-            <div class="em-kicker">Admin dashboard</div>
             <h1>Upgrade orders</h1>
             <p>Use the payment ID to check or refund payments in Stripe.</p>
         </div>

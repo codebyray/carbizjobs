@@ -1,0 +1,341 @@
+/* The public job board shares listing components, but only signed-in pages use this palette. */
+.portal {
+    --canvas: #f3f7fc;
+    --panel: #fff;
+    --subtle: #f6f9fd;
+    --text: #10213b;
+    --secondary: #54677f;
+    --stroke: #dbe5f0;
+    --action: #066bc0;
+    --positive: #067652;
+    --warning: #96530a;
+    --negative: #b52340;
+    --color-accent: #076fc7;
+    --color-accent-content: var(--action);
+    --color-accent-foreground: white;
+    background: var(--canvas);
+    color: var(--text);
+}
+.dark .portal {
+    --canvas: #091628;
+    --panel: #11223a;
+    --subtle: #172d49;
+    --text: #f1f6ff;
+    --secondary: #b0c2d9;
+    --stroke: #283d58;
+    --action: #70beff;
+    --positive: #66e0b5;
+    --warning: #ffcd7a;
+    --negative: #ff98a9;
+}
+.portal .portal-sidebar {
+    background: #071529;
+    color: white;
+    border-right: 1px solid #ffffff12;
+    padding: 20px 16px;
+    gap: 32px;
+}
+.portal-sidebar [data-flux-sidebar-header] { padding-inline: 6px }
+.portal-nav-group { display: grid; gap: 3px }
+.portal-nav-group + .portal-nav-group { margin-top: 28px }
+.portal-nav-group h2 {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .14em;
+    color: #91a9c8;
+    margin: 0 12px 7px;
+}
+.portal-sidebar [data-flux-sidebar-item] {
+    color: #cedbf0;
+    height: 42px;
+    border: 0;
+    font-weight: 550;
+    gap: 12px;
+}
+.portal-sidebar [data-flux-sidebar-item] svg { width: 19px; height: 19px }
+.portal-sidebar [data-flux-sidebar-item]:hover { background: #152b48; color: white }
+.portal-sidebar [data-flux-sidebar-item][data-current] { color: white; background: #076fc7 }
+.portal-board-link { margin-top: auto; border-top: 1px solid #ffffff26; padding-top: 14px }
+.portal-context { display: flex; align-items: center; gap: 8px; min-width: 0 }
+.portal .portal-topbar {
+    min-width: 0;
+    min-height: 64px;
+    border-bottom: 1px solid var(--stroke);
+    background: var(--panel);
+    padding-inline: clamp(16px, 3vw, 40px);
+}
+.portal-role {
+    background: color-mix(in srgb, var(--action) 11%, transparent);
+    color: var(--action);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 650;
+    padding: 3px 9px;
+}
+.portal [data-flux-main] {
+    min-width: 0;
+    width: 100%;
+    max-width: 1400px;
+    margin-inline: auto;
+    padding: clamp(20px, 3vw, 40px) clamp(16px, 3vw, 40px) 48px;
+}
+.portal .employer {
+    --ink: var(--text);
+    --blue: var(--action);
+    --muted: var(--secondary);
+    --line: var(--stroke);
+    --surface: var(--panel);
+    --soft: var(--subtle);
+    --danger: var(--negative);
+    max-width: none;
+}
+.portal .em-editor { max-width: 880px; margin-top: 0 }
+.portal .em-heading:first-child { margin-top: 0 }
+.portal .employer h1 { font-size: clamp(26px, 2.4vw, 32px); letter-spacing: -.035em }
+.portal .employer h2 { font-size: 19px }
+.portal .em-heading p { margin-top: 5px }
+.portal .em-kicker { font-size: 11px; letter-spacing: .12em }
+.portal .em-card:where(:not(.upgrade-option)), .portal .em-stats, .portal-metric, .portal-settings {
+    border: 1px solid var(--stroke);
+    background: var(--panel);
+    border-radius: 14px;
+    box-shadow: 0 2px 5px #07152905;
+}
+.portal .em-stats { font-weight: 600 }
+.portal .em-preview .job-meta span:not(.job-pay) { color: var(--secondary) }
+.portal .em-main strong { font-size: 16px }
+.portal span.em-logo, .portal .em-empty > svg {
+    background: color-mix(in srgb, var(--action) 10%, var(--panel));
+    color: var(--action);
+    border: 0;
+}
+.portal .em-empty { gap: 10px; padding: 38px 20px }
+.portal .em-empty > svg { width: 50px; height: 50px; padding: 12px; border-radius: 16px; margin-bottom: 4px }
+.portal .em-empty p { max-width: 43ch; font-size: 14px }
+.portal .em-empty .em-link { margin-top: 6px }
+.portal .em-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--secondary);
+    background: color-mix(in srgb, currentColor 12%, var(--panel));
+}
+.portal .em-badge::before { content: ""; width: 6px; height: 6px; background: currentColor; border-radius: 50% }
+.portal .em-badge:is(.published,.active) { color: var(--positive) }
+.portal .em-badge.pending { color: var(--warning) }
+.portal .em-badge:is(.suspended,.rejected) { color: var(--negative) }
+.portal .em-badge.draft { color: var(--action) }
+.portal .employer .em-btn.primary { background: #076fc7; box-shadow: 0 2px 4px #0559981a }
+.portal .employer .em-btn.primary:hover { background: #055da8 }
+.portal .employer .em-btn.danger:hover { background: color-mix(in srgb, var(--negative) 10%, var(--panel)) }
+.portal .em-fields :is(input,select,textarea) { border-color: color-mix(in srgb, var(--secondary) 30%, var(--panel)) }
+.portal .em-fields hr { border-color: var(--stroke) }
+.portal .em-fields :is(input,select,textarea):focus { border-color: var(--action); outline: 3px solid color-mix(in srgb, var(--action) 20%, transparent); outline-offset: 0 }
+.portal .em-tabs { border-bottom: 1px solid var(--stroke); margin-bottom: 20px; padding: 0; gap: 2px 20px }
+.portal .em-tabs a { margin-bottom: -1px; padding-block: 12px; font-size: 14px }
+.portal .employer .message.success { color: var(--positive); background: color-mix(in srgb, var(--positive) 8%, var(--panel)) }
+.portal-settings { max-width: 880px; margin: auto; padding: clamp(16px, 3vw, 32px) }
+.portal .employer.em-tabs { margin: 12px 0 24px }
+.portal-settings [data-flux-heading] { color: var(--text) }
+.portal-settings [data-flux-subheading] { color: var(--secondary) }
+@media (max-width: 480px) {
+    .portal .portal-topbar { padding-inline: 12px; min-height: 56px; gap: 5px }
+    .portal-topbar .portal-page { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; font-size: 14px }
+    .portal-role { font-size: 11px; padding: 3px 6px }
+    .portal-topbar .portal-context { flex-direction: column; align-items: start; gap: 1px; padding-block: 6px }
+    .portal-topbar .portal-role { padding: 0; background: transparent }
+    .portal .employer .em-heading { gap: 12px; margin-bottom: 18px }
+    .portal .employer .em-row { gap: 10px }
+    .portal .employer .em-btn { padding-inline: 12px }
+}
+
+/* Dashboard summaries and work queues */
+.portal-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 26px;
+}
+.portal-metric {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 20px;
+    color: var(--secondary);
+    font-weight: 550;
+    font-size: 14px;
+}
+.portal-metric:hover { border-color: var(--action); color: var(--action) }
+.portal-metric strong { display: block; margin-top: 4px; font-size: 28px; color: var(--text) }
+.metric-symbol {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    background: color-mix(in srgb, currentColor 12%, var(--panel));
+    color: var(--action);
+}
+.metric-symbol.amber { color: var(--warning) }
+.metric-symbol.green { color: var(--positive) }
+.metric-symbol.purple { color: #7545c6 }
+.dark .metric-symbol.purple { color: #c5a3ff }
+.portal-columns, .portal-review-body, .portal-providers {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+}
+.portal-columns > :only-child { grid-column: 1/-1 }
+.portal-section {
+    background: var(--panel);
+    border: 1px solid var(--stroke);
+    border-radius: 14px;
+    overflow: hidden;
+    min-width: 0;
+}
+.portal-columns > div > .portal-section + .portal-section { margin-top: 22px }
+.portal .portal-section > .em-card { border-radius: 0; margin: 0; border: none; box-shadow: none }
+.portal-section-title, .portal-section-title :is(h2, a) {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+.portal-section-title { flex-wrap: wrap; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid var(--stroke) }
+.portal-section-title svg { color: var(--action) }
+.portal-section-title a { font-size: 14px; gap: 5px }
+.portal-section .em-list > p svg { color: var(--positive); flex: none }
+.portal-section .em-list > p { min-height: 90px; font-size: 14px }
+.portal-section .em-status { max-width: 32% }
+.portal-review-body { grid-template-columns: minmax(0, 1.7fr) minmax(310px, 1fr) }
+.portal-review-body aside:not(:has(> *)) { display: none }
+.portal-review-body:not(:has(aside > *)) { grid-template-columns: 1fr }
+.portal-providers { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; margin-bottom: 20px }
+.portal-providers .em-card { display: flex; flex-direction: column; margin: 0 }
+.portal .portal-providers form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+    margin-top: auto;
+    gap: 10px;
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+}
+.portal .portal-providers form .em-btn { width: 100%; padding-inline: 10px }
+.portal-providers progress { display: block; appearance: none; border-radius: 12px; overflow: hidden; background: var(--stroke); margin-bottom: 8px }
+.portal-providers progress::-webkit-progress-bar { background: var(--stroke) }
+.portal-providers progress::-webkit-progress-value { background: var(--action) }
+.portal-providers progress::-moz-progress-bar { background: var(--action) }
+.portal :is([id], :focus) { scroll-margin-top: 88px }
+.portal .posting-steps { position: sticky; top: 64px; z-index: 2; background: var(--canvas) }
+.portal .posting-steps ~ form section { scroll-margin-top: 130px }
+
+/* Search and listing performance */
+.portal-filter {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 22px;
+    font-size: 14px;
+}
+.portal-filter label, .portal-filter select {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid color-mix(in srgb, var(--secondary) 30%, var(--panel));
+    color: var(--text);
+    padding-inline: 12px;
+    border-radius: 9px;
+    height: 43px;
+    min-width: 0;
+}
+.portal-filter label { flex: 1 }
+.portal-filter label svg { flex: none; color: var(--secondary) }
+.portal-filter label:focus-within { border-color: var(--action); outline: 2px solid var(--action) }
+.portal-filter input, .portal-filter input:focus { width: 100%; min-width: 0; height: 100%; outline: 0 }
+.portal-filter input::placeholder { color: var(--secondary) }
+.portal-filter select { min-width: 172px }
+.portal .hiring-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 168px repeat(3, minmax(60px, 9%)) 18px;
+    gap: 12px;
+    align-items: center;
+    text-align: center;
+}
+.portal .hiring-row > :nth-child(-n+2) { text-align: left }
+.hiring-labels { background: var(--subtle); padding: 11px 22px; color: var(--secondary); font-size: 13px; font-weight: 600; border-block: 1px solid var(--stroke) }
+.hiring-row > span { font-variant-numeric: tabular-nums; font-weight: 600 }
+.hiring-row > span small { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+.portal .candidate-search {
+    padding: clamp(24px, 3vw, 42px);
+    border-radius: 18px;
+    margin-bottom: 24px;
+    color: white;
+    background: linear-gradient(95deg, #071529 2%, #081e3be8 45%, #07213f54), var(--hero-image) center 44% / cover;
+}
+.portal .candidate-search p { color: #d8e6fb; margin: 7px 0 24px }
+.candidate-search .portal-filter {
+    --panel: white;
+    --text: #10213b;
+    --secondary: #526780;
+    color-scheme: light;
+    background: white;
+    padding: 7px;
+    max-width: 890px;
+    border-radius: 13px;
+    gap: 5px;
+}
+.candidate-search .portal-filter label { border-color: transparent }
+.candidate-search .portal-filter select { min-width: 0; border-color: transparent; border-left-color: #dbe5f0; border-radius: 0 }
+.candidate-search .portal-filter label + label { border-radius: 0; border-left-color: #dbe5f0 }
+@media (min-width: 1200px) and (min-height: 800px) {
+    .portal-review-body aside { position: sticky; top: 88px }
+}
+@media (max-width: 1390px) {
+    .portal-metric { padding: 14px; gap: 10px }
+    .portal-metric > svg { display: none }
+    .metric-symbol { height: 38px; width: 38px }
+}
+@media (min-width: 1024px) and (max-width: 1210px), (max-width: 910px) {
+    .portal-columns, .portal-review-body, .portal-providers { grid-template-columns: minmax(0, 1fr); row-gap: 18px }
+    .portal-review-body { gap: 0 }
+    .portal-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+    .portal .hiring-row { grid-template-columns: minmax(0, 1fr) 146px repeat(3, 60px) 16px }
+    .portal .hiring-row .em-status { width: auto }
+}
+@media (max-width: 760px) {
+    .portal-filter { flex-wrap: wrap; gap: 8px; padding: 14px }
+    .portal-filter label { flex: auto; width: 100% }
+    .portal-filter select { flex: 1; min-width: 0 }
+    .portal-filter .em-link { font-size: 13px }
+    .portal .portal-filter :is(input,select) { font-size: 16px }
+    .portal .hiring-labels { display: none }
+    .portal .listing-line.hiring-row { grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--stroke) }
+    .hiring-row > div { grid-column: 1/-1 }
+    .portal .hiring-row .em-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
+    .hiring-row > span { font-size: 14px; padding-top: 10px; border-top: 1px solid var(--stroke) }
+    .hiring-row > span small { position: static; clip-path: none; font-size: 13px }
+    .portal .candidate-search { padding: 24px 18px }
+    .candidate-search .portal-filter { background: transparent; padding: 0; gap: 10px }
+    .candidate-search .portal-filter :is(label + label,select) { border: none; border-radius: 9px }
+    .portal .saved-compact .listing-line { flex-wrap: nowrap; align-items: start }
+    .portal .saved-compact .em-main { flex-basis: 0 }
+    .saved-compact .em-logo { display: none }
+    .portal-section-title { padding: 16px }
+    .portal .portal-section-title h2 { font-size: 17px }
+    .portal-section-title a { font-size: 13px }
+    .portal-section .em-status { max-width: 100% }
+    .portal .posting-steps { position: static }
+    .portal .posting-steps ~ form section { scroll-margin-top: 76px }
+}
+@media (max-width: 540px) {
+    .portal-metrics { gap: 10px; margin-bottom: 18px }
+    .portal-metric { flex-direction: column; align-items: start; font-size: 13px; gap: 8px; padding: 12px }
+    .portal-metric > span:nth-child(2) { display: flex; flex: 1; flex-direction: column }
+    .portal-metric strong { font-size: 24px; margin-top: auto; padding-top: 2px }
+    .metric-symbol { height: 32px; width: 32px; border-radius: 9px }
+    .metric-symbol svg { width: 19px }
+    .portal .portal-filter .em-link { text-align: center; padding: 6px 0 }
+}

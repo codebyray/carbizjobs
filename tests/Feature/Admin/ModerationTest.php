@@ -192,3 +192,19 @@ test('publication checks the current destination and taxonomy again', function (
     ($this->decision)('publish')->assertSessionHasErrors('category');
     expect($this->job->refresh()->status)->toBe(ListingStatus::Pending)->and($this->job->reviews()->exists())->toBeFalse();
 });
+
+test('recent publications and the live jobs filter respect company visibility and review permissions', function () {
+    $live = JobListing::factory()->published()->create(['title' => 'Newly published mechanic']);
+    $hidden = JobListing::factory()->published()->for($this->company)->create(['title' => 'Awaiting company approval']);
+    $expired = JobListing::factory()->published()->create(['title' => 'Old mechanic', 'published_at' => now()->subDays(31)]);
+    $url = route('admin.listings.index', ['status' => 'live']);
+
+    $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()
+        ->assertSee($url)->assertSee($live->title)->assertDontSee($hidden->title)->assertDontSee($expired->title);
+    $this->get($url)->assertOk()->assertSee($live->title)->assertDontSee($this->job->title)
+        ->assertDontSee($hidden->title)->assertDontSee($expired->title);
+
+    $limited = User::factory()->create()->givePermissionTo(['admin.access', 'employers.view']);
+    $this->actingAs($limited)->get(route('admin.dashboard'))->assertOk()
+        ->assertDontSee($live->title)->assertDontSee($url)->assertViewMissing('recentJobs');
+});

@@ -1,6 +1,5 @@
 <x-employer.layout title="Upgrade orders">
     <div class="em-heading"><div>
-        <div class="em-kicker">Employer dashboard</div>
         <h1>Upgrade orders</h1>
         <p>View one-time purchases and check pending payments.</p>
     </div></div>

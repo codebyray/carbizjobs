@@ -3,7 +3,7 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white dark:bg-zinc-800">
+    <body class="portal min-h-screen">
         @php
             $dashboard = auth()->user()->dashboardRoute();
             $accountRole = match (true) {
@@ -12,16 +12,25 @@
                 auth()->user()->hasRole('candidate') => 'Candidate',
                 default => 'Account',
             };
+            $pageName = request()->routeIs('dashboard', 'admin.dashboard') ? 'Dashboard' : ($title ?? 'Settings');
         @endphp
-        <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+        <flux:sidebar sticky collapsible="mobile" class="portal-sidebar">
             <flux:sidebar.header>
-                <x-app-logo :sidebar="true" href="{{ route($dashboard) }}" />
-                <flux:sidebar.collapse class="lg:hidden" />
+                <a href="{{ route($dashboard) }}" class="min-w-0">
+                    <img src="{{ asset('images/logo_white.png') }}" alt="Car Business Jobs" width="196" height="28">
+                </a>
+                <flux:sidebar.collapse class="lg:hidden text-white!" />
             </flux:sidebar.header>
 
-            <flux:sidebar.nav>
-                <flux:sidebar.group :heading="__('Platform')" class="grid">
-                    <flux:sidebar.item icon="home" :href="route($dashboard)" :current="request()->routeIs($dashboard)">
+            <nav aria-label="Main navigation">
+                <div class="portal-nav-group">
+                    <h2>{{ match ($accountRole) {
+                        'Admin' => 'Administration',
+                        'Employer' => 'Hiring',
+                        'Candidate' => 'Job search',
+                        default => 'Overview',
+                    } }}</h2>
+                    <flux:sidebar.item icon="squares-2x2" :href="route($dashboard)" :current="request()->routeIs($dashboard)">
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
                     @if (auth()->user()->can(['admin.access', 'employers.view']))
@@ -52,34 +61,45 @@
                             <flux:sidebar.item icon="bookmark" :href="route('candidate.saved')" :current="request()->routeIs('candidate.saved')">Saved jobs</flux:sidebar.item>
                         @endcan
                         @can('job-alerts.own.view')
-                            <flux:sidebar.item icon="bell" :href="route('candidate.alerts.index')" :current="request()->routeIs('candidate.alerts.*')">Job alerts</flux:sidebar.item>
+                            <flux:sidebar.item icon="envelope" :href="route('candidate.alerts.index')" :current="request()->routeIs('candidate.alerts.*')">Job alerts</flux:sidebar.item>
                         @endcan
                     @endcan
                     @can('employer-portal')
-                        <flux:sidebar.item icon="plus-circle" :href="route('employer.listings.create')" :current="request()->routeIs('employer.listings.create')">
-                            Post a job
-                        </flux:sidebar.item>
-                        <flux:sidebar.item icon="building-office" :href="route('employer.companies.index')" :current="request()->routeIs('employer.companies.*')">
-                            Companies
-                        </flux:sidebar.item>
+                        @can('jobs.own.create')
+                            <flux:sidebar.item icon="plus-circle" :href="route('employer.listings.create')" :current="request()->routeIs('employer.listings.create')">
+                                Post a job
+                            </flux:sidebar.item>
+                        @endcan
+                        @can('company.own.view')
+                            <flux:sidebar.item icon="building-office" :href="route('employer.companies.index')" :current="request()->routeIs('employer.companies.*')">
+                                Companies
+                            </flux:sidebar.item>
+                        @endcan
                         <flux:sidebar.item icon="credit-card" :href="route('employer.orders.index')" :current="request()->routeIs('employer.orders.*')">
                             Upgrade orders
                         </flux:sidebar.item>
                     @endcan
-                    <flux:sidebar.item icon="briefcase" :href="route('home')" :current="false">
-                        {{ __('Find jobs') }}
-                    </flux:sidebar.item>
-                </flux:sidebar.group>
-            </flux:sidebar.nav>
+                </div>
+                <div class="portal-nav-group">
+                    <h2>Account</h2>
+                    @if (auth()->user()->hasVerifiedEmail())
+                        <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')">Notifications</flux:sidebar.item>
+                    @endif
+                    <flux:sidebar.item icon="cog-6-tooth" :href="route('profile.edit')" :current="request()->routeIs('profile.edit', 'security.edit', 'appearance.edit')">Settings</flux:sidebar.item>
+                </div>
+            </nav>
+            <div class="portal-board-link">
+                <flux:sidebar.item icon="briefcase" icon:trailing="arrow-up-right" :href="route('jobs.index')" :current="false">Find jobs</flux:sidebar.item>
+            </div>
         </flux:sidebar>
 
-        <flux:header class="sticky top-0 z-30! gap-2 border-b border-zinc-200 bg-zinc-50 px-3! shadow-sm sm:px-4! dark:border-zinc-700 dark:bg-zinc-950" data-test="portal-topbar">
+        <flux:header class="portal-topbar sticky top-0 z-10! gap-2" data-test="portal-topbar">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" aria-label="Open navigation" />
-            <span class="hidden truncate text-sm font-semibold text-zinc-700 sm:block dark:text-zinc-200">
-                Car Business Jobs{{ $accountRole === 'Admin' ? ' Administration' : '' }}
-            </span>
-            <flux:badge size="sm" color="sky">{{ $accountRole === 'Admin' ? 'Internal' : $accountRole }}</flux:badge>
-            <div class="ms-auto flex items-center gap-1.5">
+            <div class="portal-context">
+                <span class="portal-page truncate font-semibold" data-test="portal-page">{{ $pageName }}</span>
+                <span class="portal-role">{{ $accountRole === 'Admin' ? 'Internal' : $accountRole }}</span>
+            </div>
+            <div class="ms-auto flex shrink-0 items-center gap-1.5">
                 @if (auth()->user()->hasVerifiedEmail())
                     <x-notification-bell />
                 @endif

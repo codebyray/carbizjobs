@@ -37,6 +37,7 @@ class ModerationController
             $data['jobCount'] = $pending->count();
             $data['jobs'] = $pending->with('employer')->oldest('submitted_at')->oldest('id')->limit(5)->get();
             $data['liveCount'] = JobListing::visible()->count();
+            $data['recentJobs'] = JobListing::visible()->with('employer')->latest('published_at')->latest('id')->limit(5)->get();
         }
 
         return view('admin.dashboard', $data);
@@ -91,17 +92,19 @@ class ModerationController
     {
         $search = $request->string('q')->trim()->limit(100, '')->toString();
         $status = ListingStatus::tryFrom($request->string('status')->toString());
+        $live = $request->input('status') === 'live';
         $listings = JobListing::with('employer')->has('employer')->where('status', '!=', ListingStatus::Draft)
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->whereLike('title', "%$search%")
                 ->orWhereLike('city', "%$search%")
                 ->orWhereHas('employer', fn ($q) => $q->whereLike('name', "%$search%"))))
+            ->when($live, fn ($q) => $q->visible())
             ->when($status, fn ($q) => $q->whereRaw(JobListing::STATUS_SQL.' = ?', [now(), $status->value]))
             ->orderByRaw("case when status = 'pending' then 0 else 1 end")
             ->orderByRaw("case when status = 'pending' then submitted_at end")
             ->latest('updated_at')->latest('id')->paginate(15)->withQueryString();
 
         return view('admin.index', [
-            'listings' => $listings, 'search' => $search, 'status' => $status,
+            'listings' => $listings, 'live' => $live, 'search' => $search, 'status' => $status,
             'statuses' => array_filter(ListingStatus::cases(), fn ($s) => $s !== ListingStatus::Draft),
         ]);
     }

@@ -1,7 +1,6 @@
 <x-employer.layout title="Job alerts">
     <div class="em-heading">
         <div>
-            <div class="em-kicker">Candidate dashboard</div>
             <h1>Job alerts</h1>
             @include('candidate.delivery')
         </div>

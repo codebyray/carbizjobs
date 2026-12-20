@@ -1,4 +1,4 @@
-<section class="em-card em-list">
+<section @class(['em-card em-list', 'saved-compact' => $compact ?? false])>
     @forelse ($saved as $item)
         @php
             $job = $item->listing();
@@ -16,12 +16,15 @@
                     <strong>Listing unavailable</strong>
                     <p>This job is no longer on the board.</p>
                 @endif
+                <small>Saved {{ $item->created_at->format('M j, Y') }}</small>
             </div>
-            <small>Saved {{ $item->created_at->format('M j, Y') }}</small>
             @can('jobs.saved.delete')
                 <form action="{{ route('candidate.bookmark',[$kind,$id]) }}" method="POST">
                     @csrf @method('DELETE')
-                    <button class="em-btn" aria-label="Remove {{ $job?->title ?? 'unavailable job' }}">Remove</button>
+                    <button class="em-btn" aria-label="Remove {{ $job?->title ?? 'unavailable job' }}" title="Remove from saved jobs">
+                        <flux:icon.bookmark-slash class="size-4"/>
+                        @unless ($compact ?? false) Remove @endunless
+                    </button>
                 </form>
             @endcan
         </div>

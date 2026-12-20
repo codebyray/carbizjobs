@@ -196,3 +196,23 @@ test('a disabled category cannot be submitted from an older draft', function () 
         ->assertRedirect(route('employer.listings.show', $job))->assertSessionHasErrors('category');
     expect($job->refresh()->status)->toBe(ListingStatus::Draft);
 });
+
+test('hiring filters combine search and live visibility without including jobs from other owners', function () {
+    $company = Employer::factory()->active()->for($this->owner)->create(['name' => 'Silver City Motors']);
+    $live = JobListing::factory()->published()->for($company)->create(['title' => 'Transmission specialist']);
+    $draft = JobListing::factory()->for($company)->create(['title' => 'Transmission apprentice']);
+    $pending = Employer::factory()->for($this->owner)->create(['name' => 'Silver City Trucks']);
+    JobListing::factory()->published()->for($pending)->create(['title' => 'Transmission mechanic']);
+    JobListing::factory()->published()->create(['title' => 'Transmission foreman']);
+
+    $this->actingAs($this->owner);
+    foreach (['transmission', 'Silver City', 'Moreno Valley'] as $search) {
+        $this->get(route('dashboard', ['status' => 'live', 'q' => $search]))->assertOk()
+            ->assertViewHas('liveCount', 1)
+            ->assertViewHas('listings', fn ($jobs) => $jobs->total() === 1 && $jobs->first()->is($live))
+            ->assertViewHas('counts', fn ($counts) => $counts->sum() === 3);
+    }
+    $this->get(route('dashboard', ['status' => 'draft', 'q' => 'Silver City']))->assertOk()
+        ->assertSee($draft->title)->assertDontSee($live->title);
+    $this->get(route('dashboard', ['q' => 'unmatched']))->assertOk()->assertSee('No jobs in this view')->assertSee('Reset');
+});

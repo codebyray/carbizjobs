@@ -2,6 +2,7 @@
 @import "./board.css";
 @import "./auth.css";
 @import "./employer.css";
+@import "./portal.css";
 @import '../../vendor/livewire/flux/dist/flux.css';
 
 @source '../views';

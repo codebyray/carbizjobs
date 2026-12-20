@@ -10,10 +10,16 @@
             <h1>{{ $title }}</h1>
             <p>Free for 30 days from publication. You’ll preview your listing before submitting it for review.</p>
         </div></div>
+        <nav class="em-tabs posting-steps" aria-label="Jump to a section">
+            <a href="#details">Job details</a>
+            <a href="#location">Location</a>
+            <a href="#pay">Pay</a>
+            <a href="#destination">Application link</a>
+        </nav>
         <form action="{{ $listing->exists ? route('employer.listings.update', $listing) : route('employer.listings.store') }}" method="POST">
             @csrf
             @if ($listing->exists) @method('PUT') @endif
-            <section class="em-card em-fields">
+            <section id="details" class="em-card em-fields">
                 <h2>Job details</h2>
                 @if ($listing->exists)
                     <input type="hidden" name="employer_id" value="{{ $listing->employer_id }}">
@@ -58,7 +64,7 @@
                 <label>Summary (optional)<textarea name="summary" rows="2" maxlength="500" placeholder="What makes this role a good opportunity?">{{ old('summary', $listing->summary) }}</textarea></label>
                 <label>Description (optional)<textarea name="description" rows="6" maxlength="15000" placeholder="Responsibilities, qualifications and benefits">{{ old('description', $listing->description) }}</textarea></label>
             </section>
-            <section class="em-card em-fields" x-data="{ workplace: @js(old('workplace', $listing->workplace->value)) }">
+            <section id="location" class="em-card em-fields" x-data="{ workplace: @js(old('workplace', $listing->workplace->value)) }">
                 <h2>Location</h2>
                 <label>Workplace
                     <select name="workplace" x-model="workplace" required>
@@ -80,7 +86,7 @@
                     </div>
                 </fieldset>
             </section>
-            <section class="em-card em-fields">
+            <section id="pay" class="em-card em-fields">
                 <h2>Pay (optional)</h2>
                 <label>Pay basis
                     <select name="pay_basis">
@@ -97,7 +103,7 @@
                 </div>
                 <label>Pay notes<input name="pay_notes" maxlength="255" placeholder="Bonuses, commissions or incentives" value="{{ old('pay_notes', $listing->pay_notes) }}"></label>
             </section>
-            <section class="em-card em-fields">
+            <section id="destination" class="em-card em-fields">
                 <h2>Where should candidates go?</h2>
                 <label>Link to
                     <select name="link_type" required>
