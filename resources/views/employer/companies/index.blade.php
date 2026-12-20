@@ -30,6 +30,9 @@
                             <a class="em-link" href="{{ route('employer.companies.preview', $company) }}">Preview profile →</a>
                         @endif
                     </div>
+                    @if (in_array($company->status->value, ['rejected', 'suspended']))
+                        <a class="em-link" href="{{ route('support.create', ['category' => 'dispute', 'company' => $company->id]) }}">Dispute verification decision →</a>
+                    @endif
                     @if (in_array($company->status->value, ['rejected', 'suspended']) && $company->latestReview?->notes)
                         <p class="whitespace-pre-line">{{ $company->latestReview->notes }}</p>
                     @endif

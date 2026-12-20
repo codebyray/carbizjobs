@@ -57,7 +57,7 @@ final class SupportAutomation
         return match ($action) {
             SupportAction::Reminder => $query->where('status', 'waiting')->whereNull('reminded_at')
                 ->where('waiting_since', '<=', now()->subDays($settings->reminder_days)),
-            SupportAction::Close => $query->where('status', 'waiting')->where('waiting_since', '<=', now()->subDays($settings->close_days))
+            SupportAction::Close => $query->whereNotIn('category', array_keys(SupportTicket::SAFETY))->where('status', 'waiting')->where('waiting_since', '<=', now()->subDays($settings->close_days))
                 // If scheduling fell behind, allow a full day after the reminder.
                 ->when($settings->reminders, fn ($q) => $q->where('reminded_at', '<=', now()->subDay())),
             SupportAction::Overdue => $query->whereIn('status', ['open', 'in_progress'])

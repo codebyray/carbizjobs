@@ -4,6 +4,7 @@ namespace App\Enums;
 
 use App\Models\Employer;
 use App\Models\JobListing;
+use App\Models\JobReport;
 use App\Models\SupportTicket;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,12 +15,14 @@ enum SupportRecord: string
     case Account = 'user';
     case Company = 'company';
     case Job = 'job';
+    case Report = 'report';
 
     public function allowed(User $user): bool
     {
         return match ($this) {
             self::Account => $user->can('users.view'),
             self::Company => $user->can('employers.view'),
+            self::Report => $user->can(['reports.view', 'jobs.moderate']),
             self::Job => $user->can(['employers.view', 'jobs.view', 'jobs.moderate']),
         };
     }
@@ -34,6 +37,7 @@ enum SupportRecord: string
         return match ($this) {
             self::Account => User::select('id', 'name', 'email'),
             self::Company => Employer::select('id', 'name'),
+            self::Report => JobReport::select('id', 'reason', 'resolution'),
             self::Job => JobListing::select('id', 'title', 'employer_id')->where('status', '!=', ListingStatus::Draft)
                 ->has('employer')->with('employer:id,name'),
         };
@@ -44,6 +48,7 @@ enum SupportRecord: string
         $name = match ($this) {
             self::Account => $record->name.' · '.$record->email,
             self::Company => $record->name,
+            self::Report => JobReport::REASONS[$record->reason].' · '.($record->resolution ?? 'Open'),
             self::Job => $record->title.' · '.$record->employer->name,
         };
 
@@ -63,8 +68,9 @@ enum SupportRecord: string
                 self::Account => 'admin.users.show',
                 self::Company => 'admin.companies.show',
                 self::Job => 'admin.listings.show',
+                self::Report => 'admin.reports.index',
             };
-            $links[$type->value] = $record ? ['label' => $type->label($record), 'url' => route($route, $id)] : null;
+            $links[$type->value] = $record ? ['label' => $type->label($record), 'url' => route($route, $type === self::Report ? ['report' => $id] : $id)] : null;
         }
 
         return $links;

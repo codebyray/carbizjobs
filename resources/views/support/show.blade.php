@@ -31,6 +31,7 @@
                                 <small>{{ $entry->created_at->format('M j, Y · H:i T') }}</small>
                             </div>
                         </header>
+                        @if ($entry->decision)<div class="em-kicker mt-4">Decision · {{ SupportTicket::DECISIONS[$entry->decision] }}</div>@endif
                         <div class="support-body">{{ $entry->body }}</div>
                         @if ($entry->attachments)
                             @include('support.attachments')
@@ -38,6 +39,19 @@
                     </article>
                 @endforeach
             </section>
+            @if (isset(SupportTicket::SAFETY[$ticket->category]))
+                <section class="em-card em-fields">
+                    <h2>Resolution history</h2>
+                    @forelse ($ticket->conversation(false)->whereNotNull('decision')->latest('id')->get() as $decision)
+                        <details>
+                            <summary class="cursor-pointer">{{ $decision->created_at->format('M j, Y') }} · {{ SupportTicket::DECISIONS[$decision->decision] }}</summary>
+                            <p class="whitespace-pre-line mt-2">{{ $decision->body }}</p>
+                        </details>
+                    @empty
+                        <p>No decision has been recorded.</p>
+                    @endforelse
+                </section>
+            @endif
             @if ($closed)
                 <div class="em-card em-fields">
                     <h2>Request closed</h2>
@@ -88,6 +102,22 @@
                                 </div>
                                 <small data-draft-status role="status" hidden></small>
                             @endif
+                            @if ($staff && !$private && $ticket->status !== 'resolved' && isset(SupportTicket::SAFETY[$ticket->category]))
+                                @if ($ticket->decisions(auth()->user()))
+                                    <input type="hidden" name="revision" value="{{ $ticket->revision }}">
+                                    <label>Review decision
+                                        <select name="decision">
+                                            <option value="">Reply without resolving</option>
+                                            @foreach ($ticket->decisions(auth()->user()) as $value => $label)
+                                                <option value="{{ $value }}">{{ $label }} and resolve</option>
+                                            @endforeach
+                                        </select>
+                                        <small>A decision resolves this case. Handle changes to the account, company or listing separately. Explain the outcome in your reply.</small>
+                                    </label>
+                                @else
+                                    <p>A moderator with access to this type of case must record the decision.</p>
+                                @endif
+                            @endif
                             <textarea name="body" aria-label="{{ $private ? 'Internal note' : 'Reply' }}" required maxlength="8000" rows="5"
                                 placeholder="{{ $private ? 'Write a private note for support staff' : 'Write a reply' }}">{{ old('mode', 'reply') === $mode ? old('body') : '' }}</textarea>
                             @include('support.uploader')
@@ -135,6 +165,8 @@
                         @foreach (['status' => SupportTicket::STATUSES, 'priority' => SupportTicket::PRIORITIES, 'category' => SupportTicket::CATEGORIES] as $field => $options)
                             <label>{{ ucfirst($field) }}<select name="{{ $field }}" required>
                                 @foreach ($options as $key => $label)
+                                    @continue($field === 'category' && $key !== $ticket->category && (isset(SupportTicket::SAFETY[$key]) || isset(SupportTicket::SAFETY[$ticket->category])))
+                                    @continue($field === 'status' && isset(SupportTicket::SAFETY[$ticket->category]) && !in_array($ticket->status, ['closed','resolved']) && in_array($key, ['closed','resolved']))
                                     <option value="{{ $key }}" @selected($ticket->$field === $key)>{{ $label }}</option>
                                 @endforeach
                             </select></label>

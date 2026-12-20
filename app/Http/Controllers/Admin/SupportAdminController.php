@@ -23,7 +23,9 @@ final class SupportAdminController
         if (preg_match('/^#?([1-9][0-9]{0,17})$/D', $term, $match)) {
             $query->whereKey($match[1]);
         } else {
-            $field = $type === SupportRecord::Job ? 'title' : 'name';
+            $field = match ($type) {
+                SupportRecord::Job => 'title', SupportRecord::Report => 'reason', default => 'name',
+            };
             $like = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $query->whereRaw("$field LIKE ? ESCAPE '!'", [$like]);
             if ($type === SupportRecord::Account) {
@@ -46,6 +48,8 @@ final class SupportAdminController
             if ($current->revision !== (int) $data['revision']) {
                 throw ValidationException::withMessages(['revision' => 'This request changed. Reload before linking records.']);
             }
+            abort_if(($current->category === 'dispute' && $type === SupportRecord::Company)
+                || ($current->category === 'appeal' && $type === SupportRecord::Account && $current->related_user_id), 403);
             $field = $type->column();
             $previous = $current->$field;
             $current->$field = $data['record'] ? $type->query()->findOrFail($data['record'])->id : null;

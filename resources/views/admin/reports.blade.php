@@ -25,6 +25,11 @@
                 @endif
                 @if ($job)<a class="em-link" href="{{ $job->publicUrl() }}">Public page →</a>@endif
             </div>
+            @can('support.manage')
+                @foreach ($report->tickets as $case)
+                    <a class="em-link" href="{{ route('admin.support.show', $case) }}">Related case {{ $case->number() }} →</a>
+                @endforeach
+            @endcan
             @if ($report->reviewed_at)
                 <p>{{ ucfirst($report->resolution) }} by {{ $report->reviewer?->name ?? 'Former reviewer' }} · {{ $report->reviewed_at->format('M j, Y') }}</p>
             @else

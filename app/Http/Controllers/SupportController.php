@@ -25,7 +25,7 @@ final class SupportController
             'q' => 'nullable|string|max:100',
             'category' => ['nullable', Rule::in(array_keys(SupportTicket::CATEGORIES))],
             'status' => ['nullable', Rule::in(array_keys(SupportTicket::STATUSES))],
-            'queue' => ['nullable', Rule::in($staff ? ['mine', 'unassigned', 'overdue', 'active'] : ['active'])],
+            'queue' => ['nullable', Rule::in($staff ? ['mine', 'unassigned', 'overdue', 'active', 'safety'] : ['active'])],
         ] + ($staff ? [
             'priority' => ['nullable', Rule::in(array_keys(SupportTicket::PRIORITIES))],
             'agent' => 'nullable|integer|min:0',
@@ -43,7 +43,9 @@ final class SupportController
         ] : [];
 
         $queue = $filters['queue'] ?? null;
-        if ($queue) {
+        if ($queue === 'safety') {
+            $query->whereIn('category', array_keys(SupportTicket::SAFETY));
+        } elseif ($queue) {
             $query = $active;
             match ($queue) {
                 'mine' => $query->where('assigned_to', $request->user()->id),
@@ -91,10 +93,13 @@ final class SupportController
     {
         $guest = $request->routeIs('guest.support.*');
         if ($guest && $request->user()?->hasVerifiedEmail()) {
-            return to_route('support.create');
+            return to_route('support.create', $request->only('category'));
         }
 
-        return view('support.create', compact('guest'));
+        $companies = ! $guest && $request->user()->can('employer-portal')
+            ? $request->user()->employers()->whereIn('status', ['rejected', 'suspended'])->pluck('name', 'id') : collect();
+
+        return view('support.create', compact('guest', 'companies'));
     }
 
     public function store(Request $request, TicketDesk $desk): RedirectResponse
@@ -102,6 +107,7 @@ final class SupportController
         $guest = $request->routeIs('guest.support.*');
         $data = $request->validate($this->messageRules() + [
             'subject' => 'required|string|max:150',
+            'company_id' => 'exclude_unless:category,dispute|required|integer|min:1',
             'category' => ['required', Rule::in(array_keys(SupportTicket::CATEGORIES))],
             'priority' => ['required', Rule::in(['low', 'normal', 'high'])],
         ] + ($guest ? [
@@ -109,6 +115,13 @@ final class SupportController
             'email' => 'required|string|email:rfc|max:254',
         ] : []));
 
+        if ($data['category'] === 'dispute') {
+            abort_unless(! $guest && $request->user()->can('employer-portal'), 403);
+            $request->user()->employers()->whereIn('status', ['rejected', 'suspended'])->findOrFail($data['company_id']);
+        }
+        if (isset(SupportTicket::SAFETY[$data['category']])) {
+            $data['priority'] = 'high';
+        }
         if ($guest) {
             $this->limitEmail($data['email']);
         }
@@ -150,11 +163,13 @@ final class SupportController
         $data = $request->validate($this->messageRules() + [
             'mode' => $staff ? 'required|in:reply,note' : 'prohibited',
             'internal' => 'prohibited',
+            'decision' => $staff && $request->input('mode') === 'reply' ? ['nullable', Rule::in(array_keys($ticket->decisions($request->user())))] : 'prohibited',
+            'revision' => 'required_with:decision|integer|min:1',
         ]);
         $internal = $staff && $data['mode'] === 'note';
         $desk->reply($ticket, $guest ? null : $request->user(), $data, $staff, $internal);
 
-        return redirect(route($route, $ticket).'#latest')->with('notice', $internal ? 'Internal note added.' : 'Reply sent.');
+        return redirect(route($route, $ticket).'#latest')->with('notice', $internal ? 'Internal note added.' : (filled($data['decision'] ?? null) ? 'Decision sent and recorded.' : 'Reply sent.'));
     }
 
     public function manage(Request $request, SupportTicket $ticket, TicketDesk $desk): RedirectResponse

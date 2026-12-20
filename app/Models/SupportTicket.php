@@ -11,7 +11,23 @@ use Illuminate\Support\Facades\Storage;
 
 final class SupportTicket extends Model
 {
-    public const CATEGORIES = [
+    public const SAFETY = ['appeal' => 'Account suspension appeal', 'dispute' => 'Employer verification dispute', 'fraud' => 'Fraud or scam report'];
+
+    public const DECISIONS = ['accepted' => 'Appeal or dispute accepted', 'upheld' => 'Original decision upheld', 'confirmed' => 'Report confirmed', 'dismissed' => 'Report dismissed', 'inconclusive' => 'Insufficient evidence'];
+
+    public function decisions(User $agent): array
+    {
+        $outcomes = match ($this->category) {
+            'appeal' => $agent->can(['users.view', 'users.moderate']) ? ['accepted', 'upheld'] : [],
+            'dispute' => $agent->can(['employers.view', 'employers.update']) ? ['accepted', 'upheld'] : [],
+            'fraud' => $agent->can(['reports.view', 'jobs.moderate']) ? ['confirmed', 'dismissed', 'inconclusive'] : [],
+            default => [],
+        };
+
+        return array_intersect_key(self::DECISIONS, array_flip($outcomes));
+    }
+
+    public const CATEGORIES = self::SAFETY + [
         'account' => 'Account & sign-in', 'search' => 'Job search & alerts',
         'applications' => 'Applications', 'company' => 'Company verification',
         'listing' => 'Job listings', 'billing' => 'Billing & upgrades',

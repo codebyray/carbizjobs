@@ -4,14 +4,16 @@
         <div class="em-fields">
             <p>Visible to authorized staff only. Linking a record keeps the original requester and access unchanged.</p>
             @foreach ($links as $type => $link)
+                @php($fixed = ($type === 'user' && $ticket->category === 'appeal' && $ticket->related_user_id) || ($type === 'company' && $ticket->category === 'dispute'))
                 <div class="support-record" x-data="supportLookup(@js(route('admin.support.records', $type)))">
                     <div class="em-row">
                         <strong>{{ ucfirst($type) }}</strong>
-                        <button class="em-link ms-auto" type="button" @click="open = !open" :aria-expanded="open" x-text="open ? 'Cancel' : '{{ $link ? 'Change' : 'Link '.$type }}'"></button>
+                        @unless($fixed)<button class="em-link ms-auto" type="button" @click="open = !open" :aria-expanded="open" x-text="open ? 'Cancel' : '{{ $link ? 'Change' : 'Link '.$type }}'"></button>@endunless
                     </div>
                     @if ($link)
                         <div class="em-row">
                             <a class="em-link" href="{{ $link['url'] }}">{{ $link['label'] }} ↗</a>
+                            @unless($fixed)
                             <form method="POST" action="{{ route('admin.support.link', [$ticket, $type]) }}" data-confirm="Remove this link? The {{ $type }} record will stay intact.">
                                 @csrf
                                 @method('PATCH')
@@ -19,12 +21,13 @@
                                 <input type="hidden" name="record" value="">
                                 <button class="em-btn" type="submit" aria-label="Unlink {{ $type }}"><flux:icon.x-mark class="size-4"/> Unlink</button>
                             </form>
+                            @endunless
                         </div>
                     @endif
                     <div x-show="open" x-cloak>
                         <form @submit.prevent="search" class="support-search">
                             <input type="search" aria-label="Find {{ $type }}" required maxlength="100" x-model="term" @input="clear"
-                                placeholder="{{ match ($type) { 'user' => 'Name, exact email or ID', 'job' => 'Job title or ID', default => 'Company name or ID' } }}">
+                                placeholder="{{ match ($type) { 'user' => 'Name, exact email or ID', 'job' => 'Job title or ID', 'report' => 'Job report ID or reason', default => 'Company name or ID' } }}">
                             <button class="em-btn" type="submit" :disabled="busy" aria-label="Search {{ $type }} records"><flux:icon.magnifying-glass class="size-4"/></button>
                         </form>
                         <small role="status" x-text="message"></small>

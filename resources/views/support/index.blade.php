@@ -9,6 +9,9 @@
             <h1>{{ $title }}</h1>
             <p>{{ $staff ? 'Triage incoming requests, assign work and track response deadlines.' : 'Read replies, share files and follow the progress of your support requests.' }}</p>
         </div>
+        @if ($staff)
+            <a class="em-btn" href="{{ route('admin.support.index', ['queue' => 'safety']) }}"><flux:icon.shield-check class="size-4"/> Trust &amp; Safety</a>
+        @endif
         @unless ($staff)
             <a class="em-btn primary" href="{{ route('support.create') }}"><flux:icon.plus class="size-4"/> New request</a>
         @endunless
@@ -24,7 +27,7 @@
     <section class="portal-section support-directory" @if ($staff) x-data="{ selected: [], assignee: '', priority: '' }" @endif>
         <header class="portal-section-title">
             <h2><flux:icon.chat-bubble-left-right class="size-5"/> {{ match ($queue) {
-                'active' => 'Needs a reply', 'mine' => 'Assigned to me', 'unassigned' => 'Unassigned', 'overdue' => 'Overdue', default => 'All requests'
+                'safety' => 'Trust & Safety', 'active' => 'Needs a reply', 'mine' => 'Assigned to me', 'unassigned' => 'Unassigned', 'overdue' => 'Overdue', default => 'All requests'
             } }}</h2>
             <span class="platform-context">{{ $tickets->total() }} {{ Str::plural('request', $tickets->total()) }}</span>
         </header>
@@ -42,7 +45,7 @@
             <select name="status" aria-label="Status">
                 <option value="">All statuses</option>
                 @foreach (SupportTicket::STATUSES as $key => $label)
-                    @continue($queue && !in_array($key, ['open', 'in_progress']))
+                    @continue($queue && $queue !== 'safety' && !in_array($key, ['open', 'in_progress']))
                     <option value="{{ $key }}" @selected(($filters['status'] ?? '') === $key)>{{ $label }}</option>
                 @endforeach
             </select>

@@ -59,6 +59,9 @@ final class JobReportController
     {
         $reviewed = $request->boolean('reviewed');
         $reports = JobReport::with(['jobListing', 'externalJob.source', 'reviewer']);
+        if ($request->user()->can('support.manage')) {
+            $reports->with('tickets:id,reference,related_report_id');
+        }
         if ($request->has('report')) {
             $reports->whereKey($request->integer('report'));
         } elseif ($reviewed) {

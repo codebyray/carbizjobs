@@ -30,6 +30,9 @@ final class TicketDesk
         }
         $ticket->subject = $data['subject'];
         $ticket->category = $data['category'];
+        if ($ticket->category === 'dispute') {
+            $ticket->related_company_id = $data['company_id'];
+        }
         $ticket->priority = $data['priority'];
         $ticket->last_activity_at = now();
         $ticket->updateDeadline();
@@ -78,7 +81,15 @@ final class TicketDesk
                     }
                 }
 
+                $decision = $data['decision'] ?? null;
+                if ($decision) {
+                    abort_unless(! $new && $staff && ! $internal && isset($ticket->decisions($actor)[$decision]), 403);
+                    if ($ticket->revision !== (int) $data['revision'] || $ticket->status === 'resolved') {
+                        throw ValidationException::withMessages(['decision' => 'Review the latest conversation before sending a decision.']);
+                    }
+                }
                 $message = new SupportMessage;
+                $message->decision = $decision;
                 $message->user_id = $actor?->id;
                 $message->body = $data['body'];
                 $message->staff = $staff;
@@ -93,12 +104,12 @@ final class TicketDesk
                 }
 
                 if (! $new) {
-                    $ticket->status = $staff ? 'waiting' : 'open';
+                    $ticket->status = $decision ? 'resolved' : ($staff ? 'waiting' : 'open');
                     if ($staff) {
                         $ticket->first_response_at ??= now();
                     }
                     $ticket->startTurn();
-                    $ticket->resolved_at = null;
+                    $ticket->resolved_at = $decision ? now() : null;
                     $ticket->last_activity_at = now();
                     $ticket->updateDeadline();
                     $ticket->revision++;
@@ -106,9 +117,9 @@ final class TicketDesk
                 }
 
                 if ($staff) {
-                    AdminAuditEvent::begin($actor, $ticket, 'ticket-reply')->finish('completed');
+                    AdminAuditEvent::begin($actor, $ticket, $decision ? 'ticket-decision' : 'ticket-reply')->finish('completed');
                     if (! $ticket->guest()) {
-                        $this->notifyRequester($ticket, 'Support replied to your request.');
+                        $this->notifyRequester($ticket, $decision ? 'A review decision is available.' : 'Support replied to your request.');
                     }
                 } elseif ($ticket->verified_at) {
                     $this->notifyTeam($ticket, $new);
@@ -133,6 +144,9 @@ final class TicketDesk
             }
             if (! $ticket->verified_at) {
                 $ticket->verified_at = $ticket->last_activity_at = now();
+                if ($ticket->category === 'appeal') {
+                    $ticket->related_user_id = User::where('email', $ticket->guest_email)->whereIn('status', ['suspended', 'banned'])->value('id');
+                }
                 $ticket->updateDeadline();
                 $this->notifyTeam($ticket, true);
             }
@@ -153,6 +167,14 @@ final class TicketDesk
             $assigned = $data['assigned_to'] ? SupportTicket::agents()->find($data['assigned_to']) : null;
             if ($data['assigned_to'] && ! $assigned) {
                 throw ValidationException::withMessages(['assigned_to' => 'Choose an active support team member.']);
+            }
+
+            if ($ticket->category !== $data['category'] && (isset(SupportTicket::SAFETY[$ticket->category]) || isset(SupportTicket::SAFETY[$data['category']]))) {
+                throw ValidationException::withMessages(['category' => 'Safety reviews keep their original category.']);
+            }
+            if (isset(SupportTicket::SAFETY[$ticket->category]) && ! in_array($ticket->status, ['resolved', 'closed'], true)
+                && in_array($data['status'], ['resolved', 'closed'], true)) {
+                throw ValidationException::withMessages(['status' => 'Send a review decision before closing this case.']);
             }
 
             $fields = ['assigned_to', 'status', 'priority', 'category'];

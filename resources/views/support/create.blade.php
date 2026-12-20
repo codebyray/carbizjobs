@@ -7,7 +7,8 @@
         </div>
     </div>
     <div class="support-grid">
-        <form action="{{ route($guest ? 'guest.support.store' : 'support.store') }}" method="POST" enctype="multipart/form-data" class="em-card em-fields" data-ticket-form>
+        <form action="{{ route($guest ? 'guest.support.store' : 'support.store') }}" method="POST" enctype="multipart/form-data" class="em-card em-fields" data-ticket-form
+              x-data="{ category: @js(old('category', request()->query('category', ''))) }">
             @csrf
             @if ($guest)
                 <div class="em-pair">
@@ -17,10 +18,11 @@
             @endif
             <div class="em-pair">
                 <label>Category
-                    <select name="category" required>
+                    <select name="category" x-model="category" required>
                         <option value="">Choose a category</option>
                         @foreach (\App\Models\SupportTicket::CATEGORIES as $key => $label)
-                            <option value="{{ $key }}" @selected(old('category') === $key)>{{ $label }}</option>
+                            @continue($key === 'dispute' && $companies->isEmpty())
+                            <option value="{{ $key }}" @selected(old('category', request()->query('category')) === $key)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </label>
@@ -32,6 +34,19 @@
                     </select>
                 </label>
             </div>
+            <p x-cloak x-show="category === 'appeal'">Use the email on the affected account. Explain what happened and why you’re requesting another review. You can follow the appeal by email while signed out.</p>
+            <p x-cloak x-show="category === 'fraud'">Include the listing URL and what seemed suspicious. Remove sensitive information from screenshots.</p>
+            @if ($companies->isNotEmpty())
+                <label x-cloak x-show="category === 'dispute'">Company under review
+                    <select name="company_id" :required="category === 'dispute'">
+                        <option value="">Choose your company</option>
+                        @foreach ($companies as $id => $name)
+                            <option value="{{ $id }}" @selected(old('company_id', request('company')) == $id)>{{ $name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+            @endif
+            <small x-cloak x-show="['appeal','dispute','fraud'].includes(category)">Safety cases receive high priority automatically.</small>
             <label>Subject<input name="subject" value="{{ old('subject') }}" placeholder="What do you need help with?" maxlength="150" required></label>
             <label>Message<textarea name="body" rows="7" maxlength="8000" required placeholder="Tell us what happened and what you expected.">{{ old('body') }}</textarea></label>
             @include('support.uploader')

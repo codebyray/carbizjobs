@@ -59,6 +59,7 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('/jobs/category/{category}/{state?}', JobDirectoryController::class)->name('jobs.category');
     // On single-host sites, /companies belongs to the employer account.
     Route::get($domain ? '/companies' : '/hiring-companies', CompanyDirectoryController::class)->name('companies.index');
+    Route::view('/trust-and-safety', 'support.safety')->name('safety');
     Route::prefix('help')->name('guest.support.')->controller(SupportController::class)->group(function () {
         Route::get('contact', 'create')->name('create');
         Route::post('contact', 'store')->middleware('throttle:5,1,support-store-')->name('store');

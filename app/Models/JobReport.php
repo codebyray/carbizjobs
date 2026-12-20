@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['report_key', 'job_listing_id', 'external_job_id', 'reason', 'details'])]
 class JobReport extends Model
@@ -30,6 +31,11 @@ class JobReport extends Model
     public function externalJob(): BelongsTo
     {
         return $this->belongsTo(ExternalJob::class);
+    }
+
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(SupportTicket::class, 'related_report_id')->whereNotNull('verified_at');
     }
 
     public function reviewer(): BelongsTo

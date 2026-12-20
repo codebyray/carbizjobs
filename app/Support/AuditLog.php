@@ -44,6 +44,7 @@ final class AuditLog
             'ticket-reply' => 'Support reply sent', 'ticket-note' => 'Internal support note added',
             'ticket-updated' => 'Support ticket updated',
             'ticket-link-user' => 'Related user changed', 'ticket-link-company' => 'Related company changed',
+            'ticket-decision' => 'Safety review decision sent', 'ticket-link-report' => 'Related job report changed',
             'ticket-link-job' => 'Related job changed', 'reply-created' => 'Saved reply created',
             'reply-edited' => 'Saved reply edited', 'reply-archived' => 'Saved reply archived', 'reply-restored' => 'Saved reply restored',
         ],
