@@ -89,7 +89,9 @@ test('partner pages, demo listings, filtered boards, accounts and outbound URLs 
     $partner = ExternalJob::factory()->for(JobSource::factory()->create(['is_enabled' => true]), 'source')->create(['title' => 'Shop Manager', 'description' => 'Lead a team']);
     $demo = JobListing::factory()->published()->create(['apply_url' => 'https://carbizjobs.invalid/sample', 'description' => 'Example']);
     $this->get(route('jobs.show', ['partner', $partner->id]))->assertStatus(301)->assertRedirect($partner->publicUrl());
-    $this->get($partner->publicUrl())->assertHeader('X-Robots-Tag', 'noindex, follow')->assertSee('noindex')->assertDontSee('JobPosting');
+    $this->get($partner->publicUrl())->assertHeader('X-Robots-Tag', 'noindex, follow')->assertSee('noindex')->assertDontSee('JobPosting')
+        ->assertSee('Departments')->assertSee('Listed via')->assertSee('Partner listing')
+        ->assertSee(route('jobs.out', ['partner', $partner->id]))->assertDontSee('Follow employer');
     $this->get($demo->publicUrl())->assertOk()->assertSee('noindex')->assertDontSee('JobPosting');
     $this->get(route('login'))->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     $this->get(route('jobs.index'))->assertDontSee('name="robots"', false)->assertDontSee('rel="preload" href="'.asset('images/automotive.webp').'"', false);

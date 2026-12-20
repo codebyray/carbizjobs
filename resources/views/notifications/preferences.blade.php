@@ -26,7 +26,9 @@
                 @endforeach
             </div>
             @can('candidate-portal')
-                <p class="my-4">Manage search criteria, frequency and paused searches in <a href="{{ route('candidate.alerts.index') }}" class="em-link">Job alerts</a>.</p>
+                @can('job-alerts.own.view')
+                    <p class="my-4">Set the frequency of each search in <a href="{{ route('candidate.alerts.index') }}" class="em-link">Job alerts</a> and each employer in <a href="{{ route('candidate.following.index') }}" class="em-link">Following</a>.</p>
+                @endcan
             @endcan
             <p class="my-4">Account verification and password resets are always available by email.</p>
             @if ($topics)<button class="em-btn primary">Save preferences</button>@endif

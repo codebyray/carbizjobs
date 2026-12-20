@@ -8,7 +8,15 @@ Visit `/notifications/preferences` to manage inbox and email independently. Both
 
 - **Employers** receive company decisions, job submissions and publication decisions, expiration reminders, upgrade receipts, partial and full refund updates, and the end of timed placements.
 - **Administrators** receive requests to review companies, listings, job reports and payments needing attention, plus failed provider imports. Each recipient needs the relevant review permissions. Preview imports do not create notices.
-- **Candidates** receive updates for active saved searches. The existing daily or weekly digest handles email. The matching search opens from the inbox. Pausing a search or following its confirmed unsubscribe link pauses both channels for that search. Muting both channels still advances the search window.
+- **Candidates** receive updates for active saved searches and employers they follow. The existing daily or weekly digest handles email. The matching search opens from the inbox. Pausing a search or following its confirmed unsubscribe link pauses both channels for that search. Muting both channels still advances the search window.
+
+## Employer follows
+
+Follows are job alerts with an employer ID and a unique candidate and employer pair. The candidate’s saved search pages only access rows without an employer ID. A follow remains manageable when a profile goes offline. Only newly published, active, non-confidential direct openings qualify. Demo jobs and partner imports are excluded. The signed pause link requires confirmation and keeps the follow. Resuming starts a fresh window.
+
+For each channel, the first matching digest records the candidate, direct listing and publication time in `job_alert_deliveries`. Other searches and follows skip that publication on the same channel. A new publication after renewal can qualify again. Delivery and inbox creation run under a per-candidate database lock. A transport failure after accepting a message can still cause a retry.
+
+During rollout, stop old workers, migrate and start workers on the new code before enabling follow requests. Older code treats every subscription as a saved search. Before reverting the code, stop workers and back up both tables. Reversing the migration deletes follow rows and delivery history while preserving regular searches.
 
 ## Operations
 

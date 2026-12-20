@@ -18,13 +18,16 @@ final class JobAlertMatches extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
+        $following = $this->alert->employer_id !== null;
+
         return (new MailMessage)
-            ->subject('New matches for '.$this->alert->name)
+            ->subject($following ? 'New jobs at '.$this->matches[0]['company'] : 'New matches for '.$this->alert->name)
             ->markdown('mail.job-alert', [
                 'alert' => $this->alert,
                 'matches' => $this->matches,
                 'summary' => $this->summary,
-                'searchUrl' => route('jobs.index', $this->alert->filters),
+                'following' => $following,
+                'searchUrl' => $following ? $this->alert->employer->publicUrl() : route('jobs.index', $this->alert->filters),
                 'unsubscribeUrl' => URL::temporarySignedRoute('alerts.unsubscribe', now()->addDays(90), ['alert' => $this->alert->id]),
             ]);
     }

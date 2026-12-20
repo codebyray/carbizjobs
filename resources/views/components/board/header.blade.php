@@ -1,0 +1,42 @@
+@props(['departments', 'boardQuery' => []])
+<header class="board-header" x-data="{ menu: false, departments: false }"
+    @keydown.escape.window="menu = departments = false" @click.outside="menu = departments = false">
+    <div class="board-wrap board-nav">
+        <a href="{{ route('home') }}" class="board-brand">
+            <img src="{{ asset('images/logo.png') }}" width="300" height="43" alt="Car Business Jobs">
+        </a>
+        <nav aria-label="Main" :class="{ 'is-open': menu }">
+            <a href="{{ route('jobs.index', $boardQuery) }}" class="current" @click="menu = false">Find jobs</a>
+            <a href="{{ route('companies.index') }}">Companies</a>
+            <div class="relative" @click.outside="departments = false" @focusout="if (!$el.contains($event.relatedTarget)) departments = false">
+                <button type="button" @click="departments = !departments" :aria-expanded="departments">
+                    Departments <flux:icon.chevron-down class="size-4"/>
+                </button>
+                <div class="department-menu" x-cloak x-show="departments">
+                    @foreach($departments as $slug => $name)
+                        <a href="{{ route('jobs.index', ['department' => $slug]) }}">{{ $name }}</a>
+                    @endforeach
+                </div>
+            </div>
+            <a href="{{ route('employers') }}">For employers</a>
+            @guest
+                <a class="mobile-only" href="{{ route('register') }}">Create account</a>
+            @endguest
+        </nav>
+        <div class="board-actions">
+            @auth
+                <a href="{{ route(auth()->user()->dashboardRoute()) }}">Dashboard</a>
+            @else
+                <a href="{{ route('login') }}">Sign in</a>
+            @endauth
+            @if (auth()->user()?->can(['employer-portal', 'jobs.own.create']))
+                <a class="board-button" href="{{ route('employer.listings.create') }}"><flux:icon.plus class="size-4"/> Post a job</a>
+            @else
+                <a class="board-button" href="{{ route('employers') }}"><flux:icon.plus class="size-4"/> Post a job</a>
+            @endif
+            <button type="button" class="mobile-only" aria-label="Toggle navigation" :aria-expanded="menu" @click="menu = !menu">
+                <flux:icon.bars-3 class="size-6"/>
+            </button>
+        </div>
+    </div>
+</header>

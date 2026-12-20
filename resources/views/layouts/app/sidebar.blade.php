@@ -62,6 +62,7 @@
                             <flux:sidebar.item icon="bookmark" :href="route('candidate.saved')" :current="request()->routeIs('candidate.saved')">Saved jobs</flux:sidebar.item>
                         @endcan
                         @can('job-alerts.own.view')
+                            <flux:sidebar.item icon="heart" :href="route('candidate.following.index')" :current="request()->routeIs('candidate.following.*')">Following</flux:sidebar.item>
                             <flux:sidebar.item icon="envelope" :href="route('candidate.alerts.index')" :current="request()->routeIs('candidate.alerts.*')">Job alerts</flux:sidebar.item>
                         @endcan
                     @endcan

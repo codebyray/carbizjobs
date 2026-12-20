@@ -81,14 +81,18 @@
             @else
                 <div class="company-grid">
                     @foreach ($companies as $company)
-                        <article class="company-card">
-                            <a class="company-identity" href="{{ $company->publicUrl() }}">
-                                <x-employer.logo :company="$company"/>
-                                <div>
-                                    <h3>{{ $company->name }}</h3>
-                                    @if ($company->business_type)<p>{{ $company->business_type->label() }}</p>@endif
-                                </div>
-                            </a>
+                        <article class="company-card" id="company-{{ $company->id }}">
+                            <div class="follow-heading">
+                                <a class="company-identity" href="{{ $company->publicUrl() }}">
+                                    <x-employer.logo :company="$company"/>
+                                    <div>
+                                        <h3>{{ $company->name }}</h3>
+                                        @if ($company->business_type)<p>{{ $company->business_type->label() }}</p>@endif
+                                    </div>
+                                </a>
+                                <x-board.follow :company="$company" from="directory" :filters="$filters + ['page' => $companies->currentPage()]"/>
+                            </div>
+                            @if (session('followCompany') === $company->id)<x-board.follow-notice/>@endif
                             <ul>
                                 @foreach ($company->publicOpenings as $job)
                                     <li>

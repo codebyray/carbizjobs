@@ -24,7 +24,11 @@ class Job extends Component
             ? 'Remote · '.implode(', ', $job->eligible_states ?: ['U.S.'])
             : implode(', ', array_filter([$job->city, $job->state_code]));
 
-        return view(($this->preview || $this->standalone) ? 'components.employer.preview' : 'components.board.job', [
+        return view(match (true) {
+            $this->standalone => 'components.board.listing',
+            $this->preview => 'components.employer.preview',
+            default => 'components.board.job',
+        }, [
             'company' => $company,
             'companyUrl' => $direct && ! $job->is_confidential && ! $this->preview ? $job->employer->publicUrl() : null,
             'initials' => Str::of($company)->explode(' ')->take(2)->map(fn ($word) => Str::substr($word, 0, 1))->implode(''),

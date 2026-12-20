@@ -151,6 +151,12 @@ Enabled feeds refresh every six hours when the Laravel scheduler runs. Use `php 
 
 Run `php artisan migrate` before deploying the portal changes. Restart the queue workers and keep the scheduler running. The bell on verified accounts opens the latest four updates. The full inbox supports unread filtering, marking individual items read or unread and marking everything read. The inbox and email preferences are separate for each available topic. See [Portal notifications and job lifecycle](docs/notifications.md) for delivery, retries, moderation, reports and analytics.
 
+## Following employers
+
+Verified candidates can follow a company from the directory, its public profile or a named direct job. Manage follows at `/following` on the app host. The dashboard shows the three most recent follows. Weekly checks are the default. Candidates can choose daily checks, pause an individual employer or unfollow it. Notification preferences control inbox and email separately from saved searches.
+
+Run `php artisan migrate` and restart the queue workers before accepting follows. The existing `jobs:alerts` schedule handles both types of subscription. See [notification operations](docs/notifications.md) for delivery and rollback details.
+
 ## Saved jobs and email alerts
 
 Verified candidates can bookmark public direct and imported listings and revisit them from the dashboard or `/saved-jobs` on the app host. An unavailable job stays removable without revealing its previous details. Create a daily or weekly alert from a board search, or visit `/job-alerts` to edit, pause, resume or delete an alert. Weekly is the default.

@@ -50,6 +50,30 @@
     overflow-wrap: anywhere;
 }
 .company-card { display: flex; flex-direction: column; padding-inline: 21px }
+.follow-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.follow-heading .company-identity { min-width: 0 }
+.follow-action { flex: none }
+.board .follow-button {
+    display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 8px 13px;
+    background: white; color: #0668bc; font-size: 14px; font-weight: 650; border-radius: 9px;
+    border: 1px solid #bfd8f1; min-height: 39px; white-space: nowrap;
+}
+.board .follow-button[aria-pressed=true] { background: #e9f5ff; border-color: #b2dbff }
+.board .follow-button:hover { color: white; background: #0668bc; border-color: #0668bc }
+.board .follow-button[aria-pressed=true]:hover { color: #a42727; background: #fff5f5; border-color: #f3caca }
+.follow-heading .follow-button { padding: 8px; min-width: 40px; font-size: 13px; gap: 4px }
+.follow-heading .follow-button[aria-pressed=true] svg { display: none }
+@media (max-width: 359px) {
+    .follow-heading .follow-button svg { display: none }
+}
+.careers-banner .follow-action { margin-inline-start: auto }
+.follow-message { color: #144d7c; background: #e9f5ff; padding: 12px 16px; border-radius: 10px; margin-block: 18px }
+.follow-message a { font-weight: 650; text-decoration: underline }
+.company-card:target { scroll-margin-top: 16px }
+.company-card:target .follow-message { margin-block: 0 12px; font-size: 14px }
+@media (max-width: 620px) {
+    .careers-banner .follow-action { margin-inline-start: 0 }
+}
 .company-card .company-identity { gap: 14px; padding-block: 21px }
 .company-card .em-logo { height: 52px; width: 52px; border-radius: 13px }
 .company-card span.em-logo { background: #edf6ff; border-color: #d4eaff; font-size: 18px }

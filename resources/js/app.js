@@ -113,7 +113,7 @@ document.addEventListener('alpine:init', () => {
 });
 
 document.addEventListener('click', async (event) => {
-    const link = event.target.closest?.('[data-copy-profile]');
+    const link = event.target.closest?.('[data-copy-profile], [data-copy-job]');
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
     event.preventDefault();
@@ -123,6 +123,6 @@ document.addEventListener('click', async (event) => {
         label.textContent = 'Copied!';
         setTimeout(() => { label.textContent = 'Copy link'; }, 2200);
     } catch {
-        window.prompt('Copy this company link', link.href);
+        window.prompt('Copy this link', link.href);
     }
 });

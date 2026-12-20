@@ -65,6 +65,11 @@ class Employer extends Model
         return $this->cover_path ? Storage::disk('public')->url($this->cover_path) : null;
     }
 
+    public function followers(): HasMany
+    {
+        return $this->hasMany(JobAlert::class);
+    }
+
     public function publicOpenings(): HasMany
     {
         return $this->jobListings()->publiclyAttributed();

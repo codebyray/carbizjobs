@@ -18,9 +18,10 @@ final class CandidateController
         $user = $request->user();
         $saved = $user->can('jobs.saved.view') ? $this->savedQuery($user)->limit(4)->get() : collect();
         $alerts = $user->can('job-alerts.own.view') ? $user->jobAlerts()->latest('id')->limit(3)->get() : collect();
+        $follows = $user->can('job-alerts.own.view') ? $user->employerFollows()->withPublicEmployer()->latest('id')->limit(3)->get() : collect();
         $facets = new JobFacets([]);
 
-        return view('candidate.dashboard', compact('user', 'saved', 'alerts', 'facets'));
+        return view('candidate.dashboard', compact('user', 'saved', 'alerts', 'follows', 'facets'));
     }
 
     private function savedQuery(User $user)

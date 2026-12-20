@@ -48,6 +48,8 @@ final class CompanyDirectoryController
         $companies = Employer::query()
             ->joinSub($totals, 'hiring', 'hiring.employer_id', '=', 'employers.id')
             ->select(['employers.id', 'name', 'profile_slug', 'business_type', 'logo_path', 'hiring.openings'])
+            ->when($request->user()?->can(['candidate-portal', 'job-alerts.own.view']), fn ($query) => $query
+                ->withExists(['followers as is_followed' => fn ($q) => $q->where('user_id', $request->user()->id)]))
             ->when($type, fn ($query) => $query->where('business_type', $type))
             ->with(['publicOpenings' => function ($jobs) use ($match) {
                 $match($jobs->getQuery());

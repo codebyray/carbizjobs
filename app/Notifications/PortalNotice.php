@@ -22,6 +22,7 @@ final class PortalNotice extends Notification
         $id = $parameters[0] ?? null;
 
         return match ($this->topic) {
+            NoticeTopic::Following => Employer::where('profile_slug', $parameters['slug'])->has('publicOpenings')->exists(),
             NoticeTopic::CompanyQueue => Employer::whereKey($id)->where('status', EmployerStatus::Pending)->exists(),
             NoticeTopic::JobQueue => JobListing::whereKey($id)->where('status', ListingStatus::Pending)->has('employer')->exists(),
             NoticeTopic::Reports => JobReport::whereKey($parameters['report'] ?? null)->whereNull('reviewed_at')->exists(),

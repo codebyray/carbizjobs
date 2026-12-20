@@ -17,8 +17,8 @@ final class NoticeCenter
         }
 
         $inbox = $topic->enabled($user, 'inbox');
-        // Saved searches use their existing digest and signed unsubscribe link.
-        $mail = $topic !== NoticeTopic::Matches && $topic->enabled($user, 'mail');
+        // Saved searches and employer follows use their own digest and signed unsubscribe link.
+        $mail = ! in_array($topic, [NoticeTopic::Matches, NoticeTopic::Following], true) && $topic->enabled($user, 'mail');
         if (! $inbox && ! $mail) {
             return false;
         }

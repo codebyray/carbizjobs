@@ -89,6 +89,6 @@ final class JobAlertController
             $alert->save();
         }
 
-        return view('candidate.unsubscribe', ['paused' => ! $alert->is_enabled]);
+        return view('candidate.unsubscribe', ['paused' => ! $alert->is_enabled, 'following' => $alert->employer_id !== null]);
     }
 }

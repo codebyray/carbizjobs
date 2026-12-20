@@ -31,6 +31,10 @@
                 <x-portal.section-title icon="envelope" title="Job alerts" :href="route('candidate.alerts.index')" action="Manage alerts"/>
                 @include('candidate.alert-list', ['compact' => true])
             </section>
+            <section class="portal-section col-span-full">
+                <x-portal.section-title icon="heart" title="Employers you follow" :href="route('candidate.following.index')" action="Manage"/>
+                @include('candidate.follow-list', ['compact' => true])
+            </section>
         @endcan
     </div>
 </x-employer.layout>

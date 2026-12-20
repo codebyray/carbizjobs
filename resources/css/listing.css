@@ -1,0 +1,70 @@
+.board:has(> .listing) { min-height: 100dvh; display: flex; flex-direction: column }
+.listing { overflow-wrap: anywhere; flex: 1 }
+.listing-jump { display: none }
+.listing-hero {
+    background: linear-gradient(90deg, #071529 5%, #071529ed 41%, #07152945), var(--hero-image) center 54% / cover;
+    color: white; padding-block: 26px 46px;
+}
+.listing-back, .listing-heading, .listing-byline, .listing-byline span, .listing-company-actions,
+.listing-facts dt, .listing-actions dl div, .listing-save, .listing-share, .listing-share a, .listing-related a {
+    display: flex; align-items: center; gap: 8px;
+}
+.listing-back { color: #baddff; font-size: 14px; width: fit-content }
+.listing-heading { margin-top: 28px; gap: 24px; max-width: 870px }
+.listing-heading .company-icon { flex: none; width: 82px; height: 82px; border-radius: 16px; font-size: 28px; border: 0 }
+.listing h1 { font-size: clamp(32px, 3.6vw, 50px); line-height: 1.1 }
+.listing-byline { flex-wrap: wrap; gap: 6px 20px; font-size: 17px; margin-top: 10px; color: #e0ecfd }
+.listing-byline a { color: #80cbff; font-weight: 650 }
+.listing svg { flex: none }
+.listing a:not(.board-button, .listing-save, .follow-button):hover { text-decoration: underline; text-underline-offset: 3px }
+.listing-grid {
+    display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(320px, 31%);
+    gap: 22px 28px; padding-block: 32px 58px;
+}
+.listing-panel {
+    border-radius: 16px; border: 1px solid var(--line); background: white;
+    padding: clamp(22px, 2.2vw, 32px); box-shadow: 0 3px 9px #101d3305;
+}
+.listing h2 { font-size: 22px; letter-spacing: -.03em }
+.listing-panel p { color: #42526a; line-height: 1.7; margin-top: 14px; font-size: 16px }
+.listing-facts { display: flex; flex-wrap: wrap; gap: 16px 36px; margin-top: 19px; border-block: 1px solid var(--line); padding-block: 18px }
+.listing-facts dt, .listing-actions dt { font-size: 14px; color: var(--muted) }
+.listing-facts dt svg { color: #1672bb }
+.listing-facts dd { margin-top: 5px; font-weight: 650; font-size: 16px }
+.listing-salary { color: #087457 }
+.listing-description p:first-child { margin-top: 20px }
+.listing-actions { display: flex; flex-direction: column; grid-area: 1 / 2 / 3; position: sticky; top: 20px; gap: 12px }
+.listing-actions dl { display: grid; gap: 9px; margin: 4px 0 8px }
+.listing-actions dl div { justify-content: space-between; align-items: baseline }
+.listing-actions dd { font-weight: 600; text-align: right }
+.listing-actions .demo-note { font-size: 14px; margin: 0; padding: 12px 15px; background: #edf6ff; border-radius: 9px; line-height: 1.5 }
+.listing-save { width: 100%; min-height: 44px; justify-content: center; border: 1px solid #bfcfe1; border-radius: 9px; font-weight: 600 }
+.listing-save:hover { background: #f1f8ff; color: #066ac4; border-color: #83bbed }
+.listing-share { flex-wrap: wrap; justify-content: space-between; font-size: 14px; margin-top: 7px }
+.listing-actions .board-clear { order: 1; border-top: 1px solid var(--line); padding-top: 14px; margin-top: 6px; color: var(--muted) }
+.listing-secondary { display: grid; gap: 22px }
+.listing-company-actions, .listing-related a { justify-content: space-between; gap: 14px; margin-top: 18px; flex-wrap: wrap }
+.listing-company-actions > a:first-child, .listing-related a, .listing-more a, .listing-share a { color: #066ac4; font-weight: 600 }
+.listing-related a { flex-wrap: nowrap; padding-top: 16px; border-top: 1px solid var(--line) }
+.listing-related p { font-size: 14px; font-weight: 500; margin-top: 4px }
+.listing-more { display: flex; flex-wrap: wrap; gap: 10px 21px; padding-top: 8px; font-size: 14px }
+.listing-more h2 { width: 100%; font-size: 18px }
+@media (max-width: 880px) {
+    .listing-grid { grid-template-columns: 1fr; gap: 16px; padding-block: 22px 36px }
+    .listing-jump { display: inline-block; margin-top: 16px; font-size: 14px; color: #baddff; text-decoration: underline; text-underline-offset: 4px }
+    .listing-actions { scroll-margin-top: 20px; grid-area: auto; position: static }
+    .listing-hero { padding-block: 20px 32px; background-image: linear-gradient(90deg, #071529fa, #071529a3), var(--hero-image) }
+    .listing-heading { align-items: start; gap: 16px; margin-top: 22px }
+    .listing-heading .company-icon { width: 58px; height: 58px; border-radius: 12px; font-size: 20px }
+    .listing-byline { font-size: 15px; gap: 6px 14px }
+    .listing-secondary { gap: 16px }
+}
+@media (max-width: 580px) {
+    .listing-grid { grid-template-columns: minmax(0, 1fr) }
+    .listing h2 { font-size: 20px }
+    .listing-panel { padding: 19px }
+    .listing-facts { display: grid; gap: 10px; padding-block: 14px; margin-top: 12px }
+    .listing-facts div { display: flex; justify-content: space-between; gap: 12px }
+    .listing-facts dd { margin: 0; font-size: 14px; text-align: right }
+    .listing-panel p { font-size: 15px }
+}

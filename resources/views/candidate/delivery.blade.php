@@ -1,5 +1,5 @@
 @php
-    $topic = App\Enums\NoticeTopic::Matches;
+    $topic = $topic ?? App\Enums\NoticeTopic::Matches;
     $mail = $topic->enabled(auth()->user(), 'mail');
     $inbox = $topic->enabled(auth()->user(), 'inbox');
 @endphp

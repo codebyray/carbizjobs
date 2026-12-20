@@ -37,6 +37,9 @@
                         @endif
                     </div>
                 </div>
+                @unless ($preview)
+                    <x-board.follow :company="$company" from="profile"/>
+                @endunless
             </div>
         </header>
         <div class="careers-tools">
@@ -53,6 +56,7 @@
                 @endunless
             </div>
         </div>
+        <div class="board-wrap"><x-board.follow-notice/></div>
         <div class="board-wrap careers-body">
             <section id="openings" aria-labelledby="openings-heading">
                 <h2 id="openings-heading">Open positions</h2>

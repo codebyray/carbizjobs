@@ -11,6 +11,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\ListingController;
 use App\Http\Controllers\Employer\OrderController;
+use App\Http\Controllers\EmployerFollowController;
 use App\Http\Controllers\JobAlertController;
 use App\Http\Controllers\JobDirectoryController;
 use App\Http\Controllers\JobOutboundController;
@@ -101,6 +102,13 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('saved-jobs', [CandidateController::class, 'saved'])->middleware('can:jobs.saved.view')->name('saved');
         Route::match(['put', 'delete'], 'saved-jobs/{kind}/{id}', [CandidateController::class, 'bookmark'])
             ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('bookmark');
+        Route::prefix('following')->controller(EmployerFollowController::class)->middleware('can:job-alerts.own.view')->name('following.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('{company}', 'profile')->whereNumber('company')->name('profile');
+            Route::put('{company}', 'store')->whereNumber('company')->middleware(['can:job-alerts.own.create', 'throttle:30,1'])->name('store');
+            Route::patch('{company}', 'update')->whereNumber('company')->middleware('can:job-alerts.own.update')->name('update');
+            Route::delete('{company}', 'destroy')->whereNumber('company')->middleware('can:job-alerts.own.delete')->name('destroy');
+        });
         Route::prefix('job-alerts')->controller(JobAlertController::class)->middleware('can:job-alerts.own.view')->name('alerts.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('create', 'form')->middleware('can:job-alerts.own.create')->name('create');
