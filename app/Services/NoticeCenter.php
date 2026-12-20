@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 final class NoticeCenter
 {
     // The inbox and mail queue share one transactional record. No network work on the request path.
-    public static function send(?User $user, NoticeTopic $topic, string $title, string $message, string $route, array $parameters = [], ?string $event = null): bool
+    public static function send(?User $user, NoticeTopic $topic, string $title, string $message, string $route, array $parameters = [], ?string $event = null, array $context = []): bool
     {
         if (! $user || ! $topic->allowed($user)) {
             return false;
@@ -30,7 +30,7 @@ final class NoticeCenter
             'topic' => $topic->value,
             'inbox' => $inbox,
             'mail_status' => $mail ? 'pending' : null,
-            'data' => compact('title', 'message', 'route', 'parameters'),
+            'data' => compact('title', 'message', 'route', 'parameters') + ($context ? ['context' => $context] : []),
         ]);
 
         return $notice->wasRecentlyCreated;

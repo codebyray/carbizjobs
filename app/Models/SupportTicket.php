@@ -34,6 +34,8 @@ final class SupportTicket extends Model
         return [
             'guest_email' => 'encrypted', 'guest_name' => 'encrypted', 'verified_at' => 'datetime',
             'last_activity_at' => 'datetime', 'first_response_at' => 'datetime', 'response_due_at' => 'datetime',
+            'waiting_since' => 'datetime', 'reminded_at' => 'datetime',
+            'overdue_alerted_at' => 'datetime', 'auto_closed_at' => 'datetime',
             'resolved_at' => 'datetime', 'revision' => 'integer', 'access_version' => 'integer',
         ];
     }
@@ -76,6 +78,15 @@ final class SupportTicket extends Model
     public function waitingForStaff(): bool
     {
         return in_array($this->status, ['open', 'in_progress'], true);
+    }
+
+    // Only a public reply or a change of who owes a reply starts a new clock.
+    public function startTurn(): void
+    {
+        $this->waiting_since = $this->status === 'waiting' ? now() : null;
+        $this->reminded_at = null;
+        $this->overdue_alerted_at = null;
+        $this->auto_closed_at = null;
     }
 
     public function updateDeadline(): void

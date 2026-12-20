@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SupportAdminController;
+use App\Http\Controllers\Admin\SupportAutomationController;
 use App\Http\Controllers\Admin\SupportReplyController;
 use App\Http\Controllers\Admin\SupportReportController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
@@ -221,6 +222,8 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
     ->middleware(['auth', 'verified', 'can:admin.access', RequireStaffTwoFactor::class])->controller(ModerationController::class)->group(function () {
         Route::middleware('can:support.manage')->prefix('support')->name('support.')->controller(SupportController::class)->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('automation', [SupportAutomationController::class, 'index'])->middleware('can:settings.manage')->name('automation');
+            Route::put('automation', [SupportAutomationController::class, 'update'])->middleware('can:settings.manage')->name('automation.update');
             Route::get('reports', SupportReportController::class)->middleware('can:reports.view')->name('report');
             Route::get('replies', [SupportReplyController::class, 'index'])->name('replies');
             Route::post('replies', [SupportReplyController::class, 'save'])->name('replies.store');

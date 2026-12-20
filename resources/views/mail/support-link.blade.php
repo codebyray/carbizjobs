@@ -1,8 +1,10 @@
 <x-mail::message eyebrow="Support" :preheader="$pending ? 'Confirm your email to send your request.' : 'Open your private support conversation.'">
-# {{ $pending ? 'Confirm your request' : 'Open your support request' }}
+# {{ $pending ? 'Confirm your request' : 'Support request '.$number }}
 
 @if ($pending)
 Confirm your email to send request **{{ $number }}** to our support team.
+@elseif ($update ?? null)
+{{ $update }}
 @else
 Follow the link to read the latest updates and reply to request **{{ $number }}**.
 @endif

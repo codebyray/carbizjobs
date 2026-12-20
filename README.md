@@ -122,6 +122,14 @@ Open **Support queue** on the admin host. Search by ticket number, subject, memb
 - **Reports** requires both `support.manage` and `reports.view`. The 7, 30 and 90 day windows include today in UTC. Counts and average first reply time use tickets verified in that period. Only answered requests contribute to the average. Workload shows all outstanding requests regardless of the date range.
 - Images and PDFs open in a private preview dialog with a download option. Other supported attachments are download-only. Browsers without PDF support can download the original.
 
+### Support automations
+
+The scheduler runs `support:automate` every 15 minutes. Run `php artisan support:automate --dry-run` for ticket counts without sending notices or changing records. Check **Support queue → Automations** with `support.manage` and `settings.manage` for the active rules and the same preview. Platform health monitors the scheduled task.
+
+- Requesters receive one reminder after 3 days waiting. A new public staff reply restarts the wait. Existing waiting requests receive a full interval from the migration date.
+- Automatic closure is off by default. When enabled, the default is 14 days of waiting for a requester. If reminders are enabled, allow at least 24 hours after the reminder check before closure. No staff reply deadline can close a ticket.
+- Overdue tickets alert the assigned agent once per deadline or assignment, falling back to eligible support staff for unassigned requests and unavailable agents. Portal notices respect channel preferences. The audit log records scheduled actions and rule edits. Keep the default queue worker running for guest links and portal mail.
+
 ## Job board data
 
 New installations seed the roles and job board reference tables during setup. Existing installations can apply just the job board changes without resetting role permissions.

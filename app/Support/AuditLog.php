@@ -12,6 +12,7 @@ use App\Models\JobListing;
 use App\Models\JobReport;
 use App\Models\JobSource;
 use App\Models\ProviderMonth;
+use App\Models\SupportAutomationSetting;
 use App\Models\SupportReply;
 use App\Models\SupportTicket;
 use App\Models\User;
@@ -19,6 +20,8 @@ use Spatie\Permission\Models\Role;
 
 final class AuditLog
 {
+    public const AUTOMATIC = ['expired', 'ticket-reminder', 'ticket-auto-closed', 'ticket-overdue'];
+
     public const AREAS = [
         'Sign-in support' => [
             'password-reset' => 'Password reset link', 'verification' => 'Verification email',
@@ -36,6 +39,8 @@ final class AuditLog
             'role-deleted' => 'Role deleted', 'roles-assigned' => 'Staff roles changed',
         ],
         'Support' => [
+            'support-rules' => 'Support automations updated', 'ticket-reminder' => 'Requester reminder',
+            'ticket-auto-closed' => 'Ticket closed after inactivity', 'ticket-overdue' => 'Overdue support alert',
             'ticket-reply' => 'Support reply sent', 'ticket-note' => 'Internal support note added',
             'ticket-updated' => 'Support ticket updated',
             'ticket-link-user' => 'Related user changed', 'ticket-link-company' => 'Related company changed',
@@ -63,11 +68,12 @@ final class AuditLog
     ];
 
     public const OUTCOMES = [
-        'completed' => 'Completed', 'sent' => 'Sent', 'failed' => 'Failed', 'throttled' => 'Rate limited',
+        'skipped' => 'No eligible recipient', 'completed' => 'Completed', 'sent' => 'Sent', 'failed' => 'Failed', 'throttled' => 'Rate limited',
         'inactive' => 'Inactive account', 'verified' => 'Already verified', 'pending' => 'Pending',
     ];
 
     public const TYPES = [
+        'automation' => SupportAutomationSetting::class,
         'ticket' => SupportTicket::class, 'reply' => SupportReply::class,
         'article' => HelpArticle::class, 'category' => HelpCategory::class,
         'user' => User::class, 'role' => Role::class, 'company' => Employer::class,
@@ -105,6 +111,10 @@ final class AuditLog
             unset($result['roles-assigned']);
         }
 
+        if (! $viewer->can('settings.manage')) {
+            unset($result['support-rules']);
+        }
+
         foreach (SupportRecord::cases() as $type) {
             if (! $type->allowed($viewer)) {
                 unset($result['ticket-link-'.$type->value]);
@@ -129,7 +139,7 @@ final class AuditLog
             'feed', 'statement' => $event->reference,
             default => null,
         } : null;
-        $actor = $event->actor?->name ?? ($event->action === 'expired' ? 'System' : 'Former administrator');
+        $actor = $event->actor?->name ?? (in_array($event->action, self::AUTOMATIC, true) ? 'System' : 'Former administrator');
         $label = self::actions()[$event->action] ?? 'Administrative action';
         $outcome = self::OUTCOMES[$event->outcome] ?? 'Unknown';
         $tone = match ($event->outcome) {
@@ -148,6 +158,7 @@ final class AuditLog
         }
 
         return match (true) {
+            $event->subject instanceof SupportAutomationSetting => route('admin.support.automation'),
             $event->subject instanceof SupportReply => route('admin.support.replies').'#reply-'.$event->subject_id,
             $event->subject instanceof SupportTicket => route('admin.support.show', $event->subject),
             $event->subject instanceof HelpArticle => route('admin.help.edit', $event->subject_id),

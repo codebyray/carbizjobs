@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Enums\EmployerStatus;
 use App\Enums\ListingStatus;
 use App\Enums\NoticeTopic;
+use App\Enums\SupportAction;
 use App\Models\Employer;
 use App\Models\JobListing;
 use App\Models\JobReport;
@@ -21,6 +22,15 @@ final class PortalNotice extends Notification
     {
         $parameters = $this->details['parameters'];
         $id = $parameters[0] ?? null;
+
+        if (isset($this->details['context']['support_action'])) {
+            $context = $this->details['context'];
+            $ticket = SupportTicket::where('reference', $id)->whereNotNull('verified_at')->first();
+
+            return $ticket && $this->topic->allowed($user)
+                && ($this->topic === NoticeTopic::SupportQueue || $ticket->user_id === $user->id)
+                && SupportAction::from($context['support_action'])->current($ticket, $context['at']);
+        }
 
         return match ($this->topic) {
             NoticeTopic::Support => SupportTicket::where('reference', $id)->where('user_id', $user->id)->exists(),

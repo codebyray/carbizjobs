@@ -41,6 +41,9 @@
             @if ($closed)
                 <div class="em-card em-fields">
                     <h2>Request closed</h2>
+                    @if ($ticket->auto_closed_at)
+                        <p>This request was closed automatically after inactivity on {{ $ticket->auto_closed_at->format('M j, Y') }}.</p>
+                    @endif
                     @if ($staff)
                         <p>Reopen this ticket in Ticket details to send a public reply.</p>
                     @else
@@ -113,6 +116,15 @@
                         </div>
                         @if ($ticket->response_due_at)
                             <div><small>Reply due</small><strong @class(['support-late' => $ticket->response_due_at->isPast()])>{{ $ticket->response_due_at->format('M j, Y · H:i T') }}</strong></div>
+                        @endif
+                        @if ($ticket->waiting_since && $ticket->status === 'waiting')
+                            <div>
+                                <small>Waiting for requester since</small>
+                                <strong>{{ $ticket->waiting_since->format('M j, Y · H:i T') }}</strong>
+                                @if ($ticket->reminded_at)<small>Reminder processed {{ $ticket->reminded_at->diffForHumans() }}</small>@endif
+                            </div>
+                        @elseif ($ticket->overdue_alerted_at)
+                            <small>Overdue alert processed {{ $ticket->overdue_alerted_at->diffForHumans() }}</small>
                         @endif
                         <label>Assigned to<select name="assigned_to">
                             <option value="">Unassigned</option>

@@ -39,7 +39,7 @@ final class AuditController
             $query->whereIn('action', array_keys(AuditLog::AREAS[$filters['area']]));
         }
         if ($actor = $filters['actor'] ?? null) {
-            $actor === 'system' ? $query->where('action', 'expired') : $query->where('actor_id', $actor);
+            $actor === 'system' ? $query->whereIn('action', AuditLog::AUTOMATIC) : $query->where('actor_id', $actor);
         }
         if (isset($filters['from'])) {
             $query->where('created_at', '>=', $filters['from'].' 00:00:00');

@@ -17,6 +17,8 @@ Artisan::command('inspire', function () {
 
 Schedule::call(fn () => PlatformSignals::record('scheduler'))->everyMinute()->name('health:heartbeat');
 
+Schedule::command('support:automate')->name('support:automate')->everyFifteenMinutes()->withoutOverlapping();
+
 Schedule::call(fn () => SupportTicket::purgeUnverified())->name('support:purge-unverified')->hourly()->withoutOverlapping();
 
 Schedule::call(fn () => LoginActivity::pruneHistory())->name('accounts:prune-history')->daily()->withoutOverlapping();

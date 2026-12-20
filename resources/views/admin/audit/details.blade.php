@@ -58,7 +58,7 @@
                     <p>Performed by</p>
                     <strong>{{ $details['actor'] }}{{ $event->actor_id ? ' · #'.$event->actor_id : '' }}</strong>
                 </div>
-                @if ($event->actor_id || $event->action === 'expired')
+                @if ($event->actor_id || in_array($event->action, \App\Support\AuditLog::AUTOMATIC, true))
                     <a class="em-link" href="{{ route('admin.audit.index', ['actor' => $event->actor_id ?? 'system']) }}">{{ $event->actor_id ? 'All actions by this administrator' : 'All automatic actions' }} →</a>
                 @endif
                 <div>

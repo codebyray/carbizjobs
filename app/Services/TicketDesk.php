@@ -97,6 +97,7 @@ final class TicketDesk
                     if ($staff) {
                         $ticket->first_response_at ??= now();
                     }
+                    $ticket->startTurn();
                     $ticket->resolved_at = null;
                     $ticket->last_activity_at = now();
                     $ticket->updateDeadline();
@@ -166,12 +167,18 @@ final class TicketDesk
             }
 
             if ($ticket->isDirty('status')) {
+                if (! $wasWaiting || ! $ticket->waitingForStaff()) {
+                    $ticket->startTurn();
+                }
                 if (! $wasWaiting && $ticket->waitingForStaff()) {
                     $ticket->last_activity_at = now();
                 }
                 $ticket->resolved_at = in_array($ticket->status, ['resolved', 'closed'], true) ? now() : null;
             }
             $ticket->updateDeadline();
+            if ($ticket->isDirty(['assigned_to', 'response_due_at'])) {
+                $ticket->overdue_alerted_at = null;
+            }
             $ticket->revision++;
             $ticket->saveOrFail();
             $event = AdminAuditEvent::begin($actor, $ticket, 'ticket-updated');
