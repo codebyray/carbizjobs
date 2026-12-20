@@ -10,6 +10,7 @@ use App\Models\ContactRequest;
 use App\Models\Employer;
 use App\Models\JobListing;
 use App\Models\JobReport;
+use App\Models\MessageReport;
 use App\Models\SupportTicket;
 use App\Models\User;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -36,6 +37,12 @@ final class PortalNotice extends Notification
         return match ($this->topic) {
             NoticeTopic::Support => SupportTicket::where('reference', $id)->where('user_id', $user->id)->exists(),
             NoticeTopic::SupportQueue => SupportTicket::where('reference', $id)->whereNotNull('verified_at')->exists(),
+            NoticeTopic::MessageReports => MessageReport::reviewableBy($user)->whereKey($parameters['report'])->whereNull('reviewed_at')->exists(),
+            NoticeTopic::MessageSafety => match ($this->details['context']['action']) {
+                'reviewed' => MessageReport::where('reporter_id', $user->id)->whereKey($this->details['context']['report'])->exists(),
+                'pause' => MessageReport::paused()->where('sender_id', $user->id)->whereKey($this->details['context']['report'])->exists(),
+                'restore' => ! $user->messagingPauseUntil(),
+            },
             NoticeTopic::Messages => ContactRequest::conversationsFor($user)->whereKey($parameters['contact'])
                 ->whereHas('messages', fn ($q) => $q->unreadBy($user)->whereKey($this->details['context']['message_id']))->exists(),
             NoticeTopic::Inquiries => ContactRequest::receivedBy($user)->find($parameters['request'])?->canAccept() ?? false,

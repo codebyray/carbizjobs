@@ -38,8 +38,20 @@ Introductions are encrypted in storage. Notifications omit the text and point to
 
 On the app host, **Messages** at `/messages` shows accepted introductions, including those accepted before messaging launched. Each request is a thread between the original employer account and the candidate. Access requires a visible candidate profile, active verified participants with their portal permissions, and a still-approved company owned by the sender. Changing a profile to private pauses access for both participants. Disabling new requests leaves accepted conversations available.
 
-Either participant can archive a thread independently. Sending a new message returns it to both inboxes. Ending a conversation or blocking the employer immediately revokes access for both participants. Unblocking does not restore the conversation. Closing a request retains its encrypted history. Deleting the request deletes its messages. Use **Report a concern** to open a support request. No conversation text is sent to support automatically.
+Either participant can archive a thread independently. Sending a new message returns it to both inboxes. Ending a conversation or blocking the employer immediately revokes access for both participants. Unblocking does not restore the conversation. Closing a request retains its encrypted history. Deleting the request deletes its messages. Use **Contact support** for a general issue or **Report** on a received message for a safety review.
 
 Messages are plain text up to 3,000 characters, encrypted in storage. The default limit is 12 send attempts per minute per account in `config/recruiting.php`. Visible conversations check for replies every 15 seconds. Opening the latest messages marks the thread read through the last message loaded when the reader reaches the bottom. Read status is private.
 
 One notification per unread group links to the thread. The notification contains no message text. Reading the thread clears its alert and suppresses pending email. Delivery rechecks access and the recipient’s notification preferences.
+
+## Message safety and moderation
+
+Only the recipient can report an individual reply in an accessible conversation. Submit the report before blocking or ending the conversation. One report is allowed per message, with six attempts per minute per account. **My reports** at `/messages/reports` on the app host shows review progress without displaying private notes.
+
+**Message reports** at `/message-reports` on the admin host requires `admin.access` and `messages.moderate`. The admin role gets this new permission. Neither participant can inspect or decide their own case. Opening the review dialog records an audit event and retrieves the reported message and explanation. The queue and notification payloads omit message content. Evidence and internal notes are encrypted. The report retains a separate copy after the original message or account is deleted. No automated evidence expiry is configured.
+
+- Dismiss a report to leave the conversation unchanged.
+- Confirm a violation to close the specific conversation. A prior block remains in force.
+- Confirm and pause sending to also stop outgoing messages and new contact requests across companies. Reading, reporting and access to support remain available. The pause expires automatically after the interval in `config/recruiting.php` (seven days by default). Restoring sending early leaves the conversation closed.
+
+Pausing and restoring also require account moderation authority for the sender. Use the account page for broader sanctions. Review decisions and restorations require an internal note. Notifications and the audit log omit the note.

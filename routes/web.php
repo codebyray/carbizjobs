@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AnalyticsController as AdminAnalyticsController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\FeedController;
 use App\Http\Controllers\Admin\HelpController;
+use App\Http\Controllers\Admin\MessageReviewController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PlatformSettingsController;
@@ -37,6 +38,7 @@ use App\Http\Controllers\JobPageController;
 use App\Http\Controllers\JobReportController;
 use App\Http\Controllers\ListingImpressionController;
 use App\Http\Controllers\LiveJobOutboundController;
+use App\Http\Controllers\MessageReportController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PrivateMessageController;
 use App\Http\Controllers\RecommendationController;
@@ -148,6 +150,9 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     Route::middleware(['auth', 'verified', 'can:use-messages'])->prefix('messages')->name('messages.')
         ->where(['contact' => '[0-9]+'])->controller(PrivateMessageController::class)->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('reports', [MessageReportController::class, 'index'])->name('reports.index');
+            Route::post('{contact}/report/{message}', [MessageReportController::class, 'store'])
+                ->whereNumber('message')->middleware('throttle:6,1,message-report-')->name('reports.store');
             Route::get('{contact}', 'show')->name('show');
             Route::post('{contact}', 'store')->middleware('throttle:'.config('recruiting.messages_per_minute').',1,message-send-')->name('store');
             Route::post('{contact}/read', 'read')->middleware('throttle:60,1,message-read-')->name('read');
@@ -362,6 +367,12 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
             Route::post('feeds/{slug}', [FeedController::class, 'update'])->middleware('throttle:10,1')->name('feeds.update');
         });
 
+        Route::middleware('can:messages.moderate')->prefix('message-reports')->name('message-reports.')
+            ->controller(MessageReviewController::class)->where(['report' => '[0-9]+'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('{report}/inspect', 'inspect')->middleware('throttle:60,1,message-inspect-')->name('inspect');
+                Route::patch('{report}', 'resolve')->middleware('throttle:30,1,message-resolve-')->name('resolve');
+            });
         Route::middleware(['can:reports.view', 'can:jobs.moderate'])->group(function () {
             Route::get('reports', [JobReportController::class, 'index'])->name('reports.index');
             Route::patch('reports/{report}', [JobReportController::class, 'resolve'])->name('reports.resolve');

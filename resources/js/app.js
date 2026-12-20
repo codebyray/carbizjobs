@@ -3,6 +3,7 @@ import './job-report';
 import './support';
 import './contacts';
 import './messages';
+import './message-reports';
 import './quality';
 import './platform-analytics';
 

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 final class PrivateMessage extends Model
 {
@@ -19,6 +20,11 @@ final class PrivateMessage extends Model
     public function contactRequest(): BelongsTo
     {
         return $this->belongsTo(ContactRequest::class);
+    }
+
+    public function report(): HasOne
+    {
+        return $this->hasOne(MessageReport::class);
     }
 
     #[Scope]

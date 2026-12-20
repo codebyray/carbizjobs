@@ -2,6 +2,16 @@
     @php($mine = $entry->sender_id === $viewer->id)
     <article @class(['pm-entry', 'mine' => $mine]) data-message="{{ $entry->id }}" @if (!$mine && !$entry->read_at) data-unread @endif>
         <div>{{ $entry->body }}</div>
-        <small>{{ $mine ? 'You' : 'Received' }} · <time datetime="{{ $entry->created_at->toAtomString() }}">{{ $entry->created_at->format('M j, Y · H:i T') }}</time></small>
+        <small>{{ $mine ? 'You' : 'Received' }} · <time datetime="{{ $entry->created_at->toAtomString() }}">{{ $entry->created_at->format('M j, Y · H:i T') }}</time>
+            @unless ($mine)
+                @if ($entry->report_exists)
+                    <a class="pm-report-link" href="{{ route('messages.reports.index') }}"><flux:icon.flag class="size-3.5"/> Reported</a>
+                @else
+                    <button type="button" class="pm-report-link" aria-haspopup="dialog" data-report-message="{{ route('messages.reports.store', [$entry->contact_request_id, $entry->id]) }}">
+                        <flux:icon.flag class="size-3.5"/> Report
+                    </button>
+                @endif
+            @endunless
+        </small>
     </article>
 @endforeach

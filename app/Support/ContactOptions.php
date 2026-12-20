@@ -17,7 +17,7 @@ final class ContactOptions
             ->where('user_id', '!=', $viewer->id)
             ->whereDoesntHave('contactRequests', fn ($requests) => $requests->preventsContact($viewer))
             ->pluck('id');
-        if ($eligible->isEmpty()) {
+        if ($eligible->isEmpty() || $viewer->messagingPauseUntil()) {
             return [];
         }
         $companies = $viewer->employers()->where('status', EmployerStatus::Active)

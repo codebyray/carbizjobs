@@ -16,6 +16,8 @@ enum NoticeTopic: string
     case WeeklyPerformance = 'weekly_performance';
     case Upgrades = 'upgrades';
     case FollowUp = 'application_follow_up';
+    case MessageReports = 'message_reports';
+    case MessageSafety = 'message_safety';
     case Messages = 'private_messages';
     case Inquiries = 'employer_inquiries';
     case InquiryResponses = 'inquiry_responses';
@@ -42,6 +44,8 @@ enum NoticeTopic: string
             self::WeeklyPerformance => 'Weekly performance digest',
             self::Upgrades => 'Upgrade receipts, refunds and expiration',
             self::FollowUp => 'Application follow-up reminders',
+            self::MessageReports => 'Private message review queue',
+            self::MessageSafety => 'Message report decisions and sending limits',
             self::Messages => 'Private messages',
             self::Inquiries => 'Employer contact requests',
             self::InquiryResponses => 'Candidate responses to contact requests',
@@ -75,7 +79,8 @@ enum NoticeTopic: string
             self::Support, self::Security => true,
             self::Companies => $user->can(['employer-portal', 'company.own.view']),
             self::Listings, self::Expiration, self::WeeklyPerformance => $user->can(['employer-portal', 'jobs.own.view']),
-            self::Messages => $user->can('use-messages'),
+            self::MessageReports => $user->can(['admin.access', 'messages.moderate']),
+            self::MessageSafety, self::Messages => $user->can('use-messages'),
             self::Inquiries => $user->can(['candidate-portal', 'profile.own.view']),
             self::InquiryResponses, self::Upgrades => $user->can('employer-portal'),
             self::FollowUp => $user->can(['candidate-portal', 'applications.own.view']),

@@ -28,6 +28,7 @@ final class StaffAccess
             'jobs.publish' => 'Publish approved jobs',
         ],
         'Operations' => [
+            'messages.moderate' => 'Review reported messages and close unsafe conversations',
             'support.manage' => 'Manage support tickets, attachments and private notes',
             'help.manage' => 'Manage Help Center categories and publish articles',
             'audit.view' => 'View audit activity and permitted details',

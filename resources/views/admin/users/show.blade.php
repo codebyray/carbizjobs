@@ -11,6 +11,9 @@
         <div class="em-row">
             <span class="platform-context">User #{{ $account->id }}</span>
             <span class="em-badge {{ $account->status->value }}">{{ $account->status->name }}</span>
+            @if (auth()->user()->can('messages.moderate') && !auth()->user()->is($account))
+                <a class="em-btn" href="{{ route('admin.message-reports.index', ['sender' => $account->id, 'status' => 'all']) }}"><flux:icon.flag class="size-4"/> Message reports</a>
+            @endif
             @can('users.security')
                 <a class="em-btn" href="{{ route('admin.users.security', $account) }}"><flux:icon.shield-check class="size-4"/> Security &amp; sessions</a>
             @endcan

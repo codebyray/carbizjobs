@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\NoticeTopic;
 use App\Enums\UserStatus;
+use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -108,6 +109,11 @@ class User extends Authenticatable implements MustVerifyEmail
             $match = fn ($q) => $q->where('name', $permission)->where('guard_name', 'web');
             $query->where(fn ($q) => $q->whereHas('permissions', $match)->orWhereHas('roles.permissions', $match));
         }
+    }
+
+    public function messagingPauseUntil(): ?CarbonInterface
+    {
+        return MessageReport::paused()->where('sender_id', $this->id)->latest('restricted_until')->first(['restricted_until'])?->restricted_until;
     }
 
     public function inbox(): MorphMany

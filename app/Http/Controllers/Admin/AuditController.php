@@ -10,6 +10,7 @@ use App\Models\HelpCategory;
 use App\Models\JobListing;
 use App\Models\JobReport;
 use App\Models\JobSource;
+use App\Models\MessageReport;
 use App\Models\ProviderMonth;
 use App\Models\SupportReply;
 use App\Models\SupportTicket;
@@ -74,7 +75,7 @@ final class AuditController
             HelpCategory::class => $name, HelpArticle::class => $title,
             User::class => $name, Employer::class => $name, Role::class => $name,
             JobListing::class => $title, ExternalJob::class => $title,
-            JobReport::class => $id, JobSource::class => $id, ProviderMonth::class => $id,
+            MessageReport::class => $id, JobReport::class => $id, JobSource::class => $id, ProviderMonth::class => $id,
         ]);
     }
 

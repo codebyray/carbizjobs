@@ -40,7 +40,7 @@ final class PrivateMessageController
 
         if ($request->expectsJson()) {
             $after = $request->validate(['after' => 'required|integer|min:0'])['after'];
-            $entries = $thread->messages()->where('id', '>', $after)->orderBy('id')->limit(30)->get();
+            $entries = $thread->messages()->withExists('report')->where('id', '>', $after)->orderBy('id')->limit(30)->get();
 
             return response()->json([
                 'html' => view('messages.entries', compact('entries', 'viewer'))->render(),
@@ -49,7 +49,7 @@ final class PrivateMessageController
         }
 
         $thread->load(['company' => fn ($q) => $q->withExists('publicOpenings'), 'profile:id,user_id,handle,display_name', 'job']);
-        $page = $thread->messages()->latest('id')->cursorPaginate(30);
+        $page = $thread->messages()->withExists('report')->latest('id')->cursorPaginate(30);
         $entries = $page->getCollection()->reverse();
 
         return view('messages.show', compact('thread', 'viewer', 'employer', 'page', 'entries'));
@@ -64,8 +64,12 @@ final class PrivateMessageController
         ], ['body.regex' => 'Enter a message before sending.']);
 
         DB::transaction(function () use ($contact, $viewer, $data) {
+            $viewer = User::lockForUpdate()->findOrFail($viewer->id);
             $thread = ContactRequest::conversationsFor($viewer)->lockForUpdate()->findOrFail($contact);
             $this->authorizeChanges($thread, $viewer);
+            if ($viewer->messagingPauseUntil()) {
+                throw ValidationException::withMessages(['body' => 'Sending is temporarily paused. Check Messages for details.']);
+            }
             // A retry after a lost response must not send another message or notification.
             $previous = $thread->messages()->where('sender_id', $viewer->id)->where('client_id', $data['client_id'])->first();
             if ($previous) {

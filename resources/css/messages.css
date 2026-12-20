@@ -66,3 +66,36 @@
     .pm-grid aside { grid-template-columns: minmax(0, 1fr) }
     .employer .pm-header h1 { font-size: 18px }
 }
+
+.pm-report-link {
+    display: inline-flex; gap: 4px; align-items: center; padding: 4px 8px; margin-left: 4px;
+    border: 1px solid var(--stroke); border-radius: 7px; background: var(--panel); color: var(--secondary);
+}
+.pm-report-link:hover { color: var(--action); border-color: currentColor }
+.pm-evidence {
+    background: var(--subtle); border-left: 3px solid var(--action); max-height: 26dvh;
+    overflow: auto; white-space: pre-wrap; padding: 12px 14px; line-height: 1.55;
+}
+#message-report [role=alert] { color: var(--negative) }
+.portal .pm-review-dialog { width: min(630px, calc(100vw - 28px)) }
+.pm-review-dialog form { border-top: 1px solid var(--stroke) }
+.pm-review-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 22px }
+.pm-review-row + .pm-review-row { border-top: 1px solid var(--stroke) }
+.pm-review-row > div { flex: 1 1 290px; min-width: 0 }
+.employer .pm-review-row h2 { font-size: 17px; margin: 5px 0 }
+.employer .pm-review-filter {
+    grid-template-columns: minmax(210px, 1fr) minmax(135px, .55fr) auto auto;
+    align-items: end; background: var(--subtle); padding: 16px 22px; border-bottom: 1px solid var(--stroke);
+}
+.employer .pm-review-filter a { padding-block: 10px }
+.pm-pause { background: var(--subtle); padding: 18px 22px; border-left: 3px solid var(--warning) }
+.pm-pause strong { color: var(--warning) }
+.pm-pause p { margin-top: 6px }
+@media (max-width: 720px) {
+    .employer .pm-review-filter { grid-template-columns: 1fr auto; gap: 10px }
+    .pm-review-filter label { grid-column: 1/-1 }
+    .pm-review-row { justify-content: space-between }
+    .pm-review-row, .employer .pm-review-filter { padding: 14px }
+    .pm-review-dialog footer .em-btn { width: 100% }
+    .pm-report-link { min-height: 32px }
+}

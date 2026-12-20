@@ -11,6 +11,7 @@ use App\Models\HelpCategory;
 use App\Models\JobListing;
 use App\Models\JobReport;
 use App\Models\JobSource;
+use App\Models\MessageReport;
 use App\Models\PlatformSetting;
 use App\Models\ProviderMonth;
 use App\Models\SupportAutomationSetting;
@@ -61,6 +62,11 @@ final class AuditLog
         'Job listings' => [
             'job-publish' => 'Job published', 'job-reject' => 'Job changes requested', 'job-close' => 'Job closed',
         ],
+        'Messaging' => [
+            'message-inspected' => 'Reported message viewed', 'message-dismissed' => 'Message report dismissed',
+            'message-confirmed' => 'Message violation confirmed', 'message-restricted' => 'Sending paused',
+            'message-restored' => 'Sending restored',
+        ],
         'Reports' => ['report-resolved' => 'Report resolved', 'report-dismissed' => 'Report dismissed'],
         'Partner feeds' => [
             'feed-preview' => 'Feed preview', 'feed-sync' => 'Feed sync', 'feed-enable' => 'Enable feed',
@@ -76,6 +82,7 @@ final class AuditLog
     ];
 
     public const TYPES = [
+        'message-report' => MessageReport::class,
         'platform' => PlatformSetting::class,
         'automation' => SupportAutomationSetting::class,
         'ticket' => SupportTicket::class, 'reply' => SupportReply::class,
@@ -104,6 +111,7 @@ final class AuditLog
                 'Help Center' => ['help.manage'],
                 'Companies' => ['employers.view'],
                 'Job listings' => ['employers.view', 'jobs.view', 'jobs.moderate'],
+                'Messaging' => ['messages.moderate'],
                 'Reports' => ['reports.view', 'jobs.moderate'],
                 'Partner feeds' => ['settings.manage', 'jobs.moderate'],
                 'Revenue' => ['settings.manage', 'jobs.moderate', 'subscriptions.manage'],
@@ -173,6 +181,7 @@ final class AuditLog
             $event->subject instanceof Role => route('admin.roles.show', $event->subject_id),
             $event->subject instanceof Employer => route('admin.companies.show', $event->subject_id),
             $event->subject instanceof JobListing => route('admin.listings.show', $event->subject_id),
+            $event->subject instanceof MessageReport => route('admin.message-reports.index', ['report' => $event->subject_id]),
             $event->subject instanceof JobReport => route('admin.reports.index', ['report' => $event->subject_id]),
             default => null,
         };

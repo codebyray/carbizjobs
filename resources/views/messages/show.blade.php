@@ -2,6 +2,7 @@
     $name = $employer ? $thread->profile->display_name : $thread->company->name;
     $archived = $thread->{$thread->archiveColumn($viewer)};
     $canReply = $employer || $viewer->can('profile.own.update');
+    $until = $viewer->messagingPauseUntil();
     $latestPage = !$page->previousPageUrl();
 @endphp
 <x-employer.layout title="Messages">
@@ -41,7 +42,10 @@
                 <a class="em-btn m-4" href="{{ route('messages.show', $thread->id) }}">Back to latest messages</a>
             @else
                 <p class="pm-status" x-ref="status" role="status" hidden></p>
-                @if ($canReply)
+                @if ($until)
+                    @csrf
+                    @include('messages.pause')
+                @elseif ($canReply)
                     <form class="pm-compose" action="{{ route('messages.store', $thread->id) }}" method="post" x-ref="compose" @submit.prevent="send()">
                         @csrf
                         <input type="hidden" name="client_id" value="{{ Str::uuid() }}">
@@ -58,6 +62,7 @@
                 @endif
             @endif
         </section>
+        @include('messages.report-dialog')
         <aside>
             <section class="em-card pm-context">
                 <h2>Introduction</h2>
@@ -93,7 +98,7 @@
                         </form>
                     @endunless
                 @endif
-                <a class="em-link" href="{{ route('support.create', ['category' => 'fraud']) }}"><flux:icon.flag class="size-4"/> Report a concern</a>
+                <a class="em-link" href="{{ route('support.create', ['category' => 'fraud']) }}"><flux:icon.flag class="size-4"/> Contact support</a>
             </section>
         </aside>
     </div>

@@ -61,6 +61,9 @@
                             Companies
                         </flux:sidebar.item>
                     @endif
+                    @if (auth()->user()->can(['admin.access', 'messages.moderate']))
+                        <flux:sidebar.item icon="shield-exclamation" :href="route('admin.message-reports.index')" :current="request()->routeIs('admin.message-reports.*')">Message reports</flux:sidebar.item>
+                    @endif
                     @if (auth()->user()->can(['admin.access','reports.view','jobs.moderate']))
                         <flux:sidebar.item icon="flag" :href="route('admin.reports.index')" :current="request()->routeIs('admin.reports.*')">Reported jobs</flux:sidebar.item>
                     @endif

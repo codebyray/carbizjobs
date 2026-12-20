@@ -19,6 +19,9 @@ final class ContactCandidate
             // Serialize sends across every company owned by the same account.
             $sender = User::lockForUpdate()->findOrFail($sender->id);
             abort_unless($sender->hasVerifiedEmail() && $sender->can('employer-portal'), 403);
+            if ($sender->messagingPauseUntil()) {
+                throw ValidationException::withMessages(['candidate' => 'Sending is temporarily paused. Check Messages for details.']);
+            }
             $company = $sender->employers()->where('status', EmployerStatus::Active)->lockForUpdate()->findOrFail($data['employer_id']);
             $profile = CandidateProfile::visibleTo($sender)->where('handle', $handle)->where('user_id', '!=', $sender->id)
                 ->where('accepts_contact', true)->lockForUpdate()->firstOrFail();

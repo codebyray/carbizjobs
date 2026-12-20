@@ -16,6 +16,9 @@
             <a class="em-btn primary" href="{{ route('employer.shortlists.index') }}"><flux:icon.bookmark class="size-4"/> Candidate shortlists</a>
         @endif
     </div>
+    @unless ($incoming)
+        @include('messages.pause', ['until' => auth()->user()->messagingPauseUntil()])
+    @endunless
     @if ($incoming && !$profile?->accepts_contact)
         <section class="em-card em-fields">
             <h2>New requests are off</h2>
