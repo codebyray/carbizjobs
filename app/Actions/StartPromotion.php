@@ -22,7 +22,7 @@ class StartPromotion
             return 'Checkout is unavailable.';
         }
 
-        if (StripeCheckout::live() && parse_url($job->apply_url, PHP_URL_HOST) === 'carbizjobs.invalid') {
+        if (StripeCheckout::live() && $job->isSample()) {
             return 'Sample listings cannot be upgraded with live payments.';
         }
 

@@ -90,6 +90,9 @@ class ListingController
                 $offers[] = [$type, StartPromotion::unavailable($listing, $type, $active)];
             }
         }
+        $submissions = auth()->user()->can('applications.own.view') && $listing->employer->status === EmployerStatus::Active
+            ? $listing->submissions()->receivedBy(auth()->user())->latest('id')->paginate(5, pageName: 'applicants')->fragment('applicants')
+            : null;
         $listing->loadCount(['clicks', 'saves', 'views']);
         $clickRate = ListingView::clickRate($listing);
 
@@ -97,7 +100,7 @@ class ListingController
         $insight = ListingInsights::forJobs([$listing])[$listing->id] ?? null;
         $suggested = $insight && $active->isEmpty() && $quality->score >= 90 ? $insight->upgrade($offers) : null;
 
-        return view('employer.listings.show', compact('quality', 'insight', 'suggested', 'listing', 'offers', 'active', 'pending', 'clickRate'));
+        return view('employer.listings.show', compact('submissions', 'quality', 'insight', 'suggested', 'listing', 'offers', 'active', 'pending', 'clickRate'));
     }
 
     public function submit(JobListing $listing): RedirectResponse
@@ -145,7 +148,7 @@ class ListingController
         Gate::authorize('duplicate', $listing);
         $copy = $listing->employer->jobListings()->create($listing->only($listing->getFillable()));
 
-        return to_route('employer.listings.edit', $copy)->with('notice', 'Draft copied. Check the job details and application link before submitting.');
+        return to_route('employer.listings.edit', $copy)->with('notice', 'Draft copied. Check the job details and application method before submitting.');
     }
 
     public function unpublish(JobListing $listing): RedirectResponse

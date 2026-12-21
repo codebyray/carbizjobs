@@ -48,6 +48,7 @@ use App\Http\Controllers\PrivateMessageController;
 use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StripeWebhookController;
+use App\Http\Controllers\SubmissionController;
 use App\Http\Controllers\SupportController;
 use App\Http\Middleware\RequireStaffTwoFactor;
 use App\Models\Department;
@@ -213,6 +214,16 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::match(['put', 'delete'], 'hidden/{kind}/{id}', 'dismiss')
                 ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('dismiss');
         });
+        Route::prefix('submitted-applications')->controller(SubmissionController::class)
+            ->middleware('can:applications.own.view')->name('submissions.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('apply/{listing}', 'create')->whereNumber('listing')->name('create');
+                Route::post('apply/{listing}', 'store')->whereNumber('listing')
+                    ->middleware(['can:applications.own.create', 'throttle:10,1,apply-'])->name('store');
+                Route::get('{id}', 'show')->whereNumber('id')->name('show');
+                Route::patch('{id}/withdraw', 'withdraw')->whereNumber('id')
+                    ->middleware(['can:applications.own.withdraw', 'throttle:20,1,withdraw-'])->name('withdraw');
+            });
         Route::prefix('applications')->controller(ApplicationController::class)->middleware('can:applications.own.view')->name('applications.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('track/{kind}/{id}', 'track')->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('track');
@@ -241,6 +252,9 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     });
 
     Route::middleware(['auth', 'verified', 'can:employer-portal'])->name('employer.')->group(function () {
+        Route::patch('applicants/{id}/review', [SubmissionController::class, 'review'])->whereNumber('id')
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'can:applications.own.update', 'throttle:60,1,review-applicant-'])
+            ->name('applicants.review');
         Route::get('sent-requests', [ContactRequestController::class, 'sent'])->name('contacts.index');
         Route::post('sent-requests/{handle}', [ContactRequestController::class, 'store'])->where('handle', '[a-z0-9-]{3,32}')
             ->middleware('throttle:10,1,contact-send-')->name('contacts.store');

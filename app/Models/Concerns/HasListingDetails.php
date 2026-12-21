@@ -24,11 +24,15 @@ trait HasListingDetails
     protected static function bootHasListingDetails(): void
     {
         static::saving(function (self $listing): void {
+            $onSite = $listing instanceof JobListing && $listing->acceptsOnSite();
+            if ($onSite) {
+                $listing->apply_url = null;
+            }
             $remote = $listing->workplace === Workplace::Remote;
             Validator::make([...$listing->getAttributes(), 'eligible_states' => $listing->eligible_states], [
                 'eligible_states' => [Rule::prohibitedIf(! $remote), 'nullable', 'array', 'list', 'min:1', 'max:51'],
                 'eligible_states.*' => ['string', 'regex:/^[A-Z]{2}$/', 'distinct', 'exists:states,code'],
-                'apply_url' => ['required', 'string', 'url:http,https', 'max:4096'],
+                'apply_url' => [$onSite ? 'nullable' : 'required', 'string', 'url:http,https', 'max:4096'],
                 'state_code' => [Rule::requiredIf(! $remote || filled($listing->zip_code)), 'nullable', 'regex:/^[A-Z]{2}$/'],
                 'zip_code' => ['nullable', 'regex:/^[0-9]{5}$/'],
                 'pay_min_cents' => ['nullable', 'integer', 'min:0'],
@@ -85,13 +89,13 @@ trait HasListingDetails
     #[Scope]
     protected function withoutSamples(Builder $query): void
     {
-        $query->whereRaw("lower(apply_url) not like '%://carbizjobs.invalid/%'")
-            ->whereRaw("lower(apply_url) not like '%://carbizjobs.invalid'");
+        $query->whereRaw("lower(coalesce(apply_url, '')) not like '%://carbizjobs.invalid/%'")
+            ->whereRaw("lower(coalesce(apply_url, '')) not like '%://carbizjobs.invalid'");
     }
 
     public function isSample(): bool
     {
-        return strtolower((string) parse_url($this->apply_url, PHP_URL_HOST)) === 'carbizjobs.invalid';
+        return strtolower((string) parse_url((string) $this->apply_url, PHP_URL_HOST)) === 'carbizjobs.invalid';
     }
 
     public function category(): BelongsTo

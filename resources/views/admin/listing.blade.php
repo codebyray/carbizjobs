@@ -30,8 +30,12 @@
                         @endif
                     </div>
                     <div>
-                        <strong>{{ $job->link_type->value === 'apply' ? 'Application link' : 'Job details link' }}</strong>
-                        <p>{{ $job->apply_url }}</p>
+                        @if ($job->acceptsOnSite())
+                            <strong>Applications on Car Business Jobs</strong>
+                        @else
+                            <strong>{{ $job->link_type->value === 'apply' ? 'Application link' : 'Job details link' }}</strong>
+                            <p>{{ $job->apply_url }}</p>
+                        @endif
                     </div>
                 </section>
                 <h2 class="mb-4">Candidate preview</h2>

@@ -18,7 +18,11 @@
             <div><dt>{{ $destination }} clicks</dt><dd>{{ $during ? number_format($during->clicks) : '—' }}</dd></div>
             <div><dt>Cost per click</dt><dd>{{ $costPerClick === null ? '—' : '$'.number_format($costPerClick / 100, 2) }}</dd></div>
         </dl>
-        <p>Cost per click uses net spend and all outbound clicks in this period. We can’t track completed applications on external sites.</p>
+        @if ($linkType === \App\Enums\LinkType::OnSite)
+            <p>Candidates applied here. On-site submissions do not count as outbound clicks.</p>
+        @else
+            <p>Cost per click uses net spend and all outbound clicks in this period. We can’t track completed applications on external sites.</p>
+        @endif
         @if ($bump)
             <p>A bump moves the job up once. We measure the next 24 hours or until the listing or upgrade ends, whichever comes first.</p>
         @endif

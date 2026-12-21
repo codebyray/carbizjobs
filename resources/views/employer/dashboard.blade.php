@@ -37,6 +37,9 @@
                         <p>{{ $job->employer->name }} · {{ $job->workplace->value === 'remote' ? 'Remote' : $job->city.', '.$job->state_code }}</p>
                         <div class="quality-badges">
                             <x-employer.completeness label="Listing" :quality="App\Support\EmployerQuality::listing($job)"/>
+                            @if (isset($job->submissions_count) && ($job->acceptsOnSite() || $job->submissions_count))
+                                <span class="em-badge draft">{{ $job->submissions_count }} {{ Str::plural('applicant', $job->submissions_count) }}</span>
+                            @endif
                             @isset($insights[$job->id])
                                 <span class="quality-flag"><flux:icon.arrow-trending-down class="size-4"/> {{ $insights[$job->id]->label }}</span>
                             @endisset
@@ -66,7 +69,7 @@
                 @if ($filter || $live || $search !== '')
                     <a href="{{ route('dashboard') }}" class="em-link">View all listings</a>
                 @else
-                    <p>List a job for {{ \App\Models\JobListing::termDays() }} days free. Send candidates straight to your application or job details page.</p>
+                    <p>List a job for {{ \App\Models\JobListing::termDays() }} days free. Accept applications here or link to your application or job details page.</p>
                     @if (auth()->user()->can('jobs.own.create') && \App\Models\PlatformSetting::option('posting'))
                         <a class="em-btn primary" href="{{ route('employer.listings.create') }}">Get started</a>
                     @endif

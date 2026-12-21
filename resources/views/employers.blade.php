@@ -21,7 +21,7 @@
         <section class="board-hero" style="--hero-image: url('{{ asset('images/automotive.webp') }}')">
             <div class="board-wrap">
                 <h1>Hire automotive talent.<span>Post for free.</span></h1>
-                <p>Reach technicians, service advisors and sales teams across the US. List your job for {{ $days }} days and send candidates straight to your application or job details page.</p>
+                <p>Reach technicians, service advisors and sales teams across the US. List your job for {{ $days }} days and accept applications here or link to your application or job details page.</p>
                 <div class="hiring-actions">
                     @if ($paused)
                         <p>New postings or registrations are temporarily paused.</p>
@@ -133,7 +133,7 @@
                 </details>
                 <details>
                     <summary>Where do candidates apply?</summary>
-                    <p>You provide a public link to your application form or the job’s details page. We track clicks to that link. Your hiring system tracks completed applications.</p>
+                    <p>Choose a public link to your application or job details page, or accept applications on Car Business Jobs. For on-site applications, open the listing in your dashboard to review candidates.</p>
                 </details>
                 <details>
                     <summary>Can I keep my company name confidential?</summary>

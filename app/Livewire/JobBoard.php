@@ -222,6 +222,10 @@ class JobBoard extends Component
             }
         }
 
+        if (auth()->user()?->can(['candidate-portal', 'applications.own.view'])) {
+            $direct->withExists(['submissions as has_applied' => fn ($q) => $q->where('user_id', auth()->id())]);
+        }
+
         $rail = (clone $direct)->whereHas('promotions', $featured);
         $direct->whereDoesntHave('promotions', $featured);
         if ($this->sort === 'newest') {

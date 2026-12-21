@@ -147,6 +147,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(JobAlert::class)->whereNotNull('employer_id');
     }
 
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(ApplicationSubmission::class);
+    }
+
     public function applications(): HasMany
     {
         return $this->hasMany(JobApplication::class);

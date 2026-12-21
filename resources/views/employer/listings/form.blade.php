@@ -15,7 +15,7 @@
             <a href="#details">Job details</a>
             <a href="#location">Location</a>
             <a href="#pay">Pay</a>
-            <a href="#destination">Application link</a>
+            <a href="#destination">Applications</a>
         </nav>
         <form x-data="qualityMeter(@js($quality->checks))" @input.debounce.100ms="updateQuality()" @change="updateQuality()"
               action="{{ $listing->exists ? route('employer.listings.update', $listing) : route('employer.listings.store') }}" method="POST">
@@ -114,15 +114,17 @@
                 </div>
                 <label>Pay notes<input name="pay_notes" maxlength="255" placeholder="Bonuses, commissions or incentives" value="{{ old('pay_notes', $listing->pay_notes) }}"></label>
             </section>
-            <section id="destination" class="em-card em-fields">
-                <h2>Where should candidates go?</h2>
-                <label>Link to
-                    <select name="link_type" required>
-                        <option value="apply">Application form</option>
-                        <option value="details" @selected(old('link_type', $listing->link_type->value) === 'details')>Job details page</option>
+            <section id="destination" class="em-card em-fields" x-data="{ method: @js(old('link_type', $listing->link_type->value)) }">
+                <h2>How should candidates apply?</h2>
+                <label>Application method
+                    <select name="link_type" required x-model="method">
+                        <option value="apply">External application form</option>
+                        <option value="details" @selected(old('link_type', $listing->link_type->value) === 'details')>External job details page</option>
+                        <option value="onsite" @selected(old('link_type', $listing->link_type->value) === 'onsite')>Accept applications on Car Business Jobs</option>
                     </select>
                 </label>
-                <label>Web address<input type="url" name="apply_url" required maxlength="4096" placeholder="https://example.com/careers/technician" value="{{ old('apply_url', $listing->apply_url) }}">
+                <p x-cloak x-show="method === 'onsite'">Candidates send their name, verified email and relevant experience. Review applications from your job listing in the dashboard.</p>
+                <label x-show="method !== 'onsite'">Web address<input type="url" name="apply_url" :disabled="method === 'onsite'" :required="method !== 'onsite'" maxlength="4096" placeholder="https://example.com/careers/technician" value="{{ old('apply_url', $listing->apply_url) }}">
                     <small>Use a public link to this specific job. It opens in a new tab.</small>
                 </label>
             </section>

@@ -15,6 +15,7 @@ class JobOutboundController
     public function __invoke(Request $request, string $kind, int $id): RedirectResponse
     {
         $job = ($kind === 'direct' ? JobListing::visible() : ExternalJob::visible())->findOrFail($id);
+        abort_if($job instanceof JobListing && $job->acceptsOnSite(), 404);
         $url = $job->apply_url;
         abort_unless(filter_var($url, FILTER_VALIDATE_URL)
             && in_array(strtolower((string) parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)

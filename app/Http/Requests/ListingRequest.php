@@ -45,7 +45,7 @@ class ListingRequest extends FormRequest
             'maximum' => [...$amount, Rule::when($this->filled('minimum'), 'gte:minimum')],
             'pay_notes' => ['nullable', 'string', 'max:255'],
             'link_type' => ['required', Rule::enum(LinkType::class)],
-            'apply_url' => ['required', 'string', new PublicWebLink],
+            'apply_url' => [Rule::excludeIf($this->input('link_type') === LinkType::OnSite->value), 'required', 'string', new PublicWebLink],
         ];
     }
 

@@ -22,6 +22,8 @@ document.addEventListener('alpine:init', () => {
                     return this.words[key] >= check.words;
                 }
                 switch (key) {
+                    case 'apply_url':
+                        return value('link_type') === 'onsite' || !!value(key);
                     case 'role':
                         return !!(value('title') && value('job_category_id') && value('employment_type_id'));
                     case 'location':

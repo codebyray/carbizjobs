@@ -2,7 +2,7 @@
     <div class="em-heading">
         <div>
             <h1>Application tracker</h1>
-            <p>Saved jobs start here. After applying on the employer’s site, mark the job as Applied.</p>
+            <p>Saved jobs and notes are private. To see applications you sent here, visit <a class="em-link" href="{{ route('candidate.submissions.index') }}">Submitted applications</a>.</p>
         </div>
         <a class="em-btn primary" href="{{ route('jobs.index') }}"><flux:icon.magnifying-glass class="size-4"/> Find jobs</a>
     </div>

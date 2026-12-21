@@ -11,7 +11,7 @@ final class HelpCenterSeeder extends Seeder
     public function run(): void
     {
         $search = $this->topic('finding-jobs', 'Finding jobs', 'Search by location, save openings and get job alerts.', 'magnifying-glass', 10);
-        $tracking = $this->topic('applications', 'Applications', 'Apply on employer sites and track your next steps.', 'briefcase', 20);
+        $tracking = $this->topic('applications', 'Applications', 'Apply here or on an employer site and track your next steps.', 'briefcase', 20);
         $hiring = $this->topic('hiring', 'Hiring & listings', 'Post a job, manage your company and compare upgrades.', 'building-office', 30);
         $account = $this->topic('account', 'Account & security', 'Manage sign-in, passwords and active devices.', 'shield-check', 40);
 
@@ -32,12 +32,12 @@ final class HelpCenterSeeder extends Seeder
             "Sign in as a verified candidate and open **Companies**. Find a business by name or location and choose **Follow**. You can also follow an employer from a direct listing that shows the company name.\n\nOpen **Following** in your dashboard to change the frequency, pause updates or unfollow the company. Following a company is separate from saving an individual job.");
 
         $this->guide($tracking, 'apply-for-a-job', 'How do I apply for a job?', 'candidate', true,
-            'Select Apply now or View job details on the listing. Complete the application on the site that opens.',
-            "## Before you leave the listing\n\nCheck the location, schedule and employer. Save the job if you want to find it again.\n\n## Finish your application\n\n**Apply now** takes you to the application page. **View job details** opens more information and instructions. Partner jobs may take you to the provider first.\n\nFollow the employer’s instructions and look for a confirmation from their hiring system. Opening a link alone does not submit an application.");
+            'Choose Apply here to send an application through Car Business Jobs, or follow the employer’s link.',
+            "## Apply here\n\nSign in with a verified candidate account. Check the job and employer, enter your relevant experience and review the name and email you’ll share. Give consent and confirm **Submit application**. You can apply once per listing.\n\n## Apply on another site\n\n**Apply now** opens an external application form. **View job details** opens instructions. Partner jobs may take you to the provider first. Follow the employer’s instructions and look for their confirmation. Opening a link alone does not submit an application.");
 
         $this->guide($tracking, 'track-applications', 'How do I track an application?', 'candidate', true,
-            'Choose Track application on a listing. After you submit your application to the employer, update its status to Applied in your tracker.',
-            "1. Sign in as a verified candidate and select **Track application** on an opening.\n2. Open **Applications** in your dashboard. Saved jobs also appear here.\n3. Update the status, add private notes and choose a follow-up date if you want a reminder.\n\nThe tracker is your private record. Changing a status here does not send a message to the employer or withdraw an application.");
+            'Open Submitted applications for jobs you applied to here. Use the private tracker to organize your job search.',
+            "## Submitted applications\n\nOpen a receipt to see when you applied and whether the employer marked it reviewed. **Withdraw application** removes the employer’s access here. The receipt stays in your history and you cannot reapply to that listing.\n\n## Private tracker\n\nChoose **Track application** on a listing or open **Private tracker** in your dashboard. Saved jobs also appear here. Update the status, add notes or set a reminder. These private updates never send or withdraw an application.");
 
         $this->guide($tracking, 'report-a-listing', 'How do I report a job listing?', 'candidate', false,
             'Use Report this job in the job preview or on the full listing to send the listing to our review team.',
@@ -45,7 +45,7 @@ final class HelpCenterSeeder extends Seeder
 
         $this->guide($hiring, 'post-a-job', 'How do I post a job for free?', 'employer', true,
             'Create an employer account, verify your email and add your company. Standard listings are free. Check For employers for the current listing period.',
-            "1. Open [For employers](/employers) and register as an employer.\n2. Verify your email and add your dealership, repair shop or automotive business.\n3. Draft the job with its title, location, compensation and description.\n4. Add a public link to the specific application or job details page. Preview the listing and submit it.\n\nCompany approval is required. Your dashboard shows whether a job also needs review. You can draft jobs while your company is under review.");
+            "1. Open [For employers](/employers) and register as an employer.\n2. Verify your email and add your dealership, repair shop or automotive business.\n3. Draft the job with its title, location, compensation and description.\n4. Choose an external link or accept applications on Car Business Jobs. Preview the listing and submit it.\n\nCompany approval is required. Your dashboard shows whether a job also needs review. You can draft jobs while your company is under review.");
 
         $this->guide($hiring, 'listing-review', 'Why is my listing not live yet?', 'employer', true,
             'Your company needs approval and your job may also need review. Check both records in your employer dashboard for the latest review status.',
@@ -57,7 +57,7 @@ final class HelpCenterSeeder extends Seeder
 
         $this->guide($hiring, 'close-or-renew', 'Can I close or renew a job?', 'employer', true,
             'Close a filled position from your dashboard. Once a listing expires, you can resubmit it for another free listing period.',
-            "## Close a filled position\n\nOpen the published job in your employer dashboard and choose the close action. Closing ends public visibility and any active upgrades.\n\n## Renew an expired position\n\nCheck the job description, pay and application link before resubmitting. The new listing period starts on publication. Previous paid upgrades do not carry over.");
+            "## Close a filled position\n\nOpen the published job in your employer dashboard and choose the close action. Closing ends public visibility and any active upgrades.\n\n## Renew an expired position\n\nCheck the job description, pay and application method before resubmitting. The new listing period starts on publication. Previous paid upgrades do not carry over.");
 
         $this->guide($account, 'reset-password', 'How do I reset my password?', 'everyone', true,
             'Open Sign in, select Forgot password and enter the email address associated with your account.',

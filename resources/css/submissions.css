@@ -1,0 +1,20 @@
+.submission-panel { overflow: hidden; scroll-margin-top: 90px }
+.submission-panel > header, .submission-row, .submission-panel summary, .submission-panel li {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.submission-panel > header, .submission-row, .submission-panel summary, .submission-body {
+    padding: 18px clamp(16px, 3vw, 24px);
+}
+.submission-panel h2 { display: flex; align-items: center; gap: 10px }
+.submission-panel h2 svg, .submission-row > svg, .submission-panel summary > svg { color: var(--blue); flex: none }
+.submission-panel > * + * { border-top: 1px solid var(--line) }
+.submission-row:hover, .submission-panel summary:hover, .submission-panel details[open] { background: var(--soft) }
+.submission-panel summary { cursor: pointer; list-style: none }
+.submission-panel summary::-webkit-details-marker { display: none }
+.submission-panel details[open] summary > svg { transform: rotate(180deg) }
+.submission-panel details .submission-body { padding-top: 0 }
+.submission-body { display: grid; gap: 10px }
+.submission-body .em-row, .submission-panel li { flex-wrap: wrap; justify-content: space-between }
+.submission-panel time { color: var(--muted); font-size: 14px }
+.submission-panel .em-link { min-width: 0 }
+.submission-panel :is(summary, .submission-row):focus-visible { outline-offset: -3px }

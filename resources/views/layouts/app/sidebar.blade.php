@@ -95,7 +95,8 @@
                             <flux:sidebar.item icon="bookmark" :href="route('candidate.saved')" :current="request()->routeIs('candidate.saved')">Saved jobs</flux:sidebar.item>
                         @endcan
                         @can('applications.own.view')
-                            <flux:sidebar.item icon="clipboard-document-list" :href="route('candidate.applications.index')" :current="request()->routeIs('candidate.applications.*')">Applications</flux:sidebar.item>
+                            <flux:sidebar.item icon="paper-airplane" :href="route('candidate.submissions.index')" :current="request()->routeIs('candidate.submissions.*')">Submitted applications</flux:sidebar.item>
+                            <flux:sidebar.item icon="clipboard-document-list" :href="route('candidate.applications.index')" :current="request()->routeIs('candidate.applications.*')">Private tracker</flux:sidebar.item>
                         @endcan
                         @can('job-alerts.own.view')
                             <flux:sidebar.item icon="heart" :href="route('candidate.following.index')" :current="request()->routeIs('candidate.following.*')">Following</flux:sidebar.item>

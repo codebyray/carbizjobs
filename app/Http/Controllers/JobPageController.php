@@ -29,6 +29,9 @@ final class JobPageController
         if ($request->user()?->can(['candidate-portal', 'jobs.saved.view'])) {
             $query->withExists(['saves as is_saved' => fn ($q) => $q->where('user_id', $request->user()->id)]);
         }
+        if ($direct && $request->user()?->can(['candidate-portal', 'applications.own.view'])) {
+            $query->withExists(['submissions as has_applied' => fn ($q) => $q->where('user_id', $request->user()->id)]);
+        }
         $job = $query->with('employmentType')->findOrFail($id);
         if ($slug !== $job->publicSlug() || (string) $request->route('id') !== (string) $id) {
             return redirect()->to($job->publicUrl(), 301);

@@ -6,7 +6,7 @@ return [
         'summary' => 'Car Business Jobs connects people with automotive employers across the United States.',
         'sections' => [
             'Find your next role' => 'Search by location, department and pay. Explore dealership, parts, repair and collision work. Save openings, follow companies and set up alerts for jobs that interest you.',
-            'Where jobs come from' => 'Employers post directly on Car Business Jobs. We also show openings from identified partners. Applications take place on the employer or partner site, where you can check the latest job details.',
+            'Where jobs come from' => 'Employers post directly on Car Business Jobs. We also show openings from identified partners. Some direct listings accept applications here. Other listings take you to the employer or partner site.',
             'Hire for your team' => 'Create an employer account and submit your company for review. A standard listing is free. Optional placements can help your opening reach more people.',
         ],
     ],
@@ -25,6 +25,7 @@ return [
             'Information you provide' => 'We use account details to sign you in and manage your preferences. Saved jobs, applications you track, follows and alerts support your job search. Support messages and attachments help our team investigate requests.',
             'What others can see' => 'Published listings and company profiles are public. Professional profiles start private. Review the visibility and search settings before sharing one. Information already copied or indexed elsewhere can outlast a change to your settings.',
             'Private messages and reports' => 'When a recipient reports a message, we keep an encrypted copy of that message and their explanation for review, even if the original is deleted. Authorized reviewers can see the reported content. Reporting does not give them access to the rest of the conversation.',
+            'Applications submitted here' => 'When you apply here, we share your name, verified email and experience summary with the listing owner. Withdrawing removes their access here. Your application history stays in your account. Employers may have already saved information you sent.',
             'Activity and service providers' => 'We use cookies for sessions and measure searches, listing views and outbound application clicks. Providers help deliver email and process payments. When you leave to apply, the destination site handles the information you submit there.',
             'Your choices' => 'Manage alerts, notifications and profile information in your account. Contact support with a privacy question or to request access, correction or deletion of information.',
         ],
@@ -44,7 +45,7 @@ return [
         'summary' => 'Help candidates decide whether a real US automotive opening is a good fit.',
         'sections' => [
             'Describe one opening' => 'Use the actual role title and work location. Explain the schedule, responsibilities, pay basis and any required licenses, tools or certifications. Keep requirements relevant to the work.',
-            'Provide a direct link' => 'Link to the specific job or application. Check that the link works on a phone and does not require payment. Never ask candidates to buy equipment through a recruiter, transfer money or share account codes.',
+            'Choose how candidates apply' => 'Accept applications here or link to the specific job or application. Check that the link works on a phone and does not require payment. Never ask candidates to buy equipment through a recruiter, transfer money or share account codes.',
             'Keep listings current' => 'Avoid duplicate posts and misleading claims. Close filled positions and check the details before renewing. Review feedback is available in the employer dashboard.',
         ],
     ],

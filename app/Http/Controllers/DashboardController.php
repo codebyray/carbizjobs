@@ -55,6 +55,9 @@ class DashboardController
                 ->orWhereLike('employers.name', "%$search%")))
             ->when($filter, fn ($q) => $q->whereRaw($status.' = ?', [now(), $filter->value]))
             ->select('job_listings.*')->with(['employer', 'promotions' => fn ($q) => $q->active()->with('order')])->withCount(['views', 'clicks', 'saves'])
+            ->when($request->user()->can('applications.own.view'), fn ($q) => $q->withCount([
+                'submissions' => fn ($entries) => $entries->receivedBy($request->user()),
+            ]))
             ->orderByDesc('job_listings.updated_at')->orderByDesc('job_listings.id')->paginate(10)->withQueryString();
 
         $insights = ListingInsights::forJobs($listings->items());

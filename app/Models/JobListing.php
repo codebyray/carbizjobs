@@ -72,9 +72,21 @@ class JobListing extends Model
         return $this->hasMany(ModerationReview::class);
     }
 
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(ApplicationSubmission::class);
+    }
+
+    public function acceptsOnSite(): bool
+    {
+        return $this->link_type === LinkType::OnSite;
+    }
+
     public function ensureReadyForReview(): void
     {
-        Validator::validate(['apply_url' => $this->apply_url], ['apply_url' => ['required', new PublicWebLink]]);
+        if (! $this->acceptsOnSite()) {
+            Validator::validate(['apply_url' => $this->apply_url], ['apply_url' => ['required', new PublicWebLink]]);
+        }
 
         if (! $this->category->is_active || ! $this->category->department->is_active || ! $this->employmentType->is_active) {
             throw ValidationException::withMessages([
@@ -137,7 +149,7 @@ class JobListing extends Model
             if ($listing->wasChanged('status') && $listing->getRawOriginal('status') === ListingStatus::Published->value) {
                 // A renewal clears the old term. Preserve completed expirations for the health report.
                 $expiry = $listing->getOriginal('expires_at');
-                if ($expiry && $expiry->lte(now()) && parse_url($listing->getRawOriginal('apply_url'), PHP_URL_HOST) !== 'carbizjobs.invalid') {
+                if ($expiry && $expiry->lte(now()) && parse_url((string) $listing->getRawOriginal('apply_url'), PHP_URL_HOST) !== 'carbizjobs.invalid') {
                     DB::table('expired_listing_terms')->insertOrIgnore(['listing_id' => $listing->id, 'expired_at' => $expiry]);
                 }
 

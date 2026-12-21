@@ -1,0 +1,1 @@
+<span @class(['em-badge', 'draft' => ! $submission->withdrawn_at && ! $submission->reviewed_at, 'active' => ! $submission->withdrawn_at && $submission->reviewed_at])>{{ $submission->status() }}</span>

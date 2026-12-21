@@ -19,6 +19,9 @@
         @if ($listing->employer->status->value === 'active' && auth()->user()->can('applications.own.view'))
             <a class="em-btn mb-4" href="{{ route('employer.pipeline.index', ['listing' => $listing->id]) }}"><flux:icon.view-columns class="size-4"/> Recruiting pipeline</a>
         @endif
+        @if ($submissions && ($listing->acceptsOnSite() || $submissions->total()))
+            @include('employer.listings.applicants')
+        @endif
         <x-board.job :job="$listing" :preview="true"/>
         <x-employer.quality :quality="$quality" title="Listing quality"
             :edit="auth()->user()->can('update', $listing) ? route('employer.listings.edit', $listing) : null"/>
@@ -38,7 +41,7 @@
             <div><span>Currently saved</span><strong>{{ number_format($listing->saves_count) }}</strong></div>
             <div><span>Click-through</span><strong>{{ $clickRate === null ? '—' : $clickRate.'%' }}</strong></div>
         </div>
-        <p class="text-sm">Each browser session counts once per listing. Click-through measures the share of viewers who followed your external link. Completed applications are tracked by your own site.</p>
+        <p class="text-sm">Each browser session counts once per listing. Click-through measures the share of viewers who followed your external link. On-site applications are separate from external clicks.</p>
         @if (! \App\Models\PlatformSetting::option('posting') && in_array($status->value, ['expired','draft']))
             <p>New submissions and renewals are temporarily paused.</p>
         @elseif ($status->value === 'expired')

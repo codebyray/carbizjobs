@@ -43,7 +43,7 @@ final readonly class ListingInsights
         $insights = [];
         foreach ($activity as $row) {
             $job = $eligible->get($row->job_listing_id);
-            $insight = self::assess($row, $job->published_at->lte($prior), $until ? 'in the reporting week' : 'in the last 7 days');
+            $insight = self::assess($row, $job->acceptsOnSite(), $job->published_at->lte($prior), $until ? 'in the reporting week' : 'in the last 7 days');
             if ($insight) {
                 $insights[$job->id] = $insight;
             }
@@ -52,9 +52,9 @@ final readonly class ListingInsights
         return $insights;
     }
 
-    private static function assess(object $row, bool $twoWeeks, string $period): ?self
+    private static function assess(object $row, bool $onSite, bool $twoWeeks, string $period): ?self
     {
-        if ($row->viewers >= 15 && ! $row->clicks) {
+        if (! $onSite && $row->viewers >= 15 && ! $row->clicks) {
             return new self('No outbound clicks',
                 "$row->viewers unique viewers and no link clicks $period.",
                 'Test the destination in your preview. Make sure the pay, schedule and next steps are clear before promoting this job.');

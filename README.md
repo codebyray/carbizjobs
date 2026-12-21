@@ -312,6 +312,14 @@ Location, radius, work arrangement and up to ten categories narrow the pool. Wit
 
 Saved, tracked and hidden jobs are excluded. **Not interested** hides a job for that candidate only. Undo it immediately or restore all hidden jobs in **Job preferences**. Search history is off by default. Opting in keeps the last three distinct submitted searches from the dashboard or public board. Clearing history or disabling it deletes the stored searches. Preferences and searches are encrypted with the application key. Tracking notes and labels are never used.
 
+## Applications submitted through Car Business Jobs
+
+Run `php artisan migrate` and rebuild assets. Direct listings default to external application forms. Employers may link to a details page or choose on-site intake. Partner jobs remain external. The on-site option clears the URL and never records an outbound click.
+
+Verified candidates consent to sending their account name, verified email and a short experience summary. These fields are encrypted together. Keep the application key when restoring backups. Only the original listing owner with an approved company and application access can read incoming submissions. Hiring team access to the pipeline does not include these submissions.
+
+A candidate can apply once per listing, even after withdrawal or renewal. Duplicate the listing for a new round of applications. The owner can mark an application reviewed from the listing. Candidates see their submission, review and withdrawal dates at `/submitted-applications`. Withdrawal removes employer access without erasing the candidate’s receipt. Private tracking and messaging remain independent. Back up submissions before a rollback and restore external destinations on all on-site listings, including soft-deleted ones.
+
 ## Candidate application tracker
 
 Run `php artisan migrate` and restart the queue workers. Existing bookmarks start as Saved on the app host at `/applications`. The migration adds the update permission to the existing candidate role. A full role reset is unnecessary.

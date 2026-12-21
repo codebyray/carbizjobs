@@ -15,7 +15,7 @@ Ranked by outbound clicks, then unique viewers.
     :summary="number_format($job->clicks).' '.Str::plural('link click', $job->clicks).' · '.number_format($job->viewers).' '.Str::plural('unique viewer', $job->viewers)" />
 
 @endforeach
-Link clicks count visits to an external application or job details page. We can’t see whether someone completed an application.
+Link clicks count visits to an external application or job details page. Applications submitted on Car Business Jobs appear on the listing in your dashboard.
 
 @else
 We recorded no listing activity this week.

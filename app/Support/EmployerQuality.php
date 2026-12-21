@@ -25,7 +25,7 @@ final class EmployerQuality
                 filled($job->title) && $job->job_category_id && $job->employment_type_id),
             'location' => self::check('Location', 10, 'Choose remote work or enter a US ZIP code.', 'location',
                 $job->workplace === Workplace::Remote || filled($job->zip_code)),
-            'apply_url' => self::check('Application link', 10, 'Link to the application or job details page.', 'destination', filled($job->apply_url)),
+            'apply_url' => self::check('Application method', 10, 'Add a link or accept applications here.', 'destination', $job->acceptsOnSite() || filled($job->apply_url)),
             'pay' => self::check('Pay', 20, 'Choose a pay basis and add a positive minimum or maximum so candidates can filter by pay.', 'pay',
                 $job->pay_basis && max($job->pay_min_cents, $job->pay_max_cents) > 0),
             'description' => self::text('Job description', 20, 'Describe duties, shift hours and qualifications in at least 40 words.', 'job-description', $job->description, 40),
