@@ -7,7 +7,10 @@ use App\Models\ApplicationSubmission;
 use App\Models\CandidateResume;
 use App\Models\ContactRequest;
 use App\Models\JobListing;
+use App\Models\ListingView;
 use App\Models\User;
+use App\Services\ApplicationNotices;
+use App\Services\ListingEvents;
 use App\Services\ResumeDocument;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +27,7 @@ final class SubmissionController
 {
     public function index(Request $request): View
     {
-        $submissions = $request->user()->submissions()->select(['id', 'job_title', 'company_name', 'created_at', 'reviewed_at', 'withdrawn_at'])->latest('id')->paginate(12);
+        $submissions = $request->user()->submissions()->select(['id', 'job_title', 'company_name', 'created_at', 'reviewed_at', 'withdrawn_at', 'invited_at', 'interview_reply', 'rejected_at'])->latest('id')->paginate(12);
 
         return view('candidate.submissions', compact('submissions'));
     }
@@ -39,6 +42,10 @@ final class SubmissionController
 
         Gate::authorize('applications.own.create');
         $job = $this->opening($user, $listing);
+
+        if (ListingView::countable($request, $job)) {
+            ListingEvents::record($job, 'apply_start', 'direct');
+        }
 
         $resumes = $user->can('profile.own.view')
             ? $user->resumes()->orderByDesc('is_default')->latest('uploaded_at')->get(['id', 'label', 'filename', 'format', 'size', 'is_default', 'path'])
@@ -108,6 +115,11 @@ final class SubmissionController
                 $submission->share_with_recruiter = $request->boolean('share_with_recruiter');
                 $submission->applicant = $applicant;
                 $submission->save();
+                ApplicationNotices::candidate($submission, 'submitted');
+                ApplicationNotices::employer($submission, 'submitted');
+                if (ListingView::countable($request, $job)) {
+                    ListingEvents::record($job, 'apply_submit', 'direct');
+                }
 
                 return $submission;
             });
@@ -163,7 +175,11 @@ final class SubmissionController
     {
         $submission = $request->user()->submissions()->with(['listing' => fn ($job) => $job->visible()])->findOrFail($id);
 
-        return view('candidate.submission', compact('submission'));
+        $canReply = $submission->invited_at && ! $submission->replied_at && ! $submission->rejected_at
+            && $request->user()->can('applications.own.update')
+            && ApplicationSubmission::contactable()->whereKey($id)->exists();
+
+        return view('candidate.submission', compact('submission', 'canReply'));
     }
 
     public function withdraw(Request $request, int $id): RedirectResponse
@@ -172,6 +188,9 @@ final class SubmissionController
             $entry = $request->user()->submissions()->lockForUpdate()->findOrFail($id);
             if ($entry->withdrawn_at) {
                 return false;
+            }
+            if (ApplicationSubmission::contactable()->whereKey($id)->exists()) {
+                ApplicationNotices::employer($entry, 'withdrawn');
             }
             $entry->withdrawn_at = now();
             $entry->save();
@@ -199,6 +218,9 @@ final class SubmissionController
             if (! $entry->reviewed_at) {
                 $entry->reviewed_at = now();
                 $entry->save();
+                if (ApplicationSubmission::contactable()->whereKey($id)->exists()) {
+                    ApplicationNotices::candidate($entry, 'reviewed');
+                }
             }
 
             return $entry;

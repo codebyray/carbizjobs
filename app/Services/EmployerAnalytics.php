@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\EmployerStatus;
+use App\Models\ApplicationSubmission;
 use App\Models\JobAlert;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -53,6 +54,35 @@ final class EmployerAnalytics
         return DB::table('listing_events as e')->whereIn('e.job_listing_id', $jobs)
             ->where('e.created_at', '>=', $previous ? $this->start->subDays($this->days) : $this->start)
             ->where('e.created_at', '<', $previous ? $this->start : $this->end);
+    }
+
+    public function applications(): object
+    {
+        // A session can apply to several different jobs. Match each to its own first
+        // view and form open within this window. IDs preserve order within a second.
+        $sessions = $this->events()->whereIn('event', ['apply_view', 'apply_start', 'apply_submit'])
+            ->whereNotNull('visitor_id')->groupBy('job_listing_id', 'visitor_id')
+            ->selectRaw("
+                min(case when event = 'apply_view' then id end) as viewed,
+                min(case when event = 'apply_start' then id end) as started,
+                max(case when event = 'apply_submit' then id end) as submitted
+            ");
+
+        $stats = DB::query()->fromSub($sessions, 'sessions')->selectRaw('
+            count(viewed) as viewers,
+            count(started) as starts,
+            count(case when submitted > viewed then 1 end) as converted,
+            count(case when submitted > started then 1 end) as completed
+        ')->first();
+
+        // Count actual receipts independently, including submissions without a tracked start.
+        $stats->received = ApplicationSubmission::where('owner_id', $this->owner->id)
+            ->whereIn('job_listing_id', $this->jobs()->select('job_listings.id')->toBase())
+            ->where('created_at', '>=', $this->start)->where('created_at', '<', $this->end)->count();
+        $stats->conversion = self::rate($stats);
+        $stats->completion = $stats->starts ? round(100 * $stats->completed / $stats->starts, 1).'%' : '—';
+
+        return $stats;
     }
 
     public static function metrics(Builder $events): Builder

@@ -46,6 +46,7 @@ final class AnalyticsController
             'week' => $week?->toDateString(),
             'insight' => $listing ? (ListingInsights::forJobs([$listing], $week?->addWeek())[$listing->id] ?? null) : null,
             'metrics' => EmployerAnalytics::METRICS,
+            'applications' => $owner->can('applications.own.view') ? $analytics->applications() : null,
             'sourceLabels' => ListingEvents::SOURCES,
             'days' => $days, 'start' => $analytics->start, 'end' => $analytics->end->subDay(),
             'companies' => $companies, 'company' => $scope, 'listing' => $listing,

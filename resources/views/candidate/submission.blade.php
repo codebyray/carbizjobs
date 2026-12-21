@@ -4,14 +4,52 @@
         <div class="em-heading">
             <div>
                 <h1>{{ $submission->job_title }}</h1>
-                <p>{{ $submission->company_name }}</p>
+                <p>{{ $submission->company_name }} · Application #{{ $submission->id }}</p>
             </div>
             @include('candidate.submission-status')
         </div>
+        @if (! $submission->withdrawn_at && ($submission->invited_at || $submission->rejected_at))
+            <section class="em-card submission-panel">
+                <header><h2><flux:icon.envelope class="size-5"/> {{ $submission->rejected_at ? 'Hiring decision' : $submission->invitation->label().' invitation' }}</h2></header>
+                <div class="submission-body">
+                    @if ($submission->rejected_at)
+                        <p>{{ \App\Enums\ApplicationTemplate::Rejection->message() }}</p>
+                    @elseif ($submission->replied_at)
+                        <p>{{ $submission->interview_reply === 'interested'
+                            ? 'You expressed interest. Look for an email from the employer to arrange a time. No interview has been booked yet.'
+                            : 'You declined this invitation. The employer has received your response.' }}</p>
+                    @elseif ($canReply)
+                        <p>{{ $submission->invitation->message() }}</p>
+                        <div class="em-row interview-reply">
+                            @foreach (['interested' => 'I’m interested', 'declined' => 'Decline invitation'] as $reply => $label)
+                                <form method="POST" action="{{ route('candidate.submissions.reply', $submission) }}"
+                                    data-confirm="{{ $reply === 'interested' ? 'The employer will see your interest and can email you to arrange a time.' : 'The employer will see that you declined. Your application will stay on file.' }} You can only respond once.">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="reply" value="{{ $reply }}">
+                                    <button @class(['em-btn', 'primary' => $reply === 'interested'])>
+                                        <flux:icon :icon="$reply === 'interested' ? 'check' : 'x-mark'" class="size-4"/> {{ $label }}
+                                    </button>
+                                </form>
+                            @endforeach
+                        </div>
+                    @else
+                        <p>This invitation is unavailable for replies.</p>
+                    @endif
+                </div>
+            </section>
+        @endif
         <section class="em-card submission-panel">
             <header><h2><flux:icon.clock class="size-5"/> Application history</h2></header>
             <ol class="submission-body">
-                @foreach (['Submitted' => $submission->created_at, 'Reviewed by employer' => $submission->reviewed_at, 'Withdrawn' => $submission->withdrawn_at] as $label => $date)
+                @foreach ([
+                    'Submitted' => $submission->created_at,
+                    'Reviewed by employer' => $submission->reviewed_at,
+                    $submission->invitation?->label().' invitation' => $submission->invited_at,
+                    $submission->interview_reply === 'interested' ? 'You expressed interest' : 'You declined' => $submission->replied_at,
+                    'Not selected' => $submission->rejected_at,
+                    'Withdrawn' => $submission->withdrawn_at,
+                ] as $label => $date)
                     @if ($date)
                         <li><strong>{{ $label }}</strong><time datetime="{{ $date->toAtomString() }}">{{ $date->format('M j, Y · g:i A T') }}</time></li>
                     @endif

@@ -29,7 +29,11 @@
                     </div>
                 @endif
                 <span class="sr-only">Application #{{ $entry->id }}</span>
-                <span class="em-badge {{ $entry->reviewed_at ? 'active' : 'draft' }}">{{ $entry->reviewed_at ? 'Reviewed' : 'New' }}</span>
+                @if ($entry->reviewed_at)
+                    @include('candidate.submission-status', ['submission' => $entry])
+                @else
+                    <span class="em-badge draft">New</span>
+                @endif
                 <flux:icon.chevron-down class="size-4"/>
             </summary>
             <div class="submission-body">
@@ -49,6 +53,7 @@
                     @endcan
                 </div>
                 @if ($inbox)
+                    @include('employer.applicant-update')
                     @include('employer.applicant-actions')
                 @endif
             </div>

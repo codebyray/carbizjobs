@@ -51,6 +51,7 @@ use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\SubmissionController;
+use App\Http\Controllers\SubmissionUpdateController;
 use App\Http\Controllers\SupportController;
 use App\Http\Middleware\RequireStaffTwoFactor;
 use App\Models\Department;
@@ -236,6 +237,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                 Route::get('{id}', 'show')->whereNumber('id')->name('show');
                 Route::get('{id}/resume', 'candidateResume')->whereNumber('id')
                     ->middleware('throttle:60,1,submitted-resume-')->name('resume');
+                Route::patch('{id}/interview', [SubmissionUpdateController::class, 'reply'])->whereNumber('id')
+                    ->middleware(['can:applications.own.update', 'throttle:20,1,application-reply-'])->name('reply');
                 Route::patch('{id}/withdraw', 'withdraw')->whereNumber('id')
                     ->middleware(['can:applications.own.withdraw', 'throttle:20,1,withdraw-'])->name('withdraw');
             });
@@ -278,6 +281,9 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::patch('applicants/{id}/review', [SubmissionController::class, 'review'])->whereNumber('id')
             ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'can:applications.own.update', 'throttle:60,1,review-applicant-'])
             ->name('applicants.review');
+        Route::post('applicants/{id}/update', [SubmissionUpdateController::class, 'send'])->whereNumber('id')
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'can:applications.own.update', 'throttle:30,1,applicant-update-'])
+            ->name('applicants.update');
         Route::get('sent-requests', [ContactRequestController::class, 'sent'])->name('contacts.index');
         Route::post('sent-requests/{handle}', [ContactRequestController::class, 'store'])->where('handle', '[a-z0-9-]{3,32}')
             ->middleware('throttle:10,1,contact-send-')->name('contacts.store');

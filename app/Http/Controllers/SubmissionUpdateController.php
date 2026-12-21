@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\ApplicationTemplate;
+use App\Models\ApplicationSubmission;
+use App\Services\ApplicationNotices;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+final class SubmissionUpdateController
+{
+    public function send(Request $request, int $id): RedirectResponse
+    {
+        $input = $request->validate([
+            'template' => ['required', Rule::enum(ApplicationTemplate::class)],
+            'status' => 'required|string|max:40',
+        ]);
+        $template = ApplicationTemplate::from($input['template']);
+        $reject = $template === ApplicationTemplate::Rejection;
+
+        DB::transaction(function () use ($request, $id, $input, $template, $reject) {
+            $entry = ApplicationSubmission::receivedBy($request->user())->contactable()->lockForUpdate()->findOrFail($id);
+            if ($entry->status() !== $input['status'] || $entry->rejected_at || ($entry->invited_at && ! $reject)) {
+                throw ValidationException::withMessages(['status' => 'This application changed. Review its latest status before sending an update.']);
+            }
+
+            $entry->reviewed_at ??= now();
+            if ($reject) {
+                $entry->rejected_at = now();
+            } else {
+                $entry->invitation = $template;
+                $entry->invited_at = now();
+            }
+            $entry->save();
+            ApplicationNotices::candidate($entry, $reject ? 'rejected' : 'invited');
+        }, 3);
+
+        return to_route('employer.applicants.index', ['application' => $id])
+            ->with('notice', $reject ? 'Decision sent.' : 'Interview invitation sent.');
+    }
+
+    public function reply(Request $request, int $id): RedirectResponse
+    {
+        $input = $request->validate(['reply' => 'required|in:interested,declined']);
+
+        DB::transaction(function () use ($request, $id, $input) {
+            $entry = $request->user()->submissions()->contactable()->lockForUpdate()->findOrFail($id);
+            if (! $entry->invited_at || $entry->replied_at || $entry->rejected_at) {
+                throw ValidationException::withMessages(['reply' => 'This application has no pending interview invitation.']);
+            }
+            $entry->interview_reply = $input['reply'];
+            $entry->replied_at = now();
+            $entry->save();
+            ApplicationNotices::employer($entry, 'replied');
+        }, 3);
+
+        return to_route('candidate.submissions.show', $id)->with('notice', 'Interview response sent.');
+    }
+}

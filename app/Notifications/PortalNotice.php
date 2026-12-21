@@ -16,6 +16,7 @@ use App\Models\MessageReport;
 use App\Models\PipelineEntry;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Services\ApplicationNotices;
 use App\Services\RecruitingReminders;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -47,6 +48,9 @@ final class PortalNotice extends Notification
                 'pause' => MessageReport::paused()->where('sender_id', $user->id)->whereKey($this->details['context']['report'])->exists(),
                 'restore' => ! $user->messagingPauseUntil(),
             },
+            NoticeTopic::ApplicationUpdates, NoticeTopic::ApplicantActivity => ApplicationNotices::current(
+                $user, $this->topic, $this->details['context'], $forDelivery
+            ),
             NoticeTopic::HiringTeam => isset($parameters['entry'])
                 ? PipelineEntry::forTeam($user, true)->whereKey($parameters['entry'])->where('assigned_to', $user->id)->exists()
                 : HiringMember::availableTo($user)->pending()->whereKey($this->details['context']['invitation'])->exists(),

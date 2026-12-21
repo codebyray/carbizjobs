@@ -1,0 +1,48 @@
+<div class="applicant-actions">
+    <strong>Candidate updates</strong>
+    @if ($entry->invited_at)
+        <p>{{ $entry->invitation->label() }} invitation sent {{ $entry->invited_at->format('M j, Y') }}.
+            @if ($entry->replied_at)
+                {{ $entry->interview_reply === 'interested' ? 'Interested' : 'Declined' }} on {{ $entry->replied_at->format('M j, Y') }}.
+                @if (! $entry->rejected_at && $entry->interview_reply === 'interested' && $contactable->contains($entry->id))
+                    Email the candidate to arrange a time.
+                @endif
+            @elseif (! $entry->rejected_at)
+                Awaiting reply.
+            @endif
+        </p>
+    @endif
+    @if ($entry->rejected_at)
+        <p>Not selected · Decision sent {{ $entry->rejected_at->format('M j, Y') }}</p>
+    @elseif ($entry->owner_id !== auth()->id())
+        <p>Only the listing owner can send invitations and decisions.</p>
+    @elseif ($contactable->contains($entry->id) && auth()->user()->can('applications.own.update'))
+        @php($templates = $entry->invited_at ? [\App\Enums\ApplicationTemplate::Rejection] : \App\Enums\ApplicationTemplate::cases())
+        <form class="em-fields" method="POST" action="{{ route('employer.applicants.update', $entry) }}"
+              x-data="{ choice: '' }" data-confirm="Send this update to {{ $applicant['name'] }} for {{ $entry->job_title }}? This marks the application reviewed and can’t be undone.">
+            @csrf
+            <input type="hidden" name="status" value="{{ $entry->status() }}">
+            <label>Message template
+                <select name="template" required x-model="choice">
+                    <option value="">Choose an update</option>
+                    @foreach ($templates as $template)
+                        <option value="{{ $template->value }}">{{ $template->label() }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <button class="em-btn compact primary" :disabled="!choice" :class="{ danger: choice === 'rejection' }">
+                <flux:icon.paper-airplane class="size-4"/>
+                <span x-text="choice === 'rejection' ? 'Send rejection' : (choice ? 'Send invitation' : 'Send update')">Send update</span>
+            </button>
+            @foreach ($templates as $template)
+                <p class="application-message" x-cloak x-show="choice === '{{ $template->value }}'">
+                    <strong>{{ $template->label() }} · Candidate preview</strong>
+                    {{ $template->message() }}
+                </p>
+            @endforeach
+        </form>
+        <p>Updates appear on the candidate’s application. Pipeline stages and notes stay private.</p>
+    @else
+        <p>Sending updates is currently unavailable.</p>
+    @endif
+</div>

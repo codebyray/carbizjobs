@@ -25,7 +25,7 @@ final class ApplicantController
             'q' => 'nullable|string|max:100',
             'listing' => 'nullable|integer|min:1',
             'application' => 'nullable|integer|min:1',
-            'status' => 'nullable|in:new,reviewed',
+            'status' => 'nullable|in:new,reviewed,invited,interested,declined,rejected',
             'pipeline' => 'nullable|in:waiting,added,assigned,unassigned,mine',
             'resume' => 'nullable|in:attached,none',
             'sort' => 'nullable|in:newest,oldest,unread',
@@ -42,6 +42,9 @@ final class ApplicantController
             $query->where('job_listing_id', $filters['listing']);
         }
         match ($filters['status'] ?? null) {
+            'invited' => $query->whereNotNull('invited_at')->whereNull('replied_at')->whereNull('rejected_at'),
+            'interested', 'declined' => $query->where('interview_reply', $filters['status'])->whereNull('rejected_at'),
+            'rejected' => $query->whereNotNull('rejected_at'),
             'new' => $query->whereNull('reviewed_at'),
             'reviewed' => $query->whereNotNull('reviewed_at'),
             default => null,
@@ -75,11 +78,13 @@ final class ApplicantController
             ->when(($filters['sort'] ?? '') === 'unread', fn ($q) => $q->orderByRaw('case when reviewed_at is null then 0 else 1 end'))
             ->orderBy('id', ($filters['sort'] ?? '') === 'oldest' ? 'asc' : 'desc')
             ->paginate(12)->appends($filters);
+        $contactable = ApplicationSubmission::contactable()->where('owner_id', $viewer->id)
+            ->whereKey($submissions->getCollection()->modelKeys())->pluck('id');
         $companyIds = $submissions->getCollection()->pluck('listing.employer_id')->unique();
         $recruiters = HiringMember::recruiters()->where('owner_id', $viewer->id)
             ->whereIn('employer_id', $companyIds)->with('user:id,name')->get()->groupBy('employer_id');
 
-        return view('employer.applicants', compact('submissions', 'jobs', 'filters', 'recruiters'));
+        return view('employer.applicants', compact('submissions', 'jobs', 'filters', 'recruiters', 'contactable'));
     }
 
     public function pipeline(Request $request, int $id): RedirectResponse

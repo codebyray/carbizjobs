@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ApplicationTemplate;
 use App\Enums\EmployerStatus;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,7 +16,22 @@ final class ApplicationSubmission extends Model
 
     protected function casts(): array
     {
-        return ['share_with_recruiter' => 'boolean', 'applicant' => 'encrypted:array', 'reviewed_at' => 'datetime', 'withdrawn_at' => 'datetime'];
+        return [
+            'share_with_recruiter' => 'boolean', 'applicant' => 'encrypted:array',
+            'reviewed_at' => 'datetime', 'withdrawn_at' => 'datetime',
+            'invited_at' => 'datetime', 'invitation' => ApplicationTemplate::class,
+            'replied_at' => 'datetime', 'rejected_at' => 'datetime',
+        ];
+    }
+
+    public function candidate(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
     }
 
     public function listing(): BelongsTo
@@ -51,7 +67,35 @@ final class ApplicationSubmission extends Model
 
     public function status(): string
     {
-        return $this->withdrawn_at ? 'Withdrawn' : ($this->reviewed_at ? 'Reviewed' : 'Submitted');
+        return match (true) {
+            (bool) $this->withdrawn_at => 'Withdrawn',
+            (bool) $this->rejected_at => 'Not selected',
+            $this->interview_reply === 'interested' => 'Interested in interview',
+            $this->interview_reply === 'declined' => 'Interview declined',
+            (bool) $this->invited_at => 'Interview invitation',
+            (bool) $this->reviewed_at => 'Reviewed',
+            default => 'Submitted',
+        };
+    }
+
+    // Both parties must still be eligible, even when acting on a previous invitation.
+    #[Scope]
+    protected function contactable(Builder $query): void
+    {
+        $query->whereNull('withdrawn_at')
+            ->whereHas('listing.employer', fn ($company) => $company
+                ->whereColumn('employers.user_id', 'application_submissions.owner_id')
+                ->where('status', EmployerStatus::Active))
+            ->whereHas('owner', fn ($owner) => $owner->activePortalMember('employer',
+                'employer.dashboard.view', 'jobs.own.view', 'applications.own.view'))
+            ->whereHas('candidate', fn ($candidate) => $candidate->activePortalMember('candidate',
+                'candidate.dashboard.view', 'applications.own.view'))
+            ->whereNotExists(ContactRequest::whereColumn('sender_id', 'application_submissions.owner_id')
+                ->where('status', 'blocked')->whereHas('profile', fn ($profile) => $profile
+                ->whereColumn('candidate_profiles.user_id', 'application_submissions.user_id')))
+            ->whereNotExists(MessageReport::paused()->where(fn ($report) => $report
+                ->whereColumn('sender_id', 'application_submissions.owner_id')
+                ->orWhereColumn('sender_id', 'application_submissions.user_id')));
     }
 
     // Changing a company's ownership must never transfer previously submitted contact details.

@@ -15,6 +15,8 @@ enum NoticeTopic: string
     case Expiration = 'expiration';
     case WeeklyPerformance = 'weekly_performance';
     case Upgrades = 'upgrades';
+    case ApplicationUpdates = 'application_updates';
+    case ApplicantActivity = 'applicant_activity';
     case FollowUp = 'application_follow_up';
     case MessageReports = 'message_reports';
     case MessageSafety = 'message_safety';
@@ -49,6 +51,8 @@ enum NoticeTopic: string
             self::Expiration => 'Listing expiration reminders',
             self::WeeklyPerformance => 'Weekly performance digest',
             self::Upgrades => 'Upgrade receipts, refunds and expiration',
+            self::ApplicationUpdates => 'Quick Apply confirmations and updates',
+            self::ApplicantActivity => 'New applications, withdrawals and interview replies',
             self::FollowUp => 'Application follow-up reminders',
             self::MessageReports => 'Private message review queue',
             self::MessageSafety => 'Message report decisions and sending limits',
@@ -92,12 +96,12 @@ enum NoticeTopic: string
             self::Companies => $user->can(['employer-portal', 'company.own.view']),
             self::Listings, self::Expiration, self::WeeklyPerformance => $user->can(['employer-portal', 'jobs.own.view']),
             self::MessageReports => $user->can(['admin.access', 'messages.moderate']),
-            self::HiringTeam, self::RecruitingFollowUp => $user->can(['employer-portal', 'jobs.own.view', 'applications.own.view']),
+            self::ApplicantActivity, self::HiringTeam, self::RecruitingFollowUp => $user->can(['employer-portal', 'jobs.own.view', 'applications.own.view']),
             self::InterviewDay, self::InterviewHour, self::InterviewResponse, self::Interviews => $user->can('use-interviews'),
             self::MessageSafety, self::Messages => $user->can('use-messages'),
             self::Inquiries => $user->can(['candidate-portal', 'profile.own.view']),
             self::InquiryResponses, self::Upgrades => $user->can('employer-portal'),
-            self::FollowUp => $user->can(['candidate-portal', 'applications.own.view']),
+            self::ApplicationUpdates, self::FollowUp => $user->can(['candidate-portal', 'applications.own.view']),
             self::Matches, self::Following => $user->can(['candidate-portal', 'job-alerts.own.view']),
             self::CompanyQueue => $user->can(['admin.access', 'employers.view']),
             self::JobQueue => $user->can(['admin.access', 'employers.view', 'jobs.view', 'jobs.moderate']),

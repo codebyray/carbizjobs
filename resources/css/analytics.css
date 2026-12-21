@@ -49,6 +49,15 @@
 .analytics-rates div + div { border-left: 1px solid var(--stroke) }
 .analytics-rates span, .analytics-labels { color: var(--secondary); font-size: 13px; font-weight: 600 }
 .analytics-rates strong { font-size: 24px }
+.application-performance { margin-bottom: 22px }
+.application-performance .analytics-rates { grid-template-columns: repeat(4, minmax(0,1fr)) }
+.application-performance .analytics-rates div { align-content: start }
+.application-performance small, .application-performance > p { color: var(--secondary); font-size: 13px }
+.application-performance > p { border-top: 1px solid var(--stroke); padding: 14px 18px }
+@media (max-width: 880px) {
+    .application-performance .analytics-rates { grid-template-columns: repeat(2, minmax(0,1fr)); row-gap: 20px }
+    .application-performance .analytics-rates div:nth-child(3) { border-left: none }
+}
 .analytics-row { display: grid; grid-template-columns: minmax(200px, 3fr) repeat(5, minmax(88px, 1fr)); gap: 10px; padding: 15px 22px; align-items: center }
 .analytics-row > span { text-align: right; font-weight: 600 }
 .analytics-row + .analytics-row { border-top: 1px solid var(--stroke) }

@@ -78,7 +78,7 @@ final class ListingEvents
             'source' => $source,
             'visitor_id' => $event === 'save' ? null : self::visitor(),
             'created_at' => $at,
-            'unique_day' => in_array($event, ['view', 'impression'], true) ? $at->toDateString() : null,
+            'unique_day' => in_array($event, ['view', 'impression', 'apply_view', 'apply_start', 'apply_submit'], true) ? $at->toDateString() : null,
         ];
     }
 }

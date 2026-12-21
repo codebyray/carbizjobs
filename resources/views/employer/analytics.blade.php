@@ -115,6 +115,37 @@
                 </div>
             </section>
         </div>
+        @if ($applications && (! $listing || $listing->acceptsOnSite() || $applications->received || $applications->starts || $applications->viewers))
+            <section class="portal-section application-performance">
+                <header class="portal-section-title">
+                    <h2><flux:icon.paper-airplane class="size-5"/> Quick Apply</h2>
+                    <a class="em-link" href="{{ route('employer.applicants.index', ['listing' => $listing?->id]) }}">Applicants →</a>
+                </header>
+                <div class="analytics-rates">
+                    <div>
+                        <span>Applications received</span>
+                        <strong>{{ number_format($applications->received) }}</strong>
+                        <small>Includes later withdrawals</small>
+                    </div>
+                    <div>
+                        <span>Form starts</span>
+                        <strong>{{ number_format($applications->starts) }}</strong>
+                        <small>{{ number_format($applications->starts - $applications->completed) }} incomplete</small>
+                    </div>
+                    <div>
+                        <span>Completion rate</span>
+                        <strong>{{ $applications->completion }}</strong>
+                        <small>{{ number_format($applications->completed) }} of {{ number_format($applications->starts) }} starts</small>
+                    </div>
+                    <div>
+                        <span>Application conversion</span>
+                        <strong>{{ $applications->conversion }}</strong>
+                        <small>{{ number_format($applications->converted) }} of {{ number_format($applications->viewers) }} viewing sessions</small>
+                    </div>
+                </div>
+                <p>Rates count each job once per browser session. The view or form start and the submission must occur in this period. Switching devices can leave a start incomplete.</p>
+            </section>
+        @endif
         @if ($listing)
             @if ($insight)
                 <x-employer.insight :insight="$insight"/>
@@ -161,7 +192,7 @@
             <summary>How these numbers are counted</summary>
             <p>Impressions count a job card visible for one second or more. Listing views count opened jobs. Each counts once per job and browser session each UTC day. Traffic sources reflect the first view of that job each day.</p>
             <p>Unique viewers count each session once across the selected jobs and dates. Daily counts can include returning viewers. Saves count new bookmarks, even if removed later. {{ $week ? 'New followers count company follows created during this week that still exist, including paused updates.' : 'Followers are current company totals.' }}</p>
-            <p>Link clicks include repeat visits to application or job details links. Click-through is the share of viewers who clicked the same job after viewing it during this period. Completed applications are only known to the destination site.</p>
+            <p>Link clicks include repeat visits to application or job details links. Click-through is the share of viewers who clicked the same job after viewing it during this period. Applications completed on external sites aren’t tracked.</p>
             <p>{{ $week ? 'This digest covers a completed Monday through Sunday in UTC. Demo jobs and inactive companies are excluded.' : 'Today is included and still in progress.' }} Before event tracking began, only first views, link clicks and remaining bookmarks were available. Historical impressions and traffic sources are unavailable.</p>
         </details>
     </div>

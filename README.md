@@ -320,6 +320,14 @@ Quick Apply lets employers ask up to three job-related questions on each on-site
 
 A candidate can apply once per listing, even after withdrawal or renewal. Duplicate the listing for a new round of applications. The owner can mark an application reviewed from the listing. Candidates see their submission, review and withdrawal dates at `/submitted-applications`. Withdrawal removes employer access without erasing the candidate’s receipt. Private tracking and messaging remain independent. Back up submissions before a rollback and restore external destinations on all on-site listings, including soft-deleted ones.
 
+### Application updates and conversion
+
+The existing scheduler runs `notifications:deliver` every minute. Keep its queue worker running. Candidates can choose email and inbox delivery for Quick Apply confirmations, reviews, interview invitations and decisions in **Notifications → Preferences**. Employers have separate preferences for new applications, withdrawals and replies. Messages link to a private receipt or inbox. They exclude applicant details, files and employer identity.
+
+In **Applicants**, the listing owner can preview and send one phone, video or in-person invitation and a final rejection. The candidate can respond once on the receipt. An interested reply prompts the employer to arrange a time by email. It does not book a meeting or grant messaging access. A rejection closes any pending invitation. Private recruiting stages and notes do not trigger candidate updates.
+
+Under **Analytics → Quick Apply**, applications received counts submissions in the selected period, including later withdrawals. Rates use tracked sessions from deployment forward. Each session counts once per job in the period. Conversion measures an on-site job view followed by submission. Completion measures a form open followed by submission. Both events must occur during the selected period in the same session. Incomplete starts can include device changes and applications finished outside the period. Off-site applications are excluded. A dash indicates no eligible views or starts.
+
 ## Employer applicant management
 
 Run `php artisan migrate` and rebuild assets. Use **Applicants** at `/applicants` on the app host or **Manage applicants** on a listing. Filter by job, review status, assignment, pipeline membership or resume. Search compares authorized, decrypted snapshots in batches, using the submitted name and email without a plaintext index. Narrow the job filter for large inboxes.

@@ -64,3 +64,13 @@ label.apply-document { justify-content: start }
     #application-options:not(.filters-expanded) { display: none }
     .applicant-actions .em-btn.primary { width: 100% }
 }
+
+.application-message { background: var(--surface); border-radius: 10px; padding: 14px 16px; line-height: 1.6 }
+.applicant-actions .application-message { flex-basis: 100% }
+.applicant-actions .application-message strong { color: var(--blue); display: block; margin-bottom: 4px }
+@media (max-width: 620px) {
+    .interview-reply form, .interview-reply .em-btn { width: 100% }
+    .submission-panel li { flex-direction: column; align-items: start; gap: 2px }
+    .submission-panel :is(summary, .submission-row) { flex-wrap: wrap }
+    .submission-panel :is(summary, .submission-row) .em-main { flex-basis: 100% }
+}

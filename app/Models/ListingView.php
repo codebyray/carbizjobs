@@ -20,7 +20,12 @@ class ListingView extends Model
         if ($job instanceof JobListing) {
             $job->views()->firstOrCreate(['visitor_id' => ListingEvents::visitor()]);
         }
-        ListingEvents::record($job, 'view', $source ?? ListingEvents::source($request));
+        $source ??= ListingEvents::source($request);
+        ListingEvents::record($job, 'view', $source);
+        // Capture the application method at view time, even if the job changes later.
+        if ($job instanceof JobListing && $job->acceptsOnSite()) {
+            ListingEvents::record($job, 'apply_view', $source);
+        }
     }
 
     public static function countable(Request $request, JobListing|ExternalJob $job): bool
