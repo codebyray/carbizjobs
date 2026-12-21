@@ -34,7 +34,7 @@
                         <flux:icon :icon="$icon" class="size-4"/>{{ $label }}<span>{{ $count }}</span>
                     </a>
                 @endforeach
-                <button type="button" class="em-link" @click="$refs.create.showModal()"><flux:icon.plus class="size-4"/> New list</button>
+                <button type="button" class="em-btn compact primary" @click="$refs.create.showModal()"><flux:icon.plus class="size-4"/> New list</button>
             </nav>
             @include('employer.shortlists.list-dialog', ['editing' => null])
         </aside>
@@ -44,12 +44,12 @@
                     <h2>{{ $title }} <span class="shortlist-count">{{ $candidates->total() }}</span></h2>
                     @if ($selected)
                         <div class="em-row" x-data>
-                            <button type="button" class="em-link" @click="$refs.rename.showModal()"><flux:icon.pencil-square class="size-4"/> Rename</button>
+                            <button type="button" class="em-btn compact" @click="$refs.rename.showModal()"><flux:icon.pencil-square class="size-4"/> Rename</button>
                             @include('employer.shortlists.list-dialog', ['editing' => $selected])
                             <form method="POST" action="{{ route('employer.shortlists.delete', $selected) }}"
                                   data-confirm="Delete “{{ $selected->name }}”? All candidates and notes will stay in All saved.">
                                 @csrf @method('DELETE')
-                                <button class="em-link danger"><flux:icon.trash class="size-4"/> Delete list</button>
+                                <button class="em-btn compact danger"><flux:icon.trash class="size-4"/> Delete list</button>
                             </form>
                         </div>
                     @endif

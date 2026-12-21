@@ -140,7 +140,7 @@
                             <label>Highlights<textarea :name="'experience['+i+'][description]'" x-model="job.description" rows="3" maxlength="800"></textarea></label>
                             <label class="em-check"><input type="checkbox" :name="'experience['+i+'][visible]'" value="1" x-model="job.visible"> Show this role</label>
                             <label class="em-check" x-show="job.visible"><input type="checkbox" :name="'experience['+i+'][show_company]'" value="1" :disabled="!job.visible" x-model="job.show_company"> Show company name</label>
-                            <button type="button" class="em-link justify-self-start" @click="jobs.splice(i,1)">Remove role</button>
+                            <button type="button" class="em-btn compact danger justify-self-start" @click="jobs.splice(i,1)">Remove role</button>
                         </fieldset>
                     </template>
                     <button type="button" class="em-btn" x-show="jobs.length < 12" @click="jobs.push({title:'',company:'',period:'',description:'',visible:false,show_company:false})">

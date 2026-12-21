@@ -6,7 +6,14 @@
             <p>{{ $guest ? 'We’ll email you a link to confirm your request and read replies.' : 'Track the conversation in My requests. We’ll send updates according to your notification preferences.' }}</p>
         </div>
     </div>
-    <div class="support-grid">
+    @php
+        $priorities = [
+            'low' => 'A suggestion or minor issue that can wait.',
+            'normal' => 'A question about your account, a job or an application.',
+            'high' => 'You’re blocked from applying, posting a job or meeting a deadline.',
+        ];
+    @endphp
+    <div class="support-grid support-create">
         <form action="{{ route($guest ? 'guest.support.store' : 'support.store') }}" method="POST" enctype="multipart/form-data" class="em-card em-fields" data-ticket-form
               x-data="{ category: @js(old('category', request()->query('category', ''))) }">
             @csrf
@@ -28,8 +35,8 @@
                 </label>
                 <label>Priority
                     <select name="priority" required>
-                        @foreach (['low' => 'Low', 'normal' => 'Normal', 'high' => 'High'] as $key => $label)
-                            <option value="{{ $key }}" @selected(old('priority', 'normal') === $key)>{{ $label }}</option>
+                        @foreach ($priorities as $key => $description)
+                            <option value="{{ $key }}" @selected(old('priority', 'normal') === $key)>{{ \App\Models\SupportTicket::PRIORITIES[$key] }}</option>
                         @endforeach
                     </select>
                 </label>
@@ -55,17 +62,35 @@
                 <a href="{{ route($guest ? 'help.index' : 'support.index') }}" class="em-btn">Cancel</a>
             </div>
         </form>
-        <aside>
-            <section class="em-card em-fields">
-                <div class="em-kicker">Before you send</div>
-                <h2>Help us investigate</h2>
-                <p>Include the job link, company name or order reference if you have one. A screenshot of a problem can help.</p>
-                <p>Leave out passwords, recovery codes, card details and private applicant information.</p>
+        <aside class="support-stack support-guide" aria-label="Request tips">
+            <section class="em-card support-tips">
+                <h2><span class="support-symbol"><flux:icon.light-bulb class="size-5"/></span>What to include</h2>
+                <dl>
+                    <dt>Where it happened</dt>
+                    <dd>Share the page or job link, company name or order number.</dd>
+                    <dt>What you expected</dt>
+                    <dd>Tell us what you were trying to do.</dd>
+                    <dt>What happened instead</dt>
+                    <dd>List the steps you took and any error messages you saw.</dd>
+                    <dt>Screenshots and files</dt>
+                    <dd>Hide passwords, recovery codes, payment details and private applicant information before attaching files.</dd>
+                </dl>
+            </section>
+            <section class="em-card">
+                <h2><span class="support-symbol"><flux:icon.signal class="size-5"/></span>Priority guide</h2>
+                <dl class="support-priorities">
+                    @foreach (array_reverse($priorities) as $key => $description)
+                        <dt class="priority-{{ $key }}">{{ \App\Models\SupportTicket::PRIORITIES[$key] }}</dt>
+                        <dd>{{ $description }}</dd>
+                    @endforeach
+                </dl>
+            </section>
+            <div class="support-resources">
+                <a class="em-link" href="{{ route('help.index') }}">Browse help articles →</a>
                 @if ($guest)
                     <p>Already have an account? <a class="em-link" href="{{ route('login') }}">Sign in</a> to keep requests together.</p>
                 @endif
-                <a class="em-link" href="{{ route('help.index') }}">Browse help articles →</a>
-            </section>
+            </div>
         </aside>
     </div>
 </x-support-layout>

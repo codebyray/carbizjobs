@@ -15,7 +15,7 @@
         @endforeach
     </nav>
     <form class="application-select" method="GET" action="{{ route('candidate.applications.index') }}">
-        <select name="status" class="em-btn" aria-label="Filter applications by status" onchange="this.form.requestSubmit()">
+        <select name="status" aria-label="Filter applications by status" onchange="this.form.requestSubmit()">
             <option value="active" @selected($filter === 'active')>Active ({{ $active }})</option>
             @foreach (App\Enums\ApplicationStatus::cases() as $status)
                 <option value="{{ $status->value }}" @selected($filter === $status->value)>{{ $status->label() }} ({{ $counts[$status->value] ?? 0 }})</option>

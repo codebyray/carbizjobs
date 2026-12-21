@@ -8,7 +8,7 @@
 .company-directory .board-hero p { margin: 12px 0 24px; text-wrap: balance }
 .company-search {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 130px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) var(--location-width, 130px) minmax(0, 1fr) auto;
     align-items: center;
     padding: 7px;
     background: white;
@@ -16,6 +16,7 @@
     color: var(--ink);
     box-shadow: 0 8px 25px #020d221f;
 }
+.company-search:has(select[name=state]) { --location-width: 180px }
 .company-search label {
     display: flex;
     align-items: center;
@@ -23,6 +24,7 @@
     padding-inline: 16px;
     min-width: 0;
 }
+.company-search label:nth-child(3) { padding-inline: 8px 4px }
 .company-search label + label { border-left: 1px solid #d3dce6 }
 .company-search :is(input,select) { width: 100%; min-width: 0; height: 36px; font-size: 16px }
 .company-search input::placeholder, .company-search svg { color: #607189 }
@@ -54,12 +56,9 @@
 .follow-action { flex: none }
 .board .follow-button {
     display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 8px 13px;
-    background: white; color: #0668bc; font-size: 14px; font-weight: 650; border-radius: 9px;
-    border: 1px solid #bfd8f1; min-height: 39px; white-space: nowrap;
+    font-size: 14px; font-weight: 650; border-radius: 9px;
+    border: 1px solid transparent; min-height: 39px; white-space: nowrap;
 }
-.board .follow-button[aria-pressed=true] { background: #e9f5ff; border-color: #b2dbff }
-.board .follow-button:hover { color: white; background: #0668bc; border-color: #0668bc }
-.board .follow-button[aria-pressed=true]:hover { color: #a42727; background: #fff5f5; border-color: #f3caca }
 .follow-heading .follow-button { padding: 8px; min-width: 40px; font-size: 13px; gap: 4px }
 .follow-heading .follow-button[aria-pressed=true] svg { display: none }
 @media (max-width: 359px) {
@@ -95,10 +94,10 @@
     .company-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
     .company-search label { padding-inline: 10px }
     .company-search .board-button { padding-inline: 16px }
-    .company-search { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 108px minmax(0, 1fr) auto }
+    .company-search { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) var(--location-width, 120px) minmax(0, 1fr) auto }
 }
 @media (max-width: 860px) {
-    .company-search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px; row-gap: 8px }
+    .company-search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--location-width, 120px); row-gap: 8px }
     .company-search label:nth-child(4) { grid-column: 1 / 3; border-left: 0 }
     .company-search .board-button { min-height: 44px }
 }
@@ -112,7 +111,7 @@
     .company-grid { grid-template-columns: minmax(0, 1fr); gap: 15px }
     .company-card { padding-inline: 17px }
     .company-card .company-identity { padding-block: 17px }
-    .company-search { grid-template-columns: minmax(0, 1fr) 105px; row-gap: 0; padding: 9px }
+    .company-search { grid-template-columns: minmax(0, 1fr) var(--location-width, 120px); row-gap: 0; padding: 9px }
     .company-search label { height: 48px }
     .company-search label:first-child, .company-search label:nth-child(4), .company-search button { grid-column: 1 / -1 }
     .company-search label:nth-child(2), .company-search label:nth-child(4) { border: 0; border-top: 1px solid var(--line) }
@@ -128,4 +127,8 @@
 @media (max-width: 365px) {
     .company-search label:nth-child(2) { gap: 6px; padding-inline: 6px }
     .company-search input::placeholder { font-size: 14px }
+}
+@media (max-width: 350px) {
+    .company-search { grid-template-columns: minmax(0, 1fr) }
+    .company-search label:nth-child(3) { border-left: 0 }
 }

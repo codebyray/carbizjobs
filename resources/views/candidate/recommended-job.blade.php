@@ -37,7 +37,7 @@
             @endif
             <form method="POST" action="{{ route('candidate.recommendations.dismiss', $target) }}">
                 @csrf @method('PUT')
-                <button class="dismiss-job" aria-label="Not interested in {{ $job->title }}">Not interested</button>
+                <button class="em-btn" aria-label="Not interested in {{ $job->title }}">Not interested</button>
             </form>
         </div>
     @endunless

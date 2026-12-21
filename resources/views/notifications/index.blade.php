@@ -10,7 +10,7 @@
             @if (auth()->user()->inbox()->whereNull('read_at')->exists())
                 <form method="POST" action="{{ route('notifications.read-all') }}" class="ms-auto self-center">
                     @csrf
-                    <button class="em-link text-sm">Mark all as read</button>
+                    <button class="em-btn compact">Mark all as read</button>
                 </form>
             @endif
         </nav>
@@ -30,7 +30,7 @@
                     </div>
                     <form method="POST" action="{{ route('notifications.status',$notice->id) }}">
                         @csrf @method('PATCH')
-                        <button class="em-link text-sm" name="read" value="{{ $notice->read_at ? 0 : 1 }}">{{ $notice->read_at ? 'Mark unread' : 'Mark read' }}</button>
+                        <button class="em-btn compact" name="read" value="{{ $notice->read_at ? 0 : 1 }}">{{ $notice->read_at ? 'Mark unread' : 'Mark read' }}</button>
                     </form>
                 </article>
             @empty

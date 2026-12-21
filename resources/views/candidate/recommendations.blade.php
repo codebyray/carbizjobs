@@ -26,7 +26,7 @@
         <form class="message" method="POST" action="{{ route('candidate.recommendations.dismiss', session('dismissed')) }}">
             @csrf @method('DELETE')
             <span role="status">Job hidden from recommendations.</span>
-            <button class="em-link">Undo</button>
+            <button class="em-btn compact">Undo</button>
         </form>
     @endif
     @foreach (['Direct listings' => $direct, 'Partner listings' => $partners] as $title => $jobs)

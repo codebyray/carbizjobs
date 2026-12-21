@@ -46,7 +46,7 @@
                 <h2 class="text-2xl font-bold">{{ number_format($profiles->total()) }} {{ Str::plural('candidate', $profiles->total()) }}</h2>
                 <div class="flex flex-wrap items-center gap-3">
                     @if (array_filter($filters))<a class="font-semibold text-blue-700" href="{{ route('candidates.index') }}">Clear filters</a>@endif
-                    <select name="workplace" form="candidate-search" aria-label="Work preference" class="rounded-lg border border-slate-200 bg-white p-2" onchange="this.form.requestSubmit()">
+                    <select name="workplace" form="candidate-search" aria-label="Work preference" onchange="this.form.requestSubmit()">
                         <option value="">Any work preference</option>
                         @foreach (CandidateProfile::WORKPLACES as $key => $text)
                             <option value="{{ $key }}" @selected($filters['workplace'] === $key)>{{ $text }}</option>

@@ -92,7 +92,7 @@ new #[Title('Security settings')] class extends Component {
 
     <x-pages::settings.layout :heading="__('Update password')" :subheading="__('Choose a unique password. Saving will sign you out on other devices.')">
         <div class="mt-5">
-            <flux:button icon="computer-desktop" :href="route('security.sessions')">Review sessions and sign-ins</flux:button>
+            <flux:button variant="filled" class="solid-secondary" icon="computer-desktop" :href="route('security.sessions')">Review sessions and sign-ins</flux:button>
         </div>
         <form method="POST" wire:submit="updatePassword" class="mt-6 space-y-6">
             <flux:input

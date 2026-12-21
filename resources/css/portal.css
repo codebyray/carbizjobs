@@ -126,9 +126,7 @@
 .portal .em-badge.pending { color: var(--warning) }
 .portal .em-badge:is(.suspended,.rejected) { color: var(--negative) }
 .portal .em-badge.draft { color: var(--action) }
-.portal .employer .em-btn.primary { background: #076fc7; box-shadow: 0 2px 4px #0559981a }
-.portal .employer .em-btn.primary:hover { background: #055da8 }
-.portal .employer .em-btn.danger:hover { background: color-mix(in srgb, var(--negative) 10%, var(--panel)) }
+
 .portal .em-fields :is(input,select,textarea) { border-color: color-mix(in srgb, var(--secondary) 30%, var(--panel)) }
 .portal .em-fields hr { border-color: var(--stroke) }
 .portal .em-fields :is(input,select,textarea):focus { border-color: var(--action); outline: 3px solid color-mix(in srgb, var(--action) 20%, transparent); outline-offset: 0 }
@@ -248,7 +246,7 @@
     color: var(--text);
     padding-inline: 12px;
     border-radius: 9px;
-    height: 43px;
+    height: var(--field-height);
     min-width: 0;
 }
 .portal-filter label { flex: 1 }

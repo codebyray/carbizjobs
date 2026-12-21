@@ -55,7 +55,7 @@
             </div>
             <footer>
                 <button type="button" class="em-btn" autofocus @click="$refs.dialog.close()" :disabled="busy">Cancel</button>
-                <button type="submit" @class(['em-btn primary', 'restrict' => $restrict]) :disabled="busy">
+                <button type="submit" @class(['em-btn primary', 'danger' => $action === 'ban', 'suspend-action' => $action === 'suspend']) :disabled="busy">
                     {{ $support ? 'Confirm and send' : ($note ? 'Save note' : $label) }}
                 </button>
             </footer>

@@ -42,7 +42,8 @@ test('members can submit, view and follow their requests and the team receives a
     $this->get(route('support.index'))->assertRedirect(route('login'));
     $this->actingAs($this->member)->get(route('help.index'))->assertSee(route('support.create'));
     $this->get(route('support.index'))->assertOk()->assertSee('No support requests yet');
-    $this->get(route('support.create'))->assertOk()->assertSee('Attach files');
+    $this->get(route('support.create'))->assertOk()->assertSee('Attach files')
+        ->assertSee('What to include')->assertSee('Priority guide')->assertDontSee('value="urgent"', false);
     $this->post(route('support.store'), $this->data + ['user_id' => $this->other->id, 'assigned_to' => $this->staff->id])
         ->assertSessionHas('notice');
     $ticket = SupportTicket::sole();
@@ -91,7 +92,8 @@ test('staff notes and their files stay private and cannot be forged by requester
 
 test('guest access needs confirmation, the link is one time and signed, and grants expire', function () {
     $this->get(route('help.index'))->assertSee(route('guest.support.create'));
-    $this->get(route('guest.support.create'))->assertOk()->assertSee('Email confirmation link');
+    $this->get(route('guest.support.create'))->assertOk()->assertSee('Email confirmation link')
+        ->assertSee('What to include')->assertSee('Priority guide')->assertSee('Browse help articles');
     $this->post(route('guest.support.store'), $this->guestData + ['attachments' => [UploadedFile::fake()->image('guest.png')]])->assertSessionHas('notice');
     $ticket = SupportTicket::sole();
     $show = route('guest.support.show', $ticket);

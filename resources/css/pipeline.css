@@ -15,9 +15,8 @@
 .pipeline-switch { gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--stroke); border-radius: 10px }
 .pipeline-switch a { font-size: 14px; font-weight: 600; color: var(--secondary); border-radius: 7px; padding: 7px 12px }
 .pipeline-switch a[aria-current], .pipeline-switch a:hover { color: var(--action); background: color-mix(in srgb,var(--action) 11%,var(--panel)) }
-.pipeline-arrows button { padding: 10px; background: var(--panel); border: 1px solid var(--stroke); border-radius: 50% }
+.pipeline-arrows button { padding: 10px; border-radius: 50% }
 .pipeline-arrows button:disabled { opacity: .45; cursor: default }
-.pipeline-arrows button:enabled:hover { color: var(--action); border-color: currentColor }
 .pipeline-hint { margin-bottom: 15px; font-size: 14px }
 .pipeline-board {
     display: grid; grid-auto-flow: column; grid-auto-columns: clamp(258px,24%,320px); gap: 14px;
@@ -106,7 +105,6 @@
 .hiring-member-row .em-main { flex: 1 1 190px; overflow-wrap: anywhere }
 .hiring-member-row .em-badge { margin-inline-start: 6px }
 .hiring-picker { max-width: 100% }
-.hiring-picker select { background: var(--panel); border: 1px solid var(--stroke); border-radius: 9px; min-height: 40px; padding: 6px 12px; max-width: 100%; font-size: 14px; font-weight: 600 }
 .hiring-access { display: grid; gap: 18px; padding: 22px; font-size: 14px }
 .hiring-access p { margin-top: 4px; color: var(--secondary); line-height: 1.6 }
 .hiring-invite { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) 140px auto; align-items: end }

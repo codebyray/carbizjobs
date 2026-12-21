@@ -28,7 +28,6 @@
                 <option value="{{ $miles }}" @selected((string) $miles === $radius)>{{ $miles ? $miles.' miles' : 'Exact' }}</option>
             @endforeach
         </select>
-        <flux:icon.chevron-down />
     </label>
     <button class="board-button" type="submit">Search jobs</button>
 </form>

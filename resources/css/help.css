@@ -87,11 +87,9 @@
 .help-vote-buttons { display: flex; gap: 12px }
 .help-vote-buttons button {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 0 16px; min-height: 42px; border-radius: 11px; border: 1px solid #52627a;
+    padding: 0 16px; min-height: 42px; border-radius: 11px; border: 1px solid transparent;
     color: white; font-weight: 600; font-size: 14px;
 }
-.help-vote-buttons button:hover { background: #17304f; border-color: #8bbde9 }
-.help-vote-buttons button[aria-pressed=true] { background: #e7f4ff; border-color: #e7f4ff; color: #075b9f }
 .help-vote-buttons button[aria-pressed=true] svg { fill: currentColor }
 .help-feedback[aria-busy=true] button { cursor: wait }
 .help-admin-row .help-vote-counts { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 6px }

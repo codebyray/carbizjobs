@@ -40,7 +40,7 @@
 .listing-actions .demo-note { font-size: 14px; margin: 0; padding: 12px 15px; background: #edf6ff; border-radius: 9px; line-height: 1.5 }
 .listing-actions .job-action { width: 100% }
 .listing-share { display: flex; flex-wrap: wrap; gap: 10px }
-.listing-share .job-action { flex: 1 0 auto; width: auto; color: #066ac4 }
+.listing-share .job-action { flex: 1 0 auto; width: auto }
 .listing-secondary { display: grid; gap: 22px }
 .listing-company-actions, .listing-related a { justify-content: space-between; gap: 14px; margin-top: 18px; flex-wrap: wrap }
 .listing-company-actions > a:first-child, .listing-related a, .listing-more a { color: #066ac4; font-weight: 600 }

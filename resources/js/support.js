@@ -27,6 +27,7 @@ function updateAttachments(input, files) {
         const item = document.createElement('li');
         const button = document.createElement('button');
         button.type = 'button';
+        button.className = 'em-btn compact danger';
         button.textContent = 'Remove';
         button.setAttribute('aria-label', 'Remove ' + file.name);
         button.addEventListener('click', () => {

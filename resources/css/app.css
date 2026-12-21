@@ -29,6 +29,7 @@
 @import "./admin-audit.css";
 @import "./quality.css";
 @import '../../vendor/livewire/flux/dist/flux.css';
+@import "./controls.css";
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

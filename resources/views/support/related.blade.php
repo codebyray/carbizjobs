@@ -8,7 +8,7 @@
                 <div class="support-record" x-data="supportLookup(@js(route('admin.support.records', $type)))">
                     <div class="em-row">
                         <strong>{{ ucfirst($type) }}</strong>
-                        @unless($fixed)<button class="em-link ms-auto" type="button" @click="open = !open" :aria-expanded="open" x-text="open ? 'Cancel' : '{{ $link ? 'Change' : 'Link '.$type }}'"></button>@endunless
+                        @unless($fixed)<button class="em-btn compact ms-auto" type="button" @click="open = !open" :aria-expanded="open" x-text="open ? 'Cancel' : '{{ $link ? 'Change' : 'Link '.$type }}'"></button>@endunless
                     </div>
                     @if ($link)
                         <div class="em-row">

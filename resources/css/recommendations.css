@@ -24,8 +24,6 @@
 }
 .match-reasons svg { margin-top: 2px }
 .recommended-job > .em-row { grid-area: 1 / 2 / 3 / 3 }
-.dismiss-job { color: var(--secondary); font-size: 14px; font-weight: 600; min-height: 42px }
-.dismiss-job:hover { text-decoration: underline; color: var(--text) }
 .recommendation-preview .recommended-job { grid-template-columns: minmax(0, 1fr); align-content: start; border: 0 }
 .recommendation-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px }
 .recommendation-filters span {

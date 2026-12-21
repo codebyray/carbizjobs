@@ -1,28 +1,26 @@
 .candidate-bookmark :is(button, a:not([hidden])) {
     display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-    min-height: 44px; padding: 10px 16px; background: white; color: #075fae;
-    border: 1px solid #c1d9f5; border-radius: 9px; font-weight: 650; font-size: 15px; cursor: pointer;
+    min-height: 44px; padding: 10px 16px;
+    border: 1px solid transparent; border-radius: 9px; font-weight: 650; font-size: 15px; cursor: pointer;
 }
 .candidate-bookmark.compact :is(button,a:not([hidden])) { padding: 7px 11px; min-height: 36px; font-size: 14px }
-.candidate-bookmark a:not([hidden]), .candidate-bookmark button:hover { background: #eaf5ff }
 .candidate-bookmark button:disabled { opacity: .6; cursor: wait }
 .shortlist-layout {
     display: grid; grid-template-columns: minmax(210px, 22%) minmax(0,1fr);
     align-items: start; gap: 22px;
 }
 .shortlist-nav { display: grid; gap: 3px; padding: 12px; max-height: 65vh; overflow-y: auto }
-.shortlist-nav :is(a,button), .shortlist-layout button.em-link {
+.shortlist-nav :is(a,button) {
     display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600;
+    padding: 10px 12px; border-radius: 9px;
 }
-.shortlist-nav :is(a,button) { padding: 10px 12px; border-radius: 9px }
 .shortlist-nav select { display: none }
 .shortlist-nav svg { flex: none }
-.shortlist-nav a:hover, .shortlist-nav button:hover { background: var(--subtle) }
+.shortlist-nav a:hover { background: var(--subtle) }
 .shortlist-nav a[aria-current], .shortlist-tags a, .shortlist-count, .shortlist-initials {
     color: var(--action); background: color-mix(in srgb, var(--action) 10%, var(--panel));
 }
 .shortlist-nav span { margin-left: auto; font-size: 13px }
-.shortlist-layout button.danger { color: var(--negative) }
 .shortlist-search {
     padding: 18px 20px; display: grid; grid-template-columns: minmax(170px, 1fr) 160px 140px 145px auto;
     align-items: center; gap: 10px; background: var(--subtle);

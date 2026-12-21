@@ -26,7 +26,7 @@
                         <form class="em-row" method="POST" action="{{ route('candidate.following.update', $follow->employer_id) }}">
                             @csrf @method('PATCH')
                             <input type="hidden" name="page" value="{{ $follows->currentPage() }}">
-                            <select name="frequency" class="em-btn" aria-label="Updates for {{ $company?->name ?? $follow->name }}">
+                            <select name="frequency" aria-label="Updates for {{ $company?->name ?? $follow->name }}">
                                 @foreach (['daily' => 'Daily', 'weekly' => 'Weekly', 'paused' => 'Paused'] as $value => $label)
                                     <option value="{{ $value }}" @selected(($follow->is_enabled ? $follow->frequency : 'paused') === $value)>{{ $label }}</option>
                                 @endforeach

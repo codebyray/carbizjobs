@@ -90,7 +90,7 @@ new class extends Component {
                 <flux:button
                     x-show="showRecoveryCodes"
                     icon="arrow-path"
-                    variant="filled"
+                    variant="filled" class="solid-secondary"
                     wire:click="regenerateRecoveryCodes"
                 >
                     {{ __('Regenerate codes') }}

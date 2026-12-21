@@ -39,12 +39,8 @@
 .employer :is(.em-btn, .board-button) {
     width: fit-content; min-height: 42px; gap: 7px; justify-content: center;
     padding: 10px 17px; font-weight: 650; font-size: 14px; border-radius: 9px;
-    background: var(--surface); border: 1px solid var(--line);
+    border: 1px solid transparent;
 }
-.employer .em-btn:hover { background: var(--soft) }
-.employer :is(.em-btn.primary, .board-button) { color: white; background: #076fc7; border-color: transparent }
-.employer :is(.em-btn.primary, .board-button):hover { background: #045fab }
-.em-btn.danger { color: var(--danger) }
 .em-link, .em-footer a:hover { color: var(--blue); font-weight: 600 }
 .em-link:hover, .em-footer a:hover { text-decoration: underline }
 .em-card, .em-stats {

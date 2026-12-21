@@ -41,13 +41,12 @@
 }
 .department-menu a { font-size: 14px; border-radius: 7px; padding: 10px 14px }
 .department-menu a:hover { background: #edf6ff }
-.board-nav :is(a, button):not(.board-button):hover, .board-clear { color: var(--blue) }
+.board-nav :is(a, button):not(.board-button):hover { color: var(--blue) }
 .board-actions { gap: 25px }
 .board .board-button {
-    display: inline-flex; justify-content: center; align-items: center; background: var(--blue); color: white;
+    display: inline-flex; justify-content: center; align-items: center;
     border-radius: 9px; gap: 8px; padding: 0 20px; min-height: 44px; font-weight: 600; transition: background .2s;
 }
-.board .board-button:hover { background: #055cb2 }
 .board-nav .mobile-only { display: none }
 .board-hero {
     background-color: #071529;
@@ -70,8 +69,7 @@
 .board-hero .board-search .location-picker, .board-hero .board-search .search-radius { border-left: 1px solid #d3dce6 }
 .board-search svg { width: 22px; height: 22px; stroke-width: 1.8 }
 .board-search label.search-radius { position: relative; flex: 0 0 124px; padding: 0 }
-.search-radius select { appearance: none; background: transparent; width: 100%; font-size: 16px; height: 32px; padding: 0 16px; color: var(--ink) }
-.search-radius svg { position: absolute; right: 16px; pointer-events: none; width: 16px; height: 16px }
+.search-radius select { width: 100%; font-size: 16px; height: 32px; padding-inline-start: 16px; color: var(--ink) }
 .board-search input { color: var(--ink); width: 100%; height: 32px; min-width: 0; font-size: 16px }
 .board-search input::placeholder { color: #657187; opacity: 1 }
 .board-search input:focus { outline: none }
@@ -111,16 +109,12 @@
 .choice-search input { border: 1px solid var(--line); border-radius: 7px; width: 100%; padding: 8px 10px }
 .filter-actions { display: flex; align-items: center; gap: 14px; padding: 9px 13px; border-top: 1px solid var(--line); background: #f7f9fc }
 .filter-actions button:first-child { margin-right: auto }
-.filter-actions button:not(.board-button):hover { color: var(--blue) }
 .filter-actions .board-button { min-height: 33px; padding-inline: 14px; border-radius: 7px }
 .board-sort { margin-left: auto; color: var(--muted); position: relative; gap: 7px; font-size: 14px }
 .board-sort select {
-    appearance: none; background: none; border: 0; color: var(--ink); height: 39px;
-    font-weight: 600; padding-right: 21px; field-sizing: content;
+    font-weight: 600; field-sizing: content;
 }
-.board-sort svg { position: absolute; right: 0; pointer-events: none }
-.board-clear { font-size: 14px; font-weight: 600 }
-.board-clear:hover { text-decoration: underline }
+.board-clear { color: var(--blue); font-size: 14px; font-weight: 600 }
 .board-results { padding-block: 31px 72px; min-height: 380px; min-width: 0; scroll-margin-top: 70px }
 .search-summary { margin-bottom: 24px; color: var(--muted); overflow-wrap: anywhere; display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
 .search-summary strong { color: var(--ink); font-weight: 600; margin-right: 6px }
@@ -136,12 +130,9 @@
 .section-head { justify-content: space-between; margin-bottom: 18px }
 .rail-buttons { gap: 9px }
 .rail-buttons button, .dismiss {
-    display: grid; place-items: center; background: white; border: 1px solid #d7e0eb;
-    height: 35px; width: 35px; border-radius: 50%; color: #1c3552;
+    display: grid; place-items: center; height: 35px; width: 35px; border-radius: 50%;
 }
 .rail-buttons svg { width: 17px; stroke-width: 2.25 }
-.rail-buttons button:disabled { color: #a5b2bf; cursor: default }
-.rail-buttons button:enabled:hover, .dismiss:hover { background: #e6f4ff; border-color: #b4daff }
 .featured-rail {
     --gap: 18px;
     display: grid; grid-auto-flow: column; gap: var(--gap); grid-auto-columns: calc((100% - 2 * var(--gap)) / 3);
@@ -195,17 +186,10 @@
 .preview-actions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-top: 16px }
 .job-action {
     display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
-    padding: 8px; border: 1px solid #cbd8e8; border-radius: 9px; font-size: 14px; font-weight: 600;
+    padding: 8px; border: 1px solid transparent; border-radius: 9px; font-size: 14px; font-weight: 600;
 }
-.job-action svg { flex: none; color: #076bc3 }
+.job-action svg { flex: none }
 .preview-actions > :last-child:nth-child(odd) { grid-column: 1/-1 }
-.preview-actions .preview-view, .job-action:hover { color: #065fae; background: #eff7ff; border-color: #98c9f5 }
-.preview-actions .preview-view:hover { background: #dfedff }
-.preview-actions .is-primary { background: var(--blue); border-color: transparent; color: white }
-.preview-actions .is-primary:hover { background: #055cb2; color: white; border-color: transparent }
-.preview-actions .is-primary svg, .job-report-action svg, .job-save-action svg { color: inherit }
-.job-report-action { color: var(--muted) }
-.job-report-action:hover { background: #fff5f6; color: #ae263e; border-color: #ecb7bf }
 .job-action:disabled { cursor: wait; opacity: .65 }
 @media (max-width: 450px) {
     .preview-actions { gap: 8px }
@@ -260,9 +244,8 @@ html:has(.report-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
     .board-filters .board-wrap { gap: 12px }
     .board-search label { padding: 0 9px; gap: 8px }
     .board-search .board-button { padding-inline: 15px }
-    .board-search label.search-radius { flex-basis: 105px }
+    .board-search label.search-radius { flex-basis: 115px }
     .search-radius select { padding-inline: 10px }
-    .search-radius svg { right: 9px }
     .board-search input::placeholder { font-size: 14px }
     .board-footer span { width: 100% }
 }
@@ -279,13 +262,11 @@ html:has(.report-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
     .board-search > label:first-child, .board-search .board-button { grid-column: 1 / -1 }
     .board-search label.search-radius::before { content: ""; position: absolute; height: 55%; border-left: 1px solid var(--line) }
     .search-radius select { height: 44px }
-    .search-radius svg { right: 4px }
     .board-search label { height: 46px; padding-inline: 9px; gap: 10px }
     .board-hero .board-search .location-picker, .board-hero .board-search .search-radius { border: 0; border-top: 1px solid var(--line) }
     .board-search .board-button { min-height: 44px; margin-top: 6px }
     .board-search svg { width: 19px }
     .board-filters .board-wrap { gap: 10px; padding-bottom: 12px }
-    .board-sort select { height: 24px }
     .featured-rail { grid-auto-columns: 100%; --gap: 12px }
     .board-results { padding-block: 24px 44px }
     .board h2 { font-size: 21px; gap: 7px }
@@ -310,7 +291,7 @@ html:has(.report-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
     .board * { transition: none }
 }
 .board .mobile-filters { display: none }
-.all-heading { display: flex; align-items: center; gap: 15px; margin-block: 32px 24px }
+.all-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 15px; margin-block: 32px 24px }
 .board .all-heading h1 { font-size: 34px; display: flex; align-items: center; gap: 12px }
 .all-layout { display: grid; grid-template-columns: 270px minmax(0,1fr); gap: 30px; align-items: start; padding-bottom: 48px }
 .all-layout .board-results { padding-top: 0; scroll-margin-top: 24px }
@@ -368,7 +349,7 @@ html:has(.report-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
     .sidebar-search label.search-radius::before { display: none }
 }
 @media (width < 405px) {
-    .all-heading .job-count { display: none }
+    .all-heading .job-count, .all-heading .board-sort span { display: none }
 }
 
 .board .company-name .paid-label { font-size: 11px; font-weight: 650; color: #476482; margin-left: 5px }
@@ -376,9 +357,8 @@ html:has(.report-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
 .job-save {
     position: relative; justify-self: end; align-self: center;
     display: grid; place-items: center; margin: -7px; width: 36px; height: 36px;
-    border-radius: 50%; color: #556579; background: #f1f5f9;
+    border-radius: 50%;
 }
-.job-save:hover, .job-save[aria-pressed=true] { background: #e0f1ff; color: #076bc3 }
 .feature-card .job-save { align-self: end }
 .board-candidate { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; margin-bottom: 20px }
 .board-candidate a { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; color: #0468be }
