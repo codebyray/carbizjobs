@@ -9,9 +9,12 @@
                 <h1>Recruiting pipeline</h1>
                 <p>Track candidates by position. Stages, notes and follow-ups are private to your account.</p>
             </div>
-            @if ($canEdit)
-                <button class="em-btn primary" type="button" data-open-add aria-haspopup="dialog"><flux:icon.plus class="size-4"/> Add candidate</button>
-            @endif
+            <div class="em-row">
+                <a class="em-btn" href="{{ route('employer.analytics.recruiting', Arr::only($filters,['company','listing'])) }}"><flux:icon.chart-bar class="size-4"/> Recruiting analytics</a>
+                @if ($canEdit)
+                    <button class="em-btn primary" type="button" data-open-add aria-haspopup="dialog"><flux:icon.plus class="size-4"/> Add candidate</button>
+                @endif
+            </div>
         </div>
         <form class="pipeline-filters em-card em-fields" action="{{ route('employer.pipeline.index') }}" method="GET" role="search">
             <input type="hidden" name="view" value="{{ $view }}">

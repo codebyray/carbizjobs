@@ -107,7 +107,7 @@
                             <h2 class="mt-5">Hiring</h2>
                         @endif
                         @can('jobs.own.view')
-                            <flux:sidebar.item icon="chart-bar" :href="route('employer.analytics')" :current="request()->routeIs('employer.analytics')">Analytics</flux:sidebar.item>
+                            <flux:sidebar.item icon="chart-bar" :href="route('employer.analytics')" :current="request()->routeIs('employer.analytics', 'employer.analytics.*')">Analytics</flux:sidebar.item>
                         @endcan
                         @if (auth()->user()->can('jobs.own.create') && \App\Models\PlatformSetting::option('posting'))
                             <flux:sidebar.item icon="plus-circle" :href="route('employer.listings.create')" :current="request()->routeIs('employer.listings.create')">

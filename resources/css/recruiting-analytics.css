@@ -1,0 +1,60 @@
+.recruiting-filters {
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto auto;
+    gap: 16px; align-items: end; margin-bottom: 22px; padding: 16px 22px;
+}
+.recruiting-filters label { color: var(--secondary); font-size: 13px; font-weight: 600 }
+.recruiting-filters select { width: 100%; margin-top: 6px; color: var(--text); text-overflow: ellipsis }
+.recruiting-filters a { line-height: 44px }
+.recruiting-summary .portal-metric:hover { border-color: var(--stroke); color: var(--secondary) }
+.recruiting-count { display: block; color: var(--secondary); font-size: 12px; font-weight: 500 }
+.recruiting-summary .metric-symbol svg { color: inherit }
+.recruiting-summary small { display: block; margin-top: 4px; font-size: 12px; font-weight: 500 }
+.recruiting-switch { display: flex; padding: 3px; background: var(--subtle); border-radius: 10px }
+.recruiting-switch :is(a, button) {
+    color: var(--secondary); font-weight: 600; font-size: 13px; cursor: pointer;
+    padding: 6px 10px; border-radius: 8px;
+}
+.recruiting-switch :is(a, button):hover { color: var(--action) }
+.recruiting-switch :is([aria-pressed=true], [aria-current]) {
+    color: var(--action); background: var(--panel); box-shadow: 0 1px 3px #07152824;
+}
+.recruiting-stages { width: 100%; font-size: 14px }
+.recruiting-stages :is(th, td) { text-align: right; padding: 10px; border-bottom: 1px solid var(--stroke) }
+.recruiting-stages thead { color: var(--secondary); font-size: 13px; background: var(--subtle) }
+.recruiting-stages th { font-weight: 600 }
+.recruiting-stages th:first-child { text-align: left; padding-left: 22px }
+.recruiting-stages :is(th, td):last-child { padding-right: 22px }
+.recruiting-bar { display: flex; align-items: center; justify-content: end; gap: 8px }
+.recruiting-bar span:first-child { width: 100px; background: var(--subtle); border-radius: 5px }
+.recruiting-bar span:last-child { min-width: 55px }
+.recruiting-bar i { display: block; height: 7px; background: var(--action); border-radius: inherit }
+.recruiting-caption { font-size: 13px; padding: 16px 22px; line-height: 1.6; color: var(--secondary) }
+.recruiting-outcomes { padding: 22px 22px 0 }
+.recruiting-stack { display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 16px }
+.recruiting-outcome {
+    display: grid; align-items: center; grid-template-columns: auto 1fr auto; gap: 10px;
+    padding: 11px 0; border-bottom: 1px solid var(--stroke); font-size: 14px;
+}
+.recruiting-outcome i { width: 10px; height: 10px; border-radius: 50% }
+.recruiting-outcomes .accepted { background: var(--positive) }
+.recruiting-outcomes .pending { background: var(--action) }
+.recruiting-outcomes .declined { background: var(--negative) }
+.recruiting-outcomes .expired { background: var(--secondary) }
+.recruiting-outcomes .withdrawn { background: var(--warning) }
+@media (max-width: 1320px) {
+    .recruiting-summary { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .recruiting-bar span:first-child { width: 50px }
+}
+@media (max-width: 940px), (min-width: 1024px) and (max-width: 1180px) {
+    .recruiting-report .analytics-panels { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 680px) {
+    .recruiting-filters { grid-template-columns: minmax(0, 1fr) auto; padding: 16px; gap: 12px }
+    .recruiting-filters label { grid-column: 1 / -1 }
+    .recruiting-bar span:first-child { display: none }
+    .recruiting-stages :is(th, td) { padding: 10px 4px; font-size: 12px }
+    .recruiting-stages th:first-child { padding-left: 10px }
+    .recruiting-stages :is(th, td):last-child { padding-right: 10px }
+    .recruiting-caption { padding: 14px 16px }
+    .recruiting-summary small { font-size: 11px }
+}

@@ -1,0 +1,161 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\HiringStage;
+use App\Models\Interview;
+use App\Models\PipelineEntry;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+
+final class RecruitingAnalytics
+{
+    private const EMPTY_TOTALS = [
+        'entries' => 0, 'hired' => 0, 'rejected' => 0, 'hiringSeconds' => 0, 'timedHires' => 0,
+        'invited' => 0, 'accepted' => 0, 'declined' => 0, 'pending' => 0, 'expired' => 0, 'withdrawn' => 0,
+    ];
+
+    public function __construct(
+        private User $owner,
+        private CarbonImmutable $start,
+        private CarbonImmutable $end,
+        private ?int $company,
+        private ?int $listing,
+    ) {}
+
+    public function report(): array
+    {
+        $stages = [];
+        foreach (HiringStage::cases() as $stage) {
+            $stages[$stage->value] = [
+                'label' => $stage->label(), 'reached' => 0, 'advanced' => 0, 'current' => 0,
+                'visits' => 0, 'seconds' => 0, 'waitingSeconds' => 0,
+            ];
+        }
+
+        $positions = [];
+        $this->period(PipelineEntry::accessibleTo($this->owner))
+            ->when($this->company, fn ($q, $id) => $q->where('employer_id', $id))
+            ->select(['id', 'job_listing_id', 'employer_id', 'stage', 'created_at'])
+            ->with(['activities' => fn ($q) => $q->whereNotNull('stage')->where('created_at', '<=', $this->end)
+                ->orderBy('created_at')->orderBy('id')->select(['id', 'pipeline_entry_id', 'stage', 'previous_stage', 'created_at'])])
+            ->eachById(function (PipelineEntry $entry) use (&$positions, &$stages) {
+                $id = $entry->job_listing_id;
+                $positions[$id] ??= self::EMPTY_TOTALS + ['company' => $entry->employer_id];
+                $this->track($entry, $positions[$id], $stages);
+            }, 250);
+
+        // Invitations have their own sent date and can outlive removal of a pipeline card.
+        $invites = $this->period(Interview::visibleTo($this->owner))
+            ->whereHas('contact', fn ($q) => $q->where('sender_id', $this->owner->id)
+                ->when($this->company, fn ($q, $id) => $q->where('employer_id', $id)))
+            ->join('job_listings as jobs', 'jobs.id', '=', 'interviews.job_listing_id')
+            ->select(['interviews.job_listing_id', 'jobs.employer_id'])
+            ->selectRaw("case when interviews.starts_at is not null then 'accepted'
+                when interviews.status = 'declined' then 'declined'
+                when interviews.status = 'cancelled' then 'withdrawn'
+                when interviews.active_until <= ? then 'expired' else 'pending' end as outcome, count(*) as amount", [$this->end])
+            ->groupBy('interviews.job_listing_id', 'jobs.employer_id', 'outcome')->toBase()->get();
+
+        foreach ($invites as $row) {
+            $id = $row->job_listing_id;
+            $positions[$id] ??= self::EMPTY_TOTALS + ['company' => $row->employer_id];
+            $positions[$id]['invited'] += $row->amount;
+            $positions[$id][$row->outcome] += $row->amount;
+        }
+
+        $totals = self::EMPTY_TOTALS;
+        $companies = [];
+        foreach ($positions as $position) {
+            $id = $position['company'];
+            $companies[$id] ??= self::EMPTY_TOTALS;
+            foreach (array_keys(self::EMPTY_TOTALS) as $key) {
+                $companies[$id][$key] += $position[$key];
+                $totals[$key] += $position[$key];
+            }
+        }
+
+        return compact('totals', 'stages') + ['breakdown' => ['listing' => $positions, 'company' => $companies]];
+    }
+
+    private function period(Builder $query): Builder
+    {
+        return $query->whereBetween($query->qualifyColumn('created_at'), [$this->start, $this->end])
+            ->when($this->listing, fn ($q, $id) => $q->where($q->qualifyColumn('job_listing_id'), $id));
+    }
+
+    private function track(PipelineEntry $entry, array &$position, array &$stages): void
+    {
+        $position['entries']++;
+        $first = $entry->activities->first();
+        $stage = $first?->previous_stage ?? $first?->stage ?? $entry->stage;
+        $since = $entry->created_at->timestamp;
+        $seen = [$stage->value => true];
+        $advanced = [];
+        $rank = array_flip(array_keys($stages));
+
+        foreach ($entry->activities as $event) {
+            $next = $event->stage;
+            if ($stage === $next) {
+                continue;
+            }
+            $at = max($since, $event->created_at->timestamp);
+            $key = $stage->value;
+            if (! in_array($stage, PipelineEntry::CLOSED, true)) {
+                $stages[$key]['seconds'] += $at - $since;
+                $stages[$key]['visits']++;
+                if ($next !== HiringStage::Rejected && $rank[$next->value] > $rank[$key]) {
+                    $advanced[$key] = true;
+                }
+            }
+            $seen[$next->value] = true;
+            $stage = $next;
+            $since = $at;
+        }
+
+        // Count each entry once per stage, including moves backwards and later re-entry.
+        foreach (array_keys($seen) as $key) {
+            $stages[$key]['reached']++;
+        }
+        foreach (array_keys($advanced) as $key) {
+            $stages[$key]['advanced']++;
+        }
+        $stages[$entry->stage->value]['current']++;
+        if ($entry->stage === HiringStage::Hired) {
+            $position['hired']++;
+            // A card created as hired has no observed hiring interval.
+            if ($stage === HiringStage::Hired && count($seen) > 1) {
+                $position['timedHires']++;
+                $position['hiringSeconds'] += $since - $entry->created_at->timestamp;
+            }
+        } elseif ($entry->stage === HiringStage::Rejected) {
+            $position['rejected']++;
+        } else {
+            $stages[$entry->stage->value]['waitingSeconds'] += max(0, $this->end->timestamp - $since);
+        }
+    }
+
+    public static function rate(int $part, int $total): string
+    {
+        return $total ? rtrim(rtrim(number_format(100 * $part / $total, 1), '0'), '.').'%' : '—';
+    }
+
+    public static function average(int $seconds, int $count): string
+    {
+        if (! $count) {
+            return '—';
+        }
+        $average = $seconds / $count;
+        if ($average < 60) {
+            return '<1 min';
+        }
+        if ($average < 3600) {
+            return round($average / 60).' min';
+        }
+        $days = $average >= 86400;
+        $value = round($average / ($days ? 86400 : 3600), 1);
+
+        return $value.($days ? ($value == 1 ? ' day' : ' days') : ' hr');
+    }
+}

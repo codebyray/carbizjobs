@@ -42,6 +42,7 @@
                 </nav>
             </div>
         </div>
+        @include('employer.analytics-tabs')
         <div class="analytics-metrics" role="group" aria-label="Choose a chart">
             @foreach ($metrics as $key => [$label, $icon])
                 @php

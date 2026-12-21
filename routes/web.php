@@ -29,6 +29,7 @@ use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\ListingController;
 use App\Http\Controllers\Employer\OrderController;
 use App\Http\Controllers\Employer\PipelineController;
+use App\Http\Controllers\Employer\RecruitingAnalyticsController;
 use App\Http\Controllers\Employer\ShortlistController;
 use App\Http\Controllers\EmployerFollowController;
 use App\Http\Controllers\HelpCenterController;
@@ -263,6 +264,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         });
 
         Route::get('analytics', AnalyticsController::class)->middleware('can:jobs.own.view')->name('analytics');
+        Route::get('analytics/recruiting', RecruitingAnalyticsController::class)
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.recruiting');
         Route::get('locations/{zip}', [CompanyController::class, 'location'])->where('zip', '[0-9]{5}')->name('location');
         Route::get('companies', [CompanyController::class, 'index'])->middleware('can:company.own.view')->name('companies.index');
         Route::get('companies/{company}/preview', [CompanyProfileController::class, 'preview'])
