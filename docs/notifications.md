@@ -49,6 +49,16 @@ For each channel, the first matching digest records the candidate, direct listin
 
 During rollout, stop old workers, migrate and start workers on the new code before enabling follow requests. Older code treats every subscription as a saved search. Before reverting the code, stop workers and back up both tables. Reversing the migration deletes follow rows and delivery history while preserving regular searches.
 
+## Recruiting reminders
+
+**Notification preferences** has independent Inbox and Email switches for each interview reminder window, unanswered invitations and employer follow-ups. Until the user saves specific preferences, the interview reminder switches inherit the existing invitation channel choices.
+
+- Confirmed interviews have two windows. The first opens 24 hours before the start and ends an hour before. The second covers the final hour. Both participants receive the current reminder, including for short-notice bookings. An unanswered replacement offer preserves the existing appointment. Accepting a replacement resets both windows for the new start.
+- After 24 hours without an answer, an offer with future options prompts the candidate and alerts the employer once. A candidate request for new times prompts only the employer after 24 hours. Sending new options restarts this clock.
+- Employer follow-ups start at 9 a.m. Eastern on the selected date. An outstanding item gets one overdue alert at 9 a.m. Eastern the next day. A missed run catches up with the current window only. Follow-ups never message candidates.
+
+The scheduler rechecks each record under a lock. Muted windows are processed once. Delivery checks the current date or appointment, permissions, visibility and email preferences again. Notices omit candidate names, private notes, meeting links, phone numbers and addresses. Appointment reminders include the time in the interview’s time zone.
+
 ## Operations
 
 Apply migrations, use a persistent queue connection and configure the mail transport. Run the Laravel scheduler every minute and supervise `php artisan queue:work`. Restart workers after releases. Use a development mail catcher locally.
@@ -59,6 +69,8 @@ Apply migrations, use a persistent queue connection and configure the mail trans
 | `php artisan admins:weekly-digest` | Prepare missing administrator digests after a missed run. The unique recipient and week key prevents duplicates. |
 | `php artisan employers:weekly-digest --dry-run` | Count eligible employers still missing a digest for the previous complete week. No messages are created. |
 | `php artisan employers:weekly-digest` | Prepare missing notices after a missed Monday run. The unique employer and week key prevents duplicates. |
+| `php artisan recruiting:remind --dry-run` | Count unprocessed reminder windows before access and preference checks. One record can have multiple recipients. |
+| `php artisan recruiting:remind` | Every five minutes. Process interview reminders, unanswered invitations and employer follow-ups. |
 | `php artisan notifications:remind --dry-run` | Count deadline events in the current windows before deduplication and recipient preferences. |
 | `php artisan notifications:deliver --dry-run` | Count pending portal emails without dispatching them. |
 | `php artisan notifications:remind` | Hourly. Process candidate follow-ups and create listing reminders near seven days, one day and expiration, plus timed placement end notices. Skip local samples and one-time bumps. |

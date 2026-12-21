@@ -33,6 +33,15 @@
         <span class="em-badge draft">{{ $card->stage->label() }}</span>
     @endcan
     <div class="pipeline-meta">
+        @if ($card->follow_up_on)
+            <button type="button" class="em-badge {{ $card->follow_up_on->toDateString() < now(\App\Models\PipelineEntry::TIMEZONE)->toDateString() ? 'rejected' : 'pending' }}" data-details="{{ route('employer.pipeline.show', $card) }}" aria-haspopup="dialog">
+                <flux:icon.calendar-days class="size-4"/> {{ $card->followUpLabel() }}
+            </button>
+        @elseif (auth()->user()->can('applications.own.update') && !in_array($card->stage, \App\Models\PipelineEntry::CLOSED, true))
+            <button type="button" class="em-link" data-details="{{ route('employer.pipeline.show', $card) }}" aria-haspopup="dialog">
+                <flux:icon.calendar-days class="size-4"/> Follow up
+            </button>
+        @endif
         <button type="button" data-details="{{ route('employer.pipeline.show', $card) }}" aria-haspopup="dialog" class="em-link">
             <flux:icon.clock class="size-4"/> Activity @if ($card->notes_count) · {{ $card->notes_count }} {{ Str::plural('note', $card->notes_count) }} @endif
         </button>

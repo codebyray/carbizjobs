@@ -36,10 +36,12 @@ final class PipelineController
             'company' => 'nullable|integer|min:1',
             'listing' => 'nullable|integer|min:1',
             'stage' => ['nullable', Rule::enum(HiringStage::class)],
+            'follow' => 'nullable|in:scheduled,due,overdue',
+            'entry' => 'nullable|integer|min:1',
             'candidate' => 'nullable|integer|min:1',
             'page' => 'nullable|integer|min:1|max:100000',
         ]);
-        $filters = array_filter(Arr::except($data, ['page', 'candidate']), fn ($value) => filled($value));
+        $filters = array_filter(Arr::except($data, ['page', 'candidate', 'entry']), fn ($value) => filled($value));
         $board = ($filters['view'] ?? 'board') === 'board';
         $companies = $viewer->employers()->where('status', EmployerStatus::Active)->orderBy('name')->get(['id', 'name']);
         $jobs = $viewer->jobListings()->whereIn('employer_id', $companies->modelKeys())
@@ -50,13 +52,20 @@ final class PipelineController
             abort_if(! $job || (isset($filters['company']) && $job->employer_id !== (int) $filters['company']), 404);
         }
 
+        $today = now(PipelineEntry::TIMEZONE)->toDateString();
         $query = PipelineEntry::accessibleTo($viewer)
+            ->when($filters['follow'] ?? null, function ($q, $filter) use ($today) {
+                $q->whereNotNull('follow_up_on')->orderBy('follow_up_on');
+                if ($filter !== 'scheduled') {
+                    $q->whereDate('follow_up_on', $filter === 'due' ? '<=' : '<', $today);
+                }
+            })
             ->when($filters['company'] ?? null, fn ($q, $id) => $q->where('employer_id', $id))
             ->when($filters['listing'] ?? null, fn ($q, $id) => $q->where('job_listing_id', $id))
             ->when($filters['stage'] ?? null, fn ($q, $stage) => $q->where('stage', $stage))
             ->when(isset($filters['q']), fn ($q) => $q->whereHas('profile', fn ($profile) => $profile->matching($filters['q'])));
         $stages = isset($filters['stage']) ? [HiringStage::from($filters['stage'])] : HiringStage::cases();
-        $counts = (clone $query)->groupBy('stage')->selectRaw('stage, count(*) as total')->toBase()->pluck('total', 'stage');
+        $counts = (clone $query)->reorder()->groupBy('stage')->selectRaw('stage, count(*) as total')->toBase()->pluck('total', 'stage');
         $query->withCount(['activities as notes_count' => fn ($q) => $q->whereNotNull('note')])->latest('updated_at')->latest('id');
 
         $query->addSelect([
@@ -88,6 +97,7 @@ final class PipelineController
             return response()->json(['html' => view('employer.pipeline.results', $results)->render()]);
         }
 
+        $openEntry = isset($data['entry']) ? PipelineEntry::accessibleTo($viewer)->findOrFail($data['entry']) : null;
         $canEdit = $viewer->can('applications.own.update');
         $candidates = $canEdit ? PipelineEntry::eligibleProfiles($viewer)->orderBy('display_name')
             ->get(['id', 'display_name', 'handle']) : collect();
@@ -95,7 +105,7 @@ final class PipelineController
         $selected = $data['candidate'] ?? null;
         abort_if($selected && ! $candidates->contains('id', (int) $selected), 404);
 
-        return view('employer.pipeline.index', $results + compact('companies', 'jobs', 'canEdit', 'candidates', 'openings', 'selected'));
+        return view('employer.pipeline.index', $results + compact('openEntry', 'companies', 'jobs', 'canEdit', 'candidates', 'openings', 'selected'));
     }
 
     public function show(Request $request, int $entry): View
@@ -163,6 +173,9 @@ final class PipelineController
                 if ($stage === $card->stage) {
                     return;
                 }
+                if ($card->follow_up_on && in_array($stage, PipelineEntry::CLOSED, true)) {
+                    $card->changeFollowUp('cleared');
+                }
                 $card->record($stage, $card->stage);
                 $card->stage = $stage;
             } else {
@@ -173,6 +186,42 @@ final class PipelineController
         });
 
         return response()->json(['message' => isset($data['stage']) ? 'Moved to '.HiringStage::from($data['stage'])->label().'.' : 'Private note added.']);
+    }
+
+    public function followUp(Request $request, int $entry): JsonResponse
+    {
+        $today = now(PipelineEntry::TIMEZONE)->toDateString();
+        $data = $request->validate([
+            'revision' => 'required|integer|min:1',
+            'action' => 'required|in:schedule,complete,clear',
+            'follow_up_on' => ['required_if:action,schedule', 'prohibited_unless:action,schedule', 'date_format:Y-m-d', 'after_or_equal:'.$today],
+        ], ['follow_up_on.after_or_equal' => 'Choose today or a future date in Eastern time.']);
+
+        $message = DB::transaction(function () use ($request, $entry, $data) {
+            $card = $this->lockedEntry($request->user(), $entry, (int) $data['revision']);
+            if (in_array($card->stage, PipelineEntry::CLOSED, true)) {
+                throw ValidationException::withMessages(['action' => 'This position is closed for this candidate.']);
+            }
+
+            if ($data['action'] === 'schedule') {
+                if ($card->follow_up_on?->toDateString() === $data['follow_up_on']) {
+                    return 'Follow-up already scheduled for this date.';
+                }
+                $action = $card->follow_up_on ? 'rescheduled' : 'scheduled';
+            } else {
+                if (! $card->follow_up_on) {
+                    throw ValidationException::withMessages(['action' => 'There is no follow-up to change.']);
+                }
+                $action = $data['action'] === 'complete' ? 'completed' : 'cleared';
+            }
+            $card->changeFollowUp($action, $data['follow_up_on'] ?? null);
+            $card->revision++;
+            $card->saveOrFail();
+
+            return 'Follow-up '.$action.'.';
+        });
+
+        return response()->json(['message' => $message]);
     }
 
     public function remove(Request $request, int $entry): JsonResponse

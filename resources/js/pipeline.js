@@ -54,6 +54,12 @@ function setupPipeline() {
         if (!detail.open) detail.showModal();
         detail.scrollTop = 0;
     }
+    if (root.dataset.openEntry) {
+        const url = new URL(location.href);
+        url.searchParams.delete('entry');
+        history.replaceState(history.state, '', url);
+        showDetails(root.dataset.openEntry).catch(() => toast('This entry is unavailable. Refresh the pipeline and try again.', true));
+    }
     detail.addEventListener('close', () => detail.replaceChildren());
 
     root.addEventListener('click', async event => {
@@ -84,7 +90,7 @@ function setupPipeline() {
         if (['hired', 'rejected'].includes(stage)) {
             submit.textContent = 'Mark as ' + stage;
             form.dataset.confirm = card.querySelector('.pipeline-person strong').textContent + ' · ' +
-                card.querySelector('.pipeline-job strong').textContent + '. This is a private change. No message will be sent.';
+                card.querySelector('.pipeline-job strong').textContent + (card.querySelector('.em-badge[data-details]') ? '. This clears the scheduled follow-up' : '') + '. This is a private change. No message will be sent.';
         }
         form.requestSubmit(submit);
     }
@@ -130,7 +136,7 @@ function setupPipeline() {
 
     root.addEventListener('submit', async event => {
         const form = event.target;
-        if (!form.matches('#pipeline-add form,[data-move],[data-note],[data-remove]')) return;
+        if (!form.matches('#pipeline-add form,[data-move],[data-note],[data-follow],[data-remove]')) return;
         event.preventDefault();
         if (busy) return;
         busy = true;
@@ -142,7 +148,7 @@ function setupPipeline() {
         const headers = {Accept: 'application/json'};
         let saved = false;
         try {
-            const response = await fetch(form.action, {
+            const response = await fetch(form.getAttribute('action'), {
                 method: 'POST', body: new FormData(form), headers, redirect: 'error', signal: AbortSignal.timeout(15000),
             });
             const data = await response.json();
@@ -160,7 +166,7 @@ function setupPipeline() {
                 location.assign(data.url);
                 return;
             }
-            if (form.matches('[data-note]') && detail.open) await showDetails(form.action);
+            if (form.matches('[data-note],[data-follow]') && detail.open) await showDetails(form.dataset.follow || form.action);
             else if (dialog) dialog.close();
             const refresh = await fetch(location.href, {headers, signal: AbortSignal.timeout(15000)});
             if (!refresh.ok) throw new Error();

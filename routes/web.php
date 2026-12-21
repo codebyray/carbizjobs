@@ -248,6 +248,7 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                 Route::get('{entry}', 'show')->name('show');
                 Route::middleware(['can:applications.own.update', 'throttle:60,1,pipeline-edit-'])->group(function () {
                     Route::post('/', 'store')->name('store');
+                    Route::patch('{entry}/follow-up', 'followUp')->name('follow-up');
                     Route::patch('{entry}', 'update')->name('update');
                     Route::delete('{entry}', 'remove')->name('remove');
                 });

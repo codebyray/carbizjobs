@@ -14,6 +14,7 @@ use App\Models\JobReport;
 use App\Models\MessageReport;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Services\RecruitingReminders;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -21,7 +22,7 @@ final class PortalNotice extends Notification
 {
     public function __construct(public NoticeTopic $topic, public array $details) {}
 
-    public function isActionable(User $user): bool
+    public function isActionable(User $user, bool $forDelivery = false): bool
     {
         $parameters = $this->details['parameters'];
         $id = $parameters[0] ?? null;
@@ -44,6 +45,7 @@ final class PortalNotice extends Notification
                 'pause' => MessageReport::paused()->where('sender_id', $user->id)->whereKey($this->details['context']['report'])->exists(),
                 'restore' => ! $user->messagingPauseUntil(),
             },
+            NoticeTopic::InterviewDay, NoticeTopic::InterviewHour, NoticeTopic::InterviewResponse, NoticeTopic::RecruitingFollowUp => RecruitingReminders::current($this->topic, $user, $parameters, $this->details['context'], $forDelivery),
             NoticeTopic::Interviews => Interview::visibleTo($user)->whereKey($parameters['interview'])
                 ->where('revision', $this->details['context']['revision'])
                 ->where(fn ($q) => $q->whereIn('status', ['declined', 'cancelled'])->orWhere('active_until', '>', now()))->exists(),

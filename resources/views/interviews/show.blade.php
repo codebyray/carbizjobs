@@ -111,6 +111,9 @@
             @endif
             <a class="em-btn" href="{{ route('messages.show',$contact) }}"><flux:icon.chat-bubble-left-right class="size-4"/> Messages</a>
             @if ($employer)
+                @if ($meeting->pipeline_entry_id && auth()->user()->can('applications.own.update'))
+                    <a class="em-btn" href="{{ route('employer.pipeline.index', ['entry'=>$meeting->pipeline_entry_id]) }}"><flux:icon.calendar-days class="size-4"/> Pipeline activity & follow-ups</a>
+                @endif
                 <a class="em-link" href="{{ route('employer.pipeline.index',['listing'=>$meeting->job_listing_id]) }}">View recruiting pipeline →</a>
             @endif
         </aside>

@@ -26,6 +26,9 @@
         @endif
     @endif
     @can('applications.own.update')
+        @unless (in_array($card->stage, \App\Models\PipelineEntry::CLOSED, true))
+            @include('employer.pipeline.follow-up')
+        @endunless
         <form data-note method="POST" action="{{ route('employer.pipeline.update', $card) }}">
             @csrf @method('PATCH')
             <input type="hidden" name="revision" value="{{ $card->revision }}">
@@ -40,9 +43,11 @@
         <h3 class="font-bold">Activity history</h3>
         @foreach ($history as $event)
             <article>
-                <flux:icon :icon="$event->note !== null ? 'lock-closed' : 'arrows-right-left'" class="size-4 shrink-0"/>
+                <flux:icon :icon="$event->follow_up_action ? 'calendar-days' : ($event->note !== null ? 'lock-closed' : 'arrows-right-left')" class="size-4 shrink-0"/>
                 <div>
-                    @if ($event->note !== null)
+                    @if ($event->follow_up_action)
+                        <strong>Follow-up {{ $event->follow_up_action }} · {{ $event->follow_up_on->format('M j, Y') }}</strong>
+                    @elseif ($event->note !== null)
                         <p class="whitespace-pre-wrap">{{ $event->note }}</p>
                     @elseif ($event->previous_stage)
                         <strong>{{ $event->previous_stage->label() }} → {{ $event->stage->label() }}</strong>

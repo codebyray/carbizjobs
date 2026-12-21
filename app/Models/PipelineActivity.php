@@ -11,6 +11,6 @@ final class PipelineActivity extends Model
 
     protected function casts(): array
     {
-        return ['stage' => HiringStage::class, 'previous_stage' => HiringStage::class, 'note' => 'encrypted'];
+        return ['stage' => HiringStage::class, 'previous_stage' => HiringStage::class, 'note' => 'encrypted', 'follow_up_on' => 'immutable_date'];
     }
 }

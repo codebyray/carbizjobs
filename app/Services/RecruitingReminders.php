@@ -1,0 +1,177 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\NoticeTopic;
+use App\Models\Interview;
+use App\Models\PipelineEntry;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+
+final class RecruitingReminders
+{
+    public function run(bool $preview = false): int
+    {
+        $count = 0;
+        foreach ([NoticeTopic::InterviewDay, NoticeTopic::InterviewHour, NoticeTopic::InterviewResponse, NoticeTopic::RecruitingFollowUp] as $topic) {
+            $due = $this->due($topic);
+            if ($preview) {
+                $count += $due->count();
+
+                continue;
+            }
+
+            $due->select('id')->eachById(function ($row) use ($topic, &$count) {
+                $count += DB::transaction(function () use ($topic, $row) {
+                    $item = $this->due($topic)->lockForUpdate()->find($row->id);
+                    if (! $item) {
+                        return 0;
+                    }
+
+                    // Process muted windows too. Do not change the invitation age, revision or pipeline order.
+                    $item->timestamps = false;
+                    $sent = $item instanceof Interview
+                        ? $this->interview($item, $topic)
+                        : $this->followUp($item);
+                    $item->saveOrFail();
+
+                    return $sent;
+                }, 3);
+            }, 100);
+        }
+
+        return $count;
+    }
+
+    private static function cutoff(): string
+    {
+        $local = now(PipelineEntry::TIMEZONE);
+
+        return ($local->hour < 9 ? $local->subDay() : $local)->toDateString();
+    }
+
+    private function due(NoticeTopic $topic): Builder
+    {
+        if ($topic === NoticeTopic::RecruitingFollowUp) {
+            $day = self::cutoff();
+
+            return PipelineEntry::whereNotIn('stage', PipelineEntry::CLOSED)
+                ->whereNull('overdue_reminded_at')->whereNotNull('follow_up_on')->whereDate('follow_up_on', '<=', $day)
+                ->where(fn ($q) => $q->whereNull('follow_up_reminded_at')->orWhere('follow_up_on', '<', $day));
+        }
+
+        return self::window($topic)->whereNull($this->marker($topic));
+    }
+
+    private function marker(NoticeTopic $topic): string
+    {
+        return match ($topic) {
+            NoticeTopic::InterviewDay => 'day_reminded_at',
+            NoticeTopic::InterviewHour => 'hour_reminded_at',
+            NoticeTopic::InterviewResponse => 'response_reminded_at',
+        };
+    }
+
+    private static function window(NoticeTopic $topic): Builder
+    {
+        $now = now();
+        $query = Interview::where('active_until', '>', $now);
+        if ($topic === NoticeTopic::InterviewResponse) {
+            return $query->whereIn('status', ['proposed', 'requested'])->where('updated_at', '<=', $now->subDay())
+                ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '>', $now));
+        }
+
+        // A replacement proposal does not release the original confirmed appointment.
+        return $topic === NoticeTopic::InterviewDay
+            ? $query->where('starts_at', '>', $now->addHour())->where('starts_at', '<=', $now->addDay())
+            : $query->where('starts_at', '>', $now)->where('starts_at', '<=', $now->addHour());
+    }
+
+    public static function current(NoticeTopic $topic, User $user, array $parameters, array $context, bool $forDelivery): bool
+    {
+        if (! $topic->allowed($user)) {
+            return false;
+        }
+        if ($topic === NoticeTopic::RecruitingFollowUp) {
+            return PipelineEntry::accessibleTo($user)->whereKey($parameters['entry'])
+                ->whereNotIn('stage', PipelineEntry::CLOSED)->whereDate('follow_up_on', $context['date'])
+                ->whereNotNull($context['overdue'] ? 'overdue_reminded_at' : 'follow_up_reminded_at')
+                ->when($forDelivery && ! $context['overdue'], fn ($q) => $q->whereNull('overdue_reminded_at')->whereDate('follow_up_on', self::cutoff()))->exists();
+        }
+
+        // A day-before inbox link still opens a live appointment during the last hour.
+        $query = $forDelivery || $topic === NoticeTopic::InterviewResponse
+            ? self::window($topic)
+            : Interview::where('active_until', '>', now());
+        $meeting = $query->visibleTo($user)->find($parameters['interview']);
+        if (! $meeting) {
+            return false;
+        }
+
+        return $topic === NoticeTopic::InterviewResponse
+            ? $meeting->revision === $context['revision'] && self::awaitingResponse($meeting)
+            : $meeting->starts_at->timestamp === $context['start'];
+    }
+
+    private static function awaitingResponse(Interview $meeting): bool
+    {
+        return $meeting->status === 'requested' || $meeting->availableSlots() !== [];
+    }
+
+    private function interview(Interview $meeting, NoticeTopic $topic): int
+    {
+        $response = $topic === NoticeTopic::InterviewResponse;
+        $field = $this->marker($topic);
+        $meeting->$field = now();
+        if ($response && ! self::awaitingResponse($meeting)) {
+            return 0;
+        }
+
+        $context = $response ? ['revision' => $meeting->revision] : ['start' => $meeting->starts_at->timestamp];
+        $event = 'interview-'.$meeting->id.'-'.($context['revision'] ?? $context['start']);
+        $count = 0;
+        $contact = $meeting->contact;
+
+        foreach ([$contact->sender, $contact->profile->user] as $viewer) {
+            $employer = $viewer->id === $contact->sender_id;
+            if ($response && ! $employer && $meeting->status === 'requested') {
+                continue;
+            }
+            if (! $topic->allowed($viewer) || ! Interview::visibleTo($viewer)->whereKey($meeting->id)->exists()) {
+                continue;
+            }
+            [$title,$message] = match (true) {
+                ! $response => ['Upcoming interview', 'Your confirmed interview starts '.$meeting->starts_at->setTimezone($meeting->timezone)->format('M j, Y \a\t g:i A T').'. Sign in for meeting details.'],
+                $meeting->status === 'requested' => ['New times requested', 'A candidate is waiting for alternative interview times.'],
+                $employer => ['Interview invitation unanswered', 'Your proposed times are still awaiting a response. Review the invitation.'],
+                default => ['Choose an interview time', 'Review the available times or request another option.'],
+            };
+            if (NoticeCenter::send($viewer, $topic, $title, $message, 'interviews.show', ['interview' => $meeting->id], $event, $context)) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    private function followUp(PipelineEntry $card): int
+    {
+        $topic = NoticeTopic::RecruitingFollowUp;
+        $date = $card->follow_up_on->toDateString();
+        $overdue = $date < self::cutoff();
+        if ($overdue) {
+            $card->overdue_reminded_at = now();
+        } else {
+            $card->follow_up_reminded_at = now();
+        }
+        $owner = $card->owner;
+        if (! $topic->allowed($owner) || ! PipelineEntry::accessibleTo($owner)->whereKey($card->id)->exists()) {
+            return 0;
+        }
+
+        return (int) NoticeCenter::send($owner, $topic, $overdue ? 'Recruiting follow-up overdue' : 'Recruiting follow-up due',
+            'Open your private recruiting pipeline to review the follow-up for '.$card->follow_up_on->format('M j, Y').'.',
+            'employer.pipeline.index', ['entry' => $card->id], 'pipeline-'.$card->id.'-'.$date.($overdue ? '-overdue' : '-due'), compact('date', 'overdue'));
+    }
+}

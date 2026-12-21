@@ -12,11 +12,42 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class PipelineEntry extends Model
 {
+    public const TIMEZONE = 'America/New_York';
+
+    public const CLOSED = [HiringStage::Hired, HiringStage::Rejected];
+
     protected $fillable = ['user_id', 'candidate_profile_id', 'job_listing_id'];
 
     protected function casts(): array
     {
-        return ['stage' => HiringStage::class, 'revision' => 'integer'];
+        return ['stage' => HiringStage::class, 'revision' => 'integer', 'follow_up_on' => 'immutable_date'];
+    }
+
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function followUpLabel(): string
+    {
+        $date = $this->follow_up_on->toDateString();
+        $today = now(self::TIMEZONE)->toDateString();
+
+        return match (true) {
+            $date < $today => 'Overdue · '.$this->follow_up_on->format('M j'),
+            $date === $today => 'Due today',
+            default => 'Follow up · '.$this->follow_up_on->format('M j'),
+        };
+    }
+
+    public function changeFollowUp(string $action, ?string $date = null): void
+    {
+        $activity = new PipelineActivity;
+        $activity->follow_up_action = $action;
+        $activity->follow_up_on = $date ?? $this->follow_up_on;
+        $this->activities()->save($activity);
+        $this->follow_up_on = $date;
+        $this->follow_up_reminded_at = $this->overdue_reminded_at = null;
     }
 
     public function profile(): BelongsTo

@@ -149,6 +149,7 @@ final class InterviewController
                 $title = $meeting->starts_at ? 'Interview rescheduled' : 'Interview confirmed';
                 $meeting->starts_at = $time;
                 $meeting->active_until = $time->addMinutes($meeting->duration);
+                $meeting->day_reminded_at = $meeting->hour_reminded_at = null;
                 $meeting->status = 'confirmed';
                 $meeting->slots = [];
             } elseif ($action === 'request') {
@@ -161,6 +162,7 @@ final class InterviewController
                 $meeting->active_until = now();
                 $title = 'Interview '.$meeting->status;
             }
+            $meeting->response_reminded_at = null;
             $meeting->revision++;
             $meeting->saveOrFail();
             $this->notify($meeting, $employer ? $candidate : $owner, $title);

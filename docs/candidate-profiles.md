@@ -66,6 +66,12 @@ Open **Hiring → Recruiting pipeline** at `/pipeline` on the app host. Verified
 - Select **Activity** for encrypted private notes and stage history. A link to messages appears only for an accessible conversation at that company. Removing an entry permanently deletes its notes and history for that position.
 - A hidden profile, suspended account or loss of company approval prevents access. Deleting a profile or position deletes its entries and activity. An outdated edit requires a refresh before retrying.
 
+## Recruiting follow-ups
+
+Select **Follow up** or the date on a pipeline card to set a private follow-up for that position. Use the same dialog to reschedule, mark complete or clear the date. Activity history records each change. Moving to Hired or Rejected clears the date. Interview details also link to the associated card.
+
+The employer dashboard links to outstanding follow-ups. The board and list have **Follow-ups**, **Due now** and **Overdue** tabs. Due now includes today and earlier dates in Eastern time. Overdue includes earlier dates only. Filtered results put the oldest dates first. The [notification guide](notifications.md#recruiting-reminders) covers delivery and preferences.
+
 ## Interview scheduling
 
 Employers start from **Schedule** on a recruiting pipeline card or **Schedule interview** in its Activity dialog. Use a candidate who accepted a contact request from the company that owns the position. Hired and rejected cards cannot start a new invitation. Both participants can manage appointments from **Account → Interviews** on the app host at `/interviews`.

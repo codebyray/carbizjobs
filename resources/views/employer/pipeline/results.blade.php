@@ -1,3 +1,8 @@
+<nav class="em-tabs pipeline-tabs" aria-label="Recruiting follow-ups">
+    @foreach ([''=>'All candidates', 'scheduled'=>'Follow-ups', 'due'=>'Due now', 'overdue'=>'Overdue'] as $key=>$label)
+        <a href="{{ route('employer.pipeline.index', array_filter(['follow'=>$key] + $filters, fn ($value) => filled($value))) }}" @if (($filters['follow'] ?? '') === $key) aria-current="page" @endif>{{ $label }}</a>
+    @endforeach
+</nav>
 <div class="pipeline-toolbar">
     <strong>{{ $counts->sum() }} {{ Str::plural('entry', $counts->sum()) }}</strong>
     <nav class="pipeline-switch" aria-label="Pipeline view">

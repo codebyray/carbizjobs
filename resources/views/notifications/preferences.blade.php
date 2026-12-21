@@ -16,7 +16,11 @@
                 @foreach ($topics as $topic)
                     <div class="grid grid-cols-[1fr_3.5rem_3.5rem] items-center gap-2 border-t border-zinc-200 p-4 dark:border-zinc-700">
                         <span>{{ $topic->label() }}
-                            @if ($topic === \App\Enums\NoticeTopic::WeeklyPerformance)
+                            @if ($topic === \App\Enums\NoticeTopic::InterviewResponse)
+                                <small class="block mt-1">After 24 hours without a reply, including requests for new times.</small>
+                            @elseif ($topic === \App\Enums\NoticeTopic::RecruitingFollowUp)
+                                <small class="block mt-1">At 9 a.m. Eastern on the due date and once the next day if still open. Only you receive these.</small>
+                            @elseif ($topic === \App\Enums\NoticeTopic::WeeklyPerformance)
                                 <small class="block mt-1">Mondays at 9 a.m. Eastern. Includes listing activity, new followers, upcoming expirations and tips.</small>
                             @elseif ($topic === \App\Enums\NoticeTopic::AdminDigest)
                                 <small class="block mt-1">Mondays at 8 a.m. Eastern. Weekly results and open tasks based on your admin access.</small>

@@ -18,6 +18,10 @@ enum NoticeTopic: string
     case FollowUp = 'application_follow_up';
     case MessageReports = 'message_reports';
     case MessageSafety = 'message_safety';
+    case InterviewDay = 'interview_day';
+    case InterviewHour = 'interview_hour';
+    case InterviewResponse = 'interview_response';
+    case RecruitingFollowUp = 'recruiting_follow_up';
     case Interviews = 'interviews';
     case Messages = 'private_messages';
     case Inquiries = 'employer_inquiries';
@@ -47,6 +51,10 @@ enum NoticeTopic: string
             self::FollowUp => 'Application follow-up reminders',
             self::MessageReports => 'Private message review queue',
             self::MessageSafety => 'Message report decisions and sending limits',
+            self::InterviewDay => 'Interview reminders · 24 hours before',
+            self::InterviewHour => 'Interview reminders · 1 hour before',
+            self::InterviewResponse => 'Unanswered interview invitations',
+            self::RecruitingFollowUp => 'Recruiting follow-ups',
             self::Interviews => 'Interview invitations and schedule changes',
             self::Messages => 'Private messages',
             self::Inquiries => 'Employer contact requests',
@@ -82,7 +90,8 @@ enum NoticeTopic: string
             self::Companies => $user->can(['employer-portal', 'company.own.view']),
             self::Listings, self::Expiration, self::WeeklyPerformance => $user->can(['employer-portal', 'jobs.own.view']),
             self::MessageReports => $user->can(['admin.access', 'messages.moderate']),
-            self::Interviews => $user->can('use-interviews'),
+            self::RecruitingFollowUp => $user->can(['employer-portal', 'jobs.own.view', 'applications.own.view']),
+            self::InterviewDay, self::InterviewHour, self::InterviewResponse, self::Interviews => $user->can('use-interviews'),
             self::MessageSafety, self::Messages => $user->can('use-messages'),
             self::Inquiries => $user->can(['candidate-portal', 'profile.own.view']),
             self::InquiryResponses, self::Upgrades => $user->can('employer-portal'),
@@ -102,6 +111,10 @@ enum NoticeTopic: string
     {
         if (in_array($this, [self::AccountStatus, self::Security], true)) {
             return true;
+        }
+
+        if (in_array($this, [self::InterviewDay, self::InterviewHour, self::InterviewResponse], true)) {
+            return $user->notification_preferences[$this->value][$channel] ?? self::Interviews->enabled($user, $channel);
         }
 
         return $user->notification_preferences[$this->value][$channel] ?? ($this !== self::Health || $channel === 'inbox');

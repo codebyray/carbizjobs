@@ -3,11 +3,11 @@
     $view = $board ? 'board' : 'list';
 @endphp
 <x-employer.layout title="Recruiting pipeline">
-    <div class="pipeline" data-pipeline data-added="{{ session('added_entry') }}">
+    <div class="pipeline" data-pipeline @if ($openEntry) data-open-entry="{{ route('employer.pipeline.show',$openEntry) }}" @endif data-added="{{ session('added_entry') }}">
         <div class="em-heading">
             <div>
                 <h1>Recruiting pipeline</h1>
-                <p>Track candidates by position. Stages and notes are private to your account.</p>
+                <p>Track candidates by position. Stages, notes and follow-ups are private to your account.</p>
             </div>
             @if ($canEdit)
                 <button class="em-btn primary" type="button" data-open-add aria-haspopup="dialog"><flux:icon.plus class="size-4"/> Add candidate</button>
@@ -15,6 +15,9 @@
         </div>
         <form class="pipeline-filters em-card em-fields" action="{{ route('employer.pipeline.index') }}" method="GET" role="search">
             <input type="hidden" name="view" value="{{ $view }}">
+            @if (isset($filters['follow']))
+                <input type="hidden" name="follow" value="{{ $filters['follow'] }}">
+            @endif
             <label>Candidate
                 <input type="search" name="q" placeholder="Name, skill or city" maxlength="100" value="{{ $filters['q'] ?? '' }}">
             </label>

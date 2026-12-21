@@ -14,6 +14,13 @@
         <x-portal.metric icon="pencil-square" label="Drafts" :value="$counts->get('draft', 0)" :href="route('dashboard', ['status' => 'draft'])"/>
         <x-portal.metric icon="clipboard-document-list" tone="purple" label="All listings" :value="$counts->sum()" :href="route('dashboard')"/>
     </div>
+    @if ($due)
+        <a class="em-card listing-line" href="{{ route('employer.pipeline.index', ['view'=>'list','follow'=>'due']) }}">
+            <flux:icon.calendar-days class="size-5"/>
+            <span class="em-main"><strong>{{ $due }} recruiting {{ Str::plural('follow-up', $due) }} due</strong></span>
+            <span class="em-link">Review →</span>
+        </a>
+    @endif
     <section class="em-card em-list" aria-label="Your jobs">
         <x-portal.filter :search="$search" :status="$filter" :live="$live" :statuses="\App\Enums\ListingStatus::cases()" />
         @if ($listings->isNotEmpty())

@@ -58,7 +58,7 @@ class DeliverNotice implements ShouldBeUnique, ShouldQueue
             $details['digest'] = (new EmployerDigest($user, $week))->report();
         }
         $message = new PortalNotice($topic, $details);
-        if (! $message->isActionable($user) || ($topic === NoticeTopic::WeeklyPerformance && ! $details['digest'])) {
+        if (! $message->isActionable($user, forDelivery: true) || ($topic === NoticeTopic::WeeklyPerformance && ! $details['digest'])) {
             $notice->update(['mail_status' => 'skipped']);
 
             return;

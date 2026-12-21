@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ListingStatus;
 use App\Models\JobListing;
+use App\Models\PipelineEntry;
 use App\Services\ListingInsights;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -58,6 +59,10 @@ class DashboardController
 
         $insights = ListingInsights::forJobs($listings->items());
 
-        return view('employer.dashboard', compact('insights', 'title', 'listings', 'counts', 'liveCount', 'filter', 'live', 'search'));
+        $due = $request->user()->can('applications.own.view')
+            ? PipelineEntry::accessibleTo($request->user())->whereDate('follow_up_on', '<=', now(PipelineEntry::TIMEZONE)->toDateString())->count()
+            : 0;
+
+        return view('employer.dashboard', compact('due', 'insights', 'title', 'listings', 'counts', 'liveCount', 'filter', 'live', 'search'));
     }
 }
