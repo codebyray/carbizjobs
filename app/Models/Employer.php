@@ -86,6 +86,27 @@ class Employer extends Model
             : Storage::disk('public')->url($this->logo_path);
     }
 
+    public function hiringMembers(): HasMany
+    {
+        return $this->hasMany(HiringMember::class);
+    }
+
+    // Hiring access never grants ownership of the company, its listings or its orders.
+    #[Scope]
+    protected function hiringFor(Builder $query, User $viewer, bool $edit = false): void
+    {
+        $query->where('status', EmployerStatus::Active)->where(function ($companies) use ($viewer, $edit) {
+            $companies->where('user_id', $viewer->id);
+            if ($viewer->can(['employer-portal', 'jobs.own.view', 'applications.own.view']) && (! $edit || $viewer->can('applications.own.update'))) {
+                $companies->orWhere(fn ($shared) => $shared
+                    ->whereHas('user', fn ($owner) => $owner->activePortalMember('employer', ...HiringMember::PERMISSIONS))
+                    ->whereHas('hiringMembers', fn ($members) => $members->whereColumn('hiring_members.owner_id', 'employers.user_id')
+                        ->where('user_id', $viewer->id)->whereNotNull('accepted_at')
+                        ->when($edit, fn ($q) => $q->where('role', 'recruiter'))));
+            }
+        });
+    }
+
     public function reviews(): HasMany
     {
         return $this->hasMany(ModerationReview::class)->whereNull('job_listing_id');

@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers\Employer;
 
-use App\Enums\EmployerStatus;
 use App\Enums\HiringStage;
+use App\Enums\NoticeTopic;
 use App\Models\ContactRequest;
+use App\Models\Employer;
+use App\Models\HiringMember;
 use App\Models\Interview;
+use App\Models\JobListing;
 use App\Models\PipelineEntry;
 use App\Models\User;
+use App\Services\NoticeCenter;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -23,8 +27,8 @@ final class PipelineController
     private const LANE_LIMIT = 10;
 
     private const RELATIONS = [
-        'company:id,name', 'listing:id,title,status,expires_at,city,state_code,employer_id',
-        'profile:id,display_name,headline,handle,city,state_code,photo',
+        'company:id,name', 'assignee:id,name', 'listing:id,title,status,expires_at,city,state_code,employer_id',
+        'profile:id,user_id,display_name,headline,handle,city,state_code,photo',
     ];
 
     public function index(Request $request): View|JsonResponse|RedirectResponse
@@ -37,14 +41,16 @@ final class PipelineController
             'listing' => 'nullable|integer|min:1',
             'stage' => ['nullable', Rule::enum(HiringStage::class)],
             'follow' => 'nullable|in:scheduled,due,overdue',
+            'mine' => 'nullable|boolean',
             'entry' => 'nullable|integer|min:1',
             'candidate' => 'nullable|integer|min:1',
             'page' => 'nullable|integer|min:1|max:100000',
         ]);
         $filters = array_filter(Arr::except($data, ['page', 'candidate', 'entry']), fn ($value) => filled($value));
         $board = ($filters['view'] ?? 'board') === 'board';
-        $companies = $viewer->employers()->where('status', EmployerStatus::Active)->orderBy('name')->get(['id', 'name']);
-        $jobs = $viewer->jobListings()->whereIn('employer_id', $companies->modelKeys())
+        $companies = Employer::hiringFor($viewer)->orderBy('name')->get(['id', 'name']);
+        $editable = $viewer->can('applications.own.update') ? Employer::hiringFor($viewer, true)->pluck('id') : collect();
+        $jobs = JobListing::whereIn('employer_id', $companies->modelKeys())
             ->orderBy('title')->get(['job_listings.id', 'employer_id', 'title', 'job_listings.city', 'job_listings.state_code']);
         abort_if(isset($filters['company']) && ! $companies->contains((int) $filters['company']), 404);
         if (isset($filters['listing'])) {
@@ -53,7 +59,8 @@ final class PipelineController
         }
 
         $today = now(PipelineEntry::TIMEZONE)->toDateString();
-        $query = PipelineEntry::accessibleTo($viewer)
+        $query = PipelineEntry::forTeam($viewer)
+            ->when($filters['mine'] ?? false, fn ($q) => $q->where('assigned_to', $viewer->id))
             ->when($filters['follow'] ?? null, function ($q, $filter) use ($today) {
                 $q->whereNotNull('follow_up_on')->orderBy('follow_up_on');
                 if ($filter !== 'scheduled') {
@@ -66,7 +73,7 @@ final class PipelineController
             ->when(isset($filters['q']), fn ($q) => $q->whereHas('profile', fn ($profile) => $profile->matching($filters['q'])));
         $stages = isset($filters['stage']) ? [HiringStage::from($filters['stage'])] : HiringStage::cases();
         $counts = (clone $query)->reorder()->groupBy('stage')->selectRaw('stage, count(*) as total')->toBase()->pluck('total', 'stage');
-        $query->withCount(['activities as notes_count' => fn ($q) => $q->whereNotNull('note')])->latest('updated_at')->latest('id');
+        $query->withCount(['activities as notes_count' => fn ($q) => $q->readableBy($viewer)->whereNotNull('note')])->latest('updated_at')->latest('id');
 
         $query->addSelect([
             'interview_id' => Interview::visibleTo($viewer)->select('id')->whereColumn('pipeline_entry_id', 'pipeline_entries.id')
@@ -92,16 +99,16 @@ final class PipelineController
             }
         }
 
-        $results = compact('filters', 'counts', 'stages', 'entries', 'board');
+        $results = compact('editable', 'filters', 'counts', 'stages', 'entries', 'board');
         if ($request->expectsJson()) {
             return response()->json(['html' => view('employer.pipeline.results', $results)->render()]);
         }
 
-        $openEntry = isset($data['entry']) ? PipelineEntry::accessibleTo($viewer)->findOrFail($data['entry']) : null;
-        $canEdit = $viewer->can('applications.own.update');
+        $openEntry = isset($data['entry']) ? PipelineEntry::forTeam($viewer)->findOrFail($data['entry']) : null;
+        $canEdit = $viewer->can('applications.own.update') && ($companies->isEmpty() || $editable->isNotEmpty());
         $candidates = $canEdit ? PipelineEntry::eligibleProfiles($viewer)->orderBy('display_name')
             ->get(['id', 'display_name', 'handle']) : collect();
-        $openings = $canEdit ? $viewer->jobListings()->visible()->pluck('job_listings.id') : collect();
+        $openings = $canEdit ? JobListing::whereIn('employer_id', $editable)->visible()->pluck('job_listings.id') : collect();
         $selected = $data['candidate'] ?? null;
         abort_if($selected && ! $candidates->contains('id', (int) $selected), 404);
 
@@ -111,15 +118,19 @@ final class PipelineController
     public function show(Request $request, int $entry): View
     {
         $viewer = $request->user();
-        $card = PipelineEntry::accessibleTo($viewer)->with(self::RELATIONS)->findOrFail($entry);
-        $history = $card->activities()->latest('id')->simplePaginate(15);
-        $conversation = ContactRequest::conversationsFor($viewer)->where('sender_id', $viewer->id)
+        $card = PipelineEntry::forTeam($viewer)->with(self::RELATIONS)->findOrFail($entry);
+        $isOwner = $card->user_id === $viewer->id;
+        $canEdit = $viewer->can('applications.own.update') && Employer::hiringFor($viewer, true)->whereKey($card->employer_id)->exists();
+        $recruiters = $canEdit ? HiringMember::recruiters()->where('employer_id', $card->employer_id)->where('owner_id', $card->user_id)
+            ->where('user_id', '!=', $card->profile->user_id)->with('user:id,name')->get() : collect();
+        $history = $card->activities()->readableBy($viewer)->with(['actor:id,name', 'assignee:id,name'])->latest('id')->simplePaginate(15);
+        $conversation = ! $isOwner ? null : ContactRequest::conversationsFor($viewer)->where('sender_id', $viewer->id)
             ->where('candidate_profile_id', $card->candidate_profile_id)->where('employer_id', $card->employer_id)
             ->latest('id')->value('id');
 
-        $interview = Interview::visibleTo($viewer)->where('pipeline_entry_id', $entry)->where('active_until', '>', now())->first();
+        $interview = ! $isOwner ? null : Interview::visibleTo($viewer)->where('pipeline_entry_id', $entry)->where('active_until', '>', now())->first();
 
-        return view('employer.pipeline.details', compact('card', 'history', 'conversation', 'interview'));
+        return view('employer.pipeline.details', compact('canEdit', 'isOwner', 'recruiters', 'card', 'history', 'conversation', 'interview'));
     }
 
     public function store(Request $request): RedirectResponse|JsonResponse
@@ -133,10 +144,12 @@ final class PipelineController
 
         $card = DB::transaction(function () use ($data, $request) {
             $viewer = $request->user();
-            $listing = $viewer->jobListings()->visible()->lockForUpdate()->findOrFail($data['job_listing_id']);
-            $profile = PipelineEntry::eligibleProfiles($viewer)->lockForUpdate()->findOrFail($data['candidate_profile_id']);
+            $listing = JobListing::visible()->whereHas('employer', fn ($q) => $q->hiringFor($viewer, true))->lockForUpdate()->findOrFail($data['job_listing_id']);
+            $company = Employer::hiringFor($viewer, true)->lockForUpdate()->findOrFail($listing->employer_id);
+            $this->lockRecruiter($company->id, $company->user_id, $viewer);
+            $profile = PipelineEntry::eligibleProfiles($viewer)->where('user_id', '!=', $company->user_id)->lockForUpdate()->findOrFail($data['candidate_profile_id']);
             $card = PipelineEntry::firstOrNew([
-                'user_id' => $viewer->id, 'candidate_profile_id' => $profile->id, 'job_listing_id' => $listing->id,
+                'user_id' => $company->user_id, 'candidate_profile_id' => $profile->id, 'job_listing_id' => $listing->id,
             ]);
             if ($card->exists) {
                 throw ValidationException::withMessages(['candidate_profile_id' => 'This candidate is already in the pipeline for that position.']);
@@ -144,9 +157,9 @@ final class PipelineController
             $card->employer_id = $listing->employer_id;
             $card->stage = HiringStage::from($data['stage']);
             $card->saveOrFail();
-            $card->record($card->stage);
+            $card->record($card->stage, actor: $viewer->id);
             if (filled($data['note'] ?? null)) {
-                $card->record(note: $data['note']);
+                $card->record(note: $data['note'], actor: $viewer->id);
             }
 
             return $card;
@@ -164,6 +177,7 @@ final class PipelineController
         $data = $request->validate([
             'revision' => 'required|integer|min:1',
             'stage' => ['required_without:note', 'prohibits:note', Rule::enum(HiringStage::class)],
+            'team_note' => 'sometimes|boolean|prohibits:stage',
             'note' => ['required_without:stage', 'string', 'max:3000', 'regex:/[^\s\p{C}]/u'],
         ]);
         DB::transaction(function () use ($entry, $data, $request) {
@@ -174,18 +188,18 @@ final class PipelineController
                     return;
                 }
                 if ($card->follow_up_on && in_array($stage, PipelineEntry::CLOSED, true)) {
-                    $card->changeFollowUp('cleared');
+                    $card->changeFollowUp('cleared', actor: $request->user()->id);
                 }
-                $card->record($stage, $card->stage);
+                $card->record($stage, $card->stage, actor: $request->user()->id);
                 $card->stage = $stage;
             } else {
-                $card->record(note: $data['note']);
+                $card->record(note: $data['note'], actor: $request->user()->id, team: $request->boolean('team_note'));
             }
             $card->revision++;
             $card->saveOrFail();
         });
 
-        return response()->json(['message' => isset($data['stage']) ? 'Moved to '.HiringStage::from($data['stage'])->label().'.' : 'Private note added.']);
+        return response()->json(['message' => isset($data['stage']) ? 'Moved to '.HiringStage::from($data['stage'])->label().'.' : ($request->boolean('team_note') ? 'Team note added.' : 'Private note added.')]);
     }
 
     public function followUp(Request $request, int $entry): JsonResponse
@@ -214,7 +228,7 @@ final class PipelineController
                 }
                 $action = $data['action'] === 'complete' ? 'completed' : 'cleared';
             }
-            $card->changeFollowUp($action, $data['follow_up_on'] ?? null);
+            $card->changeFollowUp($action, $data['follow_up_on'] ?? null, $request->user()->id);
             $card->revision++;
             $card->saveOrFail();
 
@@ -229,6 +243,7 @@ final class PipelineController
         $data = $request->validate(['revision' => 'required|integer|min:1']);
         DB::transaction(function () use ($request, $entry, $data) {
             $card = $this->lockedEntry($request->user(), $entry, (int) $data['revision']);
+            abort_unless($card->user_id === $request->user()->id, 403);
             if (Interview::visibleTo($request->user())->where('pipeline_entry_id', $entry)->where('active_until', '>', now())->exists()) {
                 throw ValidationException::withMessages(['entry' => 'Cancel the active interview before removing this candidate.']);
             }
@@ -238,11 +253,41 @@ final class PipelineController
         return response()->json(['message' => 'Candidate removed from this position.']);
     }
 
+    public function assign(Request $request, int $entry): JsonResponse
+    {
+        $data = $request->validate(['revision' => 'required|integer|min:1', 'assigned_to' => 'present|nullable|integer|min:1']);
+        DB::transaction(function () use ($request, $entry, $data) {
+            $card = $this->lockedEntry($request->user(), $entry, (int) $data['revision']);
+            $assignee = $data['assigned_to'] ? HiringMember::recruiters()->where('owner_id', $card->user_id)
+                ->where('employer_id', $card->employer_id)->where('user_id', $data['assigned_to'])
+                ->where('user_id', '!=', $card->profile->user_id)->lockForUpdate()->firstOrFail()->user : null;
+            if ($card->assigned_to === $assignee?->id) {
+                return;
+            }
+            $card->assignRecruiter($assignee, $request->user());
+            if ($assignee && ! $assignee->is($request->user())) {
+                NoticeCenter::send($assignee, NoticeTopic::HiringTeam, 'New recruiting assignment', 'Open your pipeline to review the candidate and follow-up date.',
+                    'employer.pipeline.index', ['entry' => $card->id]);
+            }
+        }, 3);
+
+        return response()->json(['message' => 'Assignment updated.']);
+    }
+
+    private function lockRecruiter(int $company, int $owner, User $viewer): void
+    {
+        if ($viewer->id !== $owner) {
+            HiringMember::where('employer_id', $company)->where('owner_id', $owner)->where('user_id', $viewer->id)
+                ->whereNotNull('accepted_at')->where('role', 'recruiter')->lockForUpdate()->firstOrFail();
+        }
+    }
+
     private function lockedEntry(User $viewer, int $entry, int $revision): PipelineEntry
     {
-        $card = PipelineEntry::accessibleTo($viewer)->lockForUpdate()->findOrFail($entry);
+        $card = PipelineEntry::forTeam($viewer, true)->lockForUpdate()->findOrFail($entry);
+        $this->lockRecruiter($card->employer_id, $card->user_id, $viewer);
         if ($card->revision !== $revision) {
-            throw ValidationException::withMessages(['revision' => 'This entry changed in another window. Refresh before editing it again.']);
+            throw ValidationException::withMessages(['revision' => 'This entry has changed. Refresh before editing it again.']);
         }
 
         return $card;

@@ -49,13 +49,17 @@ For each channel, the first matching digest records the candidate, direct listin
 
 During rollout, stop old workers, migrate and start workers on the new code before enabling follow requests. Older code treats every subscription as a saved search. Before reverting the code, stop workers and back up both tables. Reversing the migration deletes follow rows and delivery history while preserving regular searches.
 
+## Hiring teams
+
+**Hiring team invitations and assignments** controls inbox and email delivery. Pending invitations remain visible in **Hiring teams** even if both channels are muted. Invitation email is skipped when a membership is revoked, expires or has been accepted. Assigning a card to another recruiter sends a link to the pipeline without candidate details. A queued notice requires a current assignment and access.
+
 ## Recruiting reminders
 
 **Notification preferences** has independent Inbox and Email switches for each interview reminder window, unanswered invitations and employer follow-ups. Until the user saves specific preferences, the interview reminder switches inherit the existing invitation channel choices.
 
 - Confirmed interviews have two windows. The first opens 24 hours before the start and ends an hour before. The second covers the final hour. Both participants receive the current reminder, including for short-notice bookings. An unanswered replacement offer preserves the existing appointment. Accepting a replacement resets both windows for the new start.
 - After 24 hours without an answer, an offer with future options prompts the candidate and alerts the employer once. A candidate request for new times prompts only the employer after 24 hours. Sending new options restarts this clock.
-- Employer follow-ups start at 9 a.m. Eastern on the selected date. An outstanding item gets one overdue alert at 9 a.m. Eastern the next day. A missed run catches up with the current window only. Follow-ups never message candidates.
+- The company owner and assigned recruiter can each receive follow-up reminders according to their preferences. Employer follow-ups start at 9 a.m. Eastern on the selected date. An outstanding item gets one overdue alert at 9 a.m. Eastern the next day. A missed run catches up with the current window only. Follow-ups never message candidates.
 
 The scheduler rechecks each record under a lock. Muted windows are processed once. Delivery checks the current date or appointment, permissions, visibility and email preferences again. Notices omit candidate names, private notes, meeting links, phone numbers and addresses. Appointment reminders include the time in the interview’s time zone.
 

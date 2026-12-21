@@ -90,7 +90,7 @@ function setupPipeline() {
         if (['hired', 'rejected'].includes(stage)) {
             submit.textContent = 'Mark as ' + stage;
             form.dataset.confirm = card.querySelector('.pipeline-person strong').textContent + ' · ' +
-                card.querySelector('.pipeline-job strong').textContent + (card.querySelector('.em-badge[data-details]') ? '. This clears the scheduled follow-up' : '') + '. This is a private change. No message will be sent.';
+                card.querySelector('.pipeline-job strong').textContent + (card.querySelector('.em-badge[data-details]') ? '. This clears the scheduled follow-up' : '') + '. The hiring team can see this change. No candidate message will be sent.';
         }
         form.requestSubmit(submit);
     }

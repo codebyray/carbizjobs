@@ -35,7 +35,7 @@ final class RecruitingAnalytics
         }
 
         $positions = [];
-        $this->period(PipelineEntry::accessibleTo($this->owner))
+        $this->period(PipelineEntry::forTeam($this->owner))
             ->when($this->company, fn ($q, $id) => $q->where('employer_id', $id))
             ->select(['id', 'job_listing_id', 'employer_id', 'stage', 'created_at'])
             ->with(['activities' => fn ($q) => $q->whereNotNull('stage')->where('created_at', '<=', $this->end)
@@ -47,10 +47,13 @@ final class RecruitingAnalytics
             }, 250);
 
         // Invitations have their own sent date and can outlive removal of a pipeline card.
-        $invites = $this->period(Interview::visibleTo($this->owner))
-            ->whereHas('contact', fn ($q) => $q->where('sender_id', $this->owner->id)
+        $invites = $this->period(Interview::query())
+            ->whereHas('contact', fn ($q) => $q->activeConversation()->whereColumn('contact_requests.employer_id', 'jobs.employer_id')
+                ->whereHas('company', fn ($company) => $company->hiringFor($this->owner))
+                ->whereHas('profile', fn ($p) => $p->where('user_id', '!=', $this->owner->id))
                 ->when($this->company, fn ($q, $id) => $q->where('employer_id', $id)))
             ->join('job_listings as jobs', 'jobs.id', '=', 'interviews.job_listing_id')
+            ->whereNull('jobs.deleted_at')
             ->select(['interviews.job_listing_id', 'jobs.employer_id'])
             ->selectRaw("case when interviews.starts_at is not null then 'accepted'
                 when interviews.status = 'declined' then 'declined'

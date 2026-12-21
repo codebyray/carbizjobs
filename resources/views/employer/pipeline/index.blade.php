@@ -7,9 +7,10 @@
         <div class="em-heading">
             <div>
                 <h1>Recruiting pipeline</h1>
-                <p>Track candidates by position. Stages, notes and follow-ups are private to your account.</p>
+                <p>Your company team shares stages and follow-ups. Private notes stay visible only to you.</p>
             </div>
             <div class="em-row">
+                <a class="em-btn" href="{{ route('employer.teams.index') }}"><flux:icon.user-group class="size-4"/> Hiring teams</a>
                 <a class="em-btn" href="{{ route('employer.analytics.recruiting', Arr::only($filters,['company','listing'])) }}"><flux:icon.chart-bar class="size-4"/> Recruiting analytics</a>
                 @if ($canEdit)
                     <button class="em-btn primary" type="button" data-open-add aria-haspopup="dialog"><flux:icon.plus class="size-4"/> Add candidate</button>
@@ -20,6 +21,9 @@
             <input type="hidden" name="view" value="{{ $view }}">
             @if (isset($filters['follow']))
                 <input type="hidden" name="follow" value="{{ $filters['follow'] }}">
+            @endif
+            @if (!empty($filters['mine']))
+                <input type="hidden" name="mine" value="1">
             @endif
             <label>Candidate
                 <input type="search" name="q" placeholder="Name, skill or city" maxlength="100" value="{{ $filters['q'] ?? '' }}">

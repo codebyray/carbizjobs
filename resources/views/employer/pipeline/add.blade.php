@@ -50,7 +50,7 @@
                 <label>Private note (optional)
                     <textarea name="note" rows="3" maxlength="3000" placeholder="What makes this person a fit for this role?"></textarea>
                 </label>
-                <p class="dialog-help">Adding a candidate won’t send a message or create an application.</p>
+                <p class="dialog-help">The company’s hiring team can see this candidate. Your private note stays visible only to you.</p>
                 <div role="alert" hidden></div>
             </div>
             <footer>

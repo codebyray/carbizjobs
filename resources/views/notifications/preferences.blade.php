@@ -19,7 +19,7 @@
                             @if ($topic === \App\Enums\NoticeTopic::InterviewResponse)
                                 <small class="block mt-1">After 24 hours without a reply, including requests for new times.</small>
                             @elseif ($topic === \App\Enums\NoticeTopic::RecruitingFollowUp)
-                                <small class="block mt-1">At 9 a.m. Eastern on the due date and once the next day if still open. Only you receive these.</small>
+                                <small class="block mt-1">At 9 a.m. Eastern on the due date and once the next day if still open. The owner and assigned recruiter can receive these.</small>
                             @elseif ($topic === \App\Enums\NoticeTopic::WeeklyPerformance)
                                 <small class="block mt-1">Mondays at 9 a.m. Eastern. Includes listing activity, new followers, upcoming expirations and tips.</small>
                             @elseif ($topic === \App\Enums\NoticeTopic::AdminDigest)

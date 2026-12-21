@@ -99,3 +99,21 @@
 .pipeline-follow > form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
 .pipeline-follow > form input[type=date] { flex: 1 1 144px; width: 100%; min-width: 0; height: 42px; padding: 8px; border: 1px solid var(--stroke); border-radius: 8px; background: var(--panel) }
 .pipeline-follow > form .em-btn { flex: 1 0 auto }
+
+.hiring-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); align-items: start; gap: 22px }
+.hiring-member-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 18px 22px }
+.hiring-member-row + .hiring-member-row { border-top: 1px solid var(--stroke) }
+.hiring-member-row .em-main { flex: 1 1 190px; overflow-wrap: anywhere }
+.hiring-member-row .em-badge { margin-inline-start: 6px }
+.hiring-picker { max-width: 100% }
+.hiring-picker select { background: var(--panel); border: 1px solid var(--stroke); border-radius: 9px; min-height: 40px; padding: 6px 12px; max-width: 100%; font-size: 14px; font-weight: 600 }
+.hiring-access { display: grid; gap: 18px; padding: 22px; font-size: 14px }
+.hiring-access p { margin-top: 4px; color: var(--secondary); line-height: 1.6 }
+.hiring-invite { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) 140px auto; align-items: end }
+@media (max-width: 910px), (min-width: 1024px) and (max-width: 1210px) {
+    .hiring-layout { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 675px) {
+    .hiring-invite { grid-template-columns: minmax(0, 1fr) }
+    .hiring-member-row { padding: 16px }
+}

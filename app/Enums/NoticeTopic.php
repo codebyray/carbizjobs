@@ -21,6 +21,7 @@ enum NoticeTopic: string
     case InterviewDay = 'interview_day';
     case InterviewHour = 'interview_hour';
     case InterviewResponse = 'interview_response';
+    case HiringTeam = 'hiring_team';
     case RecruitingFollowUp = 'recruiting_follow_up';
     case Interviews = 'interviews';
     case Messages = 'private_messages';
@@ -54,6 +55,7 @@ enum NoticeTopic: string
             self::InterviewDay => 'Interview reminders · 24 hours before',
             self::InterviewHour => 'Interview reminders · 1 hour before',
             self::InterviewResponse => 'Unanswered interview invitations',
+            self::HiringTeam => 'Hiring team invitations and assignments',
             self::RecruitingFollowUp => 'Recruiting follow-ups',
             self::Interviews => 'Interview invitations and schedule changes',
             self::Messages => 'Private messages',
@@ -90,7 +92,7 @@ enum NoticeTopic: string
             self::Companies => $user->can(['employer-portal', 'company.own.view']),
             self::Listings, self::Expiration, self::WeeklyPerformance => $user->can(['employer-portal', 'jobs.own.view']),
             self::MessageReports => $user->can(['admin.access', 'messages.moderate']),
-            self::RecruitingFollowUp => $user->can(['employer-portal', 'jobs.own.view', 'applications.own.view']),
+            self::HiringTeam, self::RecruitingFollowUp => $user->can(['employer-portal', 'jobs.own.view', 'applications.own.view']),
             self::InterviewDay, self::InterviewHour, self::InterviewResponse, self::Interviews => $user->can('use-interviews'),
             self::MessageSafety, self::Messages => $user->can('use-messages'),
             self::Inquiries => $user->can(['candidate-portal', 'profile.own.view']),

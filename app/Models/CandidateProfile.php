@@ -78,6 +78,17 @@ final class CandidateProfile extends Model
             && $viewer->employers()->where('status', EmployerStatus::Active)->exists();
     }
 
+    // A teammate can open a profile on a shared card without gaining directory-wide access.
+    public static function readableBy(?User $viewer): Builder
+    {
+        if (! $viewer || ! $viewer->can(['employer-portal', 'jobs.own.view', 'applications.own.view']) || self::approvedEmployer($viewer)) {
+            return self::visibleTo($viewer);
+        }
+
+        return self::query()->shared()->where(fn ($q) => $q->where('visibility', 'public')
+            ->orWhereIn('id', PipelineEntry::forTeam($viewer)->select('candidate_profile_id')));
+    }
+
     public static function visibleTo(?User $viewer): Builder
     {
         return self::query()->shared()->when(! self::approvedEmployer($viewer), fn ($q) => $q->where('visibility', 'public'));

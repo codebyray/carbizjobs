@@ -77,8 +77,14 @@ final class ContactRequest extends Model
     #[Scope]
     protected function conversationsFor(Builder $query, User $viewer): void
     {
+        $query->activeConversation()
+            ->where(fn ($q) => $q->where('sender_id', $viewer->id)->orWhereHas('profile', fn ($p) => $p->where('user_id', $viewer->id)));
+    }
+
+    #[Scope]
+    protected function activeConversation(Builder $query): void
+    {
         $query->where('status', 'accepted')
-            ->where(fn ($q) => $q->where('sender_id', $viewer->id)->orWhereHas('profile', fn ($p) => $p->where('user_id', $viewer->id)))
             ->whereHas('profile', fn ($p) => $p->shared()->whereColumn('candidate_profiles.user_id', '!=', 'contact_requests.sender_id'))
             ->whereHas('company', fn ($company) => $company->whereColumn('employers.user_id', 'contact_requests.sender_id')->where('status', EmployerStatus::Active))
             ->whereHas('sender', fn ($sender) => $sender->activePortalMember('employer', 'employer.dashboard.view'));

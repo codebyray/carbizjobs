@@ -1,7 +1,8 @@
 <nav class="em-tabs pipeline-tabs" aria-label="Recruiting follow-ups">
     @foreach ([''=>'All candidates', 'scheduled'=>'Follow-ups', 'due'=>'Due now', 'overdue'=>'Overdue'] as $key=>$label)
-        <a href="{{ route('employer.pipeline.index', array_filter(['follow'=>$key] + $filters, fn ($value) => filled($value))) }}" @if (($filters['follow'] ?? '') === $key) aria-current="page" @endif>{{ $label }}</a>
+        <a href="{{ route('employer.pipeline.index', array_filter(['follow'=>$key] + ($key === '' ? Arr::except($filters, 'mine') : $filters), fn ($value) => filled($value))) }}" @if (($filters['follow'] ?? '') === $key && ($key !== '' || empty($filters['mine']))) aria-current="page" @endif>{{ $label }}</a>
     @endforeach
+    <a href="{{ route('employer.pipeline.index', ['mine'=>empty($filters['mine']) ? 1 : null]+$filters) }}" @if (!empty($filters['mine'])) aria-current="page" @endif>{{ empty($filters['mine']) ? 'Assigned to me' : 'Assigned to me ×' }}</a>
 </nav>
 <div class="pipeline-toolbar">
     <strong>{{ $counts->sum() }} {{ Str::plural('entry', $counts->sum()) }}</strong>
@@ -32,9 +33,9 @@
         @endif
     </div>
 @elseif ($board)
-    @can('applications.own.update')
+    @if ($entries->contains(fn ($entry) => $editable->contains($entry->employer_id)))
         <p class="pipeline-hint">{{ count($stages) > 1 ? 'Drag cards between stages or use the stage menu on each card.' : 'Use the stage menu on each card. Moved candidates leave this filtered view.' }}</p>
-    @endcan
+    @endif
     <div class="pipeline-board" tabindex="0" role="region" aria-label="Hiring stages">
         @foreach ($stages as $stage)
             @php

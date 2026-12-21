@@ -1,5 +1,8 @@
-@php($profile = $card->profile)
-<article class="pipeline-card" data-entry="{{ $card->id }}" @if ($board && count($stages) > 1 && auth()->user()->can('applications.own.update')) draggable="true" @endif>
+@php
+    $profile = $card->profile;
+    $mayEdit = $editable->contains($card->employer_id);
+@endphp
+<article class="pipeline-card" data-entry="{{ $card->id }}" @if ($board && count($stages) > 1 && $mayEdit) draggable="true" @endif>
     <button class="pipeline-person" type="button" data-details="{{ route('employer.pipeline.show', $card) }}" aria-haspopup="dialog">
         @if ($profile->photo)
             <img src="{{ route('candidates.photo', $profile->handle) }}" alt="" loading="lazy" draggable="false">
@@ -13,11 +16,14 @@
     <div class="pipeline-job">
         <strong>{{ $card->listing->title }}</strong>
         <small>{{ $card->company->name }} · #{{ $card->job_listing_id }}</small>
+        @if ($card->assignee)
+            <small class="block truncate">Assigned to {{ $card->assigned_to === auth()->id() ? 'you' : $card->assignee->name }}</small>
+        @endif
         @if ($card->listing->effectiveStatus() !== \App\Enums\ListingStatus::Published)
             <small> · {{ $card->listing->effectiveStatus()->label() }}</small>
         @endif
     </div>
-    @can('applications.own.update')
+    @if ($mayEdit)
         <form data-move method="POST" action="{{ route('employer.pipeline.update', $card) }}">
             @csrf @method('PATCH')
             <input type="hidden" name="revision" value="{{ $card->revision }}">
@@ -31,13 +37,13 @@
         </form>
     @else
         <span class="em-badge draft">{{ $card->stage->label() }}</span>
-    @endcan
+    @endif
     <div class="pipeline-meta">
         @if ($card->follow_up_on)
             <button type="button" class="em-badge {{ $card->follow_up_on->toDateString() < now(\App\Models\PipelineEntry::TIMEZONE)->toDateString() ? 'rejected' : 'pending' }}" data-details="{{ route('employer.pipeline.show', $card) }}" aria-haspopup="dialog">
                 <flux:icon.calendar-days class="size-4"/> {{ $card->followUpLabel() }}
             </button>
-        @elseif (auth()->user()->can('applications.own.update') && !in_array($card->stage, \App\Models\PipelineEntry::CLOSED, true))
+        @elseif ($mayEdit && !in_array($card->stage, \App\Models\PipelineEntry::CLOSED, true))
             <button type="button" class="em-link" data-details="{{ route('employer.pipeline.show', $card) }}" aria-haspopup="dialog">
                 <flux:icon.calendar-days class="size-4"/> Follow up
             </button>
@@ -47,7 +53,7 @@
         </button>
         @if ($card->interview_id)
             <a class="em-link inline-flex items-center gap-1" href="{{ route('interviews.show', $card->interview_id) }}"><flux:icon.calendar-days class="size-4"/> Interview</a>
-        @elseif ($card->connection_id && auth()->user()->can('applications.own.update') && !in_array($card->stage, [\App\Enums\HiringStage::Hired, \App\Enums\HiringStage::Rejected]))
+        @elseif ($card->connection_id && $mayEdit && !in_array($card->stage, [\App\Enums\HiringStage::Hired, \App\Enums\HiringStage::Rejected]))
             <a class="em-link inline-flex items-center gap-1" href="{{ route('interviews.create', $card) }}"><flux:icon.calendar-days class="size-4"/> Schedule</a>
         @endif
         <small title="{{ $card->updated_at->format('M j, Y H:i T') }}">{{ $card->updated_at->isCurrentMinute() ? 'Just now' : $card->updated_at->diffForHumans(short: true) }}</small>

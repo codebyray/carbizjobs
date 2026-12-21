@@ -8,10 +8,12 @@ use App\Enums\NoticeTopic;
 use App\Enums\SupportAction;
 use App\Models\ContactRequest;
 use App\Models\Employer;
+use App\Models\HiringMember;
 use App\Models\Interview;
 use App\Models\JobListing;
 use App\Models\JobReport;
 use App\Models\MessageReport;
+use App\Models\PipelineEntry;
 use App\Models\SupportTicket;
 use App\Models\User;
 use App\Services\RecruitingReminders;
@@ -45,6 +47,9 @@ final class PortalNotice extends Notification
                 'pause' => MessageReport::paused()->where('sender_id', $user->id)->whereKey($this->details['context']['report'])->exists(),
                 'restore' => ! $user->messagingPauseUntil(),
             },
+            NoticeTopic::HiringTeam => isset($parameters['entry'])
+                ? PipelineEntry::forTeam($user, true)->whereKey($parameters['entry'])->where('assigned_to', $user->id)->exists()
+                : HiringMember::availableTo($user)->pending()->whereKey($this->details['context']['invitation'])->exists(),
             NoticeTopic::InterviewDay, NoticeTopic::InterviewHour, NoticeTopic::InterviewResponse, NoticeTopic::RecruitingFollowUp => RecruitingReminders::current($this->topic, $user, $parameters, $this->details['context'], $forDelivery),
             NoticeTopic::Interviews => Interview::visibleTo($user)->whereKey($parameters['interview'])
                 ->where('revision', $this->details['context']['revision'])

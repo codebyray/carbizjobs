@@ -148,7 +148,7 @@ final class CandidateProfileController
 
     public function show(Request $request, string $handle): Response
     {
-        $profile = CandidateProfile::visibleTo($request->user())->withBookmark($request->user())->where('handle', $handle)->firstOrFail();
+        $profile = CandidateProfile::readableBy($request->user())->withBookmark($request->user())->where('handle', $handle)->firstOrFail();
 
         $response = response()->view('candidate.profile.show', ['profile' => $profile, 'preview' => false]);
         if (! $profile->canIndex()) {
@@ -160,7 +160,7 @@ final class CandidateProfileController
 
     public function photo(Request $request, ?string $handle = null): StreamedResponse
     {
-        $profile = $handle === null ? $this->own($request) : CandidateProfile::visibleTo($request->user())->where('handle', $handle)->firstOrFail();
+        $profile = $handle === null ? $this->own($request) : CandidateProfile::readableBy($request->user())->where('handle', $handle)->firstOrFail();
         abort_unless($profile->photo && Storage::disk('local')->exists($profile->photo), 404);
 
         return Storage::disk('local')->response($profile->photo, 'photo.jpg', [

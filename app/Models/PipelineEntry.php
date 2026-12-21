@@ -40,14 +40,37 @@ final class PipelineEntry extends Model
         };
     }
 
-    public function changeFollowUp(string $action, ?string $date = null): void
+    public function changeFollowUp(string $action, ?string $date = null, ?int $actor = null): void
     {
         $activity = new PipelineActivity;
+        $activity->actor_id = $actor ?? $this->user_id;
         $activity->follow_up_action = $action;
         $activity->follow_up_on = $date ?? $this->follow_up_on;
         $this->activities()->save($activity);
         $this->follow_up_on = $date;
         $this->follow_up_reminded_at = $this->overdue_reminded_at = null;
+    }
+
+    public function assignRecruiter(?User $assignee, User $actor): void
+    {
+        $this->assigned_to = $assignee?->id;
+        $this->revision++;
+        $this->save();
+        $this->activities()->forceCreate(['actor_id' => $actor->id, 'assignment' => true, 'assignee_id' => $assignee?->id]);
+    }
+
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    #[Scope]
+    protected function forTeam(Builder $query, User $viewer, bool $edit = false): void
+    {
+        $query->whereHas('company', fn ($q) => $q->hiringFor($viewer, $edit)->whereColumn('employers.user_id', 'pipeline_entries.user_id'))
+            ->whereHas('listing', fn ($q) => $q->whereColumn('job_listings.employer_id', 'pipeline_entries.employer_id'))
+            ->whereHas('profile', fn ($q) => $q->shared()->where('candidate_profiles.user_id', '!=', $viewer->id)
+                ->whereColumn('candidate_profiles.user_id', '!=', 'pipeline_entries.user_id'));
     }
 
     public function profile(): BelongsTo
@@ -89,9 +112,11 @@ final class PipelineEntry extends Model
                     ->whereHas('company', fn ($company) => $company->where('user_id', $viewer->id)->where('status', EmployerStatus::Active))));
     }
 
-    public function record(?HiringStage $stage = null, ?HiringStage $previous = null, ?string $note = null): void
+    public function record(?HiringStage $stage = null, ?HiringStage $previous = null, ?string $note = null, ?int $actor = null, bool $team = false): void
     {
         $activity = new PipelineActivity;
+        $activity->actor_id = $actor ?? $this->user_id;
+        $activity->team_note = $team;
         $activity->stage = $stage;
         $activity->previous_stage = $previous;
         $activity->note = $note;

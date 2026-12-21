@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers\Employer;
 
-use App\Enums\EmployerStatus;
+use App\Models\Employer;
+use App\Models\JobListing;
 use App\Services\RecruitingAnalytics;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -20,9 +21,9 @@ final class RecruitingAnalyticsController
             'page' => 'sometimes|integer|min:1|max:100000',
         ]);
         $owner = $request->user();
-        $companies = $owner->employers()->where('status', EmployerStatus::Active)
-            ->orderBy('name')->get(['id', 'name', 'status'])->keyBy('id');
-        $jobs = $owner->jobListings()->where('employers.status', EmployerStatus::Active)
+        $companies = Employer::hiringFor($owner)
+            ->orderBy('name')->get(['id', 'name', 'status', 'user_id'])->keyBy('id');
+        $jobs = JobListing::whereIn('employer_id', $companies->modelKeys())
             ->orderBy('job_listings.title')->get(['job_listings.id', 'job_listings.employer_id', 'job_listings.title'])->keyBy('id');
         $listing = isset($input['listing']) ? $jobs->find($input['listing']) ?? abort(404) : null;
         $companyId = $input['company'] ?? $listing?->employer_id;

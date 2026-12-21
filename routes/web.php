@@ -26,6 +26,7 @@ use App\Http\Controllers\ContactRequestController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer\AnalyticsController;
 use App\Http\Controllers\Employer\CompanyController;
+use App\Http\Controllers\Employer\HiringTeamController;
 use App\Http\Controllers\Employer\ListingController;
 use App\Http\Controllers\Employer\OrderController;
 use App\Http\Controllers\Employer\PipelineController;
@@ -243,12 +244,21 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('sent-requests', [ContactRequestController::class, 'sent'])->name('contacts.index');
         Route::post('sent-requests/{handle}', [ContactRequestController::class, 'store'])->where('handle', '[a-z0-9-]{3,32}')
             ->middleware('throttle:10,1,contact-send-')->name('contacts.store');
+        Route::prefix('hiring-teams')->name('teams.')->controller(HiringTeamController::class)
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->where(['company' => '[0-9]+', 'member' => '[0-9]+'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('companies/{company}', 'invite')->middleware(['can:company.own.update', 'throttle:10,1,hiring-invite-'])->name('invite');
+                Route::post('{member}/accept', 'accept')->name('accept');
+                Route::patch('{member}', 'role')->middleware('can:company.own.update')->name('role');
+                Route::delete('{member}', 'remove')->name('remove');
+            });
         Route::prefix('pipeline')->name('pipeline.')->controller(PipelineController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->where(['entry' => '[0-9]+'])->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('{entry}', 'show')->name('show');
                 Route::middleware(['can:applications.own.update', 'throttle:60,1,pipeline-edit-'])->group(function () {
                     Route::post('/', 'store')->name('store');
+                    Route::patch('{entry}/assign', 'assign')->name('assign');
                     Route::patch('{entry}/follow-up', 'followUp')->name('follow-up');
                     Route::patch('{entry}', 'update')->name('update');
                     Route::delete('{entry}', 'remove')->name('remove');

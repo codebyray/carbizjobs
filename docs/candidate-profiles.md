@@ -56,19 +56,35 @@ Only the recipient can report an individual reply in an accessible conversation.
 
 Pausing and restoring also require account moderation authority for the sender. Use the account page for broader sanctions. Review decisions and restorations require an internal note. Notifications and the audit log omit the note.
 
+## Shared hiring teams
+
+Open **Hiring → Hiring teams** at `/hiring-teams` on the app host. Each approved company has its own team. The company owner chooses an existing verified employer account by email and confirms the role. An invitation expires after seven days. Only the invited account can accept or decline it under **Shared with me**. An owner can revoke an invitation or invite again after expiry.
+
+| Role | Company access |
+| --- | --- |
+| Viewer | See the pipeline, candidate profiles on its cards, team activity, assignments, follow-ups and aggregate recruiting analytics. |
+| Recruiter | All viewer access plus add candidates from their own shortlist or contacts, change stages, write notes, assign recruiters and manage follow-ups. |
+| Owner | Manage the team, delete pipeline entries and handle interviews with their own accepted contacts. |
+
+Roles apply per company. They never grant platform permissions, company editing, billing, listing management, private conversations, interview details or access to another person's shortlists. Company owners need `company.own.update` to manage membership. The hiring team shares all current and future cards at that company. Losing company approval, changing ownership or losing the original owner’s recruiting access stops sharing. A private profile disappears from the pipeline for the entire team.
+
+- Open **Activity** to assign a card to an accepted recruiter. Choose **Assigned to me** to filter the board or list. The owner retains the card when the person who added it leaves. Removing a member, leaving or switching a recruiter to Viewer clears their assignments.
+- Notes default to **Private**. Only the author can read a private note, including notes created before hiring teams. Choose **Team** to share a note with current and future members. Both kinds are encrypted. Team activity records who changed a stage, wrote a team note, assigned a recruiter or changed a follow-up.
+- The company selector in **Analytics → Recruiting** includes shared companies. **Listing performance** continues to show only owned listings.
+
 ## Recruiting pipeline
 
-Open **Hiring → Recruiting pipeline** at `/pipeline` on the app host. Verified employers need `jobs.own.view` and `applications.own.view` to read their own records. Changes also require `applications.own.update`.
+Open **Hiring → Recruiting pipeline** at `/pipeline` on the app host. Verified employers need `jobs.own.view` and `applications.own.view` to read their own and shared records. Changes also require `applications.own.update`.
 
 - Choose **Add to pipeline** from a shortlist or a pending or accepted sent request, then select a live job at an approved company. The same person can be considered once per position, with separate notes and history. Removing a shortlist save or closing a listing leaves the existing pipeline intact.
 - Move a card by dragging it or choosing a stage. The seven stages are Shortlisted, Contacted, Interested, Interviewing, Offer extended, Hired and Rejected. They are manual employer records. Changes never send messages, grant contact access or update the candidate’s application tracker.
 - Filter by company, position and stage, or search visible profile fields. The board shows the ten most recently updated entries per stage. **View all** opens the filtered list, which shows 20 entries per page.
-- Select **Activity** for encrypted private notes and stage history. A link to messages appears only for an accessible conversation at that company. Removing an entry permanently deletes its notes and history for that position.
+- Select **Activity** for encrypted notes, assignments and stage history. A link to messages appears only for an accessible conversation at that company. Removing an entry permanently deletes its notes and history for that position.
 - A hidden profile, suspended account or loss of company approval prevents access. Deleting a profile or position deletes its entries and activity. An outdated edit requires a refresh before retrying.
 
 ## Recruiting follow-ups
 
-Select **Follow up** or the date on a pipeline card to set a private follow-up for that position. Use the same dialog to reschedule, mark complete or clear the date. Activity history records each change. Moving to Hired or Rejected clears the date. Interview details also link to the associated card.
+Select **Follow up** or the date on a pipeline card to set a team follow-up for that position. Use the same dialog to reschedule, mark complete or clear the date. Activity history records each change. Moving to Hired or Rejected clears the date. Interview details also link to the associated card.
 
 The employer dashboard links to outstanding follow-ups. The board and list have **Follow-ups**, **Due now** and **Overdue** tabs. Due now includes today and earlier dates in Eastern time. Overdue includes earlier dates only. Filtered results put the oldest dates first. The [notification guide](notifications.md#recruiting-reminders) covers delivery and preferences.
 
@@ -82,7 +98,7 @@ Employers start from **Schedule** on a recruiting pipeline card or **Schedule in
 4. Either person can cancel before the start. The employer can offer replacement times and the candidate can request them. The current booking remains in place until a replacement is confirmed or the meeting is cancelled. A new meeting type, location or duration requires a new invitation. Only one active invitation or appointment is allowed per pipeline entry.
 5. Use **Calendar (.ics)** to download a confirmed upcoming appointment. The file contains private meeting details. After rescheduling, update the calendar event or download it again. Remove cancelled events manually. External calendar sync and meeting creation are outside this workflow.
 
-Interview changes leave private pipeline stages, notes and candidate applications untouched. Removing a pipeline entry requires closing any active interview first. History remains available to the original participants while they retain access to the conversation and listing. Closing the conversation or blocking the employer revokes interview access. A messaging pause prevents new invitations, offers, requests and confirmations. Declines and cancellations remain available.
+Interview changes leave pipeline stages, notes and candidate applications untouched. Removing a pipeline entry requires closing any active interview first. History remains available to the original participants while they retain access to the conversation and listing. Closing the conversation or blocking the employer revokes interview access. A messaging pause prevents new invitations, offers, requests and confirmations. Declines and cancellations remain available.
 
 The existing inbox and email preferences include **Interview invitations and schedule changes**. Notifications omit meeting details. Pending mail checks access and the current revision before delivery. Both participants need application viewing permission, and changes require application update permission. Employers also need access to their own jobs. Meeting locations, phone instructions and video links are encrypted in storage.
 

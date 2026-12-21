@@ -11,50 +11,76 @@
     </div>
     <div class="pipeline-links">
         <a class="em-link" href="{{ $card->profile->url() }}"><flux:icon.user class="size-4"/> Profile</a>
-        <a class="em-link" href="{{ route('employer.listings.show', $card->listing) }}"><flux:icon.briefcase class="size-4"/> Position</a>
+        @if ($isOwner)
+            <a class="em-link" href="{{ route('employer.listings.show', $card->listing) }}"><flux:icon.briefcase class="size-4"/> Position</a>
+        @endif
         @if ($conversation)
             <a class="em-link" href="{{ route('messages.show', $conversation) }}"><flux:icon.chat-bubble-left-right class="size-4"/> Messages</a>
         @endif
     </div>
     @if ($interview)
         <a class="em-btn" href="{{ route('interviews.show', $interview) }}"><flux:icon.calendar-days class="size-4"/> Interview · {{ $interview->label() }}</a>
-    @elseif (auth()->user()->can('applications.own.update') && !in_array($card->stage, [\App\Enums\HiringStage::Hired, \App\Enums\HiringStage::Rejected]))
+    @elseif ($isOwner && $canEdit && !in_array($card->stage, [\App\Enums\HiringStage::Hired, \App\Enums\HiringStage::Rejected]))
         @if ($conversation)
             <a class="em-btn primary" href="{{ route('interviews.create', $card) }}"><flux:icon.calendar-days class="size-4"/> Schedule interview</a>
         @else
             <p class="dialog-help">To schedule an interview, the candidate must accept a contact request from this company.</p>
         @endif
     @endif
-    @can('applications.own.update')
+    @if ($canEdit)
+        @if ($recruiters->isNotEmpty() || $card->assigned_to)
+            <form data-follow="{{ route('employer.pipeline.show', $card) }}" method="post" action="{{ route('employer.pipeline.assign', $card) }}">
+                @csrf @method('PATCH')
+                <input type="hidden" name="revision" value="{{ $card->revision }}">
+                <label>Assigned recruiter
+                    <select name="assigned_to">
+                        <option value="">Unassigned</option>
+                        @foreach ($recruiters as $member)
+                            <option value="{{ $member->user_id }}" @selected($member->user_id === $card->assigned_to)>{{ $member->user->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <button class="em-btn mt-2"><flux:icon.user-plus class="size-4"/> Update assignment</button>
+            </form>
+        @endif
         @unless (in_array($card->stage, \App\Models\PipelineEntry::CLOSED, true))
             @include('employer.pipeline.follow-up')
         @endunless
         <form data-note method="POST" action="{{ route('employer.pipeline.update', $card) }}">
             @csrf @method('PATCH')
             <input type="hidden" name="revision" value="{{ $card->revision }}">
-            <label>Private recruiting note
+            <label>Note visibility
+                <select name="team_note">
+                    <option value="0">Private · Only you</option>
+                    <option value="1">Team · Everyone hiring for this company</option>
+                </select>
+            </label>
+            <label class="mt-2">Recruiting note
                 <textarea name="note" rows="3" maxlength="3000" required placeholder="Record a job-related observation or next step"></textarea>
             </label>
             <button class="em-btn primary mt-2" type="submit"><flux:icon.plus class="size-4"/> Add note</button>
         </form>
-    @endcan
+    @endif
     <div role="alert" hidden></div>
     <section class="pipeline-history">
         <h3 class="font-bold">Activity history</h3>
         @foreach ($history as $event)
             <article>
-                <flux:icon :icon="$event->follow_up_action ? 'calendar-days' : ($event->note !== null ? 'lock-closed' : 'arrows-right-left')" class="size-4 shrink-0"/>
+                <flux:icon :icon="$event->follow_up_action ? 'calendar-days' : ($event->note !== null ? ($event->team_note ? 'user-group' : 'lock-closed') : 'arrows-right-left')" class="size-4 shrink-0"/>
                 <div>
-                    @if ($event->follow_up_action)
+                    @if ($event->assignment)
+                        <strong>{{ $event->assignee ? 'Assigned to '.$event->assignee->name : 'Assignment cleared' }}</strong>
+                    @elseif ($event->follow_up_action)
                         <strong>Follow-up {{ $event->follow_up_action }} · {{ $event->follow_up_on->format('M j, Y') }}</strong>
                     @elseif ($event->note !== null)
+                        <strong>{{ $event->team_note ? 'Team note' : 'Private note' }}</strong>
                         <p class="whitespace-pre-wrap">{{ $event->note }}</p>
                     @elseif ($event->previous_stage)
                         <strong>{{ $event->previous_stage->label() }} → {{ $event->stage->label() }}</strong>
                     @else
                         <strong>Added to {{ $event->stage->label() }}</strong>
                     @endif
-                    <small>{{ $event->created_at->format('M j, Y · H:i T') }}</small>
+                    <small>{{ $event->actor?->name ?? 'Former user' }} · {{ $event->created_at->format('M j, Y · H:i T') }}</small>
                 </div>
             </article>
         @endforeach
@@ -65,12 +91,12 @@
     </section>
 </div>
 <footer>
-    @can('applications.own.update')
+    @if ($isOwner && $canEdit)
         <form data-remove data-confirm="Remove {{ $card->profile->display_name }} from {{ $card->listing->title }} and permanently delete this position’s notes and history? Other positions and shortlists will stay unchanged." method="POST" action="{{ route('employer.pipeline.remove', $card) }}">
             @csrf @method('DELETE')
             <input type="hidden" name="revision" value="{{ $card->revision }}">
             <button type="submit" class="em-btn danger"><flux:icon.trash class="size-4"/> Remove from position</button>
         </form>
-    @endcan
+    @endif
     <button type="button" class="em-btn" data-close>Done</button>
 </footer>

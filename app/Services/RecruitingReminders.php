@@ -94,7 +94,8 @@ final class RecruitingReminders
             return false;
         }
         if ($topic === NoticeTopic::RecruitingFollowUp) {
-            return PipelineEntry::accessibleTo($user)->whereKey($parameters['entry'])
+            return PipelineEntry::forTeam($user, true)->whereKey($parameters['entry'])
+                ->where(fn ($q) => $q->where('user_id', $user->id)->orWhere('assigned_to', $user->id))
                 ->whereNotIn('stage', PipelineEntry::CLOSED)->whereDate('follow_up_on', $context['date'])
                 ->whereNotNull($context['overdue'] ? 'overdue_reminded_at' : 'follow_up_reminded_at')
                 ->when($forDelivery && ! $context['overdue'], fn ($q) => $q->whereNull('overdue_reminded_at')->whereDate('follow_up_on', self::cutoff()))->exists();
@@ -170,8 +171,16 @@ final class RecruitingReminders
             return 0;
         }
 
-        return (int) NoticeCenter::send($owner, $topic, $overdue ? 'Recruiting follow-up overdue' : 'Recruiting follow-up due',
-            'Open your private recruiting pipeline to review the follow-up for '.$card->follow_up_on->format('M j, Y').'.',
-            'employer.pipeline.index', ['entry' => $card->id], 'pipeline-'.$card->id.'-'.$date.($overdue ? '-overdue' : '-due'), compact('date', 'overdue'));
+        $sent = 0;
+        foreach (array_filter([$owner, $card->assignee]) as $recipient) {
+            if ($recipient->id !== $owner->id && ! PipelineEntry::forTeam($recipient, true)->whereKey($card->id)->exists()) {
+                continue;
+            }
+            $sent += (int) NoticeCenter::send($recipient, $topic, $overdue ? 'Recruiting follow-up overdue' : 'Recruiting follow-up due',
+                'Open your recruiting pipeline to review the follow-up for '.$card->follow_up_on->format('M j, Y').'.',
+                'employer.pipeline.index', ['entry' => $card->id], 'pipeline-'.$card->id.'-'.$date.($overdue ? '-overdue' : '-due'), compact('date', 'overdue'));
+        }
+
+        return $sent;
     }
 }

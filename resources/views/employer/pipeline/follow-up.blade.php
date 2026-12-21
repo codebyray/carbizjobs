@@ -3,7 +3,7 @@
     $date = $card->follow_up_on?->toDateString();
 @endphp
 <section class="pipeline-follow">
-    <h3>Private follow-up</h3>
+    <h3>Recruiting follow-up</h3>
     @if ($date)
         <p>{{ $card->followUpLabel() }}</p>
     @endif
@@ -26,5 +26,5 @@
             @endforeach
         </div>
     @endif
-    <small>Reminders start at 9 a.m. Eastern. Only you see this follow-up.</small>
+    <small>Reminders start at 9 a.m. Eastern. The owner and assigned recruiter can receive reminders.</small>
 </section>
