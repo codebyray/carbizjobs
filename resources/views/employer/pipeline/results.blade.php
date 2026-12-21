@@ -28,8 +28,11 @@
             <a class="em-link" href="{{ route('employer.pipeline.index', ['view' => $board ? 'board' : 'list']) }}">Clear filters →</a>
         @else
             <h2>No candidates in your pipeline yet</h2>
-            <p>Start with someone from your shortlists or contact requests and choose a live position.</p>
-            <a class="em-link" href="{{ route('employer.shortlists.index') }}">View shortlists →</a>
+            <p>Add a Quick Apply applicant or choose someone from your shortlists or contact requests.</p>
+            <div class="em-row">
+                <a class="em-btn primary" href="{{ route('employer.applicants.index') }}">View applicants</a>
+                <a class="em-link" href="{{ route('employer.shortlists.index') }}">View shortlists →</a>
+            </div>
         @endif
     </div>
 @elseif ($board)

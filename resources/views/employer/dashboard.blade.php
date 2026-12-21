@@ -4,9 +4,14 @@
             <h1>Job listings</h1>
             <p>Manage your openings and track candidate interest.</p>
         </div>
-        @if (auth()->user()->can('jobs.own.create') && \App\Models\PlatformSetting::option('posting'))
-            <a class="em-btn primary" href="{{ route('employer.listings.create') }}"><flux:icon.plus class="size-4"/> Post a job</a>
-        @endif
+        <div class="em-row">
+            @if (auth()->user()->can(['jobs.own.view', 'applications.own.view']))
+                <a class="em-btn" href="{{ route('employer.applicants.index') }}"><flux:icon.inbox class="size-4"/> Applicants</a>
+            @endif
+            @if (auth()->user()->can('jobs.own.create') && \App\Models\PlatformSetting::option('posting'))
+                <a class="em-btn primary" href="{{ route('employer.listings.create') }}"><flux:icon.plus class="size-4"/> Post a job</a>
+            @endif
+        </div>
     </div>
     <div class="portal-metrics">
         <x-portal.metric icon="briefcase" tone="green" label="Live jobs" :value="$liveCount" :href="route('dashboard', ['status' => 'live'])"/>

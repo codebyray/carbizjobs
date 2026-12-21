@@ -7,7 +7,7 @@
         <div class="em-heading">
             <div>
                 <h1>Recruiting pipeline</h1>
-                <p>Your company team shares stages and follow-ups. Private notes stay visible only to you.</p>
+                <p>Manage stages and follow-ups. Only you can see your private notes.</p>
             </div>
             <div class="em-row">
                 <a class="em-btn" href="{{ route('employer.teams.index') }}"><flux:icon.user-group class="size-4"/> Hiring teams</a>

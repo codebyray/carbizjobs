@@ -24,7 +24,7 @@
                 <div class="apply-header">
                     <h2 x-ref="review" tabindex="-1" x-text="reviewing ? 'Review your application' : 'Contact information'">Contact information</h2>
                     <button type="button" x-cloak x-show="reviewing" class="em-btn compact"
-                            @click="reviewing = false; $refs.consent.checked = false; $nextTick(() => $refs.title.focus())">
+                            @click="reviewing = false; $refs.consent.checked = false; $refs.consent.form.elements.share_with_recruiter.checked = false; $nextTick(() => $refs.title.focus())">
                         <flux:icon.pencil-square class="size-4"/> Edit
                     </button>
                 </div>
@@ -98,8 +98,12 @@
             <div x-cloak x-show="reviewing" class="em-card em-fields">
                 <p>You can apply once to this listing. Your professional profile, saved jobs and private tracker notes are not included.</p>
                 <label class="em-row em-check">
+                    <input type="checkbox" name="share_with_recruiter" value="1" :disabled="!reviewing">
+                    <span>Allow the employer’s assigned recruiter to read this application and download any attached resume (optional). Only the current assignee gets access.</span>
+                </label>
+                <label class="em-row em-check">
                     <input type="checkbox" name="consent" value="1" required x-ref="consent" :disabled="!reviewing">
-                    <span>I agree to share the details above and any selected resume with {{ $job->is_confidential ? 'this confidential employer' : $job->publicCompanyName() }}.</span>
+                    <span>I agree to share my application and any selected resume with {{ $job->is_confidential ? 'this confidential employer' : $job->publicCompanyName() }}.</span>
                 </label>
             </div>
             <div class="em-row">

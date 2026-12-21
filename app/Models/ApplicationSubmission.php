@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 final class ApplicationSubmission extends Model
 {
@@ -14,12 +15,38 @@ final class ApplicationSubmission extends Model
 
     protected function casts(): array
     {
-        return ['applicant' => 'encrypted:array', 'reviewed_at' => 'datetime', 'withdrawn_at' => 'datetime'];
+        return ['share_with_recruiter' => 'boolean', 'applicant' => 'encrypted:array', 'reviewed_at' => 'datetime', 'withdrawn_at' => 'datetime'];
     }
 
     public function listing(): BelongsTo
     {
         return $this->belongsTo(JobListing::class, 'job_listing_id');
+    }
+
+    public function pipelineEntry(): HasOne
+    {
+        return $this->hasOne(PipelineEntry::class);
+    }
+
+    // A team seat alone never grants access to a submission.
+    #[Scope]
+    protected function readableByEmployer(Builder $query, User $viewer): void
+    {
+        $query->where(function ($access) use ($viewer) {
+            $access->where(fn ($owned) => $owned->receivedBy($viewer));
+            if ($viewer->can('applications.own.update')) {
+                $access->orWhere(fn ($shared) => $shared
+                    ->where('share_with_recruiter', true)->whereNull('withdrawn_at')
+                    ->where('application_submissions.user_id', '!=', $viewer->id)
+                    ->whereHas('pipelineEntry', fn ($card) => $card
+                        ->whereColumn('pipeline_entries.user_id', 'application_submissions.owner_id')
+                        ->whereColumn('pipeline_entries.job_listing_id', 'application_submissions.job_listing_id')
+                        ->where('assigned_to', $viewer->id)
+                        ->whereHas('listing', fn ($job) => $job->whereColumn('job_listings.employer_id', 'pipeline_entries.employer_id'))
+                        ->whereHas('company', fn ($company) => $company->hiringFor($viewer, true)
+                            ->whereColumn('employers.user_id', 'pipeline_entries.user_id'))));
+            }
+        });
     }
 
     public function status(): string

@@ -1,0 +1,127 @@
+<?php
+
+namespace App\Http\Controllers\Employer;
+
+use App\Enums\HiringStage;
+use App\Models\ApplicationSubmission;
+use App\Models\CandidateProfile;
+use App\Models\HiringMember;
+use App\Models\JobListing;
+use App\Models\PipelineEntry;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+final class ApplicantController
+{
+    public function index(Request $request): View
+    {
+        $viewer = $request->user();
+        $filters = $request->validate([
+            'q' => 'nullable|string|max:100',
+            'listing' => 'nullable|integer|min:1',
+            'application' => 'nullable|integer|min:1',
+            'status' => 'nullable|in:new,reviewed',
+            'pipeline' => 'nullable|in:waiting,added,assigned,unassigned,mine',
+            'resume' => 'nullable|in:attached,none',
+            'sort' => 'nullable|in:newest,oldest,unread',
+            'page' => 'nullable|integer|min:1|max:100000',
+        ]);
+        $query = ApplicationSubmission::readableByEmployer($viewer);
+        $jobs = JobListing::whereIn('id', (clone $query)->select('job_listing_id'))
+            ->with('employer:id,name')->orderBy('title')->get(['id', 'title', 'employer_id']);
+        if (isset($filters['application'])) {
+            $query->whereKey($filters['application']);
+            abort_unless((clone $query)->exists(), 404);
+        }
+        if (isset($filters['listing'])) {
+            $query->where('job_listing_id', $filters['listing']);
+        }
+        match ($filters['status'] ?? null) {
+            'new' => $query->whereNull('reviewed_at'),
+            'reviewed' => $query->whereNotNull('reviewed_at'),
+            default => null,
+        };
+        match ($filters['pipeline'] ?? null) {
+            'waiting' => $query->doesntHave('pipelineEntry'),
+            'added' => $query->has('pipelineEntry'),
+            'assigned' => $query->whereHas('pipelineEntry', fn ($q) => $q->whereNotNull('assigned_to')),
+            'unassigned' => $query->whereDoesntHave('pipelineEntry', fn ($q) => $q->whereNotNull('assigned_to')),
+            'mine' => $query->whereHas('pipelineEntry', fn ($q) => $q->where('assigned_to', $viewer->id)),
+            default => null,
+        };
+
+        // Search only authorized snapshots, without indexing private names or email in plaintext.
+        if (isset($filters['q']) || isset($filters['resume'])) {
+            $matches = (clone $query)->select('id', 'applicant', 'job_title', 'company_name')->lazyById(50)
+                ->filter(function ($entry) use ($filters) {
+                    $details = $entry->applicant;
+                    if (isset($filters['resume']) && isset($details['resume']) !== ($filters['resume'] === 'attached')) {
+                        return false;
+                    }
+
+                    return ! isset($filters['q']) || Str::contains(implode(' ', [
+                        $details['name'], $details['email'], $entry->job_title, $entry->company_name,
+                    ]), $filters['q'], ignoreCase: true);
+                })->pluck('id')->all();
+            $query->whereIntegerInRaw('id', $matches);
+        }
+
+        $submissions = $query->with(['listing.employer:id,name', 'pipelineEntry.assignee:id,name'])
+            ->when(($filters['sort'] ?? '') === 'unread', fn ($q) => $q->orderByRaw('case when reviewed_at is null then 0 else 1 end'))
+            ->orderBy('id', ($filters['sort'] ?? '') === 'oldest' ? 'asc' : 'desc')
+            ->paginate(12)->appends($filters);
+        $companyIds = $submissions->getCollection()->pluck('listing.employer_id')->unique();
+        $recruiters = HiringMember::recruiters()->where('owner_id', $viewer->id)
+            ->whereIn('employer_id', $companyIds)->with('user:id,name')->get()->groupBy('employer_id');
+
+        return view('employer.applicants', compact('submissions', 'jobs', 'filters', 'recruiters'));
+    }
+
+    public function pipeline(Request $request, int $id): RedirectResponse
+    {
+        $owner = $request->user();
+        $data = $request->validate([
+            'revision' => 'required|integer|min:0',
+            'stage' => ['required_if:revision,0', Rule::enum(HiringStage::class)],
+            'assigned_to' => 'present|nullable|integer|min:1',
+        ]);
+
+        DB::transaction(function () use ($data, $id, $owner) {
+            $submission = ApplicationSubmission::receivedBy($owner)->lockForUpdate()->findOrFail($id);
+            $job = $submission->listing()->lockForUpdate()->firstOrFail();
+            $card = $submission->pipelineEntry()->lockForUpdate()->first();
+            if ((int) $data['revision'] !== ($card?->revision ?? 0)) {
+                throw ValidationException::withMessages(['revision' => 'This application changed. Refresh before editing again.']);
+            }
+            if (! $card) {
+                // Reuse a sourced card for this person and job, preserving stages, notes and history.
+                $card = PipelineEntry::where('user_id', $owner->id)->where('job_listing_id', $job->id)
+                    ->whereIn('candidate_profile_id', CandidateProfile::where('user_id', $submission->user_id)->select('id'))
+                    ->lockForUpdate()->first();
+                if ($card) {
+                    $card->revision++;
+                } else {
+                    $card = new PipelineEntry;
+                    $card->user_id = $owner->id;
+                    $card->employer_id = $job->employer_id;
+                    $card->job_listing_id = $job->id;
+                    $card->stage = HiringStage::from($data['stage']);
+                    $card->revision = 1;
+                }
+                $card->application_submission_id = $submission->id;
+                $card->saveOrFail();
+                if ($card->wasRecentlyCreated) {
+                    $card->record($card->stage, actor: $owner->id);
+                }
+            }
+            $card->updateAssignment($data['assigned_to'], $owner);
+        }, 3);
+
+        return back(fallback: route('employer.applicants.index'))->with('notice', $data['revision'] ? 'Recruiter assignment saved.' : 'Applicant linked to the recruiting pipeline.');
+    }
+}

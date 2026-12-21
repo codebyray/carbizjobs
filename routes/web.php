@@ -26,6 +26,7 @@ use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\ContactRequestController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer\AnalyticsController;
+use App\Http\Controllers\Employer\ApplicantController;
 use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\HiringTeamController;
 use App\Http\Controllers\Employer\ListingController;
@@ -266,6 +267,11 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     });
 
     Route::middleware(['auth', 'verified', 'can:employer-portal'])->name('employer.')->group(function () {
+        Route::get('applicants', [ApplicantController::class, 'index'])
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('applicants.index');
+        Route::post('applicants/{id}/pipeline', [ApplicantController::class, 'pipeline'])->whereNumber('id')
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'can:applications.own.update', 'throttle:60,1,applicant-pipeline-'])
+            ->name('applicants.pipeline');
         Route::get('applicants/{id}/resume', [SubmissionController::class, 'employerResume'])->whereNumber('id')
             ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'throttle:60,1,applicant-resume-'])
             ->name('applicants.resume');

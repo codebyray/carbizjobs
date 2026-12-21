@@ -1,6 +1,6 @@
 <header>
-    <span class="user-avatar">{{ $card->profile->initials() }}</span>
-    <h2 id="pipeline-title">{{ $card->profile->display_name }}</h2>
+    <span class="user-avatar">@if ($card->profile){{ $card->profile->initials() }}@else<flux:icon.inbox class="size-5"/>@endif</span>
+    <h2 id="pipeline-title">{{ $card->candidateName() }}</h2>
     <button type="button" aria-label="Close" data-close><flux:icon.x-mark class="size-5"/></button>
 </header>
 <div class="dialog-content">
@@ -10,7 +10,12 @@
         <p>{{ $card->company->name }} · #{{ $card->job_listing_id }}</p>
     </div>
     <div class="pipeline-links">
-        <a class="em-link" href="{{ $card->profile->url() }}"><flux:icon.user class="size-4"/> Profile</a>
+        @if ($card->profile)
+            <a class="em-link" href="{{ $card->profile->url() }}"><flux:icon.user class="size-4"/> Profile</a>
+        @endif
+        @if ($card->submission)
+            <a class="em-link" href="{{ route('employer.applicants.index', ['application' => $card->application_submission_id]) }}"><flux:icon.inbox class="size-4"/> View application</a>
+        @endif
         @if ($isOwner)
             <a class="em-link" href="{{ route('employer.listings.show', $card->listing) }}"><flux:icon.briefcase class="size-4"/> Position</a>
         @endif
@@ -18,9 +23,12 @@
             <a class="em-link" href="{{ route('messages.show', $conversation) }}"><flux:icon.chat-bubble-left-right class="size-4"/> Messages</a>
         @endif
     </div>
+    @if (! $card->profile && ! $card->submission)
+        <p class="dialog-help">The application and resume are private to the listing owner. You can update the stage and follow-up date here.</p>
+    @endif
     @if ($interview)
         <a class="em-btn" href="{{ route('interviews.show', $interview) }}"><flux:icon.calendar-days class="size-4"/> Interview · {{ $interview->label() }}</a>
-    @elseif ($isOwner && $canEdit && !in_array($card->stage, [\App\Enums\HiringStage::Hired, \App\Enums\HiringStage::Rejected]))
+    @elseif ($card->profile && $isOwner && $canEdit && !in_array($card->stage, [\App\Enums\HiringStage::Hired, \App\Enums\HiringStage::Rejected]))
         @if ($conversation)
             <a class="em-btn primary" href="{{ route('interviews.create', $card) }}"><flux:icon.calendar-days class="size-4"/> Schedule interview</a>
         @else
@@ -28,7 +36,7 @@
         @endif
     @endif
     @if ($canEdit)
-        @if ($recruiters->isNotEmpty() || $card->assigned_to)
+        @if (! $card->application_submission_id && ($recruiters->isNotEmpty() || $card->assigned_to))
             <form data-follow="{{ route('employer.pipeline.show', $card) }}" method="post" action="{{ route('employer.pipeline.assign', $card) }}">
                 @csrf @method('PATCH')
                 <input type="hidden" name="revision" value="{{ $card->revision }}">
@@ -92,7 +100,7 @@
 </div>
 <footer>
     @if ($isOwner && $canEdit)
-        <form data-remove data-confirm="Remove {{ $card->profile->display_name }} from {{ $card->listing->title }} and permanently delete this position’s notes and history? Other positions and shortlists will stay unchanged." method="POST" action="{{ route('employer.pipeline.remove', $card) }}">
+        <form data-remove data-confirm="Remove {{ $card->candidateName() }} from {{ $card->listing->title }} and permanently delete this position’s notes and history? Other positions and shortlists will stay unchanged." method="POST" action="{{ route('employer.pipeline.remove', $card) }}">
             @csrf @method('DELETE')
             <input type="hidden" name="revision" value="{{ $card->revision }}">
             <button type="submit" class="em-btn danger"><flux:icon.trash class="size-4"/> Remove from position</button>

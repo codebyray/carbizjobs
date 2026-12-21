@@ -316,9 +316,17 @@ Saved, tracked and hidden jobs are excluded. **Not interested** hides a job for 
 
 Run `php artisan migrate` and rebuild assets. Direct listings default to external application forms. Employers may link to a details page or choose on-site intake. Partner jobs remain external. The on-site option clears the URL and never records an outbound click.
 
-Quick Apply lets employers ask up to three job-related questions on each on-site listing. A verified candidate chooses a saved resume or writes an experience summary, answers all prompts and can add a cover letter. The review step shows the details before the candidate consents to sharing them. Contact details, questions, answers, cover letter and attachment metadata are encrypted together. A changed listing, recipient or replaced file requires a fresh review. Keep the application key when restoring backups. Only the original listing owner with an approved company and application access can read incoming submissions. Hiring team access to the pipeline does not include these submissions.
+Quick Apply lets employers ask up to three job-related questions on each on-site listing. A verified candidate chooses a saved resume or writes an experience summary, answers all prompts and can add a cover letter. The review step shows the details before the candidate consents to sharing them. Contact details, questions, answers, cover letter and attachment metadata are encrypted together. A changed listing, recipient or replaced file requires a fresh review. Keep the application key when restoring backups. The original listing owner can read submissions while they own the approved company. Candidates can also allow the currently assigned recruiter to read an individual application, including the attached resume. This option is off by default and existing applications stay owner-only.
 
 A candidate can apply once per listing, even after withdrawal or renewal. Duplicate the listing for a new round of applications. The owner can mark an application reviewed from the listing. Candidates see their submission, review and withdrawal dates at `/submitted-applications`. Withdrawal removes employer access without erasing the candidate’s receipt. Private tracking and messaging remain independent. Back up submissions before a rollback and restore external destinations on all on-site listings, including soft-deleted ones.
+
+## Employer applicant management
+
+Run `php artisan migrate` and rebuild assets. Use **Applicants** at `/applicants` on the app host or **Manage applicants** on a listing. Filter by job, review status, assignment, pipeline membership or resume. Search compares authorized, decrypted snapshots in batches, using the submitted name and email without a plaintext index. Narrow the job filter for large inboxes.
+
+Only the listing owner can link an application to the pipeline and manage its recruiter assignment. The recruiter must have an accepted recruiter seat for that company and current application editing privileges. A new card works even without a professional profile. Linking a previously sourced candidate keeps their existing stage and history and applies the selected assignment. Marking an application reviewed is independent of its stage.
+
+Without candidate consent the assignee can still manage a numbered card. Independently shared profiles remain subject to their own visibility settings. Reassignment, removal and withdrawal end the previous recruiter's application access. Withdrawal removes an application-only card or unlinks the application from an existing sourced card. Downloaded copies cannot be recalled.
 
 ## Candidate resumes
 

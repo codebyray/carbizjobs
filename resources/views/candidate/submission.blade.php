@@ -27,6 +27,7 @@
             <div class="submission-body">
                 <strong>{{ $applicant['name'] }}</strong>
                 <p>{{ $applicant['email'] }}</p>
+                <p>Sharing at submission · {{ $submission->share_with_recruiter ? 'Listing owner and assigned recruiter' : 'Listing owner only' }}</p>
                 @include('candidate.application-content', ['fileRoute' => 'candidate.submissions.resume', 'entry' => $submission])
             </div>
         </section>
@@ -37,7 +38,7 @@
             @can('applications.own.withdraw')
                 @unless ($submission->withdrawn_at)
                     <form method="POST" action="{{ route('candidate.submissions.withdraw', $submission) }}"
-                        data-confirm="This removes your application for {{ $submission->job_title }} and any attached resume from the employer’s inbox. They may already have saved a copy. You can’t reapply to this listing.">
+                        data-confirm="This removes your application for {{ $submission->job_title }} and any attached resume from the employer’s inbox and revokes recruiter access. They may already have saved a copy. You can’t reapply to this listing.">
                         @csrf
                         @method('PATCH')
                         <button class="em-btn danger">Withdraw application</button>

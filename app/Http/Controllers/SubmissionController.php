@@ -54,6 +54,7 @@ final class SubmissionController
             'resume' => ['nullable', 'string', 'size:64'],
             'cover_letter' => ['nullable', 'string', 'max:4000'],
             'consent' => ['accepted'],
+            'share_with_recruiter' => ['sometimes', 'boolean'],
             'published_at' => ['required', 'integer'],
             'version' => ['required', 'string', 'size:64'],
         ]);
@@ -104,6 +105,7 @@ final class SubmissionController
                 $submission->owner_id = $job->employer->user_id;
                 $submission->job_title = $job->title;
                 $submission->company_name = $job->publicCompanyName();
+                $submission->share_with_recruiter = $request->boolean('share_with_recruiter');
                 $submission->applicant = $applicant;
                 $submission->save();
 
@@ -144,7 +146,7 @@ final class SubmissionController
 
     public function employerResume(Request $request, int $id): Response
     {
-        $entry = ApplicationSubmission::receivedBy($request->user())->findOrFail($id);
+        $entry = ApplicationSubmission::readableByEmployer($request->user())->findOrFail($id);
 
         return $this->attachment($request, $entry);
     }
@@ -166,10 +168,25 @@ final class SubmissionController
 
     public function withdraw(Request $request, int $id): RedirectResponse
     {
-        $changed = $request->user()->submissions()->whereKey($id)->whereNull('withdrawn_at')->update(['withdrawn_at' => now()]);
-        if (! $changed) {
-            $request->user()->submissions()->findOrFail($id);
-        }
+        $changed = DB::transaction(function () use ($request, $id) {
+            $entry = $request->user()->submissions()->lockForUpdate()->findOrFail($id);
+            if ($entry->withdrawn_at) {
+                return false;
+            }
+            $entry->withdrawn_at = now();
+            $entry->save();
+            $card = $entry->pipelineEntry()->lockForUpdate()->first();
+            if ($card?->candidate_profile_id) {
+                // Preserve a previously sourced profile and its independent history.
+                $card->application_submission_id = null;
+                $card->revision++;
+                $card->save();
+            } elseif ($card) {
+                $card->delete();
+            }
+
+            return true;
+        }, 3);
 
         return to_route('candidate.submissions.show', $id)->with('notice', $changed
             ? 'Application withdrawn.' : 'This application was already withdrawn.');
@@ -178,7 +195,7 @@ final class SubmissionController
     public function review(Request $request, int $id): RedirectResponse
     {
         $submission = DB::transaction(function () use ($request, $id) {
-            $entry = ApplicationSubmission::receivedBy($request->user())->lockForUpdate()->findOrFail($id);
+            $entry = ApplicationSubmission::readableByEmployer($request->user())->lockForUpdate()->findOrFail($id);
             if (! $entry->reviewed_at) {
                 $entry->reviewed_at = now();
                 $entry->save();
@@ -186,6 +203,10 @@ final class SubmissionController
 
             return $entry;
         });
+
+        if ($request->boolean('inbox') || $submission->owner_id !== $request->user()->id) {
+            return back(fallback: route('employer.applicants.index'))->with('notice', 'Application marked as reviewed.');
+        }
 
         return to_route('employer.listings.show', $submission->job_listing_id)
             ->withFragment('applicants')->with('notice', 'Application marked as reviewed.');

@@ -117,6 +117,7 @@
                             </flux:sidebar.item>
                         @endif
                         @if (auth()->user()->can(['jobs.own.view', 'applications.own.view']))
+                            <flux:sidebar.item icon="inbox" :href="route('employer.applicants.index')" :current="request()->routeIs('employer.applicants.*')">Applicants</flux:sidebar.item>
                             <flux:sidebar.item icon="view-columns" :href="route('employer.pipeline.index')" :current="request()->routeIs('employer.pipeline.*')">Recruiting pipeline</flux:sidebar.item>
                             <flux:sidebar.item icon="user-group" :href="route('employer.teams.index')" :current="request()->routeIs('employer.teams.*')">Hiring teams</flux:sidebar.item>
                         @endif

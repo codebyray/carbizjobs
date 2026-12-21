@@ -4,13 +4,13 @@
 @endphp
 <article class="pipeline-card" data-entry="{{ $card->id }}" @if ($board && count($stages) > 1 && $mayEdit) draggable="true" @endif>
     <button class="pipeline-person" type="button" data-details="{{ route('employer.pipeline.show', $card) }}" aria-haspopup="dialog">
-        @if ($profile->photo)
+        @if ($profile?->photo)
             <img src="{{ route('candidates.photo', $profile->handle) }}" alt="" loading="lazy" draggable="false">
         @else
-            <span class="shortlist-initials">{{ $profile->initials() }}</span>
+            <span class="shortlist-initials">@if ($profile){{ $profile->initials() }}@else<flux:icon.inbox class="size-5"/>@endif</span>
         @endif
-        <span class="min-w-0"><strong>{{ $profile->display_name }}</strong>
-            <small class="block truncate">{{ $profile->location() ?: $profile->headline }}</small>
+        <span class="min-w-0"><strong>{{ $card->candidateName() }}</strong>
+            <small class="block truncate">{{ $profile ? ($profile->location() ?: $profile->headline) : 'Quick Apply · #'.$card->application_submission_id }}</small>
         </span>
     </button>
     <div class="pipeline-job">
@@ -28,7 +28,7 @@
             @csrf @method('PATCH')
             <input type="hidden" name="revision" value="{{ $card->revision }}">
             <input type="hidden" name="stage" value="{{ $card->stage->value }}">
-            <select data-stage-select aria-label="Stage for {{ $profile->display_name }}, {{ $card->listing->title }}">
+            <select data-stage-select aria-label="Stage for {{ $card->candidateName() }}, {{ $card->listing->title }}">
                 @foreach (\App\Enums\HiringStage::cases() as $next)
                     <option value="{{ $next->value }}" @selected($card->stage === $next)>{{ $next->label() }}</option>
                 @endforeach

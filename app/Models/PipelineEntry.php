@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\EmployerStatus;
 use App\Enums\HiringStage;
+use App\Enums\NoticeTopic;
+use App\Services\NoticeCenter;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -51,6 +53,24 @@ final class PipelineEntry extends Model
         $this->follow_up_reminded_at = $this->overdue_reminded_at = null;
     }
 
+    public function updateAssignment(?int $id, User $actor): void
+    {
+        // Only the owner can grant access to an attached application.
+        abort_if($this->application_submission_id && $actor->id !== $this->user_id, 403);
+        $candidate = $this->application_submission_id ? $this->submission()->value('user_id') : $this->profile->user_id;
+        $assignee = $id ? HiringMember::recruiters()->where('owner_id', $this->user_id)
+            ->where('employer_id', $this->employer_id)->where('user_id', $id)
+            ->where('user_id', '!=', $candidate)->lockForUpdate()->firstOrFail()->user : null;
+        if ($this->assigned_to === $assignee?->id) {
+            return;
+        }
+        $this->assignRecruiter($assignee, $actor);
+        if ($assignee && ! $assignee->is($actor)) {
+            NoticeCenter::send($assignee, NoticeTopic::HiringTeam, 'New recruiting assignment', 'Open your pipeline to review the candidate and follow-up date.',
+                'employer.pipeline.index', ['entry' => $this->id]);
+        }
+    }
+
     public function assignRecruiter(?User $assignee, User $actor): void
     {
         $this->assigned_to = $assignee?->id;
@@ -69,13 +89,33 @@ final class PipelineEntry extends Model
     {
         $query->whereHas('company', fn ($q) => $q->hiringFor($viewer, $edit)->whereColumn('employers.user_id', 'pipeline_entries.user_id'))
             ->whereHas('listing', fn ($q) => $q->whereColumn('job_listings.employer_id', 'pipeline_entries.employer_id'))
-            ->whereHas('profile', fn ($q) => $q->shared()->where('candidate_profiles.user_id', '!=', $viewer->id)
-                ->whereColumn('candidate_profiles.user_id', '!=', 'pipeline_entries.user_id'));
+            ->where(fn ($source) => $source
+                ->whereHas('profile', fn ($q) => $q->where('candidate_profiles.user_id', '!=', $viewer->id)
+                    ->whereColumn('candidate_profiles.user_id', '!=', 'pipeline_entries.user_id'))
+                ->orWhere(fn ($applied) => $applied
+                    ->where(fn ($people) => $people->where('pipeline_entries.user_id', $viewer->id)
+                        ->orWhere('assigned_to', $viewer->id))
+                    ->whereHas('submission', fn ($s) => $s->whereNull('withdrawn_at')
+                        ->whereColumn('application_submissions.owner_id', 'pipeline_entries.user_id')
+                        ->whereColumn('application_submissions.job_listing_id', 'pipeline_entries.job_listing_id')
+                        ->where('application_submissions.user_id', '!=', $viewer->id))));
+    }
+
+    public function submission(): BelongsTo
+    {
+        return $this->belongsTo(ApplicationSubmission::class, 'application_submission_id');
+    }
+
+    public function candidateName(): string
+    {
+        $readable = $this->getRelations()['submission'] ?? null;
+
+        return $this->profile?->display_name ?? $readable?->applicant['name'] ?? 'Applicant #'.$this->application_submission_id;
     }
 
     public function profile(): BelongsTo
     {
-        return $this->belongsTo(CandidateProfile::class, 'candidate_profile_id');
+        return $this->belongsTo(CandidateProfile::class, 'candidate_profile_id')->shared();
     }
 
     public function listing(): BelongsTo
@@ -96,11 +136,7 @@ final class PipelineEntry extends Model
     #[Scope]
     protected function accessibleTo(Builder $query, User $viewer): void
     {
-        // Keep the original owner and company boundary even if a listing changes hands.
-        $query->where('user_id', $viewer->id)
-            ->whereHas('company', fn ($q) => $q->where('user_id', $viewer->id)->where('status', EmployerStatus::Active))
-            ->whereHas('listing', fn ($q) => $q->whereColumn('job_listings.employer_id', 'pipeline_entries.employer_id'))
-            ->whereIn('candidate_profile_id', CandidateProfile::visibleTo($viewer)->where('user_id', '!=', $viewer->id)->select('id'));
+        $query->where('pipeline_entries.user_id', $viewer->id)->forTeam($viewer);
     }
 
     public static function eligibleProfiles(User $viewer): Builder
