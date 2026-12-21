@@ -29,7 +29,7 @@ use Illuminate\Validation\ValidationException;
 #[Fillable([
     'title', 'summary', 'description', 'job_category_id', 'employment_type_id',
     'city', 'state_code', 'zip_code', 'eligible_states', 'workplace',
-    'apply_url', 'link_type', 'pay_min_cents', 'pay_max_cents', 'pay_basis',
+    'apply_url', 'link_type', 'application_questions', 'pay_min_cents', 'pay_max_cents', 'pay_basis',
     'pay_notes', 'benefits', 'is_confidential',
 ])]
 class JobListing extends Model
@@ -37,6 +37,8 @@ class JobListing extends Model
     use HasFactory, HasListingDetails, SoftDeletes;
 
     public const DURATION_DAYS = 30;
+
+    public const MAX_QUESTIONS = 3;
 
     public const STATUS_SQL = "case when job_listings.status = 'published' and job_listings.expires_at <= ? then 'expired' else job_listings.status end";
 
@@ -52,6 +54,7 @@ class JobListing extends Model
             'workplace' => Workplace::class,
             'eligible_states' => 'array',
             'link_type' => LinkType::class,
+            'application_questions' => 'array',
             'pay_basis' => PayBasis::class,
             'published_at' => 'datetime',
             'expires_at' => 'datetime',
@@ -80,6 +83,16 @@ class JobListing extends Model
     public function acceptsOnSite(): bool
     {
         return $this->link_type === LinkType::OnSite;
+    }
+
+    // Bind the form to what the candidate reviewed, including confidential recipients.
+    public function applicationVersion(User $candidate): string
+    {
+        return hash_hmac('sha256', json_encode([
+            $this->id, $this->title, $this->published_at?->timestamp, $this->application_questions,
+            $this->employer_id, $this->employer->user_id, $this->publicCompanyName(),
+            $candidate->id, $candidate->name, $candidate->email,
+        ], JSON_THROW_ON_ERROR), config('app.key'));
     }
 
     public function ensureReadyForReview(): void

@@ -37,15 +37,7 @@
                         </div>
                     </div>
                     <div class="resume-actions">
-                        @if ($resume->format !== 'doc')
-                            <button type="button" class="em-btn compact primary" aria-haspopup="dialog" aria-controls="resume-preview"
-                                    data-preview="{{ $url }}?preview=1" data-download="{{ $url }}" data-name="{{ $resume->filename }}"
-                                    data-mime="{{ $resume->format === 'pdf' ? 'application/pdf' : 'text/plain' }}"
-                                    data-size="{{ Number::fileSize($resume->size) }}">
-                                <flux:icon.eye class="size-4"/> Preview
-                            </button>
-                        @endif
-                        <a @class(['em-btn compact', 'primary' => $resume->format === 'doc']) href="{{ $url }}" download><flux:icon.arrow-down-tray class="size-4"/> Download</a>
+                        @include('candidate.document-actions', ['document' => $resume, 'dialogId' => 'resume-preview'])
                         @if ($canEdit)
                             @unless ($resume->is_default)
                                 <form method="POST" action="{{ route('candidate.resumes.default', $resume) }}"
@@ -97,7 +89,7 @@
             @endif
             <section class="em-card resume-privacy">
                 <h2><flux:icon.shield-check class="size-5"/> Your privacy</h2>
-                <p>Resumes stay private, even if your profile is public. Uploading a resume won’t attach it to an application or send it to an employer.</p>
+                <p>Resumes stay private, even if your profile is public. Quick Apply shares only the resume you confirm. Editing or deleting it here won’t change a copy you already sent.</p>
                 <p>Use a PDF to preview your exact layout. DOCX previews show text only. Download older DOC files to view them.</p>
             </section>
         </aside>

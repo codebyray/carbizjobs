@@ -14,7 +14,9 @@ use App\Support\EmployerQuality;
 use Database\Seeders\JobTaxonomySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     $this->freezeSecond();
@@ -28,7 +30,7 @@ beforeEach(function () {
     ]);
     $this->apply = route('candidate.submissions.create', $this->job);
     $this->inbox = route('employer.listings.show', $this->job);
-    $this->data = ['experience' => 'I have worked on diesel engines for five years.', 'consent' => '1', 'published_at' => $this->job->published_at->timestamp];
+    $this->data = ['version' => $this->job->applicationVersion($this->candidate), 'experience' => 'I have worked on diesel engines for five years.', 'consent' => '1', 'published_at' => $this->job->published_at->timestamp];
 });
 
 test('employers can switch a draft between external destinations and on-site intake', function () {
@@ -107,6 +109,7 @@ test('applications are separate from private tracking with a durable receipt and
 
 test('only the candidate and original approved listing owner have access to their respective views', function () {
     $this->job->update(['is_confidential' => true]);
+    $this->data['version'] = $this->job->applicationVersion($this->candidate);
     $this->actingAs($this->candidate)->get($this->apply)->assertDontSee($this->company->name);
     $this->post($this->apply, $this->data);
     $entry = ApplicationSubmission::sole();
@@ -176,3 +179,118 @@ test('the database independently prevents duplicate submissions', function () {
     unset($copy['id']);
     DB::table('application_submissions')->insert($copy);
 })->throws(UniqueConstraintViolationException::class);
+
+test('employers can add up to three distinct prompts and external listings discard them', function () {
+    $this->actingAs($this->owner);
+    $fields = $this->job->only('title', 'job_category_id', 'employment_type_id', 'employer_id')
+        + ['workplace' => 'remote', 'link_type' => 'onsite'];
+    $store = route('employer.listings.store');
+    $this->post($store, $fields + ['application_questions' => ['a', 'b', 'c', 'd']])->assertSessionHasErrors('application_questions');
+    $this->post($store, $fields + ['application_questions' => ['a', 'A']])->assertSessionHasErrors('application_questions.0');
+    $this->post($store, $fields + ['application_questions' => [str_repeat('a', 201)]])->assertSessionHasErrors('application_questions.0');
+    $this->post($store, $fields + ['application_questions' => ['Certifications?', '', 'Available start date?']])->assertSessionHasNoErrors();
+    $draft = JobListing::where('status', ListingStatus::Draft)->sole();
+    expect($draft->application_questions)->toBe(['Certifications?', 'Available start date?']);
+    $this->get(route('employer.listings.show', $draft))->assertOk()->assertSee('Available start date?');
+    $this->get(route('employer.listings.edit', $draft))->assertOk()->assertSee('Certifications?');
+    $this->put(route('employer.listings.update', $draft), [
+        'link_type' => 'apply', 'apply_url' => 'https://shop.example/jobs/1', 'application_questions' => ['Old prompt'],
+    ] + $fields)->assertSessionHasNoErrors();
+    expect($draft->refresh()->application_questions)->toBeNull();
+});
+
+test('Quick Apply saves the reviewed resume and answers independently of the library and job', function () {
+    Storage::fake('local');
+    $this->job->update(['application_questions' => ['Which tools have you used?', 'Availability?']]);
+    $bytes = "%PDF-1.4\nOriginal skills\n%%EOF";
+    $this->actingAs($this->candidate)->post(route('candidate.resumes.store'), [
+        'label' => 'Private search label', 'file' => UploadedFile::fake()->createWithContent('Advisor.pdf', $bytes),
+    ])->assertSessionHasNoErrors();
+    $resume = $this->candidate->resumes()->sole();
+    $this->get($this->job->publicUrl())->assertSee('Quick Apply');
+    $this->get($this->apply)->assertSee('Review application')->assertSee('Advisor.pdf')
+        ->assertSee($resume->selectionKey())->assertSee('Availability?')->assertDontSee($resume->path);
+    $payload = [
+        'version' => $this->job->applicationVersion($this->candidate),
+        'resume' => $resume->selectionKey(), 'cover_letter' => 'Excited to join the shop!',
+        'answers' => ['CDK and Dealertrack', 'Next Tuesday'], 'questions' => ['Fake prompt'], 'experience' => '',
+    ] + $this->data;
+    $this->post($this->apply, $payload)->assertSessionHasNoErrors();
+    $entry = ApplicationSubmission::sole();
+    $this->post($this->apply, $payload)->assertRedirect(route('candidate.submissions.show', $entry));
+    $copy = $entry->applicant['resume']['path'];
+    expect($entry->applicant['experience'])->toBeNull()
+        ->and($copy)->not->toBe($resume->path)
+        ->and(Storage::disk('local')->allFiles())->toHaveCount(2)
+        ->and(Storage::disk('local')->get($copy))->not->toContain('Original skills')
+        ->and($entry->getRawOriginal('applicant'))->not->toContain('Next Tuesday', 'Excited', 'Advisor.pdf');
+    $this->delete(route('candidate.resumes.destroy', $resume))->assertSessionHasNoErrors();
+    $this->job->update(['application_questions' => ['New prompt?']]);
+    $candidateUrl = route('candidate.submissions.resume', $entry);
+    $ownerUrl = route('employer.applicants.resume', $entry);
+    $receipt = route('candidate.submissions.show', $entry);
+    $this->get($receipt)->assertOk()->assertSee('Which tools have you used?')->assertSee('Next Tuesday')
+        ->assertSee('Excited to join the shop!')->assertSee($candidateUrl)->assertDontSee('Fake prompt');
+    $this->get($candidateUrl)->assertDownload('Advisor.pdf')->assertContent($bytes);
+    $this->actingAs($this->owner)->get($this->inbox)->assertOk()->assertSee('CDK and Dealertrack')
+        ->assertSee('Excited to join the shop!')->assertSee($ownerUrl)->assertDontSee('Private search label')->assertDontSee($copy);
+    $this->get($ownerUrl)->assertDownload('Advisor.pdf')->assertContent($bytes);
+    $preview = $this->get($ownerUrl.'?preview=1')->assertOk()->assertContent($bytes)->assertHeader('Content-Type', 'application/pdf');
+    expect($preview->headers->get('Cache-Control'))->toContain('no-store');
+    $this->actingAs($this->candidate)->patch(route('candidate.submissions.withdraw', $entry))->assertRedirect($receipt);
+    $this->get($candidateUrl)->assertOk();
+    $this->actingAs($this->owner)->get($ownerUrl)->assertNotFound();
+    $this->get($ownerUrl.'?preview=1')->assertNotFound();
+    $this->candidate->delete();
+    Storage::disk('local')->assertMissing($copy);
+});
+
+test('applications reject changed, missing and other candidates’ resumes and restrict the submitted file', function () {
+    Storage::fake('local');
+    $file = fn () => UploadedFile::fake()->createWithContent('Resume.pdf', "%PDF-1.4\nText\n%%EOF");
+    $this->actingAs($this->candidate)->post(route('candidate.resumes.store'), ['label' => 'A', 'file' => $file()]);
+    $resume = $this->candidate->resumes()->sole();
+    $old = $resume->selectionKey();
+    $this->post(route('candidate.resumes.update', $resume), ['_method' => 'PUT', 'label' => 'B', 'file' => $file()]);
+    $this->post($this->apply, ['resume' => $old] + $this->data)->assertSessionHasErrors('resume');
+    $other = User::factory()->create()->assignRole('candidate');
+    $new = $resume->refresh()->selectionKey();
+    $this->actingAs($other)->post($this->apply, ['version' => $this->job->applicationVersion($other), 'resume' => $new] + $this->data)
+        ->assertSessionHasErrors('resume');
+    $content = Storage::disk('local')->get($resume->path);
+    Storage::disk('local')->delete($resume->path);
+    $this->actingAs($this->candidate)->post($this->apply, ['resume' => $new] + $this->data)->assertSessionHasErrors('resume');
+    expect(ApplicationSubmission::count())->toBe(0);
+    Storage::disk('local')->put($resume->path, $content);
+    $this->post($this->apply, ['resume' => $new] + $this->data)->assertSessionHasNoErrors();
+    $entry = ApplicationSubmission::sole();
+    $url = route('employer.applicants.resume', $entry);
+    $this->actingAs($other)->get(route('candidate.submissions.resume', $entry))->assertNotFound();
+    $this->get($url)->assertForbidden();
+    $outsider = User::factory()->create()->assignRole('employer');
+    $this->actingAs($outsider)->get($url)->assertNotFound();
+    $this->company->forceFill(['status' => EmployerStatus::Pending])->save();
+    $this->actingAs($this->owner)->get($url)->assertNotFound();
+    $this->company->forceFill(['status' => EmployerStatus::Active, 'user_id' => $outsider->id])->save();
+    $this->get($url)->assertNotFound();
+    $this->actingAs($outsider)->get($url)->assertNotFound();
+});
+
+test('Quick Apply requires consent, current questions, matching answers and a resume or experience', function () {
+    $this->actingAs($this->candidate);
+    $this->post($this->apply, ['answers' => ['extra']] + $this->data)->assertSessionHasErrors('answers');
+    $this->post($this->apply, ['experience' => '', 'consent' => '0', 'cover_letter' => str_repeat('x', 4001)] + $this->data)
+        ->assertSessionHasErrors(['experience', 'consent', 'cover_letter']);
+    $this->job->update(['application_questions' => ['Certifications?']]);
+    $this->post($this->apply, ['answers' => ['ASE']] + $this->data)->assertSessionHasErrors('listing');
+    $valid = ['version' => $this->job->applicationVersion($this->candidate)] + $this->data;
+    $this->post($this->apply, $valid)->assertSessionHasErrors('answers');
+    $this->post($this->apply, ['answers' => ['a', 'b']] + $valid)->assertSessionHasErrors('answers');
+    $this->post($this->apply, ['answers' => [' ']] + $valid)->assertSessionHasErrors('answers.0');
+    $this->post($this->apply, ['answers' => [str_repeat('x', 1001)]] + $valid)->assertSessionHasErrors('answers.0');
+    expect(ApplicationSubmission::count())->toBe(0);
+    $this->post($this->apply, ['answers' => ['ASE']] + $valid)->assertSessionHasNoErrors();
+    $entry = ApplicationSubmission::sole();
+    $this->get(route('candidate.submissions.resume', $entry))->assertNotFound();
+    $this->actingAs($this->owner)->get(route('employer.applicants.resume', $entry))->assertNotFound();
+});

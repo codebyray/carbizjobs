@@ -24,6 +24,12 @@ final class CandidateResume extends Model
         ];
     }
 
+    // Replacing the document changes the key, even when the filename stays the same.
+    public function selectionKey(): string
+    {
+        return hash('sha256', $this->path);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpFoundation\HeaderUtils;
 use Throwable;
 
 final class CandidateResumeController
@@ -120,29 +119,7 @@ final class CandidateResumeController
     public function file(Request $request, int $id): Response
     {
         $resume = $request->user()->resumes()->findOrFail($id);
-        $disk = Storage::disk('local');
-        abort_unless($disk->exists($resume->path), 404);
 
-        $preview = $request->boolean('preview');
-        $pdf = $preview && $resume->format === 'pdf';
-        if ($preview && ! $pdf) {
-            return response($resume->preview_text ?: 'A text preview is unavailable for this Word file. Download the original to view it.', 200, [
-                'Content-Type' => 'text/plain; charset=UTF-8',
-                'Content-Security-Policy' => "sandbox; default-src 'none'; frame-ancestors 'self'",
-                'X-Content-Type-Options' => 'nosniff',
-            ]);
-        }
-
-        $encrypted = $disk->get($resume->path);
-        abort_if($encrypted === null, 404);
-
-        return response(Crypt::decryptString($encrypted), 200, [
-            'Content-Type' => $pdf ? 'application/pdf' : 'application/octet-stream',
-            'Content-Disposition' => HeaderUtils::makeDisposition($pdf ? 'inline' : 'attachment', $resume->filename, str_replace(['%', '/', '\\'], '_', Str::ascii($resume->filename))),
-            'Content-Security-Policy' => $pdf
-                ? "default-src 'none'; object-src 'self'; frame-ancestors 'self'"
-                : "sandbox; default-src 'none'; frame-ancestors 'none'",
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return ResumeDocument::serve($resume->only('path', 'format', 'filename', 'preview_text'), $request->boolean('preview'));
     }
 }

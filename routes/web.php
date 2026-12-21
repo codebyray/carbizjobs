@@ -233,6 +233,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                 Route::post('apply/{listing}', 'store')->whereNumber('listing')
                     ->middleware(['can:applications.own.create', 'throttle:10,1,apply-'])->name('store');
                 Route::get('{id}', 'show')->whereNumber('id')->name('show');
+                Route::get('{id}/resume', 'candidateResume')->whereNumber('id')
+                    ->middleware('throttle:60,1,submitted-resume-')->name('resume');
                 Route::patch('{id}/withdraw', 'withdraw')->whereNumber('id')
                     ->middleware(['can:applications.own.withdraw', 'throttle:20,1,withdraw-'])->name('withdraw');
             });
@@ -264,6 +266,9 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     });
 
     Route::middleware(['auth', 'verified', 'can:employer-portal'])->name('employer.')->group(function () {
+        Route::get('applicants/{id}/resume', [SubmissionController::class, 'employerResume'])->whereNumber('id')
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'throttle:60,1,applicant-resume-'])
+            ->name('applicants.resume');
         Route::patch('applicants/{id}/review', [SubmissionController::class, 'review'])->whereNumber('id')
             ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'can:applications.own.update', 'throttle:60,1,review-applicant-'])
             ->name('applicants.review');

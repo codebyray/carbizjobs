@@ -6,7 +6,7 @@
     @elseif (auth()->guest() || (auth()->user()->can(['candidate-portal', 'applications.own.view']) && ($job->has_applied || auth()->user()->can('applications.own.create'))))
         <a class="board-button" href="{{ route('candidate.submissions.create', $job->id) }}" rel="nofollow">
             <flux:icon.paper-airplane class="size-4"/>
-            {{ $job->has_applied ? 'View application' : (auth()->guest() ? 'Sign in to apply' : 'Apply here') }}
+            {{ $job->has_applied ? 'View application' : (auth()->guest() ? 'Sign in to apply' : 'Quick Apply') }}
         </a>
     @else
         <p class="demo-note">A verified candidate account is required to apply here.</p>

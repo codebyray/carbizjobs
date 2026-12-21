@@ -123,7 +123,18 @@
                         <option value="onsite" @selected(old('link_type', $listing->link_type->value) === 'onsite')>Accept applications on Car Business Jobs</option>
                     </select>
                 </label>
-                <p x-cloak x-show="method === 'onsite'">Candidates send their name, verified email and relevant experience. Review applications from your job listing in the dashboard.</p>
+                <fieldset x-cloak x-show="method === 'onsite'" :disabled="method !== 'onsite'" class="apply-prompts">
+                    <legend class="em-label">Quick Apply questions (optional)</legend>
+                    <p>Candidates can send a resume or experience summary and a cover letter. Add up to {{ \App\Models\JobListing::MAX_QUESTIONS }} questions. Each question you enter requires an answer.</p>
+                    <small>Ask about job skills, certifications or availability. Leave out sensitive personal information.</small>
+                    @for ($i = 0; $i < \App\Models\JobListing::MAX_QUESTIONS; $i++)
+                        <label>Question {{ $i + 1 }}
+                            <input name="application_questions[]" maxlength="200"
+                                   placeholder="{{ ['Which certifications do you hold?', 'What shop equipment have you used?', 'When can you start?'][$i] ?? '' }}"
+                                   value="{{ is_string($prompt = old('application_questions.'.$i, $listing->application_questions[$i] ?? null)) ? $prompt : '' }}">
+                        </label>
+                    @endfor
+                </fieldset>
                 <label x-show="method !== 'onsite'">Web address<input type="url" name="apply_url" :disabled="method === 'onsite'" :required="method !== 'onsite'" maxlength="4096" placeholder="https://example.com/careers/technician" value="{{ old('apply_url', $listing->apply_url) }}">
                     <small>Use a public link to this specific job. It opens in a new tab.</small>
                 </label>

@@ -6,6 +6,7 @@ use App\Enums\LinkType;
 use App\Enums\PayBasis;
 use App\Enums\Workplace;
 use App\Models\Department;
+use App\Models\JobListing;
 use App\Models\PlatformSetting;
 use App\Models\ZipCode;
 use App\Rules\PublicWebLink;
@@ -45,6 +46,8 @@ class ListingRequest extends FormRequest
             'maximum' => [...$amount, Rule::when($this->filled('minimum'), 'gte:minimum')],
             'pay_notes' => ['nullable', 'string', 'max:255'],
             'link_type' => ['required', Rule::enum(LinkType::class)],
+            'application_questions' => [Rule::excludeIf($this->input('link_type') !== LinkType::OnSite->value), 'array', 'list', 'max:'.JobListing::MAX_QUESTIONS],
+            'application_questions.*' => ['nullable', 'string', 'max:200', 'distinct:ignore_case'],
             'apply_url' => [Rule::excludeIf($this->input('link_type') === LinkType::OnSite->value), 'required', 'string', new PublicWebLink],
         ];
     }
@@ -55,6 +58,7 @@ class ListingRequest extends FormRequest
             'employer_id' => 'company',
             'job_category_id' => 'job category',
             'employment_type_id' => 'employment type',
+            'application_questions.*' => 'application question',
             'apply_url' => 'application or job details link',
             'zip_code' => 'ZIP code',
         ];
@@ -67,6 +71,7 @@ class ListingRequest extends FormRequest
 
         return [
             ...$data,
+            'application_questions' => array_values(array_filter($data['application_questions'] ?? [], 'filled')) ?: null,
             'zip_code' => $zip?->code,
             'city' => $zip?->city,
             'state_code' => $zip?->state_code,

@@ -27,8 +27,7 @@
             <div class="submission-body">
                 <strong>{{ $applicant['name'] }}</strong>
                 <p>{{ $applicant['email'] }}</p>
-                <strong>Relevant experience</strong>
-                <p class="whitespace-pre-line">{{ $applicant['experience'] }}</p>
+                @include('candidate.application-content', ['fileRoute' => 'candidate.submissions.resume', 'entry' => $submission])
             </div>
         </section>
         <div class="em-row">
@@ -38,7 +37,7 @@
             @can('applications.own.withdraw')
                 @unless ($submission->withdrawn_at)
                     <form method="POST" action="{{ route('candidate.submissions.withdraw', $submission) }}"
-                        data-confirm="This removes your application for {{ $submission->job_title }} from the employer’s inbox. You can’t reapply to this listing.">
+                        data-confirm="This removes your application for {{ $submission->job_title }} and any attached resume from the employer’s inbox. They may already have saved a copy. You can’t reapply to this listing.">
                         @csrf
                         @method('PATCH')
                         <button class="em-btn danger">Withdraw application</button>
@@ -47,4 +46,5 @@
             @endcan
         </div>
     </div>
+    @include('support.preview', ['previewId' => 'application-preview', 'previewTitle' => 'Submitted resume'])
 </x-employer.layout>

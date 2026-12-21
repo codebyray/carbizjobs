@@ -32,6 +32,7 @@
                     <div>
                         @if ($job->acceptsOnSite())
                             <strong>Applications on Car Business Jobs</strong>
+                            @include('employer.listings.questions', ['listing' => $job])
                         @else
                             <strong>{{ $job->link_type->value === 'apply' ? 'Application link' : 'Job details link' }}</strong>
                             <p>{{ $job->apply_url }}</p>

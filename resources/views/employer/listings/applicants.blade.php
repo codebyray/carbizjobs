@@ -15,8 +15,7 @@
                 <flux:icon.chevron-down class="size-4"/>
             </summary>
             <div class="submission-body">
-                <strong>Relevant experience</strong>
-                <p class="whitespace-pre-line">{{ $applicant['experience'] }}</p>
+                @include('candidate.application-content', ['fileRoute' => 'employer.applicants.resume', 'entry' => $entry])
                 <div class="em-row">
                     <a class="em-link" href="mailto:{{ $applicant['email'] }}">{{ $applicant['email'] }}</a>
                     @can('applications.own.update')
@@ -39,3 +38,4 @@
         <div class="submission-body">{{ $submissions->links() }}</div>
     @endif
 </section>
+@include('support.preview', ['previewId' => 'application-preview', 'previewTitle' => 'Submitted resume'])

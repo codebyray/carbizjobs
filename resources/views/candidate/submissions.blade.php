@@ -20,7 +20,7 @@
             <div class="em-empty">
                 <flux:icon.paper-airplane class="size-7"/>
                 <h2>No applications yet</h2>
-                <p>Choose “Apply here” on a listing to send your first application.</p>
+                <p>Choose “Quick Apply” on a listing to send your first application.</p>
             </div>
         @endforelse
     </section>

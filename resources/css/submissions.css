@@ -18,3 +18,26 @@
 .submission-panel time { color: var(--muted); font-size: 14px }
 .submission-panel .em-link { min-width: 0 }
 .submission-panel :is(summary, .submission-row):focus-visible { outline-offset: -3px }
+
+.apply-header, .apply-document, .apply-document label { display: flex; gap: 10px; align-items: center }
+.apply-header, .apply-document { justify-content: space-between; flex-wrap: wrap }
+.apply-header .em-link { margin: 0 }
+.apply-options, .apply-prompts { display: grid; gap: 10px }
+.apply-prompts legend { margin-bottom: 8px }
+.apply-document { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface) }
+.apply-document :is(.em-main, span) { min-width: 0 }
+.apply-document .em-main { flex-basis: 210px }
+.apply-document label, label.apply-document { cursor: pointer }
+label.apply-document { justify-content: start }
+.apply-document:has(:checked) { border-color: var(--blue); background: var(--soft) }
+.employer .apply-document input[type=radio] { width: 17px; height: 17px; margin: 0; accent-color: var(--action); flex: none; cursor: pointer }
+.apply-document .em-badge { margin-left: 4px; vertical-align: middle }
+.quick-apply .em-check { flex-wrap: nowrap; align-items: start }
+.quick-apply .em-check input { margin-top: 2px }
+.quick-apply h1:focus, .quick-apply h2:focus { outline: none }
+.quick-apply h1, .quick-apply h2 { scroll-margin-top: 100px }
+#application-preview #preview-name { overflow-wrap: anywhere }
+@media (max-width: 560px) {
+    .apply-document .em-main { flex-basis: 100% }
+    .apply-document .em-btn { flex: 1 }
+}

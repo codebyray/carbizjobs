@@ -1,35 +1,113 @@
-<x-employer.layout title="Apply for a job">
-    <div class="em-editor">
+@php
+    $version = $job->applicationVersion($user);
+    $retry = old('version') === $version;
+    $field = fn ($key) => $retry && is_string(old($key)) ? old($key) : '';
+    $choice = $retry ? $field('resume') : $resumes->firstWhere('is_default', true)?->selectionKey();
+    $selected = $resumes->first(fn ($resume) => $resume->selectionKey() === $choice)?->selectionKey() ?? '';
+@endphp
+<x-employer.layout title="Quick Apply">
+    <div class="em-editor quick-apply" x-data="{ reviewing: false, resume: @js($selected) }">
         <a class="em-link" href="{{ $job->publicUrl() }}">← Back to listing</a>
         <div class="em-heading">
             <div>
-                <div class="em-kicker">Apply on Car Business Jobs</div>
-                <h1>{{ $job->title }}</h1>
+                <div class="em-kicker">Quick Apply · <span x-text="reviewing ? '2 of 2' : '1 of 2'">1 of 2</span></div>
+                <h1 tabindex="-1" x-ref="title">{{ $job->title }}</h1>
                 <p>{{ $job->publicCompanyName() }} · {{ $job->workplace === \App\Enums\Workplace::Remote ? 'Remote' : $job->city.', '.$job->state_code }}</p>
             </div>
         </div>
-        <form method="POST" action="{{ route('candidate.submissions.store', $job->id) }}" class="em-card em-fields"
-            data-confirm="Send your name, email and experience to {{ $job->publicCompanyName() }} for {{ $job->title }}? You can apply once to this listing.">
+        <form method="POST" action="{{ route('candidate.submissions.store', $job->id) }}"
+              @submit="if (!reviewing) { $event.preventDefault(); reviewing = true; $nextTick(() => $refs.review.focus()) }">
             @csrf
             <input type="hidden" name="published_at" value="{{ $job->published_at->timestamp }}">
-            <h2>What the employer will receive</h2>
-            <div class="em-pair">
-                <div><p>Name</p><strong>{{ $user->name }}</strong></div>
-                <div><p>Verified email</p><strong>{{ $user->email }}</strong></div>
+            <input type="hidden" name="version" value="{{ $version }}">
+            <section class="em-card em-fields">
+                <div class="apply-header">
+                    <h2 x-ref="review" tabindex="-1" x-text="reviewing ? 'Review your application' : 'Contact information'">Contact information</h2>
+                    <button type="button" x-cloak x-show="reviewing" class="em-btn compact"
+                            @click="reviewing = false; $refs.consent.checked = false; $nextTick(() => $refs.title.focus())">
+                        <flux:icon.pencil-square class="size-4"/> Edit
+                    </button>
+                </div>
+                <div class="em-pair">
+                    <div><p>Name</p><strong>{{ $user->name }}</strong></div>
+                    <div><p>Verified email</p><strong>{{ $user->email }}</strong></div>
+                </div>
+            </section>
+            <section class="em-card em-fields">
+                <div class="apply-header">
+                    <h2 id="resume-choice">Resume</h2>
+                    @can('profile.own.view')
+                        <a x-show="!reviewing" class="em-link" href="{{ route('candidate.resumes.index') }}">My resumes →</a>
+                    @endcan
+                </div>
+                @if ($resumes->isNotEmpty())
+                    <div class="apply-options" role="radiogroup" aria-labelledby="resume-choice">
+                        @foreach ($resumes as $resume)
+                            <div class="apply-document" x-show="!reviewing || resume === '{{ $resume->selectionKey() }}'">
+                                <label class="em-main">
+                                    <input type="radio" name="resume" x-model="resume" value="{{ $resume->selectionKey() }}" :disabled="reviewing" x-show="!reviewing">
+                                    <span>
+                                        <strong>{{ $resume->label }}</strong>
+                                        @if ($resume->is_default)<span class="em-badge active">Default</span>@endif
+                                        <small>{{ $resume->filename }} · {{ Number::fileSize($resume->size) }}</small>
+                                    </span>
+                                </label>
+                                @include('candidate.document-actions', ['document' => $resume, 'url' => route('candidate.resumes.file', $resume)])
+                            </div>
+                        @endforeach
+                        <label class="apply-document" x-show="!reviewing || !resume">
+                            <input type="radio" name="resume" x-model="resume" value="" :disabled="reviewing" x-show="!reviewing">
+                            <span x-text="reviewing ? 'No resume attached' : 'Use my experience summary only'"></span>
+                        </label>
+                    </div>
+                    <input type="hidden" name="resume" :disabled="!reviewing" :value="resume">
+                    <small x-show="resume">The employer receives a copy of the selected file. Your label and other files stay private.</small>
+                @else
+                    <p>You can apply with a short summary of your experience. @can('profile.own.view') To attach a file, add one in My resumes before starting. @endcan</p>
+                @endif
+                <label x-show="!reviewing">Relevant experience <span x-show="resume">(optional)</span>
+                    <textarea name="experience" rows="4" :required="!resume" maxlength="2000" x-ref="experience"
+                              placeholder="Describe your experience, skills or certifications.">{{ $field('experience') }}</textarea>
+                    <small>Up to 2,000 characters. Leave out sensitive personal information.</small>
+                </label>
+                <label x-show="!reviewing">Cover letter (optional)
+                    <textarea name="cover_letter" rows="4" maxlength="4000" x-ref="letter"
+                              placeholder="Tell the employer why you’re interested in this role.">{{ $field('cover_letter') }}</textarea>
+                </label>
+                <div x-cloak x-show="reviewing && $refs.experience.value.trim()">
+                    <strong>Relevant experience</strong>
+                    <p class="whitespace-pre-line" x-text="reviewing ? $refs.experience.value : ''"></p>
+                </div>
+                <div x-cloak x-show="reviewing && $refs.letter.value.trim()">
+                    <strong>Cover letter</strong>
+                    <p class="whitespace-pre-line" x-text="reviewing ? $refs.letter.value : ''"></p>
+                </div>
+            </section>
+            @if ($job->application_questions)
+                <section class="em-card em-fields">
+                    <h2>Employer questions</h2>
+                    @foreach ($job->application_questions as $index => $question)
+                        <div>
+                            <label for="answer-{{ $index }}">{{ $question }}</label>
+                            <textarea x-show="!reviewing" id="answer-{{ $index }}" name="answers[]" required rows="3" maxlength="1000">{{ $field('answers.'.$index) }}</textarea>
+                            <p class="whitespace-pre-line" x-cloak x-show="reviewing" x-text="reviewing ? $el.previousElementSibling.value : ''"></p>
+                        </div>
+                    @endforeach
+                </section>
+            @endif
+            <div x-cloak x-show="reviewing" class="em-card em-fields">
+                <p>You can apply once to this listing. Your professional profile, saved jobs and private tracker notes are not included.</p>
+                <label class="em-row em-check">
+                    <input type="checkbox" name="consent" value="1" required x-ref="consent" :disabled="!reviewing">
+                    <span>I agree to share the details above and any selected resume with {{ $job->is_confidential ? 'this confidential employer' : $job->publicCompanyName() }}.</span>
+                </label>
             </div>
-            <label>Relevant experience
-                <textarea name="experience" rows="6" required maxlength="2000" placeholder="Describe the skills and experience you bring to this role.">{{ old('experience') }}</textarea>
-                <small>Up to 2,000 characters. Leave out sensitive personal information.</small>
-            </label>
-            <p>Your professional profile, saved jobs and private tracker notes stay private. The employer can contact you by email.</p>
-            <label class="em-row em-check">
-                <input type="checkbox" name="consent" value="1" required>
-                <span>I agree to share the information above with {{ $job->is_confidential ? 'this confidential employer' : $job->publicCompanyName() }}.</span>
-            </label>
             <div class="em-row">
-                <button type="submit" class="em-btn primary"><flux:icon.paper-airplane class="size-4"/> Submit application</button>
+                <button type="submit" class="em-btn primary" x-show="!reviewing">Review application <flux:icon.arrow-right class="size-4"/></button>
+                <button type="submit" class="em-btn primary" x-cloak x-show="reviewing"><flux:icon.paper-airplane class="size-4"/> Submit application</button>
                 <a href="{{ $job->publicUrl() }}" class="em-btn">Cancel</a>
             </div>
         </form>
+        @include('support.preview', ['previewId' => 'application-preview', 'previewTitle' => 'Resume preview'])
     </div>
 </x-employer.layout>

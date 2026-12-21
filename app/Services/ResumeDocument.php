@@ -2,14 +2,45 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use XMLReader;
 use ZipArchive;
 
 final class ResumeDocument
 {
+    public static function serve(array $document, bool $preview): Response
+    {
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($document['path']), 404);
+
+        $pdf = $preview && $document['format'] === 'pdf';
+        if ($preview && ! $pdf) {
+            return response($document['preview_text'] ?: 'A text preview is unavailable for this Word file. Download the original to view it.', 200, [
+                'Content-Type' => 'text/plain; charset=UTF-8',
+                'Content-Security-Policy' => "sandbox; default-src 'none'; frame-ancestors 'self'",
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+
+        $encrypted = $disk->get($document['path']);
+        abort_if($encrypted === null, 404);
+
+        return response(Crypt::decryptString($encrypted), 200, [
+            'Content-Type' => $pdf ? 'application/pdf' : 'application/octet-stream',
+            'Content-Disposition' => HeaderUtils::makeDisposition($pdf ? 'inline' : 'attachment', $document['filename'], str_replace(['%', '/', '\\'], '_', Str::ascii($document['filename']))),
+            'Content-Security-Policy' => $pdf
+                ? "default-src 'none'; object-src 'self'; frame-ancestors 'self'"
+                : "sandbox; default-src 'none'; frame-ancestors 'none'",
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public static function inspect(UploadedFile $file): array
     {
         $format = strtolower($file->getClientOriginalExtension());

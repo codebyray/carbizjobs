@@ -4,21 +4,27 @@ namespace App\Http\Controllers;
 
 use App\Enums\LinkType;
 use App\Models\ApplicationSubmission;
+use App\Models\CandidateResume;
 use App\Models\ContactRequest;
 use App\Models\JobListing;
 use App\Models\User;
+use App\Services\ResumeDocument;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 final class SubmissionController
 {
     public function index(Request $request): View
     {
-        $submissions = $request->user()->submissions()->latest('id')->paginate(12);
+        $submissions = $request->user()->submissions()->select(['id', 'job_title', 'company_name', 'created_at', 'reviewed_at', 'withdrawn_at'])->latest('id')->paginate(12);
 
         return view('candidate.submissions', compact('submissions'));
     }
@@ -34,42 +40,121 @@ final class SubmissionController
         Gate::authorize('applications.own.create');
         $job = $this->opening($user, $listing);
 
-        return view('candidate.apply', compact('job', 'user'));
+        $resumes = $user->can('profile.own.view')
+            ? $user->resumes()->orderByDesc('is_default')->latest('uploaded_at')->get(['id', 'label', 'filename', 'format', 'size', 'is_default', 'path'])
+            : collect();
+
+        return view('candidate.apply', compact('job', 'user', 'resumes'));
     }
 
     public function store(Request $request, int $listing): RedirectResponse
     {
         $data = $request->validate([
-            'experience' => ['required', 'string', 'max:2000'],
+            'experience' => ['required_without:resume', 'nullable', 'string', 'max:2000'],
+            'resume' => ['nullable', 'string', 'size:64'],
+            'cover_letter' => ['nullable', 'string', 'max:4000'],
             'consent' => ['accepted'],
             'published_at' => ['required', 'integer'],
+            'version' => ['required', 'string', 'size:64'],
         ]);
 
-        $submission = DB::transaction(function () use ($request, $listing, $data) {
-            $user = $request->user();
-            $job = $this->opening($user, $listing, lock: true);
-            if ($job->published_at->timestamp !== (int) $data['published_at']) {
-                throw ValidationException::withMessages(['listing' => 'This job was republished. Review the current listing before applying.']);
+        $copy = null;
+        try {
+            $submission = DB::transaction(function () use ($request, $listing, $data, &$copy) {
+                $user = $request->user();
+                $job = $this->opening($user, $listing, lock: true);
+                if ($job->published_at->timestamp !== (int) $data['published_at']
+                    || ! hash_equals($job->applicationVersion($user), $data['version'])) {
+                    throw ValidationException::withMessages(['listing' => 'Application details changed. Review the listing and your answers again.']);
+                }
+
+                $existing = $user->submissions()->where('job_listing_id', $job->id)->first();
+                if ($existing) {
+                    return $existing;
+                }
+
+                $applicant = [
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'experience' => $data['experience'] ?? null,
+                    'cover_letter' => $data['cover_letter'] ?? null,
+                    'responses' => $this->responses($request, $job->application_questions ?? []),
+                ];
+                if (isset($data['resume'])) {
+                    Gate::authorize('profile.own.view');
+                    // Lock the same owner row as replace/delete before reading the file.
+                    User::lockForUpdate()->findOrFail($user->id);
+                    $resume = $user->resumes()->lockForUpdate()->get()->first(
+                        fn (CandidateResume $file) => hash_equals($file->selectionKey(), $data['resume'])
+                    );
+                    $disk = Storage::disk('local');
+                    if (! $resume || ! $disk->exists($resume->path)) {
+                        throw ValidationException::withMessages(['resume' => 'This resume changed or is unavailable. Choose a resume again.']);
+                    }
+
+                    $copy = 'resumes/'.$user->id.'/submitted/'.Str::uuid().'.bin';
+                    if (! $disk->copy($resume->path, $copy)) {
+                        throw ValidationException::withMessages(['resume' => 'Could not attach the resume. Please try again.']);
+                    }
+                    $applicant['resume'] = ['path' => $copy] + $resume->only('filename', 'format', 'size', 'preview_text');
+                }
+
+                $submission = $user->submissions()->make();
+                $submission->listing()->associate($job);
+                $submission->owner_id = $job->employer->user_id;
+                $submission->job_title = $job->title;
+                $submission->company_name = $job->publicCompanyName();
+                $submission->applicant = $applicant;
+                $submission->save();
+
+                return $submission;
+            });
+        } catch (Throwable $error) {
+            if ($copy) {
+                Storage::disk('local')->delete($copy);
             }
-
-            $existing = $user->submissions()->where('job_listing_id', $job->id)->first();
-            if ($existing) {
-                return $existing;
-            }
-
-            $submission = $user->submissions()->make();
-            $submission->listing()->associate($job);
-            $submission->owner_id = $job->employer->user_id;
-            $submission->job_title = $job->title;
-            $submission->company_name = $job->publicCompanyName();
-            $submission->applicant = ['name' => $user->name, 'email' => $user->email, 'experience' => $data['experience']];
-            $submission->save();
-
-            return $submission;
-        });
+            throw $error;
+        }
 
         return to_route('candidate.submissions.show', $submission)->with('notice', $submission->wasRecentlyCreated
             ? 'Application submitted.' : 'You already applied to this listing.');
+    }
+
+    private function responses(Request $request, array $questions): array
+    {
+        $validated = $request->validate([
+            'answers' => $questions ? ['required', 'array', 'list', 'size:'.count($questions)] : ['prohibited'],
+            'answers.*' => ['required', 'string', 'max:1000'],
+        ], ['answers.required' => 'Please answer all employer questions.', 'answers.*.required' => 'Please answer question :position.']);
+
+        $responses = [];
+        foreach ($questions as $index => $question) {
+            $responses[] = ['question' => $question, 'answer' => $validated['answers'][$index]];
+        }
+
+        return $responses;
+    }
+
+    public function candidateResume(Request $request, int $id): Response
+    {
+        $entry = $request->user()->submissions()->findOrFail($id);
+
+        return $this->attachment($request, $entry);
+    }
+
+    public function employerResume(Request $request, int $id): Response
+    {
+        $entry = ApplicationSubmission::receivedBy($request->user())->findOrFail($id);
+
+        return $this->attachment($request, $entry);
+    }
+
+    private function attachment(Request $request, ApplicationSubmission $entry): Response
+    {
+        $document = $entry->applicant['resume'] ?? null;
+        abort_unless($document, 404);
+
+        return ResumeDocument::serve($document, $request->boolean('preview'));
     }
 
     public function show(Request $request, int $id): View

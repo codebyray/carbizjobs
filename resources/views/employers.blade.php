@@ -133,7 +133,7 @@
                 </details>
                 <details>
                     <summary>Where do candidates apply?</summary>
-                    <p>Choose a public link to your application or job details page, or accept applications on Car Business Jobs. For on-site applications, open the listing in your dashboard to review candidates.</p>
+                    <p>Choose a public link to your application or job details page, or accept applications on Car Business Jobs. With Quick Apply, you can ask up to three job-related questions and review answers and resumes in your dashboard.</p>
                 </details>
                 <details>
                     <summary>Can I keep my company name confidential?</summary>

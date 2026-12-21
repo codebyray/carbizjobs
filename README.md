@@ -316,7 +316,7 @@ Saved, tracked and hidden jobs are excluded. **Not interested** hides a job for 
 
 Run `php artisan migrate` and rebuild assets. Direct listings default to external application forms. Employers may link to a details page or choose on-site intake. Partner jobs remain external. The on-site option clears the URL and never records an outbound click.
 
-Verified candidates consent to sending their account name, verified email and a short experience summary. These fields are encrypted together. Keep the application key when restoring backups. Only the original listing owner with an approved company and application access can read incoming submissions. Hiring team access to the pipeline does not include these submissions.
+Quick Apply lets employers ask up to three job-related questions on each on-site listing. A verified candidate chooses a saved resume or writes an experience summary, answers all prompts and can add a cover letter. The review step shows the details before the candidate consents to sharing them. Contact details, questions, answers, cover letter and attachment metadata are encrypted together. A changed listing, recipient or replaced file requires a fresh review. Keep the application key when restoring backups. Only the original listing owner with an approved company and application access can read incoming submissions. Hiring team access to the pipeline does not include these submissions.
 
 A candidate can apply once per listing, even after withdrawal or renewal. Duplicate the listing for a new round of applications. The owner can mark an application reviewed from the listing. Candidates see their submission, review and withdrawal dates at `/submitted-applications`. Withdrawal removes employer access without erasing the candidate’s receipt. Private tracking and messaging remain independent. Back up submissions before a rollback and restore external destinations on all on-site listings, including soft-deleted ones.
 
@@ -324,9 +324,9 @@ A candidate can apply once per listing, even after withdrawal or renewal. Duplic
 
 Run `php artisan migrate` and rebuild assets. Enable PHP ZIP and XMLReader for Word uploads. Set PHP and web server upload limits to allow a 5 MB file plus form data. Verified candidates can store up to five resumes at `/resumes` on the app host. The first upload becomes the default. Deleting the default promotes the most recently uploaded remaining document.
 
-The library is private to its owner, including when a profile is public. Uploads are independent of submitted applications. PDFs open in the preview dialog, DOCX files have a plain text preview when available and older DOC files require a download. File type checks do not scan for malware.
+The library is private to its owner, including when a profile is public. Quick Apply preselects the default resume and lets the candidate switch files or omit the attachment. Submitting creates an independent encrypted copy under `resumes/{user}/submitted/`. Replacing or removing a library document leaves receipts intact. Withdrawal revokes the employer's access to the stored copy. Account deletion removes both the library and submitted copies. PDFs open in the preview dialog, DOCX files have a plain text preview when available and older DOC files require a download. File type checks do not scan for malware.
 
-Back up the private local disk's `resumes/` directory together with the database and preserve the application encryption key. Multiple app servers must share this storage. Replacing a file, deleting a resume or deleting the account removes the corresponding originals.
+Back up the private local disk's `resumes/` directory together with the database and preserve the application encryption key. Multiple app servers must share this storage. Allow storage for one additional file per application with an attachment.
 
 ## Candidate application tracker
 
