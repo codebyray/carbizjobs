@@ -20,6 +20,7 @@ use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\CandidateController;
 use App\Http\Controllers\CandidateDirectoryController;
 use App\Http\Controllers\CandidateProfileController;
+use App\Http\Controllers\CandidateResumeController;
 use App\Http\Controllers\CompanyDirectoryController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\ContactRequestController;
@@ -214,6 +215,17 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::match(['put', 'delete'], 'hidden/{kind}/{id}', 'dismiss')
                 ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('dismiss');
         });
+        Route::prefix('resumes')->controller(CandidateResumeController::class)->name('resumes.')
+            ->middleware('can:profile.own.view')->where(['id' => '[1-9][0-9]*'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('{id}/file', 'file')->middleware('throttle:60,1,resume-file-')->name('file');
+                Route::middleware(['can:profile.own.update', 'throttle:20,1,resume-edit-'])->group(function () {
+                    Route::post('/', 'save')->name('store');
+                    Route::put('{id}', 'save')->name('update');
+                    Route::patch('{id}/default', 'makeDefault')->name('default');
+                    Route::delete('{id}', 'destroy')->name('destroy');
+                });
+            });
         Route::prefix('submitted-applications')->controller(SubmissionController::class)
             ->middleware('can:applications.own.view')->name('submissions.')->group(function () {
                 Route::get('/', 'index')->name('index');

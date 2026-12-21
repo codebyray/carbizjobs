@@ -1,7 +1,7 @@
-<dialog id="ticket-preview" class="support-preview" aria-labelledby="preview-name" aria-describedby="preview-details">
+<dialog id="{{ $previewId ?? 'ticket-preview' }}" class="support-preview" aria-labelledby="preview-name" aria-describedby="preview-details">
     <header>
         <div class="min-w-0 flex-1">
-            <div class="em-kicker">Attachment preview</div>
+            <div class="em-kicker">{{ $previewTitle ?? 'Attachment preview' }}</div>
             <h2 id="preview-name"></h2>
             <small id="preview-details"></small>
         </div>

@@ -114,26 +114,39 @@ document.addEventListener('click', event => {
     status.textContent = 'Draft inserted. Review the message before sending.';
 });
 
-// One viewer per thread. Unload private media when the dialog closes.
+// Ticket attachments and candidate resumes share one private viewer per page.
 document.addEventListener('click', event => {
-    const button = event.target.closest('[data-preview][aria-controls="ticket-preview"]');
+    const button = event.target.closest('[data-preview][aria-controls]');
     if (!button) return;
-    const dialog = document.getElementById('ticket-preview');
+    const dialog = document.getElementById(button.getAttribute('aria-controls'));
+    if (!dialog?.matches('dialog.support-preview')) return;
     const viewer = dialog.querySelector('.support-viewer');
     const {name, size, mime, preview} = button.dataset;
     dialog.querySelector('#preview-name').textContent = name;
-    dialog.querySelector('#preview-details').textContent = size + ' · ' + mime;
-    dialog.querySelector('a[download]').href = button.closest('.support-file').querySelector('a[download]').href;
+    dialog.querySelector('#preview-details').textContent = size + ' · ' + (mime === 'text/plain' ? 'Text preview' : mime);
+    dialog.querySelector('a[download]').href = button.dataset.download ?? button.closest('.support-file').querySelector('a[download]').href;
     const pdf = mime === 'application/pdf';
-    const media = document.createElement(pdf ? 'iframe' : 'img');
-    if (pdf) media.title = name;
-    else media.alt = name;
     const unavailable = () => {
         viewer.textContent = 'Preview unavailable. Download the original to view this file.';
     };
-    if (pdf && navigator.pdfViewerEnabled === false) {
+    if (mime === 'text/plain') {
+        const page = document.createElement('div');
+        page.className = 'support-text-preview';
+        page.textContent = 'Loading preview…';
+        viewer.replaceChildren(page);
+        fetch(preview, {mode: 'same-origin', redirect: 'error', cache: 'no-store'})
+            .then(response => {
+                if (!response.ok || !response.headers.get('Content-Type')?.startsWith('text/plain')) throw new Error();
+                return response.text();
+            })
+            .then(text => { page.textContent = text; })
+            .catch(() => { if (viewer.contains(page)) unavailable(); });
+    } else if (pdf && navigator.pdfViewerEnabled === false) {
         unavailable();
     } else {
+        const media = document.createElement(pdf ? 'iframe' : 'img');
+        if (pdf) media.title = name;
+        else media.alt = name;
         media.onerror = () => { if (viewer.contains(media)) unavailable(); };
         media.src = preview;
         viewer.replaceChildren(media);

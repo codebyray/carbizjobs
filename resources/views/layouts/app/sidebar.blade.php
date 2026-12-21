@@ -89,6 +89,7 @@
                         @endcan
                         @can('profile.own.view')
                             <flux:sidebar.item icon="identification" :href="route('candidate.profile.edit')" :current="request()->routeIs('candidate.profile.*')">Professional profile</flux:sidebar.item>
+                            <flux:sidebar.item icon="document-text" :href="route('candidate.resumes.index')" :current="request()->routeIs('candidate.resumes.*')">My resumes</flux:sidebar.item>
                             <flux:sidebar.item icon="inbox" :href="route('candidate.contacts.index')" :current="request()->routeIs('candidate.contacts.*')">Contact requests</flux:sidebar.item>
                         @endcan
                         @can('jobs.saved.view')

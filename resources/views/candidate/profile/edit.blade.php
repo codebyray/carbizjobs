@@ -12,9 +12,12 @@
             <h1>Professional profile</h1>
             <p>{{ $profile->exists ? 'Preview your saved profile and choose who can see it.' : 'Start with a private draft. You decide when to share it.' }}</p>
         </div>
-        @if ($profile->exists)
-            <a class="em-btn" href="{{ route('candidate.profile.preview') }}"><flux:icon.eye class="size-4"/> Preview profile</a>
-        @endif
+        <div class="em-row">
+            <a class="em-btn" href="{{ route('candidate.resumes.index') }}"><flux:icon.document-text class="size-4"/> My resumes</a>
+            @if ($profile->exists)
+                <a class="em-btn" href="{{ route('candidate.profile.preview') }}"><flux:icon.eye class="size-4"/> Preview profile</a>
+            @endif
+        </div>
     </div>
     <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)]">
         <aside class="em-card em-fields min-w-0 xl:col-start-2 xl:row-start-1">

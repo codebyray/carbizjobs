@@ -320,6 +320,14 @@ Verified candidates consent to sending their account name, verified email and a 
 
 A candidate can apply once per listing, even after withdrawal or renewal. Duplicate the listing for a new round of applications. The owner can mark an application reviewed from the listing. Candidates see their submission, review and withdrawal dates at `/submitted-applications`. Withdrawal removes employer access without erasing the candidate’s receipt. Private tracking and messaging remain independent. Back up submissions before a rollback and restore external destinations on all on-site listings, including soft-deleted ones.
 
+## Candidate resumes
+
+Run `php artisan migrate` and rebuild assets. Enable PHP ZIP and XMLReader for Word uploads. Set PHP and web server upload limits to allow a 5 MB file plus form data. Verified candidates can store up to five resumes at `/resumes` on the app host. The first upload becomes the default. Deleting the default promotes the most recently uploaded remaining document.
+
+The library is private to its owner, including when a profile is public. Uploads are independent of submitted applications. PDFs open in the preview dialog, DOCX files have a plain text preview when available and older DOC files require a download. File type checks do not scan for malware.
+
+Back up the private local disk's `resumes/` directory together with the database and preserve the application encryption key. Multiple app servers must share this storage. Replacing a file, deleting a resume or deleting the account removes the corresponding originals.
+
 ## Candidate application tracker
 
 Run `php artisan migrate` and restart the queue workers. Existing bookmarks start as Saved on the app host at `/applications`. The migration adds the update permission to the existing candidate role. A full role reset is unnecessary.
