@@ -16,7 +16,7 @@ final class InterviewCalendar
             'SEQUENCE:'.$interview->revision,
             'DTSTART:'.$interview->starts_at->utc()->format($stamp),
             'DTEND:'.$interview->active_until->utc()->format($stamp),
-            'SUMMARY:'.self::escape('Interview · '.$interview->listing->title.' · '.$interview->contact->company->name),
+            'SUMMARY:'.self::escape('Interview · '.$interview->position().' · '.$interview->companyName()),
             'LOCATION:'.self::escape($interview->location),
             'DESCRIPTION:'.self::escape(Interview::FORMATS[$interview->format].' · '.route('interviews.show', $interview)),
             'STATUS:CONFIRMED', 'CLASS:PRIVATE', 'END:VEVENT', 'END:VCALENDAR',

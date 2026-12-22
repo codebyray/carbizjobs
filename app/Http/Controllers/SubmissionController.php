@@ -6,6 +6,7 @@ use App\Enums\LinkType;
 use App\Models\ApplicationSubmission;
 use App\Models\CandidateResume;
 use App\Models\ContactRequest;
+use App\Models\Interview;
 use App\Models\JobListing;
 use App\Models\ListingView;
 use App\Models\User;
@@ -27,7 +28,8 @@ final class SubmissionController
 {
     public function index(Request $request): View
     {
-        $submissions = $request->user()->submissions()->select(['id', 'job_title', 'company_name', 'created_at', 'reviewed_at', 'withdrawn_at', 'invited_at', 'interview_reply', 'rejected_at'])->latest('id')->paginate(12);
+        $submissions = $request->user()->submissions()->withVisibleInterview($request->user())
+            ->select(['id', 'job_title', 'company_name', 'created_at', 'reviewed_at', 'withdrawn_at', 'invited_at', 'interview_reply', 'rejected_at'])->latest('id')->paginate(12);
 
         return view('candidate.submissions', compact('submissions'));
     }
@@ -173,7 +175,8 @@ final class SubmissionController
 
     public function show(Request $request, int $id): View
     {
-        $submission = $request->user()->submissions()->with(['listing' => fn ($job) => $job->visible()])->findOrFail($id);
+        $submission = $request->user()->submissions()->withVisibleInterview($request->user())
+            ->with(['listing' => fn ($job) => $job->visible()])->findOrFail($id);
 
         $canReply = $submission->invited_at && ! $submission->replied_at && ! $submission->rejected_at
             && $request->user()->can('applications.own.update')
@@ -192,6 +195,8 @@ final class SubmissionController
             if (ApplicationSubmission::contactable()->whereKey($id)->exists()) {
                 ApplicationNotices::employer($entry, 'withdrawn');
             }
+            Interview::where('application_submission_id', $entry->id)->where('active_until', '>', now())
+                ->update(['status' => 'cancelled', 'active_until' => now(), 'revision' => DB::raw('revision + 1')]);
             $entry->withdrawn_at = now();
             $entry->save();
             $card = $entry->pipelineEntry()->lockForUpdate()->first();

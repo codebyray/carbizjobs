@@ -55,6 +55,10 @@
                 @if ($inbox)
                     @include('employer.applicant-update')
                     @include('employer.applicant-actions')
+                @else
+                    <a class="em-btn compact" href="{{ route('employer.applicants.index', ['application' => $entry->id]) }}">
+                        <flux:icon.calendar-days class="size-4"/> Updates &amp; interviews
+                    </a>
                 @endif
             </div>
         </details>

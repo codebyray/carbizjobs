@@ -48,10 +48,14 @@ final class RecruitingAnalytics
 
         // Invitations have their own sent date and can outlive removal of a pipeline card.
         $invites = $this->period(Interview::query())
-            ->whereHas('contact', fn ($q) => $q->activeConversation()->whereColumn('contact_requests.employer_id', 'jobs.employer_id')
-                ->whereHas('company', fn ($company) => $company->hiringFor($this->owner))
-                ->whereHas('profile', fn ($p) => $p->where('user_id', '!=', $this->owner->id))
-                ->when($this->company, fn ($q, $id) => $q->where('employer_id', $id)))
+            ->where(fn ($source) => $source
+                ->whereHas('contact', fn ($q) => $q->activeConversation()->whereColumn('contact_requests.employer_id', 'jobs.employer_id')
+                    ->whereHas('company', fn ($company) => $company->hiringFor($this->owner))
+                    ->whereHas('profile', fn ($p) => $p->where('user_id', '!=', $this->owner->id)))
+                ->orWhereHas('submission', fn ($entry) => $entry->interviewEligible()
+                    ->whereColumn('application_submissions.job_listing_id', 'interviews.job_listing_id')
+                    ->whereHas('listing.employer', fn ($company) => $company->hiringFor($this->owner))))
+            ->when($this->company, fn ($q, $id) => $q->where('jobs.employer_id', $id))
             ->join('job_listings as jobs', 'jobs.id', '=', 'interviews.job_listing_id')
             ->whereNull('jobs.deleted_at')
             ->select(['interviews.job_listing_id', 'jobs.employer_id'])

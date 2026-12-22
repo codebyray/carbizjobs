@@ -14,16 +14,18 @@
                 <div class="submission-body">
                     @if ($submission->rejected_at)
                         <p>{{ \App\Enums\ApplicationTemplate::Rejection->message() }}</p>
+                    @elseif ($submission->latestInterview)
+                        @include('interviews.application', ['meeting' => $submission->latestInterview, 'candidateView' => true])
                     @elseif ($submission->replied_at)
                         <p>{{ $submission->interview_reply === 'interested'
-                            ? 'You expressed interest. Look for an email from the employer to arrange a time. No interview has been booked yet.'
+                            ? 'You expressed interest. When the employer offers times, you can choose one here or in Interviews.'
                             : 'You declined this invitation. The employer has received your response.' }}</p>
                     @elseif ($canReply)
                         <p>{{ $submission->invitation->message() }}</p>
                         <div class="em-row interview-reply">
                             @foreach (['interested' => 'I’m interested', 'declined' => 'Decline invitation'] as $reply => $label)
                                 <form method="POST" action="{{ route('candidate.submissions.reply', $submission) }}"
-                                    data-confirm="{{ $reply === 'interested' ? 'The employer will see your interest and can email you to arrange a time.' : 'The employer will see that you declined. Your application will stay on file.' }} You can only respond once.">
+                                    data-confirm="{{ $reply === 'interested' ? 'The employer will see your interest and can send you times to choose from.' : 'The employer will see that you declined. Your application will stay on file.' }} You can only respond once.">
                                     @csrf
                                     @method('PATCH')
                                     <input type="hidden" name="reply" value="{{ $reply }}">
@@ -76,7 +78,7 @@
             @can('applications.own.withdraw')
                 @unless ($submission->withdrawn_at)
                     <form method="POST" action="{{ route('candidate.submissions.withdraw', $submission) }}"
-                        data-confirm="This removes your application for {{ $submission->job_title }} and any attached resume from the employer’s inbox and revokes recruiter access. They may already have saved a copy. You can’t reapply to this listing.">
+                        data-confirm="This removes your application for {{ $submission->job_title }} and any attached resume from the employer’s inbox and revokes recruiter access. This also cancels any active interview arranged through this application. Remove downloaded events from your calendar. You can’t reapply to this listing.">
                         @csrf
                         @method('PATCH')
                         <button class="em-btn danger">Withdraw application</button>

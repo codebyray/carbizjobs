@@ -8,8 +8,8 @@
     <a class="em-link" href="{{ route('interviews.index', $active ? [] : ['view'=>'past']) }}">← Interviews</a>
     <div class="em-heading">
         <div>
-            <h1>{{ $meeting->listing->title }}</h1>
-            <p>{{ $employer ? $contact->profile->display_name.' · ' : '' }}{{ $contact->company->name }}</p>
+            <h1>{{ $meeting->position() }}</h1>
+            <p>{{ $employer ? $meeting->candidateName().' · ' : '' }}{{ $meeting->companyName() }}</p>
         </div>
         <span class="em-badge {{ $active ? ($meeting->label() === 'Confirmed' ? 'active' : 'pending') : 'draft' }}">{{ $meeting->label() }}</span>
     </div>
@@ -40,7 +40,7 @@
                         @include('interviews.time')
                         @if (!$employer && $editable && !$paused)
                             <form method="post" action="{{ route('interviews.update',$meeting) }}"
-                                data-confirm="Confirm {{ $time->setTimezone($meeting->timezone)->format('D, M j, Y · g:i A T') }} with {{ $contact->company->name }}? {{ $meeting->starts_at ? 'This replaces your current appointment.' : '' }}">
+                                data-confirm="Confirm {{ $time->setTimezone($meeting->timezone)->format('D, M j, Y · g:i A T') }} with {{ $meeting->companyName() }}? {{ $meeting->starts_at ? 'This replaces your current appointment.' : '' }}">
                                 @csrf @method('PATCH')
                                 <input type="hidden" name="revision" value="{{ $meeting->revision }}">
                                 <input type="hidden" name="action" value="confirm">
@@ -51,7 +51,7 @@
                     </div>
                 @endforeach
             @elseif ($active && $meeting->status === 'requested' && $meeting->canChange())
-                <p class="iv-callout">{{ $employer ? 'The candidate asked for different times. Send new options below.' : 'You requested different times. You can share availability in Messages.' }}
+                <p class="iv-callout">{{ $employer ? 'The candidate asked for different times. Send new options below.' : 'You requested different times. The employer can now offer new options.' }}
                     @if ($meeting->starts_at) Your current appointment remains confirmed. @endif
                 </p>
             @elseif (!$active)
@@ -104,13 +104,23 @@
                     @else
                         <p>The video link will be available once you confirm a time.</p>
                     @endif
-                    <p>{{ parse_url($meeting->location, PHP_URL_HOST) }}</p>
+                    @if ($contact || $meeting->starts_at || $employer)
+                        <p>{{ parse_url($meeting->location, PHP_URL_HOST) }}</p>
+                    @endif
                 @else
                     <p>{{ $meeting->location }}</p>
                 @endif
             @endif
-            <a class="em-btn" href="{{ route('messages.show',$contact) }}"><flux:icon.chat-bubble-left-right class="size-4"/> Messages</a>
-            @if ($employer)
+            @if ($contact)
+                <a class="em-btn" href="{{ route('messages.show',$contact) }}"><flux:icon.chat-bubble-left-right class="size-4"/> Messages</a>
+            @else
+                <a class="em-btn" href="{{ $employer
+                    ? route('employer.applicants.index', ['application' => $meeting->application_submission_id])
+                    : route('candidate.submissions.show', $meeting->application_submission_id) }}">
+                    <flux:icon.inbox class="size-4"/> View application
+                </a>
+            @endif
+            @if ($employer && $contact)
                 @if ($meeting->pipeline_entry_id && auth()->user()->can('applications.own.update'))
                     <a class="em-btn" href="{{ route('employer.pipeline.index', ['entry'=>$meeting->pipeline_entry_id]) }}"><flux:icon.calendar-days class="size-4"/> Pipeline activity & follow-ups</a>
                 @endif

@@ -39,6 +39,34 @@ final class ApplicationSubmission extends Model
         return $this->belongsTo(JobListing::class, 'job_listing_id');
     }
 
+    public function latestInterview(): HasOne
+    {
+        return $this->hasOne(Interview::class)->latestOfMany();
+    }
+
+    #[Scope]
+    protected function withVisibleInterview(Builder $query, User $viewer): void
+    {
+        $query->with(['latestInterview' => fn ($meeting) => $meeting->visibleTo($viewer)]);
+    }
+
+    #[Scope]
+    protected function interviewEligible(Builder $query): void
+    {
+        $query->contactable()->whereNull('rejected_at')->whereNotNull('invited_at')
+            ->whereNotNull('replied_at')->where('interview_reply', 'interested')
+            ->whereColumn('application_submissions.user_id', '!=', 'application_submissions.owner_id');
+    }
+
+    public function interviewFormat(): string
+    {
+        return match ($this->invitation) {
+            ApplicationTemplate::InPerson => 'onsite',
+            ApplicationTemplate::Phone => 'phone',
+            ApplicationTemplate::Video => 'video',
+        };
+    }
+
     public function pipelineEntry(): HasOne
     {
         return $this->hasOne(PipelineEntry::class);

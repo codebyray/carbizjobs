@@ -19,16 +19,16 @@
             @if ($past)
                 <p>Past appointments, expired invitations, cancellations and declines appear here.</p>
             @elseif ($viewer->can(['employer-portal', 'jobs.own.view', 'applications.own.update']))
-                <p>Choose Schedule on a pipeline card after the candidate accepts a contact request from that company.</p>
+                <p>Offer times from <a class="em-link" href="{{ route('employer.applicants.index', ['status' => 'interested']) }}">interested applicants</a> or schedule a call from an accepted pipeline connection.</p>
             @else
-                <p>Interview invitations from your accepted connections will appear here.</p>
+                <p>Interview times from your applications and accepted connections will appear here.</p>
             @endif
         </div>
     @else
         <div class="em-card em-list">
             @foreach ($interviews as $meeting)
                 @php
-                    $employer = $meeting->contact->sender_id === $viewer->id;
+                    $employer = $meeting->ownerId() === $viewer->id;
                     $time = $meeting->starts_at ?? collect($meeting->availableSlots())->first();
                 @endphp
                 <a class="listing-line iv-item" href="{{ route('interviews.show', $meeting) }}">
@@ -41,8 +41,8 @@
                         @endif
                     </div>
                     <div class="em-main">
-                        <strong>{{ $meeting->listing->title }}</strong>
-                        <p>{{ $employer ? $meeting->contact->profile->display_name.' · ' : '' }}{{ $meeting->contact->company->name }}</p>
+                        <strong>{{ $meeting->position() }}</strong>
+                        <p>{{ $employer ? $meeting->candidateName().' · ' : '' }}{{ $meeting->companyName() }}</p>
                         <p>{{ \App\Models\Interview::FORMATS[$meeting->format] }} · {{ $meeting->duration }} min</p>
                     </div>
                     <div class="iv-summary">

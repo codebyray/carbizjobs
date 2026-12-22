@@ -1,26 +1,33 @@
 <x-employer.layout title="Schedule interview">
     <div class="em-editor">
-        <a class="em-link" href="{{ route('employer.pipeline.index', ['listing'=>$card->job_listing_id]) }}">← Recruiting pipeline</a>
+        <a class="em-link" href="{{ $back }}">← {{ $contact ? 'Recruiting pipeline' : 'Application' }}</a>
         <div class="em-heading">
             <div>
                 <h1>Schedule interview</h1>
-                <p>{{ $card->profile->display_name }} · {{ $card->listing->title }} · {{ $card->company->name }}</p>
+                <p>{{ $name }} · {{ $position }} · {{ $company }}</p>
             </div>
         </div>
         @include('messages.pause', ['until'=>$paused])
         @unless ($paused)
-            <form class="em-card em-fields iv-form" method="post" action="{{ route('interviews.store', $card) }}"
-                  data-confirm="Send {{ $card->profile->display_name }} an interview invitation for {{ $card->listing->title }} at {{ $card->company->name }}? They’ll see the position, company, meeting details and available times."
+            <form class="em-card em-fields iv-form" method="post" action="{{ $action }}"
+                  data-confirm="Send {{ $name }} an interview invitation for {{ $position }} at {{ $company }}? They’ll see the position, company, meeting details and available times."
                   x-data="{ format: 'video' }" x-init="format = $refs.format.value">
                 @csrf
-                <input type="hidden" name="contact" value="{{ $contact->id }}">
+                @if ($contact)
+                    <input type="hidden" name="contact" value="{{ $contact->id }}">
+                @endif
                 <div class="em-pair">
                     <label>Interview type
-                        <select name="format" x-ref="format" @change="format = $el.value; $refs.location.value = ''">
-                            @foreach (\App\Models\Interview::FORMATS as $value=>$label)
-                                <option value="{{ $value }}" @selected(old('format') === $value)>{{ $label }}</option>
-                            @endforeach
-                        </select>
+                        @if ($contact)
+                            <select name="format" x-ref="format" @change="format = $el.value; $refs.location.value = ''">
+                                @foreach (\App\Models\Interview::FORMATS as $value=>$label)
+                                    <option value="{{ $value }}" @selected(old('format') === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        @else
+                            <input type="hidden" name="format" x-ref="format" value="{{ $format }}">
+                            <input type="text" readonly value="{{ \App\Models\Interview::FORMATS[$format] }}">
+                        @endif
                     </label>
                     <label>Duration
                         <select name="duration">
@@ -44,10 +51,14 @@
                     </select>
                 </label>
                 @include('interviews.times')
-                <p class="iv-callout">The candidate will see the company and position, including for confidential listings. Your recruiting notes and pipeline stage stay private.</p>
+                @if ($contact)
+                    <p class="iv-callout">The candidate will see the company and position, including for confidential listings. Your recruiting notes and pipeline stage stay private.</p>
+                @else
+                    <p class="iv-callout">The interview type matches the candidate’s invitation. They’ll see the employer name shown on their application and the details you enter here. They must confirm a time before it’s booked.</p>
+                @endif
                 <div class="em-row">
-                    <button class="em-btn primary"><flux:icon.paper-airplane class="size-4"/> Send invitation</button>
-                    <a class="em-btn" href="{{ route('employer.pipeline.index') }}">Cancel</a>
+                    <button class="em-btn primary"><flux:icon.paper-airplane class="size-4"/> {{ $contact ? 'Send invitation' : 'Send interview times' }}</button>
+                    <a class="em-btn" href="{{ $back }}">Cancel</a>
                 </div>
             </form>
         @endunless

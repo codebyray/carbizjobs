@@ -30,6 +30,9 @@ final class SubmissionUpdateController
 
             $entry->reviewed_at ??= now();
             if ($reject) {
+                if ($entry->latestInterview?->active_until->isFuture()) {
+                    throw ValidationException::withMessages(['status' => 'Cancel the active interview before sending a final decision.']);
+                }
                 $entry->rejected_at = now();
             } else {
                 $entry->invitation = $template;

@@ -91,7 +91,8 @@ class ListingController
             }
         }
         $submissions = auth()->user()->can('applications.own.view') && $listing->employer->status === EmployerStatus::Active
-            ? $listing->submissions()->receivedBy(auth()->user())->latest('id')->paginate(5, pageName: 'applicants')->fragment('applicants')
+            ? $listing->submissions()->receivedBy(auth()->user())->withVisibleInterview(auth()->user())
+                ->latest('id')->paginate(5, pageName: 'applicants')->fragment('applicants')
             : null;
         $listing->loadCount(['clicks', 'saves', 'views']);
         $clickRate = ListingView::clickRate($listing);

@@ -53,6 +53,8 @@
         </button>
         @if ($card->interview_id)
             <a class="em-link inline-flex items-center gap-1" href="{{ route('interviews.show', $card->interview_id) }}"><flux:icon.calendar-days class="size-4"/> Interview</a>
+        @elseif ($card->application_submission_id && $card->user_id === auth()->id())
+            <a class="em-link inline-flex items-center gap-1" href="{{ route('employer.applicants.index', ['application' => $card->application_submission_id]) }}"><flux:icon.inbox class="size-4"/> Application</a>
         @elseif ($card->connection_id && $mayEdit && !in_array($card->stage, [\App\Enums\HiringStage::Hired, \App\Enums\HiringStage::Rejected]))
             <a class="em-link inline-flex items-center gap-1" href="{{ route('interviews.create', $card) }}"><flux:icon.calendar-days class="size-4"/> Schedule</a>
         @endif

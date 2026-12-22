@@ -132,10 +132,12 @@ final class RecruitingReminders
         $context = $response ? ['revision' => $meeting->revision] : ['start' => $meeting->starts_at->timestamp];
         $event = 'interview-'.$meeting->id.'-'.($context['revision'] ?? $context['start']);
         $count = 0;
-        $contact = $meeting->contact;
+        $participants = $meeting->application_submission_id
+            ? [$meeting->submission->owner, $meeting->submission->candidate]
+            : [$meeting->contact->sender, $meeting->contact->profile->user];
 
-        foreach ([$contact->sender, $contact->profile->user] as $viewer) {
-            $employer = $viewer->id === $contact->sender_id;
+        foreach (array_filter($participants) as $viewer) {
+            $employer = $viewer->is($participants[0]);
             if ($response && ! $employer && $meeting->status === 'requested') {
                 continue;
             }

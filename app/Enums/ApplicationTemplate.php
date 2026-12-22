@@ -31,6 +31,6 @@ enum ApplicationTemplate: string
             self::InPerson => 'an in-person interview',
         };
 
-        return "Thank you for applying. We’d like to invite you to {$format}. Please let us know if you’re interested. We’ll follow up by email to arrange a time.";
+        return "Thank you for applying. We’d like to invite you to {$format}. Please let us know if you’re interested. We’ll send time options through Car Business Jobs.";
     }
 }

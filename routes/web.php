@@ -162,6 +162,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::get('{interview}/calendar.ics', 'calendar')->name('calendar');
             Route::patch('{interview}', 'update')->middleware('throttle:20,1,interview-update-')->name('update');
             Route::middleware(['can:employer-portal', 'can:jobs.own.view', 'can:applications.own.update'])->group(function () {
+                Route::get('application/{entry}', 'createForApplication')->name('application.create');
+                Route::post('application/{entry}', 'storeForApplication')->middleware('throttle:10,1,interview-send-')->name('application.store');
                 Route::get('schedule/{entry}', 'create')->name('create');
                 Route::post('schedule/{entry}', 'store')->middleware('throttle:10,1,interview-send-')->name('store');
             });

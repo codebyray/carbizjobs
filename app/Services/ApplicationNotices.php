@@ -29,9 +29,9 @@ final class ApplicationNotices
     {
         [$title, $message] = match ($event) {
             'submitted' => ['New Quick Apply submission', 'Open your applicant inbox to review the application.'],
-            'withdrawn' => ['Application withdrawn', 'The candidate withdrew this application. It has been removed from your inbox.'],
+            'withdrawn' => ['Application withdrawn', 'The candidate withdrew this application. Any interview scheduled through this application is cancelled. Remove it from your calendar.'],
             'replied' => $entry->interview_reply === 'interested'
-                ? ['Candidate interested in interviewing', 'Email the candidate to arrange a time. No meeting has been booked.']
+                ? ['Candidate interested in interviewing', 'Open the application to offer interview times. No meeting has been booked.']
                 : ['Interview invitation declined', 'The candidate declined your invitation. No scheduling is needed.'],
         };
 
@@ -65,7 +65,7 @@ final class ApplicationNotices
             'submitted' => $query->exists(),
             'reviewed' => $query->whereNull('invited_at')->whereNull('rejected_at')->exists(),
             'invited' => $query->whereNotNull('invited_at')->whereNull('replied_at')->whereNull('rejected_at')->exists(),
-            'replied' => $query->whereNotNull('replied_at')->whereNull('rejected_at')->exists(),
+            'replied' => $query->whereNotNull('replied_at')->whereNull('rejected_at')->doesntHave('latestInterview')->exists(),
             'rejected' => $query->whereNotNull('rejected_at')->exists(),
             default => false,
         };

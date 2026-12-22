@@ -31,6 +31,36 @@ final class Interview extends Model
         return $this->belongsTo(ContactRequest::class, 'contact_request_id');
     }
 
+    public function submission(): BelongsTo
+    {
+        return $this->belongsTo(ApplicationSubmission::class, 'application_submission_id');
+    }
+
+    public function ownerId(): int
+    {
+        return $this->application_submission_id ? $this->submission->owner_id : $this->contact->sender_id;
+    }
+
+    public function candidateId(): int
+    {
+        return $this->application_submission_id ? $this->submission->user_id : $this->contact->profile->user_id;
+    }
+
+    public function candidateName(): string
+    {
+        return $this->application_submission_id ? $this->submission->applicant['name'] : $this->contact->profile->display_name;
+    }
+
+    public function companyName(): string
+    {
+        return $this->application_submission_id ? $this->submission->company_name : $this->contact->company->name;
+    }
+
+    public function position(): string
+    {
+        return $this->application_submission_id ? $this->submission->job_title : $this->listing->title;
+    }
+
     public function listing(): BelongsTo
     {
         return $this->belongsTo(JobListing::class, 'job_listing_id');
@@ -49,7 +79,29 @@ final class Interview extends Model
         if (! $viewer->can(['candidate-portal', 'profile.own.view', 'applications.own.view'])) {
             $contacts->where('sender_id', $viewer->id);
         }
-        $query->whereIn('contact_request_id', $contacts->select('id'));
+        // A Quick Apply invitation authorizes only the original two participants.
+        // Reading a shared application as a recruiter grants no calendar access.
+        $query->where(function ($access) use ($contacts, $viewer) {
+            $access->where(fn ($thread) => $thread->whereNull('interviews.application_submission_id')
+                ->whereIn('contact_request_id', $contacts->select('id')))
+                ->orWhere(fn ($direct) => $direct->whereNull('contact_request_id')
+                    ->whereHas('submission', fn ($entry) => $entry->interviewEligible()
+                        ->whereColumn('application_submissions.job_listing_id', 'interviews.job_listing_id')
+                        ->where(fn ($people) => $people->where('owner_id', $viewer->id)->orWhere('user_id', $viewer->id))));
+        });
+    }
+
+    #[Scope]
+    protected function forCandidate(Builder $query, int $candidateId): void
+    {
+        $query->where(fn ($q) => $q->whereHas('submission', fn ($entry) => $entry->where('user_id', $candidateId))
+            ->orWhereHas('contact.profile', fn ($profile) => $profile->where('user_id', $candidateId)));
+    }
+
+    // Only expired, unanswered offers may be reissued. Respect an explicit decline or cancellation.
+    public function canRetry(): bool
+    {
+        return ! $this->starts_at && ! $this->active_until->isFuture() && in_array($this->status, ['proposed', 'requested'], true);
     }
 
     public function canChange(): bool
