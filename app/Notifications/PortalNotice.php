@@ -15,6 +15,7 @@ use App\Models\JobOffer;
 use App\Models\JobReport;
 use App\Models\MessageReport;
 use App\Models\PipelineEntry;
+use App\Models\PlanBilling;
 use App\Models\SupportTicket;
 use App\Models\User;
 use App\Services\ApplicationNotices;
@@ -95,6 +96,9 @@ final class PortalNotice extends Notification
                 ->where('status', $this->details['context']['status'])->exists(),
             NoticeTopic::FollowUp => $user->applications()->active()->whereKey($parameters['id'])
                 ->whereDate('follow_up_on', $parameters['date'])->whereNotNull('reminded_at')->exists(),
+            NoticeTopic::Billing => $user->employers()->whereKey($parameters['company'])->exists()
+                && (! $forDelivery || PlanBilling::where('employer_id', $parameters['company'])->where('user_id', $user->id)
+                    ->latest('id')->first()?->only(['id', 'revision']) == $this->details['context']),
             NoticeTopic::Following => Employer::where('profile_slug', $parameters['slug'])->has('publicOpenings')->exists(),
             NoticeTopic::CompanyQueue => Employer::whereKey($id)->where('status', EmployerStatus::Pending)->exists(),
             NoticeTopic::JobQueue => JobListing::whereKey($id)->where('status', ListingStatus::Pending)->has('employer')->exists(),

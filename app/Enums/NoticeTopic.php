@@ -15,6 +15,7 @@ enum NoticeTopic: string
     case Expiration = 'expiration';
     case WeeklyPerformance = 'weekly_performance';
     case Upgrades = 'upgrades';
+    case Billing = 'subscription_billing';
     case ApplicationUpdates = 'application_updates';
     case ApplicantActivity = 'applicant_activity';
     case FollowUp = 'application_follow_up';
@@ -51,6 +52,7 @@ enum NoticeTopic: string
             self::Listings => 'Job submissions and decisions',
             self::Expiration => 'Listing expiration reminders',
             self::WeeklyPerformance => 'Weekly performance digest',
+            self::Billing => 'Subscription payments and renewals',
             self::Upgrades => 'Upgrade receipts, refunds and expiration',
             self::ApplicationUpdates => 'Quick Apply confirmations and updates',
             self::ApplicantActivity => 'New applications, withdrawals and interview replies',
@@ -95,6 +97,7 @@ enum NoticeTopic: string
         return match ($this) {
             self::SupportQueue => $user->can(['admin.access', 'support.manage']),
             self::Support, self::Security => true,
+            self::Billing => $user->can(['employer-portal', 'company.own.view', 'subscription.own.view']),
             self::Companies => $user->can(['employer-portal', 'company.own.view']),
             self::Listings, self::Expiration, self::WeeklyPerformance => $user->can(['employer-portal', 'jobs.own.view']),
             self::MessageReports => $user->can(['admin.access', 'messages.moderate']),

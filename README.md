@@ -213,7 +213,26 @@ Run `php artisan migrate` to install the plan catalog, grant history and monthly
 - Each successful candidate introduction counts once against that company. Existing requests in the current month initialize its first count. Changing plans preserves usage. Counters reset on the first day of each month at 00:00 UTC. Existing sender rate limits and candidate contact preferences always apply.
 - Seats exclude the owner. Pending, unexpired invitations reserve seats. If capacity falls while invitations are outstanding, acceptance checks the remaining capacity against accepted members.
 
-Prices, advanced search, advanced analytics, bulk actions and promotion credits are configured for upcoming features. This phase does not collect recurring payments, issue credits or change existing one-time Stripe upgrades.
+Advanced search, advanced analytics, bulk actions and promotion credits are configured for upcoming features. The plan catalog and subscription payments are separate from one-time listing upgrades.
+
+### Recurring Stripe billing
+
+Run `php artisan migrate`, rebuild the frontend and deploy the scheduler and notification worker. Use the [Stripe setup](#stripe-setup) below for keys and signing secrets. This integration uses the installed Stripe PHP SDK and the same signed endpoint as one-time upgrades.
+
+1. Set `STRIPE_SUBSCRIPTIONS_ENABLED=true` for new subscriptions and resuming renewal. When omitted, it defaults on only in the local environment. The existing test/live key checks still apply. Leave the flag off in production until the plans, customer terms, Stripe settings and benefits are ready. The enforcement switch is separate. Disabling new sales does not stop billing or webhook reconciliation for existing customers.
+2. Register the [Stripe subscription events](https://docs.stripe.com/billing/subscriptions/webhooks) listed below alongside the existing checkout and refund events at `/stripe/webhook` on the app host. Use snapshot events. For local testing, restart `php artisan promotions:listen` after deploying this change.
+3. As the owner of an approved company, open **Plan and usage**, choose monthly or annual and select a paid plan. Billing actions require `subscription.own.update` in addition to plan view permissions. An active complimentary grant, open checkout or existing subscription prevents a second purchase. Company ownership and the original buyer must match to manage billing. End existing agreements before transferring ownership or removing accounts.
+4. Stripe Checkout collects card details. The recurring USD amount and interval come from the selected catalog revision. Checkout reserves the agreed rate for one hour. Price changes apply to new purchases. Current plan benefits still come from the catalog. Customer records are reused for the same owner, company and Stripe mode.
+5. **Payment methods and invoices** opens a short-lived Stripe portal session. On first use the app creates a dedicated [portal configuration](https://docs.stripe.com/api/customer_portal/configurations/create) and caches its ID. The app handles [period-end cancellation and resumption](https://docs.stripe.com/billing/subscriptions/cancel). To change tiers or intervals, end renewal and subscribe again after the paid term. There are no prorated switches or automatic refunds.
+6. Check the return screen, a duplicate event, failed payment, recovery, cancellation and resumption in a Stripe sandbox before enabling live subscriptions. Use separate databases and Stripe keys per environment. Run `php artisan plans:sync --all` after an outage or to reconcile open records on demand. This command reads Stripe state without starting a new payment.
+
+Additional events for subscriptions
+
+- `checkout.session.async_payment_failed`
+- `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`
+- `invoice.paid`, `invoice.payment_failed`, `invoice.payment_action_required`, `invoice.voided`, `invoice.marked_uncollectible`
+
+A return or signed event triggers a fresh Stripe lookup. Paid access requires an active subscription and a verified paid term. Unconfirmed payments, overdue subscriptions and expired terms fall back to Free. The scheduler runs `plans:sync` every 15 minutes for overdue checkouts, expired paid terms and stale records. The owner's subscription notification preferences govern email and inbox delivery. No payment card data or reusable portal links are stored locally.
 
 ## Optional paid upgrades
 
@@ -235,7 +254,7 @@ Configure prices in cents with `HIGHLIGHTED_PRICE_CENTS`, `FEATURED_PRICE_CENTS`
 4. As a demo employer, open a published job without a featured placement. Start checkout and use [Stripe test payment details](https://docs.stripe.com/testing). The paid order and placement should appear in Upgrade orders and on the board. Check the cancellation path and full refunds separately.
 5. For production configure the HTTPS endpoint `/stripe/webhook` on the **app host** for Stripe snapshot events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired` and `charge.refunded`. Set `STRIPE_WEBHOOK_SECRET` to that endpoint's signing secret. Live checkout requires a production environment, a live secret key and explicit `STRIPE_ALLOW_LIVE=true`. Keep test and production databases and keys separate.
 
-The signed [webhook](https://docs.stripe.com/webhooks) and server-side [Checkout Session retrieval](https://docs.stripe.com/checkout/fulfillment) share the same fulfillment checks. The browser return alone never marks an order paid. Leaving Checkout keeps the session resumable until it expires or is cancelled. The employer can reopen an order to check payment status. No subscription or recurring payment is created.
+The signed [webhook](https://docs.stripe.com/webhooks) and server-side [Checkout Session retrieval](https://docs.stripe.com/checkout/fulfillment) share the same fulfillment checks. The browser return alone never marks an order paid. Leaving Checkout keeps the session resumable until it expires or is cancelled. The employer can reopen an order to check payment status. One-time listing purchases do not create subscriptions.
 
 Admins with `subscriptions.manage` can inspect Upgrade orders. If payment arrives after closure, during suspension, or when a placement can no longer be fulfilled, the order is flagged under Needs review. Check the payment ID in Stripe and issue a refund there if necessary. No refunds are sent automatically. Full refunds revoke placement and clear the alert. Partial refunds are recorded without removing the upgrade. The sample placements from `jobs:demo` are excluded from payment history.
 

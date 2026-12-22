@@ -40,7 +40,7 @@ final class PlatformHealth
             $reviews['webhooks'] = [
                 'label' => 'Stripe webhooks', 'state' => $exception ? 'Failed' : 'Healthy',
                 'detail' => $exception ? 'Processing error at '.$exception->seen_at.' UTC' : 'No recorded errors in 24 hours',
-                'action' => 'Inspect recent signed deliveries in Stripe and reconcile the affected upgrade orders.',
+                'action' => 'Inspect recent signed deliveries in Stripe and reconcile the affected orders or subscriptions.',
                 'url' => route('admin.orders.index'),
             ];
         }

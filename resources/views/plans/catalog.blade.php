@@ -46,9 +46,23 @@
                 </ul>
                 @if ($admin)
                     <a class="em-btn primary mt-auto" href="{{ route('admin.plans.edit', $plan) }}"><flux:icon.pencil-square class="size-4"/> Edit plan<span class="sr-only"> {{ $plan->name }}</span></a>
+                @elseif (! $plan->is_free && $selling && ! $access->subscription && ! $billing)
+                    <form class="mt-auto" method="post" action="{{ route('employer.billing.checkout', $company) }}"
+                          data-confirm="Review your recurring subscription on Stripe Checkout."
+                          :data-confirm="@js($company->name.' · '.$plan->name.' · ') + (annual ? @js($plan->price(true).' per year') : @js($plan->price().' per month')) + '. Renews automatically until canceled. Continue to Stripe Checkout?'">
+                        @csrf
+                        <input type="hidden" name="plan" value="{{ $plan->id }}">
+                        <input type="hidden" name="revision" value="{{ $plan->revision }}">
+                        <input type="hidden" name="interval" value="month" :value="annual ? 'year' : 'month'">
+                        <button class="em-btn primary">
+                            <flux:icon.credit-card class="size-4"/>
+                            <span x-text="annual ? 'Subscribe annually' : 'Subscribe monthly'">Subscribe monthly</span>
+                            <span class="sr-only"> {{ $plan->name }}</span>
+                        </button>
+                    </form>
                 @endif
             </article>
         @endforeach
     </div>
-    <p class="mt-4 text-sm">Prices are in USD. Subscription checkout, monthly promotion credits and advanced tools are coming soon.</p>
+    <p class="mt-4 text-sm">Prices are in USD. Promotion credits and advanced tools are coming soon.</p>
 </section>

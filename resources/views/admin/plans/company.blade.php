@@ -6,7 +6,16 @@
     @include('plans.usage')
     <div class="grid items-start gap-x-5 lg:grid-cols-2">
         <div>
-            @if ($company->status !== \App\Enums\EmployerStatus::Active)
+            @if ($access->billing)
+                <section class="em-card em-fields">
+                    <h2>Stripe billing</h2>
+                    <p>{{ $access->billing->live ? 'Live' : 'Test' }} · {{ $access->billing->label() }}</p>
+                    @if ($access->billing->paid_until)
+                        <p>Paid through {{ $access->billing->paid_until->format('M j, Y · H:i T') }}</p>
+                    @endif
+                    <p>Only the company owner can manage this billing agreement. Complimentary access is unavailable while a checkout or subscription is open.</p>
+                </section>
+            @elseif ($company->status !== \App\Enums\EmployerStatus::Active)
                 <p class="em-card plan-row">Only approved companies can receive a new grant.</p>
             @elseif ($plans->isEmpty())
                 <p class="em-card plan-row">Make a paid plan available before granting access.</p>

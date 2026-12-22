@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CompanySubscription;
 use App\Models\ContactRequest;
 use App\Models\Employer;
+use App\Models\PlanBilling;
 use App\Models\PlatformSetting;
 use App\Models\SubscriptionPlan;
 use Carbon\CarbonImmutable;
@@ -14,6 +15,8 @@ use Illuminate\Validation\ValidationException;
 final class CompanyEntitlements
 {
     public readonly ?CompanySubscription $subscription;
+
+    public readonly ?PlanBilling $billing;
 
     public readonly SubscriptionPlan $plan;
 
@@ -25,7 +28,8 @@ final class CompanyEntitlements
     {
         $this->month = CarbonImmutable::now('UTC')->startOfMonth();
         $this->subscription = $company->planGrants()->current()->with('plan')->first();
-        $this->plan = $this->subscription?->plan ?? SubscriptionPlan::free();
+        $this->billing = $company->openBilling()->with('plan')->first();
+        $this->plan = $this->billing?->entitled() ? $this->billing->plan : ($this->subscription?->plan ?? SubscriptionPlan::free());
         $this->enforced = PlatformSetting::option('enforce_plans');
     }
 

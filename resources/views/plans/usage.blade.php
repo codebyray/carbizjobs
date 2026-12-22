@@ -4,7 +4,9 @@
         <div class="grow">
             <h2>{{ $company->name }}</h2>
             <p>
-                @if ($access->subscription)
+                @if ($access->billing)
+                    {{ $access->billing->plan_name }} · {{ $access->billing->rate() }} · {{ $access->billing->label() }}
+                @elseif ($access->subscription)
                     Complimentary access {{ $access->subscription->ends_at ? 'through '.$access->subscription->lastAccessDay().' (UTC)' : 'with no expiration' }}. No automatic charges.
                 @else
                     Free access with no recurring charges.

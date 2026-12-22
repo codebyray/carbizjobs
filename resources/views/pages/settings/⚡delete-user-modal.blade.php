@@ -2,7 +2,11 @@
 
 use App\Concerns\PasswordValidationRules;
 use App\Livewire\Actions\Logout;
+use App\Models\PlanBilling;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 new class extends Component {
@@ -19,7 +23,15 @@ new class extends Component {
             'password' => $this->currentPasswordRules(),
         ]);
 
-        tap(Auth::user(), $logout(...))->delete();
+        DB::transaction(function () use ($logout) {
+            $user = User::lockForUpdate()->findOrFail(Auth::id());
+            if (PlanBilling::where('user_id', $user->id)->whereNull('closed_at')->exists()) {
+                throw ValidationException::withMessages(['password' => 'Close pending checkouts and end company subscriptions in Plan and usage before deleting your account.']);
+            }
+
+            $logout();
+            $user->delete();
+        });
 
         $this->redirect('/', navigate: true);
     }

@@ -29,6 +29,7 @@ use App\Http\Controllers\ContactRequestController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer\AnalyticsController;
 use App\Http\Controllers\Employer\ApplicantController;
+use App\Http\Controllers\Employer\BillingController;
 use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\HiringTeamController;
 use App\Http\Controllers\Employer\ListingController;
@@ -351,7 +352,16 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('analytics/recruiting', RecruitingAnalyticsController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.recruiting');
         Route::get('locations/{zip}', [CompanyController::class, 'location'])->where('zip', '[0-9]{5}')->name('location');
-        Route::get('plan', PlanController::class)->middleware(['can:subscription.own.view', 'can:company.own.view'])->name('plan');
+        Route::middleware(['can:subscription.own.view', 'can:company.own.view'])->group(function () {
+            Route::get('plan', PlanController::class)->name('plan');
+            Route::prefix('plan/{company}')->whereNumber('company')->name('billing.')
+                ->controller(BillingController::class)->middleware(['can:subscription.own.update', 'throttle:15,1,plan-'])->group(function () {
+                    Route::post('checkout', 'checkout')->name('checkout');
+                    Route::get('{reference}/return', 'returned')->whereUuid('reference')->name('return');
+                    Route::post('{reference}/{action}', 'manage')->whereUuid('reference')
+                        ->whereIn('action', ['continue', 'discard', 'refresh', 'portal', 'cancel', 'resume'])->name('manage');
+                });
+        });
         Route::get('companies', [CompanyController::class, 'index'])->middleware('can:company.own.view')->name('companies.index');
         Route::get('companies/{company}/preview', [CompanyProfileController::class, 'preview'])
             ->middleware('can:company.own.view')->name('companies.preview');

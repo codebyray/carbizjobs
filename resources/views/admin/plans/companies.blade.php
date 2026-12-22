@@ -18,7 +18,7 @@
                     <strong>{{ $company->name }}</strong>
                     <p class="text-sm">Company #{{ $company->id }} · {{ ucfirst($company->status->value) }}</p>
                 </div>
-                <span class="plan-pill">{{ $company->planGrants->first()?->plan->name ?? 'Free' }}</span>
+                <span class="plan-pill">{{ $company->openBilling?->entitled() ? $company->openBilling->plan->name : ($company->planGrants->first()?->plan->name ?? 'Free') }}</span>
                 <flux:icon.chevron-right class="size-4"/>
             </a>
         @empty

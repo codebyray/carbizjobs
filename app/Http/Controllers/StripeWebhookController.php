@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\ApplyStripePayment;
+use App\Actions\HandleSubscriptionEvent;
 use App\Models\JobOrder;
 use App\Services\PlatformSignals;
 use App\Services\StripeCheckout;
@@ -16,7 +17,7 @@ use Throwable;
 
 class StripeWebhookController
 {
-    public function __invoke(Request $request, ApplyStripePayment $payments): Response
+    public function __invoke(Request $request, ApplyStripePayment $payments, HandleSubscriptionEvent $subscriptions): Response
     {
         abort_unless(StripeCheckout::enabled(), 503);
         try {
@@ -31,16 +32,21 @@ class StripeWebhookController
 
         $object = $event->data->object;
         $reference = $object->metadata->cbj_order ?? null;
-        if (! $reference || $event->livemode !== StripeCheckout::live()) {
-            return response()->noContent();
-        }
-
-        $order = JobOrder::where('reference', $reference)->first();
-        if (! $order) {
+        if ($event->livemode !== StripeCheckout::live()) {
             return response()->noContent();
         }
 
         try {
+            if (! $reference) {
+                $subscriptions->handle($event);
+
+                return response()->noContent();
+            }
+            $order = JobOrder::where('reference', $reference)->first();
+            if (! $order) {
+                return response()->noContent();
+            }
+
             if ($event->type === 'charge.refunded' && $object instanceof Charge) {
                 $payments->refund($order, $object);
             } elseif (in_array($event->type, ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.expired'], true)
@@ -48,7 +54,7 @@ class StripeWebhookController
                 $payments->session($order, $object);
             }
         } catch (Throwable $error) {
-            // Only verified events matched to this site's orders reach this point.
+            // Only verified events matched to local orders or subscriptions reach this point.
             PlatformSignals::record('stripe:exception', false);
             throw $error;
         }

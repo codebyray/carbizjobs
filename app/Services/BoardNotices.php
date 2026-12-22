@@ -6,6 +6,7 @@ use App\Enums\NoticeTopic;
 use App\Models\Employer;
 use App\Models\JobListing;
 use App\Models\JobOrder;
+use App\Models\PlanBilling;
 
 final class BoardNotices
 {
@@ -45,6 +46,25 @@ final class BoardNotices
         };
         NoticeCenter::send($company->user, NoticeTopic::Companies, $title, $company->name.'. Check your company profile for details.',
             'employer.companies.index');
+    }
+
+    public static function billing(PlanBilling $bill): void
+    {
+        $company = Employer::where('user_id', $bill->user_id)->find($bill->employer_id);
+        if (! $company) {
+            return;
+        }
+
+        [$title, $message] = match (true) {
+            $bill->closed_at !== null => ['Subscription ended', 'Your company is back on the Free plan.'],
+            ! $bill->entitled() => ['Check your subscription payment', 'Review the latest invoice and payment method in Plan and usage.'],
+            $bill->cancel_at !== null => ['Subscription cancellation scheduled', 'Access ends on '.$bill->cancel_at->format('M j, Y · H:i T').'.'],
+            $bill->wasChanged('cancel_at') => ['Automatic renewal resumed', 'Your subscription will renew at '.$bill->rate().'.'],
+            default => ['Subscription payment confirmed', 'Your next renewal is on '.$bill->paid_until->format('M j, Y').' at '.$bill->rate().'.'],
+        };
+
+        NoticeCenter::send($company->user, NoticeTopic::Billing, $title, ($bill->live ? '' : 'Test mode · ').$company->name.' · '.$bill->plan_name.'. '.$message,
+            'employer.plan', ['company' => $company->id], 'billing-'.$bill->id.'-'.$bill->revision, $bill->only(['id', 'revision']));
     }
 
     public static function paid(JobOrder $order): void

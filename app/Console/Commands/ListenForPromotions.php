@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\HandleSubscriptionEvent;
 use App\Services\StripeCheckout;
 use Illuminate\Console\Command;
 use Symfony\Component\Process\Process;
@@ -10,7 +11,7 @@ class ListenForPromotions extends Command
 {
     protected $signature = 'promotions:listen';
 
-    protected $description = 'Forward Stripe test checkout and refund events to the local employer portal';
+    protected $description = 'Forward Stripe test checkout, subscription and refund events to the local employer portal';
 
     public function handle(): int
     {
@@ -33,7 +34,7 @@ class ListenForPromotions extends Command
 
         $listener = new Process([
             'stripe', 'listen', '--forward-to', $endpoint, '--events',
-            'checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired,charge.refunded',
+            'checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,charge.refunded,'.implode(',', HandleSubscriptionEvent::EVENTS),
         ], env: $env, timeout: null);
 
         $this->info('Forwarding Stripe test events to '.$endpoint);

@@ -3,7 +3,7 @@
     <div class="em-heading">
         <div>
             <h1>{{ $plan->exists ? 'Edit '.$plan->name : 'New plan' }}</h1>
-            <p>Changes take effect immediately for companies on this plan. Usage carries over.</p>
+            <p>Benefit changes take effect immediately. New prices apply to future checkouts. Existing subscriptions keep their agreed rate.</p>
         </div>
     </div>
     <form method="post" action="{{ $plan->exists ? route('admin.plans.update', $plan) : route('admin.plans.store') }}"

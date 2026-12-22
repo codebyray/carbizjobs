@@ -35,6 +35,8 @@ Schedule::call(fn () => app(ModerateAccount::class)->expireDue())
     ->name('accounts:reinstate')->everyMinute()->withoutOverlapping(5);
 Schedule::command('notifications:deliver')->name('notifications:deliver')->everyMinute()->withoutOverlapping(5);
 
+Schedule::command('plans:sync')->everyFifteenMinutes()->name('plans:sync')->withoutOverlapping(30);
+
 Schedule::command('jobs:alerts')->name('jobs:alerts')->everyFifteenMinutes()->withoutOverlapping();
 
 Schedule::call(function () {

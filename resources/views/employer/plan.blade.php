@@ -17,6 +17,7 @@
     </div>
     @if ($company)
         @include('plans.usage')
+        @include('employer.billing')
     @else
         <div class="em-card plan-row">
             <p class="grow">You’ll see your usage here once you own a company.</p>

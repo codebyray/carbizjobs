@@ -86,6 +86,11 @@ class Employer extends Model
             : Storage::disk('public')->url($this->logo_path);
     }
 
+    public function openBilling(): HasOne
+    {
+        return $this->hasOne(PlanBilling::class)->whereNull('closed_at');
+    }
+
     public function planGrants(): HasMany
     {
         return $this->hasMany(CompanySubscription::class);

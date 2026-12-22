@@ -21,7 +21,7 @@ final class CompanySubscriptionController
         $request->validate(['q' => 'nullable|string|max:100']);
         $search = $request->string('q')->trim()->toString();
         $companies = Employer::when($search !== '', fn ($q) => $q->whereLike('name', "%$search%"))
-            ->with(['planGrants' => fn ($q) => $q->current()->with('plan')])
+            ->with(['openBilling.plan', 'planGrants' => fn ($q) => $q->current()->with('plan')])
             ->orderBy('name')->orderBy('id')->paginate(15)->withQueryString();
 
         return view('admin.plans.companies', compact('companies', 'search'));
@@ -54,6 +54,9 @@ final class CompanySubscriptionController
             }
             $next = null;
             if ($grant) {
+                if ($business->openBilling()->exists()) {
+                    throw ValidationException::withMessages(['company' => 'Resolve the existing checkout or subscription before granting complimentary access.']);
+                }
                 if ($business->status !== EmployerStatus::Active) {
                     throw ValidationException::withMessages(['company' => 'Only approved companies can receive complimentary access.']);
                 }
