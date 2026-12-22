@@ -139,6 +139,9 @@
                         @can('use-interviews')
                             <flux:sidebar.item icon="calendar-days" :href="route('interviews.index')" :current="request()->routeIs('interviews.*')">Interviews</flux:sidebar.item>
                         @endcan
+                        @can('use-offers')
+                            <flux:sidebar.item icon="document-text" :href="route('offers.index')" :current="request()->routeIs('offers.*')">Job offers</flux:sidebar.item>
+                        @endcan
                         @can('use-messages')
                             @php($unreadThreads = \App\Models\ContactRequest::conversationsFor(auth()->user())->archivedFor(auth()->user(), false)->whereHas('messages', fn ($q) => $q->unreadBy(auth()->user()))->count())
                             <flux:sidebar.item icon="chat-bubble-left-right" :href="route('messages.index')" :current="request()->routeIs('messages.*')">

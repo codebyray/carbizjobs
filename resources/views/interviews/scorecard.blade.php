@@ -12,7 +12,14 @@
             <p>{{ $owner ? $meeting->position() : 'Assigned interviewer' }} · {{ $time->format('M j, Y · g:i A T') }}</p>
         </div>
         @if ($owner)
-            <a class="em-btn" href="{{ route('interviews.show', $meeting) }}"><flux:icon.calendar-days class="size-4"/> Interview details</a>
+            <div class="em-row">
+                <a class="em-btn" href="{{ route('interviews.show', $meeting) }}"><flux:icon.calendar-days class="size-4"/> Interview details</a>
+                @if ($canOffer)
+                    <a class="em-btn primary" href="{{ route('offers.create', $meeting->application_submission_id ? ['application', $meeting->application_submission_id] : ['pipeline', $meeting->pipeline_entry_id]) }}">
+                        <flux:icon.document-text class="size-4"/> Manage job offer
+                    </a>
+                @endif
+            </div>
         @endif
     </div>
     @if ($editable)

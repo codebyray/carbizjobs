@@ -8,6 +8,15 @@
             </div>
             @include('candidate.submission-status')
         </div>
+        @if ($offer)
+            <div class="em-card em-fields">
+                <div class="em-row">
+                    <h2>Job offer</h2>
+                    <span class="em-badge draft">{{ ucfirst($offer->state()) }}</span>
+                    <a class="em-btn primary" href="{{ route('offers.show', $offer) }}"><flux:icon.document-text class="size-4"/> View offer</a>
+                </div>
+            </div>
+        @endif
         @if (! $submission->withdrawn_at && ($submission->invited_at || $submission->rejected_at))
             <section class="em-card submission-panel">
                 <header><h2><flux:icon.envelope class="size-5"/> {{ $submission->rejected_at ? 'Hiring decision' : $submission->invitation->label().' invitation' }}</h2></header>
@@ -20,7 +29,7 @@
                         <p>{{ $submission->interview_reply === 'interested'
                             ? 'You expressed interest. When the employer offers times, you can choose one here or in Interviews.'
                             : 'You declined this invitation. The employer has received your response.' }}</p>
-                    @elseif ($canReply)
+                    @elseif ($canReply && ! in_array($offer?->state(), ['pending', 'accepted'], true))
                         <p>{{ $submission->invitation->message() }}</p>
                         <div class="em-row interview-reply">
                             @foreach (['interested' => 'I’m interested', 'declined' => 'Decline invitation'] as $reply => $label)
@@ -78,7 +87,7 @@
             @can('applications.own.withdraw')
                 @unless ($submission->withdrawn_at)
                     <form method="POST" action="{{ route('candidate.submissions.withdraw', $submission) }}"
-                        data-confirm="This removes your application for {{ $submission->job_title }} and any attached resume from the employer’s inbox and revokes recruiter access. This also cancels any active interview arranged through this application. Remove downloaded events from your calendar. You can’t reapply to this listing.">
+                        data-confirm="This removes your application for {{ $submission->job_title }} and any attached resume from the employer’s inbox and revokes recruiter access. This also cancels any active interview and pending offer for this application. Remove downloaded events from your calendar. You can’t reapply to this listing.">
                         @csrf
                         @method('PATCH')
                         <button class="em-btn danger">Withdraw application</button>

@@ -7,6 +7,7 @@ use App\Models\ApplicationSubmission;
 use App\Models\CandidateProfile;
 use App\Models\HiringMember;
 use App\Models\JobListing;
+use App\Models\JobOffer;
 use App\Models\PipelineEntry;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -85,7 +86,13 @@ final class ApplicantController
         $recruiters = HiringMember::recruiters()->where('owner_id', $viewer->id)
             ->whereIn('employer_id', $companyIds)->with('user:id,name')->get()->groupBy('employer_id');
 
-        return view('employer.applicants', compact('submissions', 'jobs', 'filters', 'recruiters', 'contactable'));
+        $offers = JobOffer::visibleTo($viewer)->where('owner_id', $viewer->id)->whereNull('superseded_at')
+            ->whereIn('job_listing_id', $submissions->pluck('job_listing_id'))
+            ->whereIn('candidate_id', $submissions->pluck('user_id'))
+            ->get(['id', 'job_listing_id', 'candidate_id', 'status', 'expires_at'])
+            ->keyBy(fn ($offer) => $offer->job_listing_id.'-'.$offer->candidate_id);
+
+        return view('employer.applicants', compact('offers', 'submissions', 'jobs', 'filters', 'recruiters', 'contactable'));
     }
 
     public function pipeline(Request $request, int $id): RedirectResponse

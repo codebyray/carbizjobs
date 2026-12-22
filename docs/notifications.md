@@ -67,6 +67,10 @@ Scorecard requests and submissions use **Interview invitations and schedule chan
 
 The scheduler rechecks each record under a lock. Muted windows are processed once. Delivery checks the current date or appointment, permissions, visibility and email preferences again. Notices omit candidate names, private notes, meeting links, phone numbers and addresses. Appointment reminders include the time in the interview’s time zone.
 
+## Job offers
+
+**Job offers and responses** controls inbox and email notices. The candidate receives notices when the owner sends, revises or withdraws an offer. Accepting or declining alerts the owner. Each notice links to the private version and omits the names, position and terms. The delivery worker rechecks access and skips mail for replaced versions or changed states, including expired offers. Expiration uses the selected deadline time zone and requires no scheduled task.
+
 ## Operations
 
 Apply migrations, use a persistent queue connection and configure the mail transport. Run the Laravel scheduler every minute and supervise `php artisan queue:work`. Restart workers after releases. Use a development mail catcher locally.

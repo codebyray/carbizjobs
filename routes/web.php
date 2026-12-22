@@ -41,6 +41,7 @@ use App\Http\Controllers\InterviewManagementController;
 use App\Http\Controllers\InterviewScorecardController;
 use App\Http\Controllers\JobAlertController;
 use App\Http\Controllers\JobDirectoryController;
+use App\Http\Controllers\JobOfferController;
 use App\Http\Controllers\JobOutboundController;
 use App\Http\Controllers\JobPageController;
 use App\Http\Controllers\JobReportController;
@@ -156,6 +157,18 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::post('{ticket}/reply', 'reply')->middleware('throttle:10,1,support-reply-')->name('reply');
         Route::get('{ticket}/files/{message}/{file}', 'file')->whereNumber(['message', 'file'])->name('file');
     });
+
+    Route::middleware(['auth', 'verified', 'can:use-offers'])->prefix('offers')->name('offers.')
+        ->where(['entry' => '[0-9]+', 'offer' => '[0-9]+', 'source' => 'application|pipeline|revision'])
+        ->controller(JobOfferController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('{offer}', 'show')->name('show');
+            Route::patch('{offer}', 'respond')->middleware(['can:applications.own.update', 'throttle:20,1,offers-respond-'])->name('respond');
+            Route::middleware(['can:employer-portal', 'can:jobs.own.view', 'can:applications.own.update'])->group(function () {
+                Route::get('prepare/{source}/{entry}', 'create')->name('create');
+                Route::post('prepare/{source}/{entry}', 'prepare')->middleware('throttle:30,1,offers-prepare-')->name('prepare');
+            });
+        });
 
     Route::middleware(['auth', 'verified', 'can:use-interviews'])->prefix('interviews')->name('interviews.')
         ->where(['entry' => '[0-9]+', 'interview' => '[0-9]+'])->controller(InterviewController::class)->group(function () {

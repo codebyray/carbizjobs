@@ -26,6 +26,9 @@
     @if (! $card->profile && ! $card->submission)
         <p class="dialog-help">The application and resume are private to the listing owner. You can update the stage and follow-up date here.</p>
     @endif
+    @if ($isOwner && $canEdit && ($card->submission || $conversation) && ! in_array($card->stage, \App\Models\PipelineEntry::CLOSED, true) && ! $card->submission?->rejected_at)
+        <a class="em-btn" href="{{ route('offers.create', ['pipeline', $card]) }}"><flux:icon.document-text class="size-4"/> Manage job offer</a>
+    @endif
     @if ($interview)
         <a class="em-btn" href="{{ route('interviews.show', $interview) }}"><flux:icon.calendar-days class="size-4"/> Interview · {{ $interview->label() }}</a>
     @elseif ($isOwner && $card->submission)

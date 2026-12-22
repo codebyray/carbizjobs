@@ -114,6 +114,12 @@ A draft stays private to its author. On submission, the owner can read the feedb
 
 The interviewer needs the original approved assignment and a current recruiter role to access their card. Removing the assignment ends that access. A submitted review remains with the listing owner while the owner retains interview access. Withdrawing a Quick Apply submission or blocking the original recruiting connection closes access to the corresponding scorecards.
 
+## Job offers
+
+A shortlist, shared application or interviewer assignment alone gives no access to an offer. Only the listing owner and intended candidate can open the letter and its version history. The app stores the letter terms encrypted. Offers never appear on a profile, public listing or shared pipeline card.
+
+A Quick Apply offer uses the application name. Withdrawing the application cancels any pending offer for the position and removes access to letters tied to that application. A profile-based offer uses the shared display name and requires the accepted conversation to remain available. Blocking the contact removes access. A withdrawn or rejected application prevents a new offer through that connection for the same position.
+
 ## Recruiting analytics
 
 Open **Hiring → Analytics → Recruiting** or **Recruiting analytics** on the pipeline. The report at `/analytics/recruiting` on the app host uses the same view permissions as the pipeline. Choose 7, 30 (default), 90 or 365 calendar days including today in UTC. Compare companies or positions, select a company to see its positions and select a position to drill in. The link back to the pipeline keeps the company and position filters.

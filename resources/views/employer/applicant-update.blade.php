@@ -1,10 +1,14 @@
 <div class="applicant-actions">
+    @php
+        $jobOffer = $offers->get($entry->job_listing_id.'-'.$entry->user_id);
+        $hasOffer = in_array($jobOffer?->state(), ['pending', 'accepted'], true);
+    @endphp
     <strong>Candidate updates</strong>
     @if ($entry->invited_at)
         <p>{{ $entry->invitation->label() }} invitation sent {{ $entry->invited_at->format('M j, Y') }}.
             @if ($entry->replied_at)
                 {{ $entry->interview_reply === 'interested' ? 'Interested' : 'Declined' }} on {{ $entry->replied_at->format('M j, Y') }}.
-            @elseif (! $entry->rejected_at)
+            @elseif (! $entry->rejected_at && ! $hasOffer)
                 Awaiting reply.
             @endif
         </p>
@@ -14,6 +18,15 @@
     @elseif ($entry->owner_id !== auth()->id())
         <p>Only the listing owner can send invitations and decisions.</p>
     @elseif ($contactable->contains($entry->id) && auth()->user()->can('applications.own.update'))
+        @if ($jobOffer)
+            <a class="em-btn compact primary" href="{{ route('offers.show', $jobOffer) }}">
+                <flux:icon.document-text class="size-4"/> Job offer · {{ ucfirst($jobOffer->state()) }}
+            </a>
+        @else
+            <a class="em-btn compact primary" href="{{ route('offers.create', ['application', $entry]) }}">
+                <flux:icon.document-text class="size-4"/> Prepare job offer
+            </a>
+        @endif
         @if ($entry->interview_reply === 'interested')
             @if ($entry->latestInterview)
                 @include('interviews.application', ['meeting' => $entry->latestInterview])
@@ -23,7 +36,7 @@
                     </a>
                 @endif
             @endif
-            @if (! $entry->latestInterview || $entry->latestInterview->canRetry() || $entry->latestInterview->attendance === 'completed')
+            @if (! $hasOffer && (! $entry->latestInterview || $entry->latestInterview->canRetry() || $entry->latestInterview->attendance === 'completed'))
                 <div>
                     <a class="em-btn primary" href="{{ route('interviews.application.create', $entry) }}">
                         <flux:icon.calendar-days class="size-4"/> {{ $entry->latestInterview?->attendance === 'completed' ? 'Schedule next round' : 'Schedule interview' }}
@@ -31,7 +44,9 @@
                 </div>
             @endif
         @endif
-        @if ($entry->latestInterview?->active_until->isFuture())
+        @if ($hasOffer)
+            <p>Review the offer and response in Job offers.</p>
+        @elseif ($entry->latestInterview?->active_until->isFuture())
             <p>Cancel the active interview before sending a final decision.</p>
         @else
             @php($templates = $entry->invited_at ? [\App\Enums\ApplicationTemplate::Rejection] : \App\Enums\ApplicationTemplate::cases())

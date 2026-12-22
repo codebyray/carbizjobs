@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\NoticeTopic;
 use App\Models\Interview;
 use App\Models\InterviewScorecard;
+use App\Models\PipelineEntry;
 use App\Models\User;
 use App\Services\NoticeCenter;
 use Illuminate\Contracts\View\View;
@@ -47,7 +48,11 @@ final class InterviewScorecardController
                 ->with('reviewer:id,name')->orderBy('submitted_at')])
             ->orderByDesc('id')->get()->sortByDesc(fn ($round) => $round->is($meeting)) : collect();
 
-        return view('interviews.scorecard', compact('meeting', 'mine', 'owner', 'rounds'));
+        $canOffer = $owner && $viewer->can('applications.own.update')
+            && ($meeting->application_submission_id || ($meeting->pipeline_entry_id && PipelineEntry::accessibleTo($viewer)
+                ->whereKey($meeting->pipeline_entry_id)->whereNotIn('stage', PipelineEntry::CLOSED)->exists()));
+
+        return view('interviews.scorecard', compact('meeting', 'mine', 'owner', 'rounds', 'canOffer'));
     }
 
     public function save(Request $request, int $interview): RedirectResponse

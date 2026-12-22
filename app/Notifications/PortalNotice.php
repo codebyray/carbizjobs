@@ -11,6 +11,7 @@ use App\Models\Employer;
 use App\Models\HiringMember;
 use App\Models\Interview;
 use App\Models\JobListing;
+use App\Models\JobOffer;
 use App\Models\JobReport;
 use App\Models\MessageReport;
 use App\Models\PipelineEntry;
@@ -37,6 +38,12 @@ final class PortalNotice extends Notification
             return $ticket && $this->topic->allowed($user)
                 && ($this->topic === NoticeTopic::SupportQueue || $ticket->user_id === $user->id)
                 && SupportAction::from($context['support_action'])->current($ticket, $context['at']);
+        }
+
+        if ($this->topic === NoticeTopic::Offers) {
+            $offer = JobOffer::visibleTo($user)->whereNull('superseded_at')->find($parameters['offer']);
+
+            return $offer && (! $forDelivery || $offer->state() === $this->details['context']['state']);
         }
 
         if ($this->topic === NoticeTopic::Interviews) {

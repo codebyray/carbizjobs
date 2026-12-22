@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ApplicationTemplate;
 use App\Models\ApplicationSubmission;
+use App\Models\JobOffer;
 use App\Services\ApplicationNotices;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,6 +27,10 @@ final class SubmissionUpdateController
             $entry = ApplicationSubmission::receivedBy($request->user())->contactable()->lockForUpdate()->findOrFail($id);
             if ($entry->status() !== $input['status'] || $entry->rejected_at || ($entry->invited_at && ! $reject)) {
                 throw ValidationException::withMessages(['status' => 'This application changed. Review its latest status before sending an update.']);
+            }
+
+            if (JobOffer::forApplication($entry)->undecidedOrAccepted()->lockForUpdate()->exists()) {
+                throw ValidationException::withMessages(['status' => 'This application has a pending or accepted job offer.']);
             }
 
             $entry->reviewed_at ??= now();
@@ -52,7 +57,8 @@ final class SubmissionUpdateController
 
         DB::transaction(function () use ($request, $id, $input) {
             $entry = $request->user()->submissions()->contactable()->lockForUpdate()->findOrFail($id);
-            if (! $entry->invited_at || $entry->replied_at || $entry->rejected_at) {
+            if (! $entry->invited_at || $entry->replied_at || $entry->rejected_at
+                || JobOffer::forApplication($entry)->undecidedOrAccepted()->lockForUpdate()->exists()) {
                 throw ValidationException::withMessages(['reply' => 'This application has no pending interview invitation.']);
             }
             $entry->interview_reply = $input['reply'];

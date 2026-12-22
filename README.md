@@ -352,6 +352,16 @@ Open **Interviews → Scorecards** at `/interviews/scorecards` on the app host. 
 
 The owner and the candidate-approved interviewer can each submit one scorecard per completed round. Ratings, recommendations and notes are encrypted together. The interviewer sees only their own review, and their meeting link stays expired. Candidates receive no feedback or notifications. A recommendation never updates the application, pipeline or hiring decision.
 
+### Private job offers
+
+Run `php artisan migrate` and `npm run build` when upgrading. Open **Applicants → Prepare job offer** or choose **Manage job offer** from an eligible pipeline entry or completed interview scorecard. Only the original listing owner can send a letter. Quick Apply works without a candidate profile. A profile-based entry requires an accepted connection with that company.
+
+Choose Standard, Team welcome or Service department and check the company branding, compensation in USD, benefits, schedule, work location and start date. Commission arrangements require plan details. Preview the letter and confirm delivery. For confidential jobs, explicitly approve showing the candidate your name and the company name. Editing a preview leaves any existing offer in place.
+
+Both parties can open **Job offers** at `/offers` on the app host. **Awaiting response** shows only current, unexpired offers. The deadline defaults to one week from today in Eastern time. Choose a US time zone and a deadline before the start date. The offer expires at the next local midnight, even if the scheduler is offline.
+
+The candidate can accept or decline once. The owner can withdraw a pending offer or send a revised version of a pending, withdrawn or expired letter. Each version preserves the terms sent. Accepting or declining ends revisions. A pending or accepted offer prevents a conflicting Quick Apply rejection. Acceptance records a decision and leaves the pipeline, listing and other applicants unchanged.
+
 ### Quick Apply analytics
 
 Under **Analytics → Quick Apply**, applications received counts submissions in the selected period, including later withdrawals. Rates use tracked sessions from deployment forward. Each session counts once per job in the period. Conversion measures an on-site job view followed by submission. Completion measures a form open followed by submission. Both events must occur during the selected period in the same session. Incomplete starts can include device changes and applications finished outside the period. Off-site applications are excluded. A dash indicates no eligible views or starts.

@@ -8,6 +8,7 @@ use App\Models\CandidateResume;
 use App\Models\ContactRequest;
 use App\Models\Interview;
 use App\Models\JobListing;
+use App\Models\JobOffer;
 use App\Models\ListingView;
 use App\Models\User;
 use App\Services\ApplicationNotices;
@@ -183,7 +184,9 @@ final class SubmissionController
             && $request->user()->can('applications.own.update')
             && ApplicationSubmission::contactable()->whereKey($id)->exists();
 
-        return view('candidate.submission', compact('submission', 'canReply'));
+        $offer = JobOffer::forApplication($submission)->visibleTo($request->user())->first();
+
+        return view('candidate.submission', compact('submission', 'canReply', 'offer'));
     }
 
     public function withdraw(Request $request, int $id): RedirectResponse
@@ -201,6 +204,7 @@ final class SubmissionController
                 InterviewManagement::notifyRemoval($meeting);
             }
             $appointments->update(['status' => 'cancelled', 'active_until' => now(), 'revision' => DB::raw('revision + 1')]);
+            JobOffer::forApplication($entry)->pending()->update(['status' => 'withdrawn', 'resolved_at' => now()]);
             $entry->withdrawn_at = now();
             $entry->save();
             $card = $entry->pipelineEntry()->lockForUpdate()->first();
