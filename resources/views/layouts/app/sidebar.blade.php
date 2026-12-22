@@ -73,6 +73,7 @@
                         </flux:sidebar.item>
                     @endif
                     @if (auth()->user()->can(['admin.access', 'subscriptions.manage']))
+                        <flux:sidebar.item icon="squares-2x2" :href="route('admin.plans.index')" :current="request()->routeIs('admin.plans.*')">Subscription plans</flux:sidebar.item>
                         <flux:sidebar.item icon="credit-card" :href="route('admin.orders.index')" :current="request()->routeIs('admin.orders.*')">
                             Upgrade orders
                         </flux:sidebar.item>
@@ -128,6 +129,9 @@
                                 Companies
                             </flux:sidebar.item>
                         @endcan
+                        @if (auth()->user()->can(['subscription.own.view', 'company.own.view']))
+                            <flux:sidebar.item icon="squares-2x2" :href="route('employer.plan')" :current="request()->routeIs('employer.plan')">Plan and usage</flux:sidebar.item>
+                        @endif
                         <flux:sidebar.item icon="credit-card" :href="route('employer.orders.index')" :current="request()->routeIs('employer.orders.*')">
                             Upgrade orders
                         </flux:sidebar.item>

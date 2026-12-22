@@ -33,7 +33,7 @@ final class StaffAccess
             'help.manage' => 'Manage Help Center categories and publish articles',
             'audit.view' => 'View audit activity and permitted details',
             'reports.view' => 'View analytics and weekly reports',
-            'subscriptions.manage' => 'View upgrade orders and manage revenue reporting',
+            'subscriptions.manage' => 'Manage plans, complimentary access, upgrade orders and revenue reporting',
             'settings.manage' => 'Manage partner feeds, support automations and platform health',
         ],
     ];

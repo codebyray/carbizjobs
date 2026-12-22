@@ -39,6 +39,13 @@
                     @elseif ($key === 'paid_upgrades')
                         <h2>Features</h2>
                     @endif
+                    @if ($key === 'enforce_plans')
+                        <h2>Subscription plans</h2>
+                        <p>Existing members keep access. The limits apply to new contact requests, invitations and team joins.</p>
+                        @can('subscriptions.manage')
+                            <a class="em-link" href="{{ route('admin.plans.index') }}">Review plan limits →</a>
+                        @endcan
+                    @endif
                     <input type="hidden" name="{{ $key }}" value="0">
                     <label class="em-check"><input type="checkbox" name="{{ $key }}" value="1" @checked(old($key, $options[$key]))> {{ $label }}</label>
                 @endforeach

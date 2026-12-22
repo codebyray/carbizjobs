@@ -1,0 +1,24 @@
+.plan-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 20px;
+}
+.plan-grid .em-card { margin: 0; display: flex; flex-direction: column; gap: 18px; padding: 24px; min-width: 0 }
+.plan-grid .em-card > .em-row { min-height: 30px }
+.plan-grid .em-card.is-current { border-color: var(--blue); box-shadow: inset 0 3px var(--blue) }
+.plan-period { background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 4px; display: flex }
+.plan-period button { font-size: 14px; font-weight: 650; padding: 7px 16px; border-radius: 8px }
+.plan-period button[aria-pressed=true] { background: #066dc4; color: white }
+.plan-pill { background: var(--soft); color: var(--blue); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 700 }
+.plan-grid dl, .plan-grid ul { display: grid; gap: 10px; font-size: 14px; color: var(--muted) }
+.plan-grid dl { padding-block: 16px; border-block: 1px solid var(--line) }
+.plan-grid dl div, .plan-measure { display: flex; gap: 10px; justify-content: space-between; align-items: baseline }
+.plan-grid dd { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums }
+.plan-grid li { display: flex; gap: 9px; align-items: center }
+.plan-grid li svg { flex: none; color: var(--blue) }
+.plan-meter { height: 8px; background: var(--line); border-radius: 4px; margin: 12px 0 8px; overflow: hidden }
+.plan-meter span { display: block; height: 100%; background: var(--blue) }
+.plan-meter .over-limit { background: var(--danger) }
+.plan-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 22px }
+.plan-row + .plan-row { border-top: 1px solid var(--line) }
+a.plan-row:hover { background: var(--soft) }

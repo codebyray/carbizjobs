@@ -196,6 +196,25 @@ Run `php artisan migrate` to add the moderation history table. Sign in with a ve
 
 Access requires `admin.access` and `employers.view`. Company decisions require `employers.update`. Job review requires `jobs.view` and `jobs.moderate`. Publication additionally requires `jobs.publish`. Review notifications follow each recipient’s preferences.
 
+## Company subscription plans
+
+Run `php artisan migrate` to install the plan catalog, grant history and monthly contact counters. Each company defaults to Free. Posting jobs, Quick Apply and the recruiting pipeline remain available across the catalog, subject to the usual authorization, approval and platform settings.
+
+| Initial plan | Monthly USD | Annual USD | Contacts per month | Additional team seats | Featured / highlighted / bump credits per month |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Free | $0 | $0 | 5 | 1 | 0 / 0 / 0 |
+| Pro | $29 | $290 | 30 | 3 | 1 / 2 / 3 |
+| Premium | $79 | $790 | 100 | 10 | 4 / 6 / 10 |
+
+- **Admin → Subscription plans** requires `subscriptions.manage`. Edit prices, limits and future benefits. Plan changes apply immediately to companies on that plan. Hiding a paid plan prevents new grants and removes it from comparisons. Existing grants continue. Free stays available at zero cost.
+- **Company access** also requires `employers.view`. Grant an approved company complimentary access, replace a grant or return the company to Free. The optional last day is inclusive in UTC. Access is resolved on demand without a scheduler. Each change records an internal reason in the administrator audit log.
+- **Employer → Plan and usage** is available to the owner with `subscription.own.view` and `company.own.view`. Shared hiring team membership does not grant access to the owner's plan.
+- **Admin → Platform settings** controls enforcement. Leave it off during evaluation. Usage is recorded either way. Enabling limits checks new contacts, invitations and invitation acceptance. It never removes existing members.
+- Each successful candidate introduction counts once against that company. Existing requests in the current month initialize its first count. Changing plans preserves usage. Counters reset on the first day of each month at 00:00 UTC. Existing sender rate limits and candidate contact preferences always apply.
+- Seats exclude the owner. Pending, unexpired invitations reserve seats. If capacity falls while invitations are outstanding, acceptance checks the remaining capacity against accepted members.
+
+Prices, advanced search, advanced analytics, bulk actions and promotion credits are configured for upcoming features. This phase does not collect recurring payments, issue credits or change existing one-time Stripe upgrades.
+
 ## Optional paid upgrades
 
 Posting and approval stay free. From the employer dashboard open a published listing, choose an upgrade and use Stripe Checkout. Prices are one-time USD amounts. Each order stores the agreed price and duration.

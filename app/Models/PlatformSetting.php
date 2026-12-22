@@ -16,11 +16,13 @@ final class PlatformSetting extends Model
         'review_renewals' => 'Review renewals before publication',
         'paid_upgrades' => 'Offer paid listing upgrades',
         'candidate_directory' => 'Enable the candidate directory',
+        'enforce_plans' => 'Enforce company plan limits on candidate contacts and hiring team seats',
     ];
 
     public static function defaults(): array
     {
         return [
+            'enforce_plans' => false,
             'listing_days' => JobListing::DURATION_DAYS,
             'highlighted_days' => 7, 'featured_days' => 7,
             'highlighted_cents' => config('promotions.prices.highlighted'),

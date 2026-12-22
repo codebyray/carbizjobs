@@ -7,6 +7,9 @@
         <a class="em-link" href="{{ route('admin.dashboard') }}">← Review queue</a>
         <div class="em-heading">
             <h1>Company review</h1>
+            @can('subscriptions.manage')
+                <a class="em-btn" href="{{ route('admin.plans.company', $company) }}"><flux:icon.squares-2x2 class="size-4"/> Manage plan</a>
+            @endcan
             <span class="em-badge {{ $status }}">{{ ucfirst($status) }}</span>
         </div>
         <div class="portal-review-body">

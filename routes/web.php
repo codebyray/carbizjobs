@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountSecurityController;
 use App\Http\Controllers\Admin\AnalyticsController as AdminAnalyticsController;
 use App\Http\Controllers\Admin\AuditController;
+use App\Http\Controllers\Admin\CompanySubscriptionController;
 use App\Http\Controllers\Admin\FeedController;
 use App\Http\Controllers\Admin\HelpController;
 use App\Http\Controllers\Admin\MessageReviewController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PlatformSettingsController;
 use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SubscriptionPlanController;
 use App\Http\Controllers\Admin\SupportAdminController;
 use App\Http\Controllers\Admin\SupportAutomationController;
 use App\Http\Controllers\Admin\SupportReplyController;
@@ -32,6 +34,7 @@ use App\Http\Controllers\Employer\HiringTeamController;
 use App\Http\Controllers\Employer\ListingController;
 use App\Http\Controllers\Employer\OrderController;
 use App\Http\Controllers\Employer\PipelineController;
+use App\Http\Controllers\Employer\PlanController;
 use App\Http\Controllers\Employer\RecruitingAnalyticsController;
 use App\Http\Controllers\Employer\ShortlistController;
 use App\Http\Controllers\EmployerFollowController;
@@ -348,6 +351,7 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('analytics/recruiting', RecruitingAnalyticsController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.recruiting');
         Route::get('locations/{zip}', [CompanyController::class, 'location'])->where('zip', '[0-9]{5}')->name('location');
+        Route::get('plan', PlanController::class)->middleware(['can:subscription.own.view', 'can:company.own.view'])->name('plan');
         Route::get('companies', [CompanyController::class, 'index'])->middleware('can:company.own.view')->name('companies.index');
         Route::get('companies/{company}/preview', [CompanyProfileController::class, 'preview'])
             ->middleware('can:company.own.view')->name('companies.preview');
@@ -385,6 +389,18 @@ Route::domain($domain)->get('/companies/{slug}', [CompanyProfileController::clas
 
 Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')->name('admin.')
     ->middleware(['auth', 'verified', 'can:admin.access', RequireStaffTwoFactor::class])->controller(ModerationController::class)->group(function () {
+        Route::middleware('can:subscriptions.manage')->prefix('plans')->name('plans.')->group(function () {
+            Route::get('/', [SubscriptionPlanController::class, 'index'])->name('index');
+            Route::get('create', [SubscriptionPlanController::class, 'form'])->name('create');
+            Route::post('/', [SubscriptionPlanController::class, 'save'])->name('store');
+            Route::get('{plan}/edit', [SubscriptionPlanController::class, 'form'])->whereNumber('plan')->name('edit');
+            Route::put('{plan}', [SubscriptionPlanController::class, 'save'])->whereNumber('plan')->name('update');
+            Route::middleware('can:employers.view')->group(function () {
+                Route::get('companies', [CompanySubscriptionController::class, 'index'])->name('companies');
+                Route::get('companies/{company}', [CompanySubscriptionController::class, 'show'])->whereNumber('company')->name('company');
+                Route::put('companies/{company}', [CompanySubscriptionController::class, 'update'])->whereNumber('company')->name('assign');
+            });
+        });
         Route::middleware('can:settings.manage')->controller(PlatformSettingsController::class)->group(function () {
             Route::get('platform-settings', 'edit')->name('platform.edit');
             Route::put('platform-settings', 'update')->name('platform.update');

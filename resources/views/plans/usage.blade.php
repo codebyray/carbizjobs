@@ -1,0 +1,39 @@
+<section class="em-card em-fields">
+    <div class="em-row">
+        <x-employer.logo :company="$company"/>
+        <div class="grow">
+            <h2>{{ $company->name }}</h2>
+            <p>
+                @if ($access->subscription)
+                    Complimentary access {{ $access->subscription->ends_at ? 'through '.$access->subscription->lastAccessDay().' (UTC)' : 'with no expiration' }}. No automatic charges.
+                @else
+                    Free access with no recurring charges.
+                @endif
+            </p>
+        </div>
+        <span class="plan-pill">{{ $access->plan->name }} plan</span>
+    </div>
+    <hr>
+    <div class="em-pair">
+        @foreach (['monthly_contacts' => $access->contacts(), 'team_seats' => $access->seats()] as $key => $used)
+            @php($limit = $access->plan->$key)
+            <div>
+                <div class="plan-measure">
+                    <strong>{{ $access->plan::LIMITS[$key] }}</strong>
+                    <span class="shrink-0">{{ number_format($used) }} of {{ number_format($limit) }}</span>
+                </div>
+                <div class="plan-meter" aria-hidden="true">
+                    <span @class(['over-limit' => $access->enforced && $used > $limit]) style="width: {{ min(100, $used * 100 / max(1, $limit)) }}%"></span>
+                </div>
+                @if ($key === 'monthly_contacts')
+                    <small>Resets {{ now('UTC')->startOfMonth()->addMonth()->format('M j, Y') }} at 00:00 UTC.</small>
+                @else
+                    <small>Includes pending invitations. The owner has a separate seat.</small>
+                @endif
+            </div>
+        @endforeach
+    </div>
+    @unless ($access->enforced)
+        <p class="text-sm">Plan limits are off. Standard contact and account safeguards still apply.</p>
+    @endunless
+</section>

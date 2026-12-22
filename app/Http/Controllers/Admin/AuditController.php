@@ -12,6 +12,7 @@ use App\Models\JobReport;
 use App\Models\JobSource;
 use App\Models\MessageReport;
 use App\Models\ProviderMonth;
+use App\Models\SubscriptionPlan;
 use App\Models\SupportReply;
 use App\Models\SupportTicket;
 use App\Models\User;
@@ -72,7 +73,7 @@ final class AuditController
         $subject->constrain([
             SupportReply::class => $title,
             SupportTicket::class => fn ($query) => $query->select('id', 'reference'),
-            HelpCategory::class => $name, HelpArticle::class => $title,
+            SubscriptionPlan::class => $name, HelpCategory::class => $name, HelpArticle::class => $title,
             User::class => $name, Employer::class => $name, Role::class => $name,
             JobListing::class => $title, ExternalJob::class => $title,
             MessageReport::class => $id, JobReport::class => $id, JobSource::class => $id, ProviderMonth::class => $id,
@@ -115,7 +116,7 @@ final class AuditController
                 $targets->whereIn('action', $permitted)->where(function ($visible) use ($person, $like) {
                     $visible->whereRaw("reference LIKE ? ESCAPE '!'", [$like])
                         ->orWhereHasMorph('subject', User::class, $person)
-                        ->orWhereHasMorph('subject', [Role::class, Employer::class, HelpCategory::class], fn ($row) => $row->whereRaw("name LIKE ? ESCAPE '!'", [$like]))
+                        ->orWhereHasMorph('subject', [Role::class, Employer::class, HelpCategory::class, SubscriptionPlan::class], fn ($row) => $row->whereRaw("name LIKE ? ESCAPE '!'", [$like]))
                         ->orWhereHasMorph('subject', [JobListing::class, ExternalJob::class, HelpArticle::class], fn ($row) => $row->whereRaw("title LIKE ? ESCAPE '!'", [$like]));
                 });
             });

@@ -7,6 +7,7 @@ use App\Enums\NoticeTopic;
 use App\Models\CandidateProfile;
 use App\Models\ContactRequest;
 use App\Models\User;
+use App\Services\CompanyEntitlements;
 use App\Services\NoticeCenter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -36,6 +37,7 @@ final class ContactCandidate
                 || $recent->where('created_at', '>', now()->subDay())->count() >= config('recruiting.daily_limit')) {
                 throw ValidationException::withMessages(['limit' => 'You reached the contact request limit. Try again later.'])->status(429);
             }
+            (new CompanyEntitlements($company))->consumeContact();
             $contact = new ContactRequest;
             $contact->sender_id = $sender->id;
             $contact->employer_id = $company->id;

@@ -14,6 +14,7 @@ use App\Models\JobSource;
 use App\Models\MessageReport;
 use App\Models\PlatformSetting;
 use App\Models\ProviderMonth;
+use App\Models\SubscriptionPlan;
 use App\Models\SupportAutomationSetting;
 use App\Models\SupportReply;
 use App\Models\SupportTicket;
@@ -40,6 +41,8 @@ final class AuditLog
             'role-created' => 'Role created', 'role-updated' => 'Role updated',
             'role-deleted' => 'Role deleted', 'roles-assigned' => 'Staff roles changed',
         ],
+        'Subscription plans' => ['plan-created' => 'Plan created', 'plan-updated' => 'Plan updated',
+            'plan-granted' => 'Complimentary plan granted', 'plan-revoked' => 'Complimentary plan revoked'],
         'Platform settings' => ['platform-settings' => 'Platform settings updated'],
         'Support' => [
             'support-rules' => 'Support automations updated', 'ticket-reminder' => 'Requester reminder',
@@ -83,6 +86,7 @@ final class AuditLog
 
     public const TYPES = [
         'message-report' => MessageReport::class,
+        'plan' => SubscriptionPlan::class,
         'platform' => PlatformSetting::class,
         'automation' => SupportAutomationSetting::class,
         'ticket' => SupportTicket::class, 'reply' => SupportReply::class,
@@ -106,6 +110,7 @@ final class AuditLog
                 'Account security' => ['users.view', 'users.security'],
                 'Accounts' => ['users.view', 'users.moderate'],
                 'Access' => ['roles.manage'],
+                'Subscription plans' => ['subscriptions.manage'],
                 'Platform settings' => ['settings.manage'],
                 'Support' => ['support.manage'],
                 'Help Center' => ['help.manage'],
@@ -120,6 +125,10 @@ final class AuditLog
                 $result += $actions;
             }
         }
+        if (! $viewer->can('employers.view')) {
+            unset($result['plan-granted'], $result['plan-revoked']);
+        }
+
         if (! $viewer->can('users.view')) {
             unset($result['roles-assigned']);
         }
@@ -146,7 +155,7 @@ final class AuditLog
         $subject = $allowed ? $event->subject : null;
         $name = $allowed ? match ($type) {
             'ticket' => $subject?->number(),
-            'user', 'company', 'category' => $subject?->name,
+            'user', 'company', 'category', 'plan' => $subject?->name,
             'role' => $event->reference ?? $subject?->name,
             'job', 'partner-job', 'article', 'reply' => $subject?->title,
             'feed', 'statement' => $event->reference,
@@ -171,6 +180,8 @@ final class AuditLog
         }
 
         return match (true) {
+            $event->subject instanceof SubscriptionPlan => route('admin.plans.edit', $event->subject_id),
+            in_array($event->action, ['plan-granted', 'plan-revoked'], true) && $event->subject instanceof Employer => route('admin.plans.company', $event->subject_id),
             $event->subject instanceof PlatformSetting => route('admin.platform.edit'),
             $event->subject instanceof SupportAutomationSetting => route('admin.support.automation'),
             $event->subject instanceof SupportReply => route('admin.support.replies').'#reply-'.$event->subject_id,

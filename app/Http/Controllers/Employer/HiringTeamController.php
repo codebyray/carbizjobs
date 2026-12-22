@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Employer;
 
 use App\Enums\EmployerStatus;
 use App\Enums\NoticeTopic;
+use App\Models\Employer;
 use App\Models\HiringMember;
 use App\Models\User;
+use App\Services\CompanyEntitlements;
 use App\Services\NoticeCenter;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -46,6 +48,7 @@ final class HiringTeamController
                 }
                 $existing->delete();
             }
+            (new CompanyEntitlements($business))->requireSeat();
             $member = $business->hiringMembers()->forceCreate(['user_id' => $recipient->id, 'owner_id' => $owner->id,
                 'role' => $data['role'], 'expires_at' => now()->addDays(7)]);
             NoticeCenter::send($recipient, NoticeTopic::HiringTeam, 'Hiring team invitation',
@@ -59,7 +62,10 @@ final class HiringTeamController
     public function accept(Request $request, int $member): RedirectResponse
     {
         DB::transaction(function () use ($request, $member) {
-            $invite = HiringMember::availableTo($request->user())->pending()->lockForUpdate()->findOrFail($member);
+            $pending = HiringMember::availableTo($request->user())->pending()->whereKey($member);
+            $company = Employer::whereIn('id', (clone $pending)->select('employer_id'))->lockForUpdate()->firstOrFail();
+            $invite = $pending->where('employer_id', $company->id)->lockForUpdate()->firstOrFail();
+            (new CompanyEntitlements($company))->requireSeat(accepting: true);
             $invite->accepted_at = now();
             $invite->save();
         });

@@ -98,6 +98,9 @@
                     <section class="portal-section mt-5">
                         <header class="portal-section-title">
                             <h2><flux:icon.user-plus class="size-5"/> Invite a teammate</h2>
+                            @if (auth()->user()->can(['subscription.own.view', 'company.own.view']))
+                                <a class="em-link" href="{{ route('employer.plan', ['company' => $company->id]) }}">Plan and usage →</a>
+                            @endif
                         </header>
                         <form class="em-fields" method="post" action="{{ route('employer.teams.invite',$company) }}"
                               x-data="{ email: '', role: 'viewer' }" data-confirm="Invite a teammate to {{ $company->name }}?"

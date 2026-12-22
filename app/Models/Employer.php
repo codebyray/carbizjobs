@@ -86,6 +86,11 @@ class Employer extends Model
             : Storage::disk('public')->url($this->logo_path);
     }
 
+    public function planGrants(): HasMany
+    {
+        return $this->hasMany(CompanySubscription::class);
+    }
+
     public function hiringMembers(): HasMany
     {
         return $this->hasMany(HiringMember::class);
