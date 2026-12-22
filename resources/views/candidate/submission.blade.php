@@ -17,7 +17,7 @@
                 </div>
             </div>
         @endif
-        @if (! $submission->withdrawn_at && ($submission->invited_at || $submission->rejected_at))
+        @if (! $submission->withdrawn_at && ! $submission->hired_at && ($submission->invited_at || $submission->rejected_at))
             <section class="em-card submission-panel">
                 <header><h2><flux:icon.envelope class="size-5"/> {{ $submission->rejected_at ? 'Hiring decision' : $submission->invitation->label().' invitation' }}</h2></header>
                 <div class="submission-body">
@@ -58,6 +58,7 @@
                     'Reviewed by employer' => $submission->reviewed_at,
                     $submission->invitation?->label().' invitation' => $submission->invited_at,
                     $submission->interview_reply === 'interested' ? 'You expressed interest' : 'You declined' => $submission->replied_at,
+                    'Hired' => $submission->hired_at,
                     'Not selected' => $submission->rejected_at,
                     'Withdrawn' => $submission->withdrawn_at,
                 ] as $label => $date)
@@ -87,7 +88,7 @@
             @can('applications.own.withdraw')
                 @unless ($submission->withdrawn_at)
                     <form method="POST" action="{{ route('candidate.submissions.withdraw', $submission) }}"
-                        data-confirm="This removes your application for {{ $submission->job_title }} and any attached resume from the employer’s inbox and revokes recruiter access. This also cancels any active interview and pending offer for this application. Remove downloaded events from your calendar. You can’t reapply to this listing.">
+                        data-confirm="This removes your application for {{ $submission->job_title }} and any attached resume from the employer’s inbox and revokes recruiter access. {{ $submission->hired_at ? 'You may lose access to your offer letter. Withdrawing does not reverse a confirmed hire.' : 'This also cancels any active interview and pending offer for this application. Remove downloaded events from your calendar.' }} You can’t reapply to this listing.">
                         @csrf
                         @method('PATCH')
                         <button class="em-btn danger">Withdraw application</button>

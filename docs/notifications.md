@@ -71,6 +71,10 @@ The scheduler rechecks each record under a lock. Muted windows are processed onc
 
 **Job offers and responses** controls inbox and email notices. The candidate receives notices when the owner sends, revises or withdraws an offer. Accepting or declining alerts the owner. Each notice links to the private version and omits the names, position and terms. The delivery worker rechecks access and skips mail for replaced versions or changed states, including expired offers. Expiration uses the selected deadline time zone and requires no scheduled task.
 
+When an owner confirms a hire, the candidate’s **Job offers and responses** preferences apply to the private confirmation. Optional decisions for other applicants use **Quick Apply confirmations and updates**. A decision remains visible on the receipt even if the recipient has muted notifications. Neither closing a listing nor moving a pipeline card by itself sends these decisions.
+
+Only eligible Quick Apply applicants for the same listing receive a decision. The hire, other hires, applicants with active interviews or pending or accepted offers, withdrawn or rejected applications and unavailable contacts are excluded. The employer reviews the count and message before confirming. The notice omits the person hired and the offer terms.
+
 ## Operations
 
 Apply migrations, use a persistent queue connection and configure the mail transport. Run the Laravel scheduler every minute and supervise `php artisan queue:work`. Restart workers after releases. Use a development mail catcher locally.

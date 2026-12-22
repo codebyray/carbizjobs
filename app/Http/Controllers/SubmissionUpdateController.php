@@ -25,7 +25,7 @@ final class SubmissionUpdateController
 
         DB::transaction(function () use ($request, $id, $input, $template, $reject) {
             $entry = ApplicationSubmission::receivedBy($request->user())->contactable()->lockForUpdate()->findOrFail($id);
-            if ($entry->status() !== $input['status'] || $entry->rejected_at || ($entry->invited_at && ! $reject)) {
+            if ($entry->status() !== $input['status'] || $entry->hired_at || $entry->rejected_at || ($entry->invited_at && ! $reject)) {
                 throw ValidationException::withMessages(['status' => 'This application changed. Review its latest status before sending an update.']);
             }
 
@@ -57,7 +57,7 @@ final class SubmissionUpdateController
 
         DB::transaction(function () use ($request, $id, $input) {
             $entry = $request->user()->submissions()->contactable()->lockForUpdate()->findOrFail($id);
-            if (! $entry->invited_at || $entry->replied_at || $entry->rejected_at
+            if (! $entry->invited_at || $entry->hired_at || $entry->replied_at || $entry->rejected_at
                 || JobOffer::forApplication($entry)->undecidedOrAccepted()->lockForUpdate()->exists()) {
                 throw ValidationException::withMessages(['reply' => 'This application has no pending interview invitation.']);
             }

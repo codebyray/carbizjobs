@@ -20,6 +20,7 @@ final class JobOffer extends Model
     {
         return [
             'terms' => 'encrypted:array', 'revision' => 'integer', 'expires_at' => 'immutable_datetime',
+            'hired_at' => 'immutable_datetime', 'hiring_started_at' => 'immutable_datetime', 'closed_listing' => 'boolean',
             'resolved_at' => 'immutable_datetime', 'superseded_at' => 'immutable_datetime',
         ];
     }
@@ -91,6 +92,10 @@ final class JobOffer extends Model
 
     public function state(): string
     {
+        if ($this->hired_at) {
+            return 'hired';
+        }
+
         if ($this->status !== 'pending') {
             return $this->status;
         }
@@ -118,10 +123,11 @@ final class JobOffer extends Model
 
     public function sendNotice(): void
     {
-        $state = $this->status;
+        $state = $this->hired_at ? 'hired' : $this->status;
         $reply = in_array($state, ['accepted', 'declined'], true);
         $title = match ($state) {
             'pending' => $this->revision === 1 ? 'New job offer' : 'Revised job offer',
+            'hired' => 'Hire confirmed',
             'withdrawn' => 'Job offer withdrawn',
             'accepted' => 'Job offer accepted',
             'declined' => 'Job offer declined',

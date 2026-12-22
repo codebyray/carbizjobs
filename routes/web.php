@@ -165,6 +165,7 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::get('{offer}', 'show')->name('show');
             Route::patch('{offer}', 'respond')->middleware(['can:applications.own.update', 'throttle:20,1,offers-respond-'])->name('respond');
             Route::middleware(['can:employer-portal', 'can:jobs.own.view', 'can:applications.own.update'])->group(function () {
+                Route::post('{offer}/hire', 'hire')->middleware('throttle:10,1,offers-hire-')->name('hire');
                 Route::get('prepare/{source}/{entry}', 'create')->name('create');
                 Route::post('prepare/{source}/{entry}', 'prepare')->middleware('throttle:30,1,offers-prepare-')->name('prepare');
             });

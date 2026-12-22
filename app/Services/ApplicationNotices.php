@@ -59,7 +59,7 @@ final class ApplicationNotices
         }
 
         // A queued invitation or reply can become obsolete before the worker runs.
-        $query->contactable();
+        $query->contactable()->whereNull('hired_at');
 
         return match ($event) {
             'submitted' => $query->exists(),

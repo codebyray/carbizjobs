@@ -26,7 +26,7 @@ final class ApplicantController
             'q' => 'nullable|string|max:100',
             'listing' => 'nullable|integer|min:1',
             'application' => 'nullable|integer|min:1',
-            'status' => 'nullable|in:new,reviewed,invited,interested,declined,rejected',
+            'status' => 'nullable|in:new,reviewed,invited,interested,declined,rejected,hired',
             'pipeline' => 'nullable|in:waiting,added,assigned,unassigned,mine',
             'resume' => 'nullable|in:attached,none',
             'sort' => 'nullable|in:newest,oldest,unread',
@@ -43,9 +43,10 @@ final class ApplicantController
             $query->where('job_listing_id', $filters['listing']);
         }
         match ($filters['status'] ?? null) {
-            'invited' => $query->whereNotNull('invited_at')->whereNull('replied_at')->whereNull('rejected_at'),
-            'interested', 'declined' => $query->where('interview_reply', $filters['status'])->whereNull('rejected_at'),
+            'invited' => $query->whereNotNull('invited_at')->whereNull('replied_at')->whereNull('rejected_at')->whereNull('hired_at'),
+            'interested', 'declined' => $query->where('interview_reply', $filters['status'])->whereNull('rejected_at')->whereNull('hired_at'),
             'rejected' => $query->whereNotNull('rejected_at'),
+            'hired' => $query->whereNotNull('hired_at'),
             'new' => $query->whereNull('reviewed_at'),
             'reviewed' => $query->whereNotNull('reviewed_at'),
             default => null,
@@ -89,7 +90,7 @@ final class ApplicantController
         $offers = JobOffer::visibleTo($viewer)->where('owner_id', $viewer->id)->whereNull('superseded_at')
             ->whereIn('job_listing_id', $submissions->pluck('job_listing_id'))
             ->whereIn('candidate_id', $submissions->pluck('user_id'))
-            ->get(['id', 'job_listing_id', 'candidate_id', 'status', 'expires_at'])
+            ->get(['id', 'job_listing_id', 'candidate_id', 'status', 'expires_at', 'hired_at'])
             ->keyBy(fn ($offer) => $offer->job_listing_id.'-'.$offer->candidate_id);
 
         return view('employer.applicants', compact('offers', 'submissions', 'jobs', 'filters', 'recruiters', 'contactable'));

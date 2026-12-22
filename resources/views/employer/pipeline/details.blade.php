@@ -104,7 +104,7 @@
     </section>
 </div>
 <footer>
-    @if ($isOwner && $canEdit)
+    @if ($isOwner && $canEdit && ! $card->confirmed_hire_exists)
         <form data-remove data-confirm="Remove {{ $card->candidateName() }} from {{ $card->listing->title }} and permanently delete this position’s notes and history? Other positions and shortlists will stay unchanged." method="POST" action="{{ route('employer.pipeline.remove', $card) }}">
             @csrf @method('DELETE')
             <input type="hidden" name="revision" value="{{ $card->revision }}">

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 final class PipelineEntry extends Model
 {
@@ -40,6 +41,22 @@ final class PipelineEntry extends Model
             $date === $today => 'Due today',
             default => 'Follow up · '.$this->follow_up_on->format('M j'),
         };
+    }
+
+    public function confirmedHire(): HasOne
+    {
+        return $this->hasOne(JobOffer::class)->whereNotNull('hired_at');
+    }
+
+    public function moveTo(HiringStage $stage, int $actor): void
+    {
+        if ($this->follow_up_on && in_array($stage, self::CLOSED, true)) {
+            $this->changeFollowUp('cleared', actor: $actor);
+        }
+        if ($this->stage !== $stage) {
+            $this->record($stage, $this->stage, actor: $actor);
+            $this->stage = $stage;
+        }
     }
 
     public function changeFollowUp(string $action, ?string $date = null, ?int $actor = null): void

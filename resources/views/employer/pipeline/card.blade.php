@@ -1,6 +1,6 @@
 @php
     $profile = $card->profile;
-    $mayEdit = $editable->contains($card->employer_id);
+    $mayEdit = ! $card->confirmed_hire_exists && $editable->contains($card->employer_id);
 @endphp
 <article class="pipeline-card" data-entry="{{ $card->id }}" @if ($board && count($stages) > 1 && $mayEdit) draggable="true" @endif>
     <button class="pipeline-person" type="button" data-details="{{ route('employer.pipeline.show', $card) }}" aria-haspopup="dialog">

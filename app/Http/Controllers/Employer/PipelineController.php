@@ -31,7 +31,7 @@ final class PipelineController
 
     private function relations(User $viewer): array
     {
-        return [...self::RELATIONS, 'submission' => fn ($q) => $q->readableByEmployer($viewer)->select('id', 'user_id', 'applicant')];
+        return [...self::RELATIONS, 'submission' => fn ($q) => $q->readableByEmployer($viewer)->select('id', 'user_id', 'applicant', 'rejected_at', 'hired_at')];
     }
 
     public function index(Request $request): View|JsonResponse|RedirectResponse
@@ -76,7 +76,7 @@ final class PipelineController
             ->when(isset($filters['q']), fn ($q) => $q->whereHas('profile', fn ($profile) => $profile->matching($filters['q'])));
         $stages = isset($filters['stage']) ? [HiringStage::from($filters['stage'])] : HiringStage::cases();
         $counts = (clone $query)->reorder()->groupBy('stage')->selectRaw('stage, count(*) as total')->toBase()->pluck('total', 'stage');
-        $query->withCount(['activities as notes_count' => fn ($q) => $q->readableBy($viewer)->whereNotNull('note')])->latest('updated_at')->latest('id');
+        $query->withExists('confirmedHire')->withCount(['activities as notes_count' => fn ($q) => $q->readableBy($viewer)->whereNotNull('note')])->latest('updated_at')->latest('id');
 
         $query->addSelect([
             'interview_id' => Interview::visibleTo($viewer)->select('id')
@@ -123,7 +123,7 @@ final class PipelineController
     public function show(Request $request, int $entry): View
     {
         $viewer = $request->user();
-        $card = PipelineEntry::forTeam($viewer)->with($this->relations($viewer))->findOrFail($entry);
+        $card = PipelineEntry::forTeam($viewer)->withExists('confirmedHire')->with($this->relations($viewer))->findOrFail($entry);
         $isOwner = $card->user_id === $viewer->id;
         $canEdit = $viewer->can('applications.own.update') && Employer::hiringFor($viewer, true)->whereKey($card->employer_id)->exists();
         $recruiters = $canEdit && ! $card->application_submission_id ? HiringMember::recruiters()->where('employer_id', $card->employer_id)->where('owner_id', $card->user_id)
@@ -196,11 +196,8 @@ final class PipelineController
                 if ($stage === $card->stage) {
                     return;
                 }
-                if ($card->follow_up_on && in_array($stage, PipelineEntry::CLOSED, true)) {
-                    $card->changeFollowUp('cleared', actor: $request->user()->id);
-                }
-                $card->record($stage, $card->stage, actor: $request->user()->id);
-                $card->stage = $stage;
+                $this->ensureUnconfirmed($card);
+                $card->moveTo($stage, $request->user()->id);
             } else {
                 $card->record(note: $data['note'], actor: $request->user()->id, team: $request->boolean('team_note'));
             }
@@ -256,6 +253,7 @@ final class PipelineController
             if (Interview::visibleTo($request->user())->where('pipeline_entry_id', $entry)->where('active_until', '>', now())->exists()) {
                 throw ValidationException::withMessages(['entry' => 'Cancel the active interview before removing this candidate.']);
             }
+            $this->ensureUnconfirmed($card);
             $card->delete();
         });
 
@@ -271,6 +269,13 @@ final class PipelineController
         }, 3);
 
         return response()->json(['message' => 'Assignment updated.']);
+    }
+
+    private function ensureUnconfirmed(PipelineEntry $card): void
+    {
+        if ($card->confirmedHire()->exists()) {
+            throw ValidationException::withMessages(['entry' => 'A confirmed hire cannot be moved or removed.']);
+        }
     }
 
     private function lockRecruiter(int $company, int $owner, User $viewer): void

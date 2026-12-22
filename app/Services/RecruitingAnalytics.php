@@ -4,10 +4,12 @@ namespace App\Services;
 
 use App\Enums\HiringStage;
 use App\Models\Interview;
+use App\Models\JobOffer;
 use App\Models\PipelineEntry;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 final class RecruitingAnalytics
 {
@@ -83,7 +85,61 @@ final class RecruitingAnalytics
             }
         }
 
-        return compact('totals', 'stages') + ['breakdown' => ['listing' => $positions, 'company' => $companies]];
+        $hiring = $this->hiring();
+
+        return compact('totals', 'stages', 'hiring') + ['breakdown' => ['listing' => $positions, 'company' => $companies]];
+    }
+
+    // Private offer reporting is limited to positions owned by the viewer, even in a shared team.
+    private function hiring(): array
+    {
+        $range = [$this->start, $this->end];
+        $offers = JobOffer::visibleTo($this->owner)->where('owner_id', $this->owner->id)
+            ->when($this->company, fn ($q, $id) => $q->where('employer_id', $id))
+            ->when($this->listing, fn ($q, $id) => $q->where('job_listing_id', $id));
+
+        // Keep the first send date across revisions, with the decision from the current letter.
+        $first = (clone $offers)->where('revision', 1)
+            ->select(['candidate_id as person', 'job_listing_id as position_id', 'created_at as sent_at']);
+        $current = (clone $offers)->whereNull('superseded_at')
+            ->joinSub($first->toBase(), 'original', fn ($join) => $join->on('candidate_id', 'original.person')
+                ->on('job_listing_id', 'original.position_id'))->whereBetween('original.sent_at', $range)
+            ->selectRaw("count(*) as sent, count(case when status = 'accepted' then 1 end) as accepted")
+            ->toBase()->first();
+
+        $hires = $seconds = 0;
+        (clone $offers)->whereBetween('hired_at', $range)->select('id', 'hired_at', 'hiring_started_at')
+            ->eachById(function ($offer) use (&$hires, &$seconds) {
+                $hires++;
+                $seconds += max(0, $offer->hired_at->timestamp - $offer->hiring_started_at->timestamp);
+            });
+
+        // Keep completed rounds for applicants who were subsequently marked not selected.
+        $completed = Interview::completed()->whereBetween('interviews.active_until', $range)
+            ->whereHas('listing.employer', fn ($company) => $company->hiringFor($this->owner)->where('user_id', $this->owner->id)
+                ->when($this->company, fn ($q, $id) => $q->whereKey($id)))
+            ->when($this->listing, fn ($q, $id) => $q->where('interviews.job_listing_id', $id))
+            ->where(fn ($source) => $source
+                ->whereHas('submission', fn ($q) => $q->contactable()->where('owner_id', $this->owner->id)
+                    ->whereColumn('application_submissions.job_listing_id', 'interviews.job_listing_id'))
+                ->orWhereHas('contact', fn ($q) => $q->activeConversation()->where('sender_id', $this->owner->id)))
+            ->leftJoin('application_submissions as applications', 'applications.id', 'interviews.application_submission_id')
+            ->leftJoin('contact_requests as contacts', 'contacts.id', 'interviews.contact_request_id')
+            ->leftJoin('candidate_profiles as profiles', 'profiles.id', 'contacts.candidate_profile_id')
+            ->selectRaw('interviews.job_listing_id as job, coalesce(applications.user_id, profiles.user_id) as candidate, min(interviews.active_until) as finished_at')
+            ->groupBy('interviews.job_listing_id')->groupByRaw('coalesce(applications.user_id, profiles.user_id)');
+
+        $interviews = DB::query()->fromSub($completed->toBase(), 'rounds')
+            ->leftJoinSub($first->toBase(), 'letters', fn ($join) => $join->on('rounds.job', 'letters.position_id')
+                ->on('rounds.candidate', 'letters.person')->on('letters.sent_at', '>=', 'rounds.finished_at')
+                ->where('letters.sent_at', '<=', $this->end))
+            ->selectRaw('count(*) as interviewed, count(letters.sent_at) as offered')->first();
+
+        return [
+            'sent' => (int) $current->sent, 'accepted' => (int) $current->accepted,
+            'interviewed' => (int) $interviews->interviewed, 'offered' => (int) $interviews->offered,
+            'hires' => $hires, 'seconds' => $seconds,
+        ];
     }
 
     private function period(Builder $query): Builder

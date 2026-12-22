@@ -9,10 +9,12 @@
         <aside>
             <section class="em-card em-fields">
                 <h2><flux:icon.document-check class="size-5"/> Offer status</h2>
-                @include('offers.deadline')
+                @unless ($letter->hired_at)
+                    @include('offers.deadline')
+                @endunless
                 @if ($letter->superseded_at)
                     @if ($letter->resolved_at)
-                        <strong>{{ ucfirst($state) }} · {{ $letter->resolved_at->setTimezone($letter->terms['fields']['zone'])->format('M j, Y · g:i A T') }}</strong>
+                        <strong>{{ ucfirst($letter->status) }} · {{ $letter->resolved_at->setTimezone($letter->terms['fields']['zone'])->format('M j, Y · g:i A T') }}</strong>
                     @endif
                     <p>Replaced {{ $letter->superseded_at->setTimezone($letter->terms['fields']['zone'])->format('M j, Y · g:i A T') }}. Only the current version can receive a response.</p>
                     <a class="em-btn primary" href="{{ route('offers.show', $history->first()) }}">View current offer</a>
@@ -34,7 +36,14 @@
                     @elseif ($state === 'expired')
                         <p>The response deadline has passed.</p>
                     @else
-                        <strong>{{ ucfirst($state) }} · {{ $letter->resolved_at->setTimezone($letter->terms['fields']['zone'])->format('M j, Y · g:i A T') }}</strong>
+                        <strong>{{ ucfirst($letter->status) }} · {{ $letter->resolved_at->setTimezone($letter->terms['fields']['zone'])->format('M j, Y · g:i A T') }}</strong>
+                    @endif
+                    @if ($letter->hired_at)
+                        <p>Hire confirmed {{ $letter->hired_at->setTimezone($letter->terms['fields']['zone'])->format('M j, Y · g:i A T') }}.</p>
+                        @if ($owner)
+                            <p>{{ $letter->closed_listing ? 'Listing closed at confirmation.' : 'Listing left unchanged.' }} {{ $letter->other_decisions }} other {{ Str::plural('application', $letter->other_decisions) }} marked not selected.</p>
+                            <a class="em-btn" href="{{ route('employer.analytics.recruiting', ['listing' => $letter->job_listing_id]) }}"><flux:icon.chart-bar class="size-4"/> Recruiting analytics</a>
+                        @endif
                     @endif
                     @if ($owner && $letter->canRevise() && auth()->user()->can('applications.own.update'))
                         <a class="em-btn" href="{{ route('offers.create', ['revision', $letter]) }}"><flux:icon.pencil-square class="size-4"/> Revise offer</a>
@@ -44,6 +53,9 @@
                     <a class="em-link" href="{{ $owner ? route('employer.applicants.index', ['application' => $letter->application_submission_id]) : route('candidate.submissions.show', $letter->application_submission_id) }}">View application →</a>
                 @endif
             </section>
+            @if ($review)
+                @include('offers.hire')
+            @endif
             <nav class="em-card em-fields" aria-label="Offer history">
                 <h2><flux:icon.clock class="size-5"/> Version history</h2>
                 @foreach ($history as $version)

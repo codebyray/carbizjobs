@@ -6,6 +6,7 @@ use App\Models\ApplicationSubmission;
 use App\Models\CandidateProfile;
 use App\Models\ContactRequest;
 use App\Models\Employer;
+use App\Models\Interview;
 use App\Models\JobListing;
 use App\Models\JobOffer;
 use App\Models\PipelineEntry;
@@ -56,6 +57,23 @@ beforeEach(function () {
         $response->assertRedirect(route('offers.show', $letter));
 
         return $letter;
+    };
+    $this->accept = function ($letter) {
+        $this->actingAs($this->candidate)->patch(route('offers.show', $letter), ['action' => 'accept'])->assertSessionHasNoErrors();
+        $this->actingAs($this->owner);
+    };
+    $this->confirmation = function ($letter) {
+        $page = $this->get(route('offers.show', $letter))->assertOk()->assertSee('Confirm hire');
+
+        return ['review' => $page->viewData('review')['signature'], 'audience' => $page->viewData('review')['audience'], 'confirm' => 1];
+    };
+    $this->otherApplicant = function (array $extra = []) {
+        $user = User::factory()->create()->assignRole('candidate');
+
+        return ApplicationSubmission::forceCreate($extra + [
+            'job_listing_id' => $this->job->id, 'owner_id' => $this->owner->id, 'user_id' => $user->id,
+            'job_title' => $this->job->title, 'company_name' => 'Confidential', 'applicant' => ['name' => $user->name, 'email' => $user->email],
+        ]);
     };
 });
 
@@ -235,4 +253,149 @@ test('old invitation replies and stale revision links cannot override a hiring d
     $this->patch($url, ['action' => 'accept'])->assertRedirect();
     $this->actingAs($this->owner)->get(route('offers.create', ['revision', $letter]))->assertRedirect($url);
     expect($this->entry->refresh()->replied_at)->toBeNull();
+});
+
+test('only the owner can confirm a current accepted offer once and the default keeps the position and other applications open', function () {
+    $other = ($this->otherApplicant)();
+    $letter = ($this->send)();
+    $hire = route('offers.hire', $letter);
+    $this->get(route('offers.show', $letter))->assertDontSee('Confirm hire');
+    $this->postJson($hire, ['confirm' => 1, 'review' => str_repeat('a', 64)])->assertJsonValidationErrors('offer');
+    ($this->accept)($letter);
+    $input = ($this->confirmation)($letter);
+    $this->get($this->list.'?view=accepted')->assertOk()->assertSee(route('offers.show', $letter));
+    ($this->otherApplicant)();
+    $this->postJson($hire, ['confirm' => 0] + $input)->assertJsonValidationErrors('confirm');
+    $this->actingAs($this->candidate)->postJson($hire, $input)->assertForbidden();
+    $this->actingAs(User::factory()->create()->assignRole('employer'))->postJson($hire, $input)->assertNotFound();
+    $this->travel(2)->days();
+    $this->actingAs($this->owner)->post($hire, $input)->assertSessionHasNoErrors()->assertRedirect(route('offers.show', $letter));
+    $card = PipelineEntry::sole();
+    expect($letter->refresh()->state())->toBe('hired')->and($letter->status)->toBe('accepted')
+        ->and($letter->pipeline_entry_id)->toBe($card->id)->and($card->stage->value)->toBe('hired')
+        ->and($this->entry->refresh()->status())->toBe('Hired')->and($this->job->refresh()->status->value)->toBe('published')
+        ->and($other->refresh()->rejected_at)->toBeNull()->and($other->candidate->notifications()->count())->toBe(0);
+    $this->get($this->list.'?view=accepted')->assertOk()->assertDontSee(route('offers.show', $letter));
+    $this->get($this->list.'?view=hired')->assertOk()->assertSee(route('offers.show', $letter));
+    $this->get($this->applicant)->assertOk()->assertSee('View hire');
+    $this->get(route('employer.pipeline.index'))->assertOk()->assertSee('Hired');
+    $this->postJson($hire, $input)->assertJsonValidationErrors('offer');
+    $this->patchJson(route('employer.pipeline.update', $card), ['revision' => $card->revision, 'stage' => 'rejected'])->assertJsonValidationErrors('entry');
+    $this->deleteJson(route('employer.pipeline.remove', $card), ['revision' => $card->revision])->assertJsonValidationErrors('entry');
+    $this->actingAs($this->candidate)->get($this->receipt)->assertOk()->assertSee('Hired');
+    $this->get(route('offers.show', $letter))->assertSee('Hire confirmed')->assertDontSee('Confirm hire')->assertDontSee('other applications');
+    $notice = $this->candidate->notifications()->where('topic', 'job_offers')->latest('created_at')->firstOrFail();
+    expect($notice->data['title'])->toBe('Hire confirmed');
+    (new DeliverNotice($notice->id))->handle();
+    expect($notice->refresh()->mail_status)->toBe('sent');
+});
+
+test('confirmed closure only sends decisions to the reviewed eligible applicants and preserves pipeline history', function () {
+    $selected = ($this->otherApplicant)();
+    $withdrawn = ($this->otherApplicant)(['withdrawn_at' => now()]);
+    $rejected = ($this->otherApplicant)(['rejected_at' => now()]);
+    $interviewing = ($this->otherApplicant)();
+    Interview::forceCreate(['job_listing_id' => $this->job->id, 'application_submission_id' => $interviewing->id,
+        'timezone' => 'America/Denver', 'duration' => 45, 'format' => 'phone', 'location' => 'Private', 'slots' => [],
+        'active_until' => now()->addDay(), 'status' => 'proposed']);
+    $pending = ($this->otherApplicant)();
+    ($this->send)(route('offers.create', ['application', $pending]));
+    $accepted = ($this->otherApplicant)();
+    $another = ($this->send)(route('offers.create', ['application', $accepted]));
+    $this->actingAs($accepted->candidate)->patch(route('offers.show', $another), ['action' => 'accept'])->assertSessionHasNoErrors();
+    $letter = ($this->send)();
+    ($this->accept)($letter);
+    foreach ([$selected, $this->entry] as $submission) {
+        $this->post(route('employer.applicants.pipeline', $submission), ['revision' => 0, 'stage' => 'interested', 'assigned_to' => null])->assertSessionHasNoErrors();
+        $submission->pipelineEntry->forceFill(['follow_up_on' => now()->addDay()])->save();
+    }
+    $this->get(route('offers.show', $letter))->assertSee('Notify 1 other applicant')->assertSee('Close this listing');
+    $input = ($this->confirmation)($letter);
+    $this->post(route('offers.hire', $letter), $input + ['close' => 1, 'notify' => 1])->assertSessionHasNoErrors()->assertRedirect();
+    expect($letter->refresh()->closed_listing)->toBeTrue()->and($letter->other_decisions)->toBe(1)
+        ->and($this->job->refresh()->status->value)->toBe('archived')
+        ->and(JobListing::visible()->whereKey($this->job)->exists())->toBeFalse()
+        ->and($this->entry->pipelineEntry->refresh()->stage->value)->toBe('hired')
+        ->and($this->entry->pipelineEntry->activities()->where('stage', 'hired')->sole()->previous_stage->value)->toBe('interested')
+        ->and($selected->pipelineEntry->refresh()->stage->value)->toBe('rejected')
+        ->and(PipelineEntry::whereNotNull('follow_up_on')->count())->toBe(0)
+        ->and($selected->refresh()->status())->toBe('Not selected');
+    $notice = $selected->candidate->notifications()->sole();
+    expect($notice->data['context']['event'])->toBe('rejected')
+        ->and(json_encode($notice->data))->not->toContain('Summit Motors', 'Casey Candidate', '37.50');
+    foreach ([$pending, $accepted, $interviewing, $withdrawn] as $untouched) {
+        expect($untouched->refresh()->rejected_at)->toBeNull();
+    }
+    expect($rejected->candidate->notifications()->count())->toBe(0);
+});
+
+test('a replaced recipient or lost close permission rolls back the entire hire', function () {
+    $other = ($this->otherApplicant)();
+    $letter = ($this->send)();
+    ($this->accept)($letter);
+    $hire = route('offers.hire', $letter);
+    $input = ($this->confirmation)($letter);
+    $this->postJson($hire, ['notify' => true, 'confirm' => true, 'review' => $input['review']])->assertJsonValidationErrors('audience');
+    $other->forceFill(['withdrawn_at' => now()])->save();
+    $replacement = ($this->otherApplicant)();
+    $this->postJson($hire, $input + ['close' => 1, 'notify' => 1])->assertJsonValidationErrors('review');
+    $this->owner->roles()->first()->revokePermissionTo('jobs.own.unpublish');
+    $this->actingAs($this->owner->fresh());
+    $this->get(route('offers.show', $letter))->assertDontSee('Close this listing');
+    $this->postJson($hire, ($this->confirmation)($letter) + ['close' => 1])->assertForbidden();
+    expect($letter->refresh()->hired_at)->toBeNull()->and($this->job->refresh()->status->value)->toBe('published')
+        ->and($replacement->refresh()->rejected_at)->toBeNull();
+    $this->assertDatabaseCount('pipeline_entries', 0);
+});
+
+test('hiring outcomes count each person and position once without sharing private offer metrics with a recruiter', function () {
+    $other = ($this->otherApplicant)();
+    $withoutInterview = ($this->otherApplicant)();
+    foreach ([$this->entry, $this->entry, $other] as $index => $submission) {
+        Interview::forceCreate(['job_listing_id' => $this->job->id, 'application_submission_id' => $submission->id,
+            'timezone' => 'America/Denver', 'duration' => 45, 'format' => 'phone', 'location' => 'Private', 'slots' => [],
+            'starts_at' => now()->subHours(6 - $index), 'active_until' => now()->subHours(5 - $index),
+            'attendance' => 'completed', 'status' => 'confirmed']);
+    }
+    $first = ($this->send)();
+    $second = ($this->send)(route('offers.create', ['revision', $first]), ['amount' => '42']);
+    ($this->send)(route('offers.create', ['application', $withoutInterview]));
+    ($this->accept)($second);
+    $this->travel(3)->days();
+    $this->post(route('offers.hire', $second), ($this->confirmation)($second) + ['notify' => 1])->assertSessionHasNoErrors();
+    $url = route('employer.analytics.recruiting', ['listing' => $this->job->id, 'days' => 7]);
+    $page = $this->get($url)->assertOk()->assertSee('Hiring outcomes')->assertSee('3 days')->assertSee('50%')
+        ->assertDontSee('Casey Candidate')->assertDontSee('37.50')->assertDontSee('tool allowance');
+    expect($page->viewData('hiring'))->toMatchArray(['sent' => 2, 'accepted' => 1, 'interviewed' => 2, 'offered' => 1, 'hires' => 1, 'seconds' => 259200]);
+    $this->travel(4)->days();
+    expect($this->get($url)->assertOk()->viewData('hiring'))->toMatchArray(['sent' => 0, 'interviewed' => 0, 'hires' => 1]);
+    $recruiter = User::factory()->create()->assignRole('employer');
+    $this->company->hiringMembers()->forceCreate(['owner_id' => $this->owner->id, 'user_id' => $recruiter->id,
+        'role' => 'recruiter', 'accepted_at' => now(), 'expires_at' => now()->addDay()]);
+    $report = $this->actingAs($recruiter)->get($url)->assertOk()->assertDontSee('Hiring outcomes');
+    expect($report->viewData('hiring')['hires'])->toBe(0);
+});
+
+test('a sourced hire uses the existing card and its date without requiring Quick Apply', function () {
+    $profile = CandidateProfile::forceCreate(['user_id' => $this->candidate->id, 'handle' => 'sam-hill',
+        'display_name' => 'Sam Hill', 'headline' => 'Mechanic', 'skills' => 'Diesel', 'visibility' => 'employers', 'intro' => 'Experienced mechanic']);
+    $job = JobListing::factory()->published()->for($this->company)->create([
+        'workplace' => 'remote', 'city' => null, 'zip_code' => null, 'state_code' => null,
+    ]);
+    $card = PipelineEntry::forceCreate(['job_listing_id' => $job->id, 'employer_id' => $this->company->id,
+        'user_id' => $this->owner->id, 'candidate_profile_id' => $profile->id, 'stage' => 'interested', 'created_at' => now()->subDays(4)]);
+    $contact = ContactRequest::forceCreate(['candidate_profile_id' => $profile->id, 'employer_id' => $this->company->id,
+        'sender_id' => $this->owner->id, 'status' => 'accepted', 'responded_at' => now(), 'introduction' => 'Introduction']);
+    Interview::forceCreate(['job_listing_id' => $job->id, 'pipeline_entry_id' => $card->id, 'contact_request_id' => $contact->id,
+        'timezone' => 'America/Denver', 'duration' => 45, 'format' => 'phone', 'location' => 'Private', 'slots' => [],
+        'starts_at' => now()->subHours(2), 'active_until' => now()->subHour(), 'attendance' => 'completed', 'status' => 'confirmed']);
+    $letter = ($this->send)(route('offers.create', ['pipeline', $card]));
+    ($this->accept)($letter);
+    $this->post(route('offers.hire', $letter), ($this->confirmation)($letter) + ['close' => 1])->assertSessionHasNoErrors();
+    expect($letter->refresh()->pipeline_entry_id)->toBe($card->id)->and($card->refresh()->stage->value)->toBe('hired')
+        ->and($card->application_submission_id)->toBeNull()->and($this->entry->refresh()->hired_at)->toBeNull();
+    $url = route('employer.analytics.recruiting', ['listing' => $job->id]);
+    expect($this->get($url)->assertOk()->viewData('hiring'))->toMatchArray(['sent' => 1, 'accepted' => 1, 'interviewed' => 1, 'offered' => 1, 'hires' => 1, 'seconds' => 345600]);
+    $this->get(route('employer.pipeline.show', $card))->assertOk()->assertDontSee('Remove from position');
+    $this->assertDatabaseCount('pipeline_entries', 1);
 });

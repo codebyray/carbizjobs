@@ -1,4 +1,4 @@
-@php($appointment = $submission->latestInterview)
+@php($appointment = $submission->hired_at ? null : $submission->latestInterview)
 <span @class([
     'em-badge',
     'draft' => ! $submission->withdrawn_at && ! $submission->reviewed_at,

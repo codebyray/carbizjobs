@@ -358,9 +358,17 @@ Run `php artisan migrate` and `npm run build` when upgrading. Open **Applicants 
 
 Choose Standard, Team welcome or Service department and check the company branding, compensation in USD, benefits, schedule, work location and start date. Commission arrangements require plan details. Preview the letter and confirm delivery. For confidential jobs, explicitly approve showing the candidate your name and the company name. Editing a preview leaves any existing offer in place.
 
-Both parties can open **Job offers** at `/offers` on the app host. **Awaiting response** shows only current, unexpired offers. The deadline defaults to one week from today in Eastern time. Choose a US time zone and a deadline before the start date. The offer expires at the next local midnight, even if the scheduler is offline.
+Both parties can open **Job offers** at `/offers` on the app host. **Pending** shows only current, unexpired offers. The deadline defaults to one week from today in Eastern time. Choose a US time zone and a deadline before the start date. The offer expires at the next local midnight, even if the scheduler is offline.
 
 The candidate can accept or decline once. The owner can withdraw a pending offer or send a revised version of a pending, withdrawn or expired letter. Each version preserves the terms sent. Accepting or declining ends revisions. A pending or accepted offer prevents a conflicting Quick Apply rejection. Acceptance records a decision and leaves the pipeline, listing and other applicants unchanged.
+
+### Hiring completion
+
+Run `php artisan migrate` and rebuild the frontend when upgrading. The listing owner opens **Job offers → Accepted** and reviews the hire. **Confirm hire** records the decision once, moves the candidate to Hired, clears follow-ups and sends a private confirmation according to notification preferences. The application receipt and **Job offers → Hired** show the result. An active interview needs to end or be cancelled first.
+
+Two independent options start unchecked. **Close this listing** archives a live posting if the owner can unpublish it. **Notify other applicants** shows a count and message preview for eligible Quick Apply submissions to this listing. Confirmation marks these applications Not selected, moves their open cards to Rejected and uses the existing notification queue. A change in the reviewed recipients requires another review before those decisions can be sent.
+
+The manual Hired stage remains available for offline hires and does not send notices or close jobs. A confirmed hire retains its original offer and cannot be moved or removed from the pipeline by routine stage edits. See [recruiting analytics](docs/candidate-profiles.md#recruiting-analytics) for the reporting periods and definitions.
 
 ### Quick Apply analytics
 

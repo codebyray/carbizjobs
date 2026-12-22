@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\JobOffer;
 use App\Models\User;
+use App\Services\CompleteHire;
 use App\Services\OfferLetters;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -16,13 +17,15 @@ final class JobOfferController
     public function index(Request $request): View
     {
         $viewer = $request->user();
-        $pending = $request->query('view') === 'pending';
+        $filter = $request->validate(['view' => 'sometimes|in:all,pending,accepted,hired'])['view'] ?? 'all';
         $offers = JobOffer::visibleTo($viewer)->whereNull('superseded_at')
-            ->when($pending, fn ($q) => $q->pending())
+            ->when($filter === 'pending', fn ($q) => $q->pending())
+            ->when($filter === 'accepted', fn ($q) => $q->where('status', 'accepted')->whereNull('hired_at'))
+            ->when($filter === 'hired', fn ($q) => $q->whereNotNull('hired_at'))
             ->orderByRaw("case when status = 'pending' and expires_at > ? then 0 else 1 end", [now()])
             ->latest('id')->paginate(12)->withQueryString();
 
-        return view('offers.index', compact('offers', 'viewer', 'pending'));
+        return view('offers.index', compact('offers', 'viewer', 'filter'));
     }
 
     public function show(Request $request, int $offer): View
@@ -30,10 +33,24 @@ final class JobOfferController
         $viewer = $request->user();
         $letter = JobOffer::visibleTo($viewer)->findOrFail($offer);
         $history = $letter->versions()->visibleTo($viewer)->latest('revision')
-            ->get(['id', 'revision', 'status', 'created_at', 'expires_at', 'resolved_at', 'superseded_at']);
+            ->get(['id', 'revision', 'status', 'created_at', 'expires_at', 'resolved_at', 'superseded_at', 'hired_at']);
         $owner = $letter->owner_id === $viewer->id;
 
-        return view('offers.show', compact('letter', 'owner', 'history'));
+        $review = $owner && $letter->state() === 'accepted' && $viewer->can('applications.own.update')
+            ? CompleteHire::review($letter) : null;
+
+        return view('offers.show', compact('letter', 'owner', 'history', 'review'));
+    }
+
+    public function hire(Request $request, int $offer): RedirectResponse
+    {
+        $data = $request->validate([
+            'confirm' => 'accepted', 'close' => 'sometimes|boolean', 'notify' => 'sometimes|boolean',
+            'review' => 'required|string|size:64', 'audience' => 'required_if_accepted:notify|string|size:64',
+        ]);
+        CompleteHire::record($request->user(), $offer, $data['review'], $request->boolean('close'), $request->boolean('notify') ? $data['audience'] : null);
+
+        return to_route('offers.show', $offer)->with('notice', 'Hire confirmed and recruiting pipeline updated.');
     }
 
     public function create(Request $request, string $source, int $entry): View|RedirectResponse

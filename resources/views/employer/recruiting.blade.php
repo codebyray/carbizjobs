@@ -1,6 +1,7 @@
 @php
     use App\Services\RecruitingAnalytics as Analytics;
     $pipeline = route('employer.pipeline.index', Arr::only($filters,['company','listing']));
+    $hasHiring = $hiring['hires'] || $hiring['sent'] || $hiring['interviewed'];
     $active = $totals['entries'] - $totals['hired'] - $totals['rejected'];
     $outcomes = ['accepted'=>'Accepted', 'pending'=>'Awaiting a time', 'declined'=>'Declined', 'expired'=>'Expired', 'withdrawn'=>'Withdrawn'];
 @endphp
@@ -40,7 +41,7 @@
             <button class="em-btn primary"><flux:icon.funnel class="size-4"/> Filter</button>
             <a class="em-link" href="{{ route('employer.analytics.recruiting',['days'=>$days]) }}">Reset</a>
         </form>
-        @if (!$totals['entries'] && !$totals['invited'])
+        @if (!$totals['entries'] && !$totals['invited'] && !$hasHiring)
             <section class="em-card em-empty">
                 <flux:icon.chart-bar class="size-8"/>
                 <h2>No recruiting activity in this view</h2>
@@ -51,8 +52,8 @@
             <div class="analytics-metrics recruiting-summary">
                 @foreach ([
                     ['user-group','blue','Pipeline entries',number_format($totals['entries']),"$active active · ".$totals['rejected'].' rejected'],
-                    ['check-circle','green','Hire rate',Analytics::rate($totals['hired'],$totals['entries']),$totals['hired'].' hired of '.$totals['entries'].' entries'],
-                    ['clock','amber','Avg. time to hire',Analytics::average($totals['hiringSeconds'],$totals['timedHires']),$totals['timedHires'].' measured '.Str::plural('hire',$totals['timedHires'])],
+                    ['check-circle','green','Hire rate',Analytics::rate($totals['hired'],$totals['entries']),$totals['hired'].' hired of '.$totals['entries'].' '.Str::plural('entry', $totals['entries'])],
+                    ['clock','amber','Avg. pipeline time',Analytics::average($totals['hiringSeconds'],$totals['timedHires']),$totals['timedHires'].' measured '.Str::plural('hire',$totals['timedHires'])],
                     ['calendar-days','purple','Interview acceptance',Analytics::rate($totals['accepted'],$totals['invited']),$totals['accepted'].' accepted of '.$totals['invited'].' sent'],
                 ] as [$icon,$tone,$label,$value,$detail])
                     <div class="portal-metric">
@@ -61,6 +62,28 @@
                     </div>
                 @endforeach
             </div>
+            @if ($hasHiring)
+                <div class="em-heading">
+                    <div>
+                        <h2>Hiring outcomes</h2>
+                        <p>Only positions you own. Each candidate counts once per position.</p>
+                    </div>
+                    <a href="{{ route('offers.index') }}" class="em-link">Job offers →</a>
+                </div>
+                <div class="analytics-metrics recruiting-summary">
+                    @foreach ([
+                        ['user-plus','green','Confirmed hires',$hiring['hires'],'Confirmed in this period'],
+                        ['clock','amber','Avg. time to hire',Analytics::average($hiring['seconds'], $hiring['hires']),'Application or sourcing to hire'],
+                        ['document-text','blue','Interview to offer',Analytics::rate($hiring['offered'], $hiring['interviewed']),$hiring['offered'].' of '.$hiring['interviewed'].' interviewed'],
+                        ['document-check','purple','Offer acceptance',Analytics::rate($hiring['accepted'], $hiring['sent']),$hiring['accepted'].' accepted of '.$hiring['sent'].' sent'],
+                    ] as [$icon,$tone,$label,$value,$detail])
+                        <div class="portal-metric">
+                            <span class="metric-symbol {{ $tone }}"><flux:icon :icon="$icon" class="size-5"/></span>
+                            <span>{{ $label }}<strong>{{ $value }}</strong><small>{{ $detail }}</small></span>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
             <div class="analytics-panels">
                 <section class="portal-section" x-data="{ current: false }">
                     <header class="portal-section-title">
@@ -159,7 +182,7 @@
                     </header>
                     <div class="analytics-row analytics-labels">
                         <span>{{ $by === 'company' ? 'Company' : 'Position' }}</span>
-                        <span>Entries</span><span>Hires</span><span>Hire rate</span><span>Avg. hire time</span><span>Acceptance</span>
+                        <span>Entries</span><span>Hires</span><span>Hire rate</span><span>Pipeline time</span><span>Acceptance</span>
                     </div>
                     @foreach ($comparison as $id=>$row)
                         @php($name = $by === 'company' ? $companies[$id]->name : $jobs[$id]->title)
@@ -171,7 +194,7 @@
                             <span><small>Entries</small>{{ $row['entries'] }}</span>
                             <span><small>Hires</small>{{ $row['hired'] }}</span>
                             <span><small>Hire rate</small>{{ Analytics::rate($row['hired'],$row['entries']) }}</span>
-                            <span><small>Avg. hire time</small>{{ Analytics::average($row['hiringSeconds'],$row['timedHires']) }}</span>
+                            <span><small>Pipeline time</small>{{ Analytics::average($row['hiringSeconds'],$row['timedHires']) }}</span>
                             <span>
                                 <small>Acceptance</small>{{ Analytics::rate($row['accepted'],$row['invited']) }}
                                 @if ($row['invited'])
@@ -191,7 +214,9 @@
             </div>
             <details class="analytics-notes">
                 <summary>How these numbers are calculated</summary>
-                <p>Each candidate counts once per position added to the pipeline during the selected dates. Hire rate is the share currently marked Hired. Average time to hire runs from entry to the most recent move into Hired. Entries created as Hired without a later transition have no measured interval.</p>
+                <p>Each candidate counts once per position added to the pipeline during the selected dates. Hire rate is the share currently marked Hired. Average pipeline time runs from entry to the most recent move into Hired. Entries created as Hired without a later transition have no measured interval.</p>
+                <p>Confirmed hires use the date the owner confirmed an accepted offer. Time to hire starts at application, or at pipeline entry for a sourced candidate. If the original card was removed, it starts at the contact request.</p>
+                <p>Interview to offer counts candidates who completed an interview in the period and then received their first offer for that position. Offer acceptance divides accepted offers, including confirmed hires, by all first offers sent in the period. Revisions and extra rounds do not add candidates.</p>
                 <p>Reached counts distinct entries per stage. Advanced counts entries that moved directly from that stage to any later hiring stage, excluding rejection. Skipped stages stay empty. Each completed visit contributes to the average stay, including repeat visits.</p>
                 <p>Interview acceptance uses all invitations sent in the period, including those for earlier entries. A later cancellation preserves an acceptance. Withdrawn means cancelled before confirmation. Only records you can still access contribute. A dash means there is no applicable measurement.</p>
             </details>

@@ -55,7 +55,7 @@ final class InterviewController
             ->with('user:id,name')->get() : collect();
 
         $scored = $employer && $meeting->attendance === 'completed' && $meeting->scorecards()->whereNotNull('submitted_at')->exists();
-        $canContinue = $employer && $meeting->attendance === 'completed' && $meeting->is($rounds->last())
+        $canContinue = $employer && ! $meeting->submission?->hired_at && $meeting->attendance === 'completed' && $meeting->is($rounds->last())
             && ($meeting->application_submission_id || ($meeting->pipeline_entry_id && PipelineEntry::accessibleTo($viewer)
                 ->whereKey($meeting->pipeline_entry_id)->whereNotIn('stage', PipelineEntry::CLOSED)->exists()));
 
@@ -101,7 +101,7 @@ final class InterviewController
     public function createForApplication(Request $request, int $entry): View|RedirectResponse
     {
         $owner = $request->user();
-        $submission = ApplicationSubmission::receivedBy($owner)->interviewEligible()->findOrFail($entry);
+        $submission = ApplicationSubmission::receivedBy($owner)->interviewEligible()->whereNull('hired_at')->findOrFail($entry);
         $existing = Interview::visibleTo($owner)->forCandidate($submission->user_id)
             ->where('job_listing_id', $submission->job_listing_id)->where('active_until', '>', now())->first();
         if ($existing) {
@@ -123,7 +123,7 @@ final class InterviewController
     {
         $meeting = DB::transaction(function () use ($request, $entry) {
             $owner = User::lockForUpdate()->findOrFail($request->user()->id);
-            $submission = ApplicationSubmission::receivedBy($owner)->interviewEligible()->lockForUpdate()->findOrFail($entry);
+            $submission = ApplicationSubmission::receivedBy($owner)->interviewEligible()->whereNull('hired_at')->lockForUpdate()->findOrFail($entry);
             $last = $submission->latestInterview;
             if ($last && ! $last->canRetry() && $last->attendance !== 'completed') {
                 throw ValidationException::withMessages(['slots' => 'This invitation already has an interview. Review it under Interviews.']);

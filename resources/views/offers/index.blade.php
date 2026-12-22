@@ -8,9 +8,10 @@
             <a class="em-btn primary" href="{{ route('employer.applicants.index') }}"><flux:icon.inbox class="size-4"/> Open applicants</a>
         @endif
     </div>
-    <nav class="em-tabs" aria-label="Offer status">
-        <a href="{{ route('offers.index') }}" @unless ($pending) aria-current="page" @endunless>All offers</a>
-        <a href="{{ route('offers.index', ['view' => 'pending']) }}" @if ($pending) aria-current="page" @endif>Awaiting response</a>
+    <nav class="em-tabs iv-tabs" aria-label="Offer status">
+        @foreach (['all' => 'All offers', 'pending' => 'Pending', 'accepted' => 'Accepted', 'hired' => 'Hired'] as $key => $label)
+            <a href="{{ route('offers.index', $key === 'all' ? [] : ['view' => $key]) }}" @if ($filter === $key) aria-current="page" @endif>{{ $label }}</a>
+        @endforeach
     </nav>
     <section class="em-card em-list">
         @forelse ($offers as $offer)
@@ -26,14 +27,22 @@
                 </div>
                 <div class="iv-summary">
                     @include('offers.status', ['state' => $offer->state()])
-                    <small>{{ $offer->state() === 'pending' ? 'Respond by '.\Carbon\CarbonImmutable::parse($terms['fields']['deadline'])->format('M j, Y') : 'Sent '.$offer->created_at->format('M j, Y') }}</small>
+                    <small>{{ match ($offer->state()) {
+                        'pending' => 'Respond by '.\Carbon\CarbonImmutable::parse($terms['fields']['deadline'])->format('M j, Y'),
+                        'hired' => 'Hired '.$offer->hired_at->setTimezone($terms['fields']['zone'])->format('M j, Y'),
+                        'accepted' => $sent ? 'Review hire →' : 'Awaiting employer confirmation',
+                        default => 'Sent '.$offer->created_at->format('M j, Y'),
+                    } }}</small>
                 </div>
                 <flux:icon.chevron-right class="size-4"/>
             </a>
         @empty
             <div class="em-empty">
                 <flux:icon.envelope-open class="size-8"/>
-                <h2>{{ $pending ? 'No offers awaiting a response' : 'No job offers yet' }}</h2>
+                <h2>{{ match ($filter) {
+                    'pending' => 'No offers awaiting a response', 'accepted' => 'No accepted offers awaiting hiring confirmation',
+                    'hired' => 'No confirmed hires yet', default => 'No job offers yet',
+                } }}</h2>
                 @can('employer-portal')
                     <p>Prepare a letter from an application or an accepted connection in your recruiting pipeline.</p>
                     <a class="em-link" href="{{ route('employer.pipeline.index') }}">Open recruiting pipeline →</a>

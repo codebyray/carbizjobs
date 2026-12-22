@@ -169,7 +169,7 @@ final class Interview extends Model
     protected function completed(Builder $query): void
     {
         $query->where('attendance', 'completed')->whereNotNull('starts_at')
-            ->where('active_until', '<=', now())->whereNotIn('status', ['cancelled', 'declined']);
+            ->where('active_until', '<=', now())->whereNotIn('interviews.status', ['cancelled', 'declined']);
     }
 
     #[Scope]

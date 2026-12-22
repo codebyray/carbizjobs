@@ -1,10 +1,10 @@
 <div class="applicant-actions">
     @php
         $jobOffer = $offers->get($entry->job_listing_id.'-'.$entry->user_id);
-        $hasOffer = in_array($jobOffer?->state(), ['pending', 'accepted'], true);
+        $hasOffer = in_array($jobOffer?->state(), ['pending', 'accepted', 'hired'], true);
     @endphp
     <strong>Candidate updates</strong>
-    @if ($entry->invited_at)
+    @if ($entry->invited_at && ! $entry->hired_at)
         <p>{{ $entry->invitation->label() }} invitation sent {{ $entry->invited_at->format('M j, Y') }}.
             @if ($entry->replied_at)
                 {{ $entry->interview_reply === 'interested' ? 'Interested' : 'Declined' }} on {{ $entry->replied_at->format('M j, Y') }}.
@@ -13,14 +13,19 @@
             @endif
         </p>
     @endif
-    @if ($entry->rejected_at)
+    @if ($entry->hired_at)
+        <p>Hired · {{ $entry->hired_at->format('M j, Y') }}</p>
+        @if ($jobOffer)
+            <a class="em-btn compact" href="{{ route('offers.show', $jobOffer) }}"><flux:icon.document-check class="size-4"/> View hire</a>
+        @endif
+    @elseif ($entry->rejected_at)
         <p>Not selected · Decision sent {{ $entry->rejected_at->format('M j, Y') }}</p>
     @elseif ($entry->owner_id !== auth()->id())
         <p>Only the listing owner can send invitations and decisions.</p>
     @elseif ($contactable->contains($entry->id) && auth()->user()->can('applications.own.update'))
         @if ($jobOffer)
             <a class="em-btn compact primary" href="{{ route('offers.show', $jobOffer) }}">
-                <flux:icon.document-text class="size-4"/> Job offer · {{ ucfirst($jobOffer->state()) }}
+                <flux:icon.document-text class="size-4"/> {{ $jobOffer->state() === 'accepted' ? 'Complete hiring' : 'Job offer · '.ucfirst($jobOffer->state()) }}
             </a>
         @else
             <a class="em-btn compact primary" href="{{ route('offers.create', ['application', $entry]) }}">

@@ -29,7 +29,7 @@
             </button>
             <div id="application-options" :class="{ 'filters-expanded': expanded }">
                 @foreach ([
-                    'status' => ['Application status', ['' => 'All applications', 'new' => 'New', 'reviewed' => 'All reviewed', 'invited' => 'Awaiting reply', 'interested' => 'Interested', 'declined' => 'Interview declined', 'rejected' => 'Not selected']],
+                    'status' => ['Application status', ['' => 'All applications', 'new' => 'New', 'reviewed' => 'All reviewed', 'invited' => 'Awaiting reply', 'interested' => 'Interested', 'declined' => 'Interview declined', 'rejected' => 'Not selected', 'hired' => 'Hired']],
                     'pipeline' => ['Pipeline', ['' => 'All applicants', 'waiting' => 'Not in pipeline', 'added' => 'In pipeline', 'assigned' => 'Assigned', 'unassigned' => 'Unassigned', 'mine' => 'Assigned to me']],
                     'resume' => ['Resume', ['' => 'Any', 'attached' => 'Attached', 'none' => 'No resume']],
                     'sort' => ['Sort by', ['newest' => 'Newest first', 'oldest' => 'Oldest first', 'unread' => 'New before reviewed']],

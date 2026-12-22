@@ -18,7 +18,7 @@ final class ApplicationSubmission extends Model
     {
         return [
             'share_with_recruiter' => 'boolean', 'applicant' => 'encrypted:array',
-            'reviewed_at' => 'datetime', 'withdrawn_at' => 'datetime',
+            'hired_at' => 'immutable_datetime', 'reviewed_at' => 'datetime', 'withdrawn_at' => 'datetime',
             'invited_at' => 'datetime', 'invitation' => ApplicationTemplate::class,
             'replied_at' => 'datetime', 'rejected_at' => 'datetime',
         ];
@@ -97,6 +97,7 @@ final class ApplicationSubmission extends Model
     {
         return match (true) {
             (bool) $this->withdrawn_at => 'Withdrawn',
+            (bool) $this->hired_at => 'Hired',
             (bool) $this->rejected_at => 'Not selected',
             $this->interview_reply === 'interested' => 'Interested in interview',
             $this->interview_reply === 'declined' => 'Interview declined',
