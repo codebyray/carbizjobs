@@ -337,10 +337,22 @@ The original listing owner and applicant manage the schedule. Recruiter access t
 Use **Interviews → Calendar** to browse a month and select a day. The calendar opens in Eastern time. Select another US time zone to group appointments by their local start date. **Upcoming** also shows invitations without a confirmed time and the next five approved assignments.
 
 - Pick a round type when scheduling from an interested Quick Apply submission or an accepted recruiting connection. The owner can save encrypted preparation notes before or after scheduling.
-- An owner may propose one additional recruiter from the same company. The candidate must approve that person separately for each round. The recruiter gets a read-only meeting brief once the time is confirmed. Approval can be withdrawn before the start without cancelling the appointment. Access ends when the appointment ends or the assignment is removed.
-- After the appointment ends, open **Attendance** to record **Completed**, **No-show** or **Cancelled**. Only the owner sees that record. Marking a round completed enables **Schedule next round**. A time change or an expired offer keeps the same round number. The owner can correct attendance until another round is created.
+- An owner may propose one additional recruiter from the same company. The candidate must approve that person separately for each round. The recruiter gets a read-only meeting brief once the time is confirmed. Approval can be withdrawn before the start without cancelling the appointment. Access to the brief ends when the appointment ends or the assignment is removed.
+- After the appointment ends, open **Attendance** to record **Completed**, **No-show** or **Cancelled**. Only the owner sees that record. Marking a round completed enables **Schedule next round**. A time change or an expired offer keeps the same round number. The owner can correct attendance until someone submits feedback or another round is created.
 
 Run `php artisan migrate` and `npm run build` when upgrading. Existing interviews start at round one without a named recruiter or recorded attendance. The existing reminder scheduler covers approved assignments.
+
+### Interview feedback and scorecards
+
+Open **Interviews → Scorecards** at `/interviews/scorecards` on the app host. **Needs my feedback** lists completed rounds without your submission, including private drafts. The listing owner can also open a scorecard from the completed interview or the latest completed round in Applicants.
+
+1. Rate job skills, relevant experience, problem solving, communication and teamwork on a 1–5 scale. Choose **N/A** for skills you did not assess. Averages exclude those entries.
+2. Record strengths, concerns or follow-up notes. Save a private draft at any time. Submission requires a response for each skill, at least one numeric rating, a written example and a recommendation.
+3. Confirm **Submit feedback** to finalize your card. The owner can review submitted cards side by side, compare averages by skill and review other completed rounds for the same application or recruiting connection and job.
+
+The owner and the candidate-approved interviewer can each submit one scorecard per completed round. Ratings, recommendations and notes are encrypted together. The interviewer sees only their own review, and their meeting link stays expired. Candidates receive no feedback or notifications. A recommendation never updates the application, pipeline or hiring decision.
+
+### Quick Apply analytics
 
 Under **Analytics → Quick Apply**, applications received counts submissions in the selected period, including later withdrawals. Rates use tracked sessions from deployment forward. Each session counts once per job in the period. Conversion measures an on-site job view followed by submission. Completion measures a form open followed by submission. Both events must occur during the selected period in the same session. Incomplete starts can include device changes and applications finished outside the period. Off-site applications are excluded. A dash indicates no eligible views or starts.
 

@@ -54,11 +54,12 @@ final class InterviewController
         $seats = $employer && $editable ? InterviewManagement::recruiters($viewer->id, $meeting->listing->employer_id, $meeting->candidateId())
             ->with('user:id,name')->get() : collect();
 
+        $scored = $employer && $meeting->attendance === 'completed' && $meeting->scorecards()->whereNotNull('submitted_at')->exists();
         $canContinue = $employer && $meeting->attendance === 'completed' && $meeting->is($rounds->last())
             && ($meeting->application_submission_id || ($meeting->pipeline_entry_id && PipelineEntry::accessibleTo($viewer)
                 ->whereKey($meeting->pipeline_entry_id)->whereNotIn('stage', PipelineEntry::CLOSED)->exists()));
 
-        return view('interviews.show', compact('meeting', 'employer', 'editable', 'paused', 'rounds', 'seats', 'canContinue'));
+        return view('interviews.show', compact('meeting', 'employer', 'editable', 'paused', 'rounds', 'seats', 'scored', 'canContinue'));
     }
 
     private function options(User $owner, int $company, int $candidate, ?Interview $previous): array

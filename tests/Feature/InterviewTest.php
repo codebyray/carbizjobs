@@ -244,3 +244,28 @@ test('pipeline rounds share history and require fresh interviewer consent each r
     expect($this->meeting->round_number)->toBe(2)->and($this->meeting->interviewer_approved_at)->toBeNull();
     $this->get($this->url)->assertSee(route('interviews.show', $first));
 });
+
+test('pipeline feedback follows the original connection and stays separate for each round', function () {
+    ($this->invite)();
+    $first = $this->meeting;
+    $feedback = ['action' => 'submit', 'revision' => 0, 'recommendation' => 'hold',
+        'ratings' => ['skills' => 4, 'experience' => 2, 'problem_solving' => 3, 'communication' => 3, 'teamwork' => 0]];
+    foreach ([1, 2] as $round) {
+        ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+        $this->travelTo($this->meeting->refresh()->active_until->addMinute());
+        $this->actingAs($this->owner)->patchJson(route('interviews.manage', $this->meeting),
+            ['action' => 'attendance', 'attendance' => 'completed', 'version' => 1, 'revision' => 2])->assertRedirect();
+        $url = route('interviews.scorecards.show', $this->meeting);
+        $this->putJson($url, $feedback + ['notes' => "Evidence from round $round"])->assertRedirect();
+        if ($round === 1) {
+            $this->data['previous'] = $first->id;
+            $this->data['slots'] = ['2027-01-08T11:00'];
+            ($this->invite)();
+        }
+    }
+    $this->get($url)->assertOk()->assertSee('Evidence from round 1')->assertSee('Evidence from round 2');
+    expect($this->card->refresh()->stage)->toBe(HiringStage::Interested);
+    $this->contact->forceFill(['status' => 'blocked'])->save();
+    $this->get($url)->assertNotFound();
+    $this->get(route('interviews.scorecards.index'))->assertDontSee($url);
+});

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class Interview extends Model
 {
@@ -23,7 +24,7 @@ final class Interview extends Model
 
     protected $attributes = ['status' => 'proposed', 'revision' => 1, 'round_number' => 1, 'round_type' => 'general', 'management_revision' => 1];
 
-    protected $hidden = ['location', 'preparation', 'attendance', 'recorded_at', 'management_revision'];
+    protected $hidden = ['location', 'scorecards', 'preparation', 'attendance', 'recorded_at', 'management_revision'];
 
     protected function casts(): array
     {
@@ -38,6 +39,11 @@ final class Interview extends Model
     public function interviewer(): BelongsTo
     {
         return $this->belongsTo(HiringMember::class, 'interviewer_id');
+    }
+
+    public function scorecards(): HasMany
+    {
+        return $this->hasMany(InterviewScorecard::class);
     }
 
     public function rounds(): Builder
@@ -153,12 +159,33 @@ final class Interview extends Model
         $query->visibleTo($owner)->whereHas('listing.employer', fn ($company) => $company->where('user_id', $owner->id));
     }
 
-    // This grants access only to the confirmed meeting brief, never the application or conversation.
     #[Scope]
     protected function assignedTo(Builder $query, User $viewer): void
     {
+        $query->approvedInterviewer($viewer)->where('active_until', '>', now());
+    }
+
+    #[Scope]
+    protected function completed(Builder $query): void
+    {
+        $query->where('attendance', 'completed')->whereNotNull('starts_at')
+            ->where('active_until', '<=', now())->whereNotIn('status', ['cancelled', 'declined']);
+    }
+
+    #[Scope]
+    protected function reviewableBy(Builder $query, User $viewer): void
+    {
+        $query->completed()->where(fn ($access) => $access
+            ->where(fn ($owner) => $owner->ownedBy($viewer))
+            ->orWhere(fn ($assigned) => $assigned->approvedInterviewer($viewer)));
+    }
+
+    // The meeting brief expires at the end. Scoring still requires the original active assignment.
+    #[Scope]
+    protected function approvedInterviewer(Builder $query, User $viewer): void
+    {
         $blocked = ContactRequest::where('sender_id', $viewer->id)->where('status', 'blocked');
-        $query->whereNotNull('interviewer_approved_at')->whereNotNull('starts_at')->where('active_until', '>', now())
+        $query->whereNotNull('interviewer_approved_at')->whereNotNull('starts_at')
             ->whereNotIn('status', ['cancelled', 'declined'])
             ->whereHas('interviewer', fn ($seat) => $seat->availableTo($viewer)->recruiters()
                 ->whereNotIn('user_id', MessageReport::paused()->select('sender_id'))

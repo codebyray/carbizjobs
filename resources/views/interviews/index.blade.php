@@ -29,6 +29,7 @@
             <h2>{{ $attendance ? 'Attendance is up to date' : ($past ? 'No past interviews' : 'No upcoming interviews') }}</h2>
             @if ($attendance)
                 <p>Confirmed appointments appear here after they end.</p>
+                <a class="em-btn primary" href="{{ route('interviews.scorecards.index') }}">View scorecards</a>
             @elseif ($past)
                 <p>Past appointments, expired invitations, cancellations and declines appear here.</p>
             @elseif ($viewer->can(['employer-portal', 'jobs.own.view', 'applications.own.update']))

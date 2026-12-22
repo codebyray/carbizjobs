@@ -60,6 +60,46 @@
     .iv-days small span { display: none }
     .iv-calendar header { padding: 14px }
     .iv-month header .em-row { gap: 5px }
-    .portal .em-tabs.iv-tabs { gap: 12px; flex-wrap: wrap }
-    .portal .em-tabs.iv-tabs a { font-size: 13px }
+    .portal .em-tabs.iv-tabs { gap: 0 8px; flex-wrap: wrap; justify-content: space-between; overflow: visible }
+    .portal .em-tabs.iv-tabs a { font-size: 12px }
+}
+
+.iv-scorecard { grid-template-columns: minmax(0, 1.4fr) minmax(355px, 1fr) }
+.iv-scorecard > .em-card, .iv-feedback { min-width: 0; grid-template-columns: minmax(0, 1fr) }
+.iv-scorecard p, .iv-feedback p { font-size: 14px; margin-top: 5px }
+.iv-rubric legend { font-size: 16px; font-weight: 700 }
+.iv-scale, .iv-average { background: var(--soft); display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 10px; padding: 12px 14px }
+.iv-scale { flex-wrap: wrap; font-size: 13px; color: var(--muted) }
+.iv-scale strong { color: var(--blue); margin-right: 3px }
+.iv-choices { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 7px; margin-top: 12px }
+.iv-choices label { position: relative; cursor: pointer }
+.employer .iv-choices input[type=radio] { position: absolute; inset: 0; margin: 0; opacity: 0; height: 100%; cursor: pointer }
+.iv-choices span { display: grid; place-items: center; background: var(--soft); color: var(--ink); border-radius: 9px; min-height: 44px; font-weight: 650 }
+.iv-choices label:hover span { background: color-mix(in srgb, var(--blue) 16%, var(--surface)) }
+.iv-choices input:checked + span { color: white; background: #086ec5; box-shadow: 0 2px 6px #086ec529 }
+.iv-choices input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px }
+.iv-average { font-size: 14px; font-weight: 600 }
+.iv-average strong { font-size: 21px; color: var(--blue) }
+.iv-assessment .em-row { justify-content: space-between; gap: 10px }
+.iv-assessment textarea { resize: vertical }
+.employer .iv-scorecard .iv-error { color: var(--danger) }
+.iv-reviewers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(375px, 100%), 1fr)); gap: 24px; align-items: start }
+.iv-review, .iv-comparison { display: grid; gap: 16px; border-top: 1px solid var(--line); padding-top: 18px }
+.iv-review .em-main { flex-basis: 190px }
+.iv-review .em-main p { font-size: 13px }
+.iv-rating-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px }
+.iv-rating-list > div { background: var(--soft); padding: 12px 14px; border-radius: 10px }
+.iv-rating-list dt { color: var(--muted); font-size: 13px }
+.iv-rating-list dd { color: var(--blue); font-weight: 700; font-size: 18px }
+.iv-result { display: grid; grid-template-columns: minmax(110px, 170px) minmax(24px,1fr) 58px; align-items: center; gap: 14px; font-size: 14px }
+.iv-track, .iv-track span { height: 8px; background: var(--soft); border-radius: 5px; display: block }
+.iv-track span { background: var(--blue) }
+@media (max-width: 940px) {
+    .iv-scorecard { grid-template-columns: minmax(0, 1fr); gap: 0 }
+}
+@media (max-width: 630px) {
+    .iv-choices { gap: 4px }
+    .iv-scale { gap: 6px; flex-direction: column; align-items: flex-start }
+    .iv-assessment button.em-btn { width: 100% }
+    .iv-result { grid-template-columns: 112px minmax(20px,1fr) 50px; gap: 8px; font-size: 13px }
 }

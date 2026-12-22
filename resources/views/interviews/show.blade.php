@@ -29,9 +29,9 @@
             <div>
                 <h2>Additional interviewer · {{ $meeting->interviewer->user->name }}</h2>
                 @if ($meeting->interviewer_approved_at)
-                    <p>You approved this interviewer for this round. They can access the confirmed time and meeting instructions until the interview ends.</p>
+                    <p>You approved this interviewer for this round. They can access the confirmed time and meeting instructions until the interview ends. They can then submit feedback to the listing owner.</p>
                 @else
-                    <p>Allow this interviewer to see the job title, confirmed time and meeting instructions for this round? Your application and messages stay private. Declining this person keeps your interview with the employer.</p>
+                    <p>Allow this interviewer to see the job title, confirmed time and meeting instructions for this round? After the interview, they can submit feedback to the listing owner. This permission gives them no access to your application or messages. Declining this person keeps your interview with the employer.</p>
                 @endif
             </div>
             @if ($editable)

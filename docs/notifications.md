@@ -63,6 +63,8 @@ During rollout, stop old workers, migrate and start workers on the new code befo
 
 An additional interviewer gets a confirmation only once the candidate has approved that person and confirmed a time. Cancellation, application withdrawal and removal from a booked interview send the eligible recruiter a calendar update without meeting details. Losing the recruiter role or leaving the team revokes access and invalidates queued meeting reminders.
 
+Scorecard requests and submissions use **Interview invitations and schedule changes** preferences. Marking attendance completed alerts the eligible approved interviewer. Submitting the interviewer's feedback alerts the listing owner. Links open the scorecard and exclude ratings, notes and recommendations from both email and inbox previews. Delivery skips obsolete requests once the reviewer submits or loses access. Drafts and owner submissions generate no alerts.
+
 The scheduler rechecks each record under a lock. Muted windows are processed once. Delivery checks the current date or appointment, permissions, visibility and email preferences again. Notices omit candidate names, private notes, meeting links, phone numbers and addresses. Appointment reminders include the time in the interview’s time zone.
 
 ## Operations

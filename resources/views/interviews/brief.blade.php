@@ -14,7 +14,7 @@
             @else
                 <p>{{ $meeting->location }}</p>
             @endif
-            <p>The listing owner handles changes. Access to these details ends when the interview ends or your assignment is removed.</p>
+            <p>The listing owner handles changes. Access to these details ends when the interview ends or your assignment is removed. Once the owner marks the interview completed, you can share feedback under Interviews → Scorecards.</p>
         </section>
     </div>
 </x-employer.layout>

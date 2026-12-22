@@ -38,6 +38,7 @@ use App\Http\Controllers\EmployerFollowController;
 use App\Http\Controllers\HelpCenterController;
 use App\Http\Controllers\InterviewController;
 use App\Http\Controllers\InterviewManagementController;
+use App\Http\Controllers\InterviewScorecardController;
 use App\Http\Controllers\JobAlertController;
 use App\Http\Controllers\JobDirectoryController;
 use App\Http\Controllers\JobOutboundController;
@@ -160,6 +161,10 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         ->where(['entry' => '[0-9]+', 'interview' => '[0-9]+'])->controller(InterviewController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::middleware(['can:employer-portal', 'can:jobs.own.view'])->group(function () {
+                Route::get('scorecards', [InterviewScorecardController::class, 'index'])->name('scorecards.index');
+                Route::get('{interview}/scorecard', [InterviewScorecardController::class, 'show'])->name('scorecards.show');
+                Route::put('{interview}/scorecard', [InterviewScorecardController::class, 'save'])
+                    ->middleware(['can:applications.own.update', 'throttle:30,1,interview-scorecard-'])->name('scorecards.save');
                 Route::get('calendar', [InterviewManagementController::class, 'calendar'])->name('calendar.index');
                 Route::get('{interview}/brief', [InterviewManagementController::class, 'brief'])->name('brief');
             });

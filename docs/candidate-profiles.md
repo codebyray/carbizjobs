@@ -106,6 +106,14 @@ Interview changes leave pipeline stages, notes and candidate applications untouc
 
 The existing inbox and email preferences include **Interview invitations and schedule changes**. Notifications omit meeting details. Pending mail checks access and the current revision before delivery. Both participants need application viewing permission, and changes require application update permission. Employers also need access to their own jobs. Meeting locations, phone instructions and video links are encrypted in storage.
 
+## Interview feedback
+
+The listing owner marks the appointment **Completed** to open scorecards. The owner and the approved interviewer can then open **Interviews → Scorecards**. The interviewer's scorecard identifies the position, round and time. It does not reopen meeting instructions, reveal the candidate's name or grant access to a profile or application.
+
+A draft stays private to its author. On submission, the owner can read the feedback and compare it with other submitted reviews for that round. The candidate and other team members cannot see scorecards. Submitting locks the card and attendance. If the owner corrects attendance before submission, an existing draft is accessible only while the round is marked completed.
+
+The interviewer needs the original approved assignment and a current recruiter role to access their card. Removing the assignment ends that access. A submitted review remains with the listing owner while the owner retains interview access. Withdrawing a Quick Apply submission or blocking the original recruiting connection closes access to the corresponding scorecards.
+
 ## Recruiting analytics
 
 Open **Hiring → Analytics → Recruiting** or **Recruiting analytics** on the pipeline. The report at `/analytics/recruiting` on the app host uses the same view permissions as the pipeline. Choose 7, 30 (default), 90 or 365 calendar days including today in UTC. Compare companies or positions, select a company to see its positions and select a position to drill in. The link back to the pipeline keeps the company and position filters.

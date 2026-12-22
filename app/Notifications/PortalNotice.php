@@ -41,6 +41,14 @@ final class PortalNotice extends Notification
 
         if ($this->topic === NoticeTopic::Interviews) {
             $context = $this->details['context'];
+            if ($this->details['route'] === 'interviews.scorecards.show') {
+                $round = Interview::completed()->whereKey($parameters['interview']);
+
+                return isset($context['submitted'])
+                    ? $round->ownedBy($user)->whereHas('scorecards', fn ($q) => $q->whereKey($context['submitted'])->whereNotNull('submitted_at'))->exists()
+                    : $round->approvedInterviewer($user)->whereDoesntHave('scorecards', fn ($q) => $q
+                        ->where('reviewer_id', $user->id)->whereNotNull('submitted_at'))->exists();
+            }
             if ($this->details['route'] === 'interviews.calendar.index') {
                 return HiringMember::availableTo($user)->recruiters()->whereKey($context['seat'])->exists();
             }

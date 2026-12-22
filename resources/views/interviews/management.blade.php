@@ -41,8 +41,16 @@
         @else
             <h2><flux:icon.calendar-days class="size-5"/> Attendance</h2>
             <p>{{ $meeting->outcome() }} @if ($meeting->recorded_at) · {{ $meeting->recorded_at->setTimezone($meeting->timezone)->format('M j, g:i A T') }} @endif</p>
-            @if ($mayManage && ($latest || ! $meeting->attendance) && $meeting->canRecord())
-                <form class="iv-stack" method="post" action="{{ route('interviews.manage', $meeting) }}" data-confirm="Record this round’s attendance? Only you can see it. No message will be sent.">
+            @if ($meeting->attendance === 'completed')
+                <a class="em-btn primary" href="{{ route('interviews.scorecards.show', $meeting) }}">
+                    <flux:icon.clipboard-document-check class="size-4"/> {{ $scored ? 'Review scorecards' : 'Open scorecard' }}
+                </a>
+                @if ($scored)
+                    <p>Attendance is locked because feedback was submitted.</p>
+                @endif
+            @endif
+            @if (! $scored && $mayManage && ($latest || ! $meeting->attendance) && $meeting->canRecord())
+                <form class="iv-stack" method="post" action="{{ route('interviews.manage', $meeting) }}" data-confirm="Record this round’s attendance? Marking it completed opens scorecards and alerts any approved interviewer. The candidate won’t be notified.">
                     @include('interviews.version', ['operation' => 'attendance'])
                     <label>Outcome
                         <select name="attendance" required>

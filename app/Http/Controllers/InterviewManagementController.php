@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\NoticeTopic;
 use App\Models\Interview;
 use App\Models\User;
 use App\Services\InterviewManagement;
 use App\Services\InterviewTimes;
+use App\Services\NoticeCenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -81,9 +83,24 @@ final class InterviewManagementController
                 if (! $meeting->canRecord() || ($meeting->attendance && $meeting->rounds()->where('id', '>', $meeting->id)->exists())) {
                     throw ValidationException::withMessages(['attendance' => 'Record attendance after the appointment ends and before starting the next round.']);
                 }
+                if ($meeting->attendance === $data['attendance']) {
+                    return 'Attendance unchanged.';
+                }
+                if ($meeting->scorecards()->whereNotNull('submitted_at')->exists()) {
+                    throw ValidationException::withMessages(['attendance' => 'Attendance is locked because feedback was submitted.']);
+                }
                 $meeting->attendance = $data['attendance'];
                 $meeting->recorded_at = now();
                 $meeting->saveOrFail();
+
+                if ($meeting->attendance === 'completed' && $meeting->interviewer_approved_at) {
+                    $reviewer = $meeting->interviewer?->user;
+                    if ($reviewer && Interview::reviewableBy($reviewer)->whereKey($meeting->id)->exists()) {
+                        NoticeCenter::send($reviewer, NoticeTopic::Interviews, 'Interview scorecard ready',
+                            'Share your interview feedback with the listing owner.', 'interviews.scorecards.show',
+                            ['interview' => $meeting->id], 'scorecard-ready-'.$meeting->id, ['requested' => true]);
+                    }
+                }
 
                 return 'Attendance recorded.';
             }

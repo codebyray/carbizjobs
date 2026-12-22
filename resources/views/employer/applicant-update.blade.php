@@ -17,6 +17,11 @@
         @if ($entry->interview_reply === 'interested')
             @if ($entry->latestInterview)
                 @include('interviews.application', ['meeting' => $entry->latestInterview])
+                @if ($entry->latestInterview->attendance === 'completed')
+                    <a class="em-btn compact" href="{{ route('interviews.scorecards.show', $entry->latestInterview) }}">
+                        <flux:icon.clipboard-document-check class="size-4"/> Interview scorecard
+                    </a>
+                @endif
             @endif
             @if (! $entry->latestInterview || $entry->latestInterview->canRetry() || $entry->latestInterview->attendance === 'completed')
                 <div>
