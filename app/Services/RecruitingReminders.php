@@ -105,14 +105,15 @@ final class RecruitingReminders
         $query = $forDelivery || $topic === NoticeTopic::InterviewResponse
             ? self::window($topic)
             : Interview::where('active_until', '>', now());
-        $meeting = $query->visibleTo($user)->find($parameters['interview']);
+        $brief = $topic !== NoticeTopic::InterviewResponse && ($context['brief'] ?? false);
+        $meeting = ($brief ? $query->assignedTo($user) : $query->visibleTo($user))->find($parameters['interview']);
         if (! $meeting) {
             return false;
         }
 
         return $topic === NoticeTopic::InterviewResponse
             ? $meeting->revision === $context['revision'] && self::awaitingResponse($meeting)
-            : $meeting->starts_at->timestamp === $context['start'];
+            : $meeting->starts_at?->timestamp === $context['start'];
     }
 
     private static function awaitingResponse(Interview $meeting): bool
@@ -136,12 +137,16 @@ final class RecruitingReminders
             ? [$meeting->submission->owner, $meeting->submission->candidate]
             : [$meeting->contact->sender, $meeting->contact->profile->user];
 
-        foreach (array_filter($participants) as $viewer) {
+        if (! $response && $meeting->interviewer_approved_at) {
+            $participants['interviewer'] = $meeting->interviewer?->user;
+        }
+        foreach (array_filter($participants) as $role => $viewer) {
+            $brief = $role === 'interviewer';
             $employer = $viewer->is($participants[0]);
             if ($response && ! $employer && $meeting->status === 'requested') {
                 continue;
             }
-            if (! $topic->allowed($viewer) || ! Interview::visibleTo($viewer)->whereKey($meeting->id)->exists()) {
+            if (! $topic->allowed($viewer) || ! ($brief ? Interview::assignedTo($viewer) : Interview::visibleTo($viewer))->whereKey($meeting->id)->exists()) {
                 continue;
             }
             [$title,$message] = match (true) {
@@ -150,7 +155,7 @@ final class RecruitingReminders
                 $employer => ['Interview invitation unanswered', 'Your proposed times are still awaiting a response. Review the invitation.'],
                 default => ['Choose an interview time', 'Review the available times or request another option.'],
             };
-            if (NoticeCenter::send($viewer, $topic, $title, $message, 'interviews.show', ['interview' => $meeting->id], $event, $context)) {
+            if (NoticeCenter::send($viewer, $topic, $title, $message, $brief ? 'interviews.brief' : 'interviews.show', ['interview' => $meeting->id], $event, $context + ['brief' => $brief])) {
                 $count++;
             }
         }

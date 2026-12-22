@@ -39,6 +39,24 @@ final class PortalNotice extends Notification
                 && SupportAction::from($context['support_action'])->current($ticket, $context['at']);
         }
 
+        if ($this->topic === NoticeTopic::Interviews) {
+            $context = $this->details['context'];
+            if ($this->details['route'] === 'interviews.calendar.index') {
+                return HiringMember::availableTo($user)->recruiters()->whereKey($context['seat'])->exists();
+            }
+            if ($this->details['route'] === 'interviews.brief') {
+                return Interview::assignedTo($user)->whereKey($parameters['interview'])
+                    ->where('starts_at', $context['start'])->exists();
+            }
+
+            $meeting = Interview::visibleTo($user)->where('revision', $context['revision'])
+                ->where(fn ($q) => $q->whereIn('status', ['declined', 'cancelled'])->orWhere('active_until', '>', now()))
+                ->find($parameters['interview']);
+
+            return $meeting && (! array_key_exists('seat', $context) || ($meeting->interviewer_id === $context['seat']
+                && (bool) $meeting->interviewer_approved_at === $context['approved']));
+        }
+
         return match ($this->topic) {
             NoticeTopic::Support => SupportTicket::where('reference', $id)->where('user_id', $user->id)->exists(),
             NoticeTopic::SupportQueue => SupportTicket::where('reference', $id)->whereNotNull('verified_at')->exists(),
@@ -55,9 +73,6 @@ final class PortalNotice extends Notification
                 ? PipelineEntry::forTeam($user, true)->whereKey($parameters['entry'])->where('assigned_to', $user->id)->exists()
                 : HiringMember::availableTo($user)->pending()->whereKey($this->details['context']['invitation'])->exists(),
             NoticeTopic::InterviewDay, NoticeTopic::InterviewHour, NoticeTopic::InterviewResponse, NoticeTopic::RecruitingFollowUp => RecruitingReminders::current($this->topic, $user, $parameters, $this->details['context'], $forDelivery),
-            NoticeTopic::Interviews => Interview::visibleTo($user)->whereKey($parameters['interview'])
-                ->where('revision', $this->details['context']['revision'])
-                ->where(fn ($q) => $q->whereIn('status', ['declined', 'cancelled'])->orWhere('active_until', '>', now()))->exists(),
             NoticeTopic::Messages => ContactRequest::conversationsFor($user)->whereKey($parameters['contact'])
                 ->whereHas('messages', fn ($q) => $q->unreadBy($user)->whereKey($this->details['context']['message_id']))->exists(),
             NoticeTopic::Inquiries => ContactRequest::receivedBy($user)->find($parameters['request'])?->canAccept() ?? false,

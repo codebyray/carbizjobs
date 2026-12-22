@@ -11,6 +11,7 @@ use App\Models\JobListing;
 use App\Models\ListingView;
 use App\Models\User;
 use App\Services\ApplicationNotices;
+use App\Services\InterviewManagement;
 use App\Services\ListingEvents;
 use App\Services\ResumeDocument;
 use Illuminate\Contracts\View\View;
@@ -195,8 +196,11 @@ final class SubmissionController
             if (ApplicationSubmission::contactable()->whereKey($id)->exists()) {
                 ApplicationNotices::employer($entry, 'withdrawn');
             }
-            Interview::where('application_submission_id', $entry->id)->where('active_until', '>', now())
-                ->update(['status' => 'cancelled', 'active_until' => now(), 'revision' => DB::raw('revision + 1')]);
+            $appointments = Interview::where('application_submission_id', $entry->id)->where('active_until', '>', now());
+            foreach ((clone $appointments)->whereNotNull('interviewer_approved_at')->lockForUpdate()->get() as $meeting) {
+                InterviewManagement::notifyRemoval($meeting);
+            }
+            $appointments->update(['status' => 'cancelled', 'active_until' => now(), 'revision' => DB::raw('revision + 1')]);
             $entry->withdrawn_at = now();
             $entry->save();
             $card = $entry->pipelineEntry()->lockForUpdate()->first();

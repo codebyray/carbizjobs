@@ -18,10 +18,10 @@
             @if ($entry->latestInterview)
                 @include('interviews.application', ['meeting' => $entry->latestInterview])
             @endif
-            @if (! $entry->latestInterview || $entry->latestInterview->canRetry())
+            @if (! $entry->latestInterview || $entry->latestInterview->canRetry() || $entry->latestInterview->attendance === 'completed')
                 <div>
                     <a class="em-btn primary" href="{{ route('interviews.application.create', $entry) }}">
-                        <flux:icon.calendar-days class="size-4"/> Schedule interview
+                        <flux:icon.calendar-days class="size-4"/> {{ $entry->latestInterview?->attendance === 'completed' ? 'Schedule next round' : 'Schedule interview' }}
                     </a>
                 </div>
             @endif

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\HiringStage;
-use App\Enums\NoticeTopic;
 use App\Models\ApplicationSubmission;
 use App\Models\ContactRequest;
 use App\Models\Interview;
@@ -11,8 +10,8 @@ use App\Models\PipelineEntry;
 use App\Models\User;
 use App\Rules\PublicWebLink;
 use App\Services\InterviewCalendar;
+use App\Services\InterviewManagement;
 use App\Services\InterviewTimes;
-use App\Services\NoticeCenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -27,14 +26,20 @@ final class InterviewController
     public function index(Request $request): View
     {
         $viewer = $request->user();
-        $past = $request->query('view') === 'past';
-        $interviews = Interview::visibleTo($viewer)
+        $attendance = $request->query('view') === 'attendance';
+        abort_if($attendance && ! $viewer->can(['employer-portal', 'jobs.own.view']), 403);
+        $past = $attendance || $request->query('view') === 'past';
+        $interviews = ($attendance ? Interview::ownedBy($viewer)->needsAttendance() : Interview::visibleTo($viewer))
             ->with(['submission', 'contact.company:id,name', 'contact.profile:id,display_name', 'listing:id,title'])
             ->where('active_until', $past ? '<=' : '>', now())
             ->orderByRaw('coalesce(starts_at, active_until) '.($past ? 'desc' : 'asc'))->latest('id')
             ->paginate(12)->withQueryString();
 
-        return view('interviews.index', compact('interviews', 'past', 'viewer'));
+        $assignments = ! $past && $viewer->can(['employer-portal', 'jobs.own.view'])
+            ? Interview::assignedTo($viewer)->with('listing:id,title')->orderBy('starts_at')->limit(5)->get()
+            : collect();
+
+        return view('interviews.index', compact('interviews', 'past', 'viewer', 'attendance', 'assignments'));
     }
 
     public function show(Request $request, int $interview): View
@@ -45,7 +50,23 @@ final class InterviewController
         $editable = $meeting->canChange() && $viewer->can('applications.own.update');
         $paused = $viewer->messagingPauseUntil();
 
-        return view('interviews.show', compact('meeting', 'employer', 'editable', 'paused'));
+        $rounds = $meeting->rounds()->visibleTo($viewer)->orderBy('id')->get();
+        $seats = $employer && $editable ? InterviewManagement::recruiters($viewer->id, $meeting->listing->employer_id, $meeting->candidateId())
+            ->with('user:id,name')->get() : collect();
+
+        $canContinue = $employer && $meeting->attendance === 'completed' && $meeting->is($rounds->last())
+            && ($meeting->application_submission_id || ($meeting->pipeline_entry_id && PipelineEntry::accessibleTo($viewer)
+                ->whereKey($meeting->pipeline_entry_id)->whereNotIn('stage', PipelineEntry::CLOSED)->exists()));
+
+        return view('interviews.show', compact('meeting', 'employer', 'editable', 'paused', 'rounds', 'seats', 'canContinue'));
+    }
+
+    private function options(User $owner, int $company, int $candidate, ?Interview $previous): array
+    {
+        return [
+            'previous' => $previous, 'round' => Interview::nextRound($previous),
+            'seats' => InterviewManagement::recruiters($owner->id, $company, $candidate)->with('user:id,name')->get(),
+        ];
     }
 
     public function create(Request $request, int $entry): View|RedirectResponse
@@ -63,8 +84,13 @@ final class InterviewController
             return to_route('interviews.show', $scheduled);
         }
         $paused = $owner->messagingPauseUntil();
+        $previous = Interview::where('contact_request_id', $contact->id)
+            ->where('job_listing_id', $card->job_listing_id)->latest('id')->first();
+        if ($previous?->canRecord() && ! $previous->attendance) {
+            return to_route('interviews.show', $previous)->with('notice', 'Record attendance before scheduling another interview.');
+        }
 
-        return view('interviews.create', [
+        return view('interviews.create', $this->options($owner, $card->employer_id, $contact->profile->user_id, $previous) + [
             'name' => $card->profile->display_name, 'position' => $card->listing->title, 'company' => $card->company->name,
             'back' => route('employer.pipeline.index', ['listing' => $card->job_listing_id]),
             'action' => route('interviews.store', $card), 'contact' => $contact, 'paused' => $paused,
@@ -81,13 +107,14 @@ final class InterviewController
             return to_route('interviews.show', $existing);
         }
 
-        abort_if($submission->latestInterview && ! $submission->latestInterview->canRetry(), 404);
+        $last = $submission->latestInterview;
+        abort_if($last && ! $last->canRetry() && $last->attendance !== 'completed', 404);
 
-        return view('interviews.create', [
+        return view('interviews.create', $this->options($owner, $submission->listing->employer_id, $submission->user_id, $last) + [
             'name' => $submission->applicant['name'], 'position' => $submission->job_title, 'company' => $submission->company_name,
             'back' => route('employer.applicants.index', ['application' => $entry]),
             'action' => route('interviews.application.store', $entry), 'contact' => null,
-            'format' => $submission->interviewFormat(), 'paused' => null,
+            'format' => Interview::nextRound($last) === 1 ? $submission->interviewFormat() : null, 'paused' => null,
         ]);
     }
 
@@ -97,10 +124,10 @@ final class InterviewController
             $owner = User::lockForUpdate()->findOrFail($request->user()->id);
             $submission = ApplicationSubmission::receivedBy($owner)->interviewEligible()->lockForUpdate()->findOrFail($entry);
             $last = $submission->latestInterview;
-            if ($last && ! $last->canRetry()) {
+            if ($last && ! $last->canRetry() && $last->attendance !== 'completed') {
                 throw ValidationException::withMessages(['slots' => 'This invitation already has an interview. Review it under Interviews.']);
             }
-            $data = $this->details($request, $submission->interviewFormat());
+            $data = $this->details($request, Interview::nextRound($last) === 1 ? $submission->interviewFormat() : null, true);
             $meeting = new Interview;
             $meeting->submission()->associate($submission);
             $meeting->job_listing_id = $submission->job_listing_id;
@@ -120,10 +147,14 @@ final class InterviewController
             ->latest('id')->firstOrFail();
     }
 
-    private function details(Request $request, ?string $format = null): array
+    private function details(Request $request, ?string $format = null, bool $application = false): array
     {
         $data = $request->validate([
-            'contact' => $format ? 'prohibited' : 'required|integer',
+            'contact' => $application ? 'prohibited' : 'required|integer',
+            'previous' => 'nullable|integer|min:1',
+            'round_type' => ['sometimes', 'required', Rule::in(array_keys(Interview::TYPES))],
+            'seat' => 'nullable|integer|min:1',
+            'preparation' => 'nullable|string|max:4000',
             'format' => ['required', Rule::in($format ? [$format] : array_keys(Interview::FORMATS))],
             'location' => ['bail', 'required', 'string', 'max:1000', 'not_regex:/[\x00-\x1f\x7f]/', Rule::when($request->input('format') === 'video', ['url:https', new PublicWebLink])],
             'duration' => ['required', 'integer', Rule::in(Interview::DURATIONS)],
@@ -162,13 +193,24 @@ final class InterviewController
             ->where('job_listing_id', $meeting->job_listing_id)->where('active_until', '>', now())->exists()) {
             throw ValidationException::withMessages(['slots' => 'This position already has an active interview. Open Interviews to change it.']);
         }
+        $last = $meeting->rounds()->latest('id')->lockForUpdate()->first();
+        if (($last?->canRecord() && ! $last->attendance) ||
+            (($last?->attendance === 'completed' || isset($data['previous'])) && (int) ($data['previous'] ?? 0) !== $last?->id)) {
+            throw ValidationException::withMessages(['previous' => 'Review the latest round before offering new times.']);
+        }
+        $meeting->round_number = Interview::nextRound($last);
+        $meeting->round_type = $data['round_type'] ?? 'general';
+        $meeting->preparation = $data['preparation'] ?? null;
+        if (isset($data['seat'])) {
+            $meeting->interviewer()->associate(InterviewManagement::seat($meeting, $data['seat']));
+        }
         $meeting->timezone = $data['timezone'];
         $meeting->duration = $data['duration'];
         $meeting->format = $data['format'];
         $meeting->location = $data['location'];
         $this->offer($meeting, $owner, $data['slots']);
         $meeting->saveOrFail();
-        $this->notify($meeting, $candidate, 'New interview invitation');
+        InterviewManagement::notifyChange($meeting, $candidate, 'New interview invitation');
 
         return $meeting;
     }
@@ -189,7 +231,7 @@ final class InterviewController
 
         $title = DB::transaction(function () use ($viewer, $initial, $action, $data, $request, $employer) {
             // Lock both calendars in a consistent order, even for different positions.
-            $people = User::whereIn('id', [$initial->ownerId(), $initial->candidateId()])
+            $people = User::whereIn('id', array_filter([$initial->ownerId(), $initial->candidateId(), $initial->interviewer?->user_id]))
                 ->orderBy('id')->lockForUpdate()->get();
             if ($initial->application_submission_id) {
                 ApplicationSubmission::interviewEligible()->lockForUpdate()->findOrFail($initial->application_submission_id);
@@ -213,8 +255,18 @@ final class InterviewController
                 if (! $time) {
                     throw ValidationException::withMessages(['slot' => 'Choose an available interview time.']);
                 }
-                $this->checkConflict($meeting, $owner, $time);
-                $this->checkConflict($meeting, $candidate, $time);
+                InterviewManagement::checkConflict($meeting, $owner, $time);
+                InterviewManagement::checkConflict($meeting, $candidate, $time);
+                if ($meeting->interviewer_approved_at && $meeting->interviewer_id) {
+                    $seat = InterviewManagement::eligibleSeat($meeting, $meeting->interviewer_id);
+                    if ($seat) {
+                        InterviewManagement::checkConflict($meeting, $people->findOrFail($seat->user_id), $time);
+                    } else {
+                        // A lost seat must never prevent the candidate from confirming with the owner.
+                        $meeting->interviewer()->dissociate();
+                        $meeting->interviewer_approved_at = null;
+                    }
+                }
                 $title = $meeting->starts_at ? 'Interview rescheduled' : 'Interview confirmed';
                 $meeting->starts_at = $time;
                 $meeting->active_until = $time->addMinutes($meeting->duration);
@@ -227,6 +279,7 @@ final class InterviewController
                 $title = 'New interview times requested';
             } else {
                 abort_if(($action === 'decline' && $meeting->starts_at) || ($action === 'cancel' && ! $employer && ! $meeting->starts_at), 422);
+                InterviewManagement::notifyRemoval($meeting);
                 $meeting->status = $action === 'decline' ? 'declined' : 'cancelled';
                 $meeting->active_until = now();
                 $title = 'Interview '.$meeting->status;
@@ -234,7 +287,10 @@ final class InterviewController
             $meeting->response_reminded_at = null;
             $meeting->revision++;
             $meeting->saveOrFail();
-            $this->notify($meeting, $employer ? $candidate : $owner, $title);
+            InterviewManagement::notifyChange($meeting, $employer ? $candidate : $owner, $title);
+            if ($action === 'confirm') {
+                InterviewManagement::notifyInterviewer($meeting);
+            }
 
             return $title;
         }, 3);
@@ -267,7 +323,7 @@ final class InterviewController
             if ($meeting->starts_at?->equalTo($time)) {
                 throw ValidationException::withMessages(['slots' => 'Choose a different time from the confirmed appointment.']);
             }
-            $this->checkConflict($meeting, $owner, $time);
+            InterviewManagement::checkConflict($meeting, $owner, $time);
         }
         $meeting->slots = $slots;
         $meeting->status = 'proposed';
@@ -275,21 +331,6 @@ final class InterviewController
         if (! $meeting->starts_at) {
             $meeting->active_until = end($slots);
         }
-    }
-
-    private function checkConflict(Interview $meeting, User $person, CarbonImmutable $time): void
-    {
-        if (Interview::visibleTo($person)->when($meeting->exists, fn ($q) => $q->whereKeyNot($meeting->id))
-            ->where('starts_at', '<', $time->addMinutes($meeting->duration))
-            ->where('active_until', '>', $time)->exists()) {
-            throw ValidationException::withMessages(['slots' => 'This time conflicts with a confirmed interview. Choose another time.']);
-        }
-    }
-
-    private function notify(Interview $meeting, User $recipient, string $title): void
-    {
-        NoticeCenter::send($recipient, NoticeTopic::Interviews, $title, 'Sign in to review your interview schedule.',
-            'interviews.show', ['interview' => $meeting->id], 'interview-'.$meeting->id.'-'.$meeting->revision, ['revision' => $meeting->revision]);
     }
 
     public function calendar(Request $request, int $interview): Response

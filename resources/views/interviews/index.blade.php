@@ -8,15 +8,28 @@
             <a class="em-btn primary" href="{{ route('employer.pipeline.index') }}"><flux:icon.view-columns class="size-4"/> Open recruiting pipeline</a>
         @endif
     </div>
-    <nav class="em-tabs" aria-label="Interview schedule">
-        <a href="{{ route('interviews.index') }}" @if (!$past) aria-current="page" @endif>Upcoming</a>
-        <a href="{{ route('interviews.index', ['view'=>'past']) }}" @if ($past) aria-current="page" @endif>History</a>
-    </nav>
-    @if ($interviews->isEmpty())
+    @include('interviews.tabs', ['tab' => $attendance ? 'attendance' : ($past ? 'past' : 'upcoming')])
+    @if ($assignments->isNotEmpty())
+        <section class="em-card em-list">
+            <header class="em-heading p-5"><h2>Upcoming assignments</h2><a class="em-link" href="{{ route('interviews.calendar.index') }}">View calendar →</a></header>
+            @foreach ($assignments as $assignment)
+                <a class="listing-line" href="{{ route('interviews.brief', $assignment) }}">
+                    <div class="em-main">
+                        <strong>{{ $assignment->listing->title }}</strong>
+                        <p>{{ $assignment->roundLabel() }} · {{ $assignment->starts_at->setTimezone($assignment->timezone)->format('D, M j · g:i A T') }}</p>
+                    </div>
+                    <flux:icon.chevron-right class="size-4"/>
+                </a>
+            @endforeach
+        </section>
+    @endif
+    @if ($interviews->isEmpty() && $assignments->isEmpty())
         <div class="em-card em-empty">
             <flux:icon.calendar-days class="size-8"/>
-            <h2>{{ $past ? 'No past interviews' : 'No upcoming interviews' }}</h2>
-            @if ($past)
+            <h2>{{ $attendance ? 'Attendance is up to date' : ($past ? 'No past interviews' : 'No upcoming interviews') }}</h2>
+            @if ($attendance)
+                <p>Confirmed appointments appear here after they end.</p>
+            @elseif ($past)
                 <p>Past appointments, expired invitations, cancellations and declines appear here.</p>
             @elseif ($viewer->can(['employer-portal', 'jobs.own.view', 'applications.own.update']))
                 <p>Offer times from <a class="em-link" href="{{ route('employer.applicants.index', ['status' => 'interested']) }}">interested applicants</a> or schedule a call from an accepted pipeline connection.</p>
@@ -24,7 +37,7 @@
                 <p>Interview times from your applications and accepted connections will appear here.</p>
             @endif
         </div>
-    @else
+    @elseif ($interviews->isNotEmpty())
         <div class="em-card em-list">
             @foreach ($interviews as $meeting)
                 @php
@@ -43,10 +56,10 @@
                     <div class="em-main">
                         <strong>{{ $meeting->position() }}</strong>
                         <p>{{ $employer ? $meeting->candidateName().' · ' : '' }}{{ $meeting->companyName() }}</p>
-                        <p>{{ \App\Models\Interview::FORMATS[$meeting->format] }} · {{ $meeting->duration }} min</p>
+                        <p>{{ $meeting->roundLabel() }} · {{ \App\Models\Interview::FORMATS[$meeting->format] }} · {{ $meeting->duration }} min</p>
                     </div>
                     <div class="iv-summary">
-                        <span class="em-badge {{ $past ? 'draft' : ($meeting->label() === 'Confirmed' ? 'active' : 'pending') }}">{{ $meeting->label() }}</span>
+                        <span class="em-badge {{ $past ? 'draft' : ($meeting->label() === 'Confirmed' ? 'active' : 'pending') }}">{{ $employer ? $meeting->outcome() : $meeting->label() }}</span>
                         @if ($time)
                             <small>{{ !$meeting->starts_at ? 'First option · ' : '' }}{{ $time->setTimezone($meeting->timezone)->format('D, M j · g:i A T') }}</small>
                         @endif

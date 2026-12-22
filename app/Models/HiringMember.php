@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 final class HiringMember extends Model
 {
@@ -53,6 +54,10 @@ final class HiringMember extends Model
 
     public function releaseAssignments(User $actor): void
     {
+        Interview::where('interviewer_id', $this->id)->toBase()->update([
+            'interviewer_id' => null, 'interviewer_approved_at' => null,
+            'management_revision' => DB::raw('management_revision + 1'),
+        ]);
         PipelineEntry::where('employer_id', $this->employer_id)->where('user_id', $this->owner_id)
             ->where('assigned_to', $this->user_id)->lockForUpdate()->eachById(function (PipelineEntry $card) use ($actor) {
                 $card->assignRecruiter(null, $actor);

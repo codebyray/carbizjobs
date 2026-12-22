@@ -14,16 +14,65 @@ final class Interview extends Model
 
     public const DURATIONS = [15, 30, 45, 60, 90, 120];
 
-    protected $attributes = ['status' => 'proposed', 'revision' => 1];
+    public const TYPES = [
+        'general' => 'Interview', 'screen' => 'Initial screening', 'skills' => 'Skills assessment',
+        'team' => 'Team interview', 'final' => 'Final interview',
+    ];
 
-    protected $hidden = ['location'];
+    public const OUTCOMES = ['completed' => 'Completed', 'no_show' => 'No-show', 'cancelled' => 'Cancelled'];
+
+    protected $attributes = ['status' => 'proposed', 'revision' => 1, 'round_number' => 1, 'round_type' => 'general', 'management_revision' => 1];
+
+    protected $hidden = ['location', 'preparation', 'attendance', 'recorded_at', 'management_revision'];
 
     protected function casts(): array
     {
         return [
+            'preparation' => 'encrypted', 'recorded_at' => 'immutable_datetime',
+            'interviewer_approved_at' => 'immutable_datetime', 'management_revision' => 'integer', 'round_number' => 'integer',
             'location' => 'encrypted', 'slots' => 'array', 'starts_at' => 'immutable_datetime',
             'active_until' => 'immutable_datetime', 'duration' => 'integer', 'revision' => 'integer',
         ];
+    }
+
+    public function interviewer(): BelongsTo
+    {
+        return $this->belongsTo(HiringMember::class, 'interviewer_id');
+    }
+
+    public function rounds(): Builder
+    {
+        return self::where('job_listing_id', $this->job_listing_id)
+            ->where('application_submission_id', $this->application_submission_id)
+            ->where('contact_request_id', $this->contact_request_id);
+    }
+
+    public static function nextRound(?self $last): int
+    {
+        return ($last?->round_number ?? 1) + (int) ($last?->attendance === 'completed');
+    }
+
+    public function roundLabel(): string
+    {
+        return 'Round '.$this->round_number.' · '.self::TYPES[$this->round_type];
+    }
+
+    #[Scope]
+    protected function needsAttendance(Builder $query): void
+    {
+        $query->whereNotNull('starts_at')->where('active_until', '<=', now())->whereNull('attendance')
+            ->whereNotIn('status', ['cancelled', 'declined']);
+    }
+
+    public function canRecord(): bool
+    {
+        return $this->starts_at && ! $this->active_until->isFuture()
+            && ! in_array($this->status, ['cancelled', 'declined'], true);
+    }
+
+    public function outcome(): string
+    {
+        return $this->attendance ? self::OUTCOMES[$this->attendance] : ($this->canRecord() ? 'Needs attendance' : $this->label());
     }
 
     public function contact(): BelongsTo
@@ -96,6 +145,38 @@ final class Interview extends Model
     {
         $query->where(fn ($q) => $q->whereHas('submission', fn ($entry) => $entry->where('user_id', $candidateId))
             ->orWhereHas('contact.profile', fn ($profile) => $profile->where('user_id', $candidateId)));
+    }
+
+    #[Scope]
+    protected function ownedBy(Builder $query, User $owner): void
+    {
+        $query->visibleTo($owner)->whereHas('listing.employer', fn ($company) => $company->where('user_id', $owner->id));
+    }
+
+    // This grants access only to the confirmed meeting brief, never the application or conversation.
+    #[Scope]
+    protected function assignedTo(Builder $query, User $viewer): void
+    {
+        $blocked = ContactRequest::where('sender_id', $viewer->id)->where('status', 'blocked');
+        $query->whereNotNull('interviewer_approved_at')->whereNotNull('starts_at')->where('active_until', '>', now())
+            ->whereNotIn('status', ['cancelled', 'declined'])
+            ->whereHas('interviewer', fn ($seat) => $seat->availableTo($viewer)->recruiters()
+                ->whereNotIn('user_id', MessageReport::paused()->select('sender_id'))
+                ->whereExists(fn ($jobs) => $jobs->selectRaw('1')->from('job_listings')
+                    ->whereColumn('job_listings.id', 'interviews.job_listing_id')
+                    ->whereColumn('job_listings.employer_id', 'hiring_members.employer_id')->whereNull('job_listings.deleted_at')))
+            ->where(fn ($source) => $source
+                ->whereHas('submission', fn ($entry) => $entry->interviewEligible()
+                    ->whereColumn('application_submissions.job_listing_id', 'interviews.job_listing_id')
+                    ->where('user_id', '!=', $viewer->id)
+                    ->whereNotExists((clone $blocked)->whereHas('profile', fn ($p) => $p
+                        ->whereColumn('candidate_profiles.user_id', 'application_submissions.user_id'))))
+                ->orWhereHas('contact', fn ($contact) => $contact->activeConversation()
+                    ->whereHas('profile', fn ($profile) => $profile->where('user_id', '!=', $viewer->id))
+                    ->whereNotIn('candidate_profile_id', $blocked->select('candidate_profile_id'))
+                    ->whereExists(fn ($jobs) => $jobs->selectRaw('1')->from('job_listings')
+                        ->whereColumn('job_listings.id', 'interviews.job_listing_id')
+                        ->whereColumn('job_listings.employer_id', 'contact_requests.employer_id'))));
     }
 
     // Only expired, unanswered offers may be reissued. Respect an explicit decline or cancellation.

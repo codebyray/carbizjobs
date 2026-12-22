@@ -330,7 +330,17 @@ In **Applicants**, the listing owner can preview and send one phone, video or in
 
 Run `php artisan migrate` and rebuild assets. Keep the existing scheduler and notification worker running. Offer one to three future times in the agreed interview format. The applicant opens the receipt or **Interviews** to confirm a time, decline or request alternatives. An accepted appointment stays reserved until a replacement is confirmed. Both parties can download a private calendar snapshot and must update downloaded events after changes. Reminder preferences apply to unanswered invitations and confirmed appointments at 24 hours and one hour before the start.
 
-Only the original listing owner and applicant can access the schedule. Recruiter access to an application does not include its calendar. Confidential listings use the name shown on the receipt. Avoid identifying information in meeting details when confidentiality matters. Expired unanswered offers may be reissued. Cancel an active interview before sending a rejection. Withdrawing cancels the application’s active appointment and ends access. The migration preserves existing contact-based interviews and refuses rollback while application interviews exist.
+The original listing owner and applicant manage the schedule. Recruiter access to an application does not include its calendar. Confidential listings use the name shown on the receipt. Avoid identifying information in meeting details when confidentiality matters. Expired unanswered offers may be reissued. Cancel an active interview before sending a rejection. Withdrawing cancels the application’s active appointment and ends access. The migration preserves existing contact-based interviews and refuses rollback while application interviews exist.
+
+### Interview management
+
+Use **Interviews → Calendar** to browse a month and select a day. The calendar opens in Eastern time. Select another US time zone to group appointments by their local start date. **Upcoming** also shows invitations without a confirmed time and the next five approved assignments.
+
+- Pick a round type when scheduling from an interested Quick Apply submission or an accepted recruiting connection. The owner can save encrypted preparation notes before or after scheduling.
+- An owner may propose one additional recruiter from the same company. The candidate must approve that person separately for each round. The recruiter gets a read-only meeting brief once the time is confirmed. Approval can be withdrawn before the start without cancelling the appointment. Access ends when the appointment ends or the assignment is removed.
+- After the appointment ends, open **Attendance** to record **Completed**, **No-show** or **Cancelled**. Only the owner sees that record. Marking a round completed enables **Schedule next round**. A time change or an expired offer keeps the same round number. The owner can correct attendance until another round is created.
+
+Run `php artisan migrate` and `npm run build` when upgrading. Existing interviews start at round one without a named recruiter or recorded attendance. The existing reminder scheduler covers approved assignments.
 
 Under **Analytics → Quick Apply**, applications received counts submissions in the selected period, including later withdrawals. Rates use tracked sessions from deployment forward. Each session counts once per job in the period. Conversion measures an on-site job view followed by submission. Completion measures a form open followed by submission. Both events must occur during the selected period in the same session. Incomplete starts can include device changes and applications finished outside the period. Off-site applications are excluded. A dash indicates no eligible views or starts.
 

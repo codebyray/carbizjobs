@@ -37,6 +37,7 @@ use App\Http\Controllers\Employer\ShortlistController;
 use App\Http\Controllers\EmployerFollowController;
 use App\Http\Controllers\HelpCenterController;
 use App\Http\Controllers\InterviewController;
+use App\Http\Controllers\InterviewManagementController;
 use App\Http\Controllers\JobAlertController;
 use App\Http\Controllers\JobDirectoryController;
 use App\Http\Controllers\JobOutboundController;
@@ -158,6 +159,12 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     Route::middleware(['auth', 'verified', 'can:use-interviews'])->prefix('interviews')->name('interviews.')
         ->where(['entry' => '[0-9]+', 'interview' => '[0-9]+'])->controller(InterviewController::class)->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::middleware(['can:employer-portal', 'can:jobs.own.view'])->group(function () {
+                Route::get('calendar', [InterviewManagementController::class, 'calendar'])->name('calendar.index');
+                Route::get('{interview}/brief', [InterviewManagementController::class, 'brief'])->name('brief');
+            });
+            Route::patch('{interview}/manage', [InterviewManagementController::class, 'manage'])
+                ->middleware(['can:applications.own.update', 'throttle:30,1,interview-manage-'])->name('manage');
             Route::get('{interview}', 'show')->name('show');
             Route::get('{interview}/calendar.ics', 'calendar')->name('calendar');
             Route::patch('{interview}', 'update')->middleware('throttle:20,1,interview-update-')->name('update');

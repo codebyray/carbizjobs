@@ -8,12 +8,44 @@
     <a class="em-link" href="{{ route('interviews.index', $active ? [] : ['view'=>'past']) }}">← Interviews</a>
     <div class="em-heading">
         <div>
+            <p class="iv-round">{{ $meeting->roundLabel() }}</p>
             <h1>{{ $meeting->position() }}</h1>
             <p>{{ $employer ? $meeting->candidateName().' · ' : '' }}{{ $meeting->companyName() }}</p>
         </div>
-        <span class="em-badge {{ $active ? ($meeting->label() === 'Confirmed' ? 'active' : 'pending') : 'draft' }}">{{ $meeting->label() }}</span>
+        <span class="em-badge {{ $active ? ($meeting->label() === 'Confirmed' ? 'active' : 'pending') : 'draft' }}">{{ $employer ? $meeting->outcome() : $meeting->label() }}</span>
     </div>
     @include('messages.pause', ['until'=>$paused])
+    @if ($rounds->count() > 1)
+        <nav class="em-row iv-rounds" aria-label="Interview rounds">
+            @foreach ($rounds as $round)
+                <a href="{{ route('interviews.show', $round) }}" @class(['em-btn compact', 'primary' => $meeting->is($round)]) @if ($meeting->is($round)) aria-current="page" @endif>
+                    {{ $round->roundLabel() }} · {{ $employer ? $round->outcome() : $round->label() }}
+                </a>
+            @endforeach
+        </nav>
+    @endif
+    @if (! $employer && $active && $meeting->interviewer)
+        <section class="em-card em-fields iv-consent">
+            <div>
+                <h2>Additional interviewer · {{ $meeting->interviewer->user->name }}</h2>
+                @if ($meeting->interviewer_approved_at)
+                    <p>You approved this interviewer for this round. They can access the confirmed time and meeting instructions until the interview ends.</p>
+                @else
+                    <p>Allow this interviewer to see the job title, confirmed time and meeting instructions for this round? Your application and messages stay private. Declining this person keeps your interview with the employer.</p>
+                @endif
+            </div>
+            @if ($editable)
+                <div class="em-row">
+                    @foreach (($meeting->interviewer_approved_at ? ['decline' => 'Withdraw approval'] : ['approve' => 'Approve interviewer', 'decline' => 'Decline interviewer']) as $action => $label)
+                        <form method="post" action="{{ route('interviews.manage', $meeting) }}" data-confirm="{{ $label }} · {{ $meeting->interviewer->user->name }}? Your choice applies to this round only.">
+                            @include('interviews.version', ['operation' => $action])
+                            <button @class(['em-btn', 'primary' => $action === 'approve'])><flux:icon :icon="$action === 'approve' ? 'check' : 'x-mark'" class="size-4"/> {{ $label }}</button>
+                        </form>
+                    @endforeach
+                </div>
+            @endif
+        </section>
+    @endif
     <div class="iv-grid">
         <section class="em-card em-fields">
             @if ($meeting->starts_at)
@@ -55,7 +87,7 @@
                     @if ($meeting->starts_at) Your current appointment remains confirmed. @endif
                 </p>
             @elseif (!$active)
-                <p class="iv-callout">This interview is closed. No further action is required.</p>
+                <p class="iv-callout">{{ $employer && $meeting->canRecord() && ! $meeting->attendance ? 'This interview has ended. Record attendance below.' : 'This interview is closed.' }}</p>
             @endif
             @if ($editable)
                 @if ($employer && !$paused)
@@ -128,4 +160,7 @@
             @endif
         </aside>
     </div>
+    @if ($employer)
+        @include('interviews.management')
+    @endif
 </x-employer.layout>

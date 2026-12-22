@@ -57,9 +57,11 @@ During rollout, stop old workers, migrate and start workers on the new code befo
 
 **Notification preferences** has independent Inbox and Email switches for each interview reminder window, unanswered invitations and employer follow-ups. Until the user saves specific preferences, the interview reminder switches inherit the existing invitation channel choices.
 
-- Confirmed interviews have two windows. The first opens 24 hours before the start and ends an hour before. The second covers the final hour. Both participants receive the current reminder, including for short-notice bookings. An unanswered replacement offer preserves the existing appointment. Accepting a replacement resets both windows for the new start.
+- Confirmed interviews have two windows. The first opens 24 hours before the start and ends an hour before. The second covers the final hour. The owner, candidate and any approved interviewer receive the current reminder according to their preferences, including for short-notice bookings. An interviewer’s reminder opens only the confirmed meeting brief. An unanswered replacement offer preserves the existing appointment. Accepting a replacement resets both windows for the new start.
 - After 24 hours without an answer, an offer with future options prompts the candidate and alerts the employer once. A candidate request for new times prompts only the employer after 24 hours. Sending new options restarts this clock.
 - The company owner and assigned recruiter can each receive follow-up reminders according to their preferences. Employer follow-ups start at 9 a.m. Eastern on the selected date. An outstanding item gets one overdue alert at 9 a.m. Eastern the next day. A missed run catches up with the current window only. Follow-ups never message candidates.
+
+An additional interviewer gets a confirmation only once the candidate has approved that person and confirmed a time. Cancellation, application withdrawal and removal from a booked interview send the eligible recruiter a calendar update without meeting details. Losing the recruiter role or leaving the team revokes access and invalidates queued meeting reminders.
 
 The scheduler rechecks each record under a lock. Muted windows are processed once. Delivery checks the current date or appointment, permissions, visibility and email preferences again. Notices omit candidate names, private notes, meeting links, phone numbers and addresses. Appointment reminders include the time in the interview’s time zone.
 

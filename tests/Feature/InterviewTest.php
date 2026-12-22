@@ -221,3 +221,26 @@ test('candidate access to video links begins at confirmation and ends with the c
     (new DeliverNotice($notice->id))->handle();
     expect($notice->refresh()->mail_status)->toBe('skipped');
 });
+
+test('pipeline rounds share history and require fresh interviewer consent each round', function () {
+    $person = User::factory()->create()->assignRole('employer');
+    $seat = $this->company->hiringMembers()->forceCreate(['owner_id' => $this->owner->id, 'user_id' => $person->id,
+        'role' => 'recruiter', 'accepted_at' => now(), 'expires_at' => now()->addDay()]);
+    $this->data['seat'] = $seat->id;
+    ($this->invite)();
+    $first = $this->meeting;
+    $manage = route('interviews.manage', $first);
+    $this->actingAs($this->candidate)->patchJson($manage, ['action' => 'approve', 'version' => 1, 'revision' => 1])->assertRedirect();
+    $this->actingAs($person)->get(route('interviews.brief', $first))->assertNotFound();
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    $this->actingAs($person)->get(route('interviews.brief', $first))->assertOk()->assertDontSee('Sam Hill');
+    $this->travelTo(CarbonImmutable::parse('2027-01-06 16:00 UTC'));
+    $this->get(route('interviews.brief', $first))->assertNotFound();
+    $this->actingAs($this->owner)->get($this->schedule)->assertRedirect($this->url);
+    $this->patchJson($manage, ['action' => 'attendance', 'attendance' => 'completed', 'version' => 2, 'revision' => 2])->assertRedirect();
+    $this->data['previous'] = $first->id;
+    $this->data['slots'] = ['2027-01-08T11:00'];
+    ($this->invite)();
+    expect($this->meeting->round_number)->toBe(2)->and($this->meeting->interviewer_approved_at)->toBeNull();
+    $this->get($this->url)->assertSee(route('interviews.show', $first));
+});

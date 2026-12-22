@@ -11,12 +11,14 @@ use App\Models\JobListing;
 use App\Models\MessageReport;
 use App\Models\PipelineEntry;
 use App\Models\User;
+use App\Services\InterviewManagement;
 use App\Services\RecruitingReminders;
 use Carbon\CarbonImmutable;
 use Database\Seeders\JobTaxonomySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
     Notification::fake();
@@ -54,6 +56,21 @@ beforeEach(function () {
     };
     $this->respond = fn ($user, $action, $revision, $extra = []) => $this->actingAs($user)
         ->patchJson($this->url, compact('action', 'revision') + $extra);
+    $this->manage = function (User $person, string $action, array $fields = []) {
+        $meeting = $this->meeting->refresh();
+
+        return $this->actingAs($person)->patchJson(route('interviews.manage', $meeting), $fields + [
+            'action' => $action, 'version' => $meeting->management_revision, 'revision' => $meeting->revision,
+        ]);
+    };
+    $this->seat = function ($role = 'recruiter', $company = null) {
+        $user = User::factory()->create()->assignRole('employer');
+
+        return ($company ?? $this->company)->hiringMembers()->forceCreate([
+            'owner_id' => $this->owner->id, 'user_id' => $user->id,
+            'role' => $role, 'accepted_at' => now(), 'expires_at' => now()->addDay(),
+        ]);
+    };
 });
 
 test('an interested applicant without a profile chooses a time privately from their receipt', function () {
@@ -233,3 +250,144 @@ test('short notice phone bookings issue one private hour reminder per participan
         expect($notice->refresh()->mail_status)->toBe('sent');
     }
 });
+
+test('owners manage encrypted preparation without changing an offer or exposing notes', function () {
+    ($this->interest)();
+    $this->data += ['preparation' => 'Discuss ASE scores', 'round_type' => 'screen'];
+    ($this->scheduleMeeting)();
+    $this->get($this->url)->assertOk()->assertSee('Round 1 · Initial screening')->assertSee('Discuss ASE scores');
+    $this->travel(5)->minutes();
+    ($this->manage)($this->owner, 'notes', ['preparation' => 'Check references'])->assertRedirect($this->url);
+    ($this->manage)($this->owner, 'notes', ['preparation' => 'stale', 'version' => 1])->assertJsonValidationErrors('version');
+    ($this->manage)($this->candidate, 'notes', ['preparation' => 'edit'])->assertForbidden();
+    expect($this->meeting->preparation)->toBe('Check references')
+        ->and($this->meeting->getRawOriginal('preparation'))->not->toContain('Check references')
+        ->and($this->meeting->toArray())->not->toHaveKey('preparation')
+        ->and($this->meeting->updated_at->equalTo($this->meeting->created_at))->toBeTrue();
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    $this->get($this->url)->assertOk()->assertDontSee('Check references')->assertDontSee('Private notes');
+    $this->get($this->calendar)->assertOk()->assertDontSee('Check references');
+});
+
+test('the employer calendar uses local days and restricts the agenda to the viewer', function () {
+    ($this->interest)();
+    $this->data['slots'] = ['2027-01-06T23:30'];
+    ($this->scheduleMeeting)();
+    $params = ['date' => '2027-01-06', 'zone' => 'America/Denver'];
+    $month = route('interviews.calendar.index', $params);
+    $this->get($month)->assertOk()->assertDontSee('Casey Candidate');
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    $this->get($month)->assertForbidden();
+    $this->actingAs($this->owner)->get($month)->assertOk()->assertSee('January 2027')->assertSee('11:30 PM MST')
+        ->assertSee('Casey Candidate')->assertSee($this->url)->assertDontSee($this->data['location']);
+    $this->get(route('interviews.calendar.index', ['date' => '2027-01-06']))->assertDontSee('Casey Candidate');
+    $this->get(route('interviews.calendar.index', ['date' => '2027-01-07']))->assertSee('1:30 AM EST');
+    $this->getJson(route('interviews.calendar.index', ['date' => 'bad', 'zone' => 'any']))->assertJsonValidationErrors(['date', 'zone']);
+    $this->actingAs(User::factory()->create()->assignRole('employer'))->get($month)->assertOk()->assertDontSee($this->url);
+});
+
+test('attendance is private and only completed appointments unlock the next Quick Apply round', function () {
+    ($this->interest)();
+    ($this->scheduleMeeting)();
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    $record = fn ($result) => ($this->manage)($this->owner, 'attendance', ['attendance' => $result]);
+    $record('completed')->assertJsonValidationErrors('attendance');
+    $this->travelTo(CarbonImmutable::parse('2027-01-06 15:46 UTC'));
+    $review = route('interviews.index', ['view' => 'attendance']);
+    $this->get($review)->assertOk()->assertSee($this->url);
+    ($this->manage)($this->candidate, 'attendance', ['attendance' => 'completed'])->assertForbidden();
+    $record('no_show')->assertRedirect();
+    $this->get($review)->assertDontSee($this->url);
+    $this->get($this->url)->assertSee('No-show')->assertDontSee('Schedule round 2');
+    $this->get($this->schedule)->assertNotFound();
+    $this->actingAs($this->candidate)->get($this->url)->assertDontSee('No-show');
+    $record('completed')->assertRedirect();
+    $this->get($this->url)->assertSee('Schedule round 2');
+    $this->get($this->schedule)->assertOk()->assertSee('Round 2');
+    $next = ['slots' => ['2027-01-08T09:00'], 'format' => 'onsite', 'location' => 'Service desk', 'round_type' => 'skills'] + $this->data;
+    $this->postJson($this->schedule, $next)->assertJsonValidationErrors('previous');
+    $this->post($this->schedule, $next + ['previous' => $this->meeting->id])->assertSessionHasNoErrors();
+    $second = Interview::latest('id')->firstOrFail();
+    expect($second->round_number)->toBe(2)->and($second->format)->toBe('onsite');
+    $record('cancelled')->assertJsonValidationErrors('attendance');
+    $this->actingAs($this->candidate)->get(route('interviews.show', $second))->assertOk()
+        ->assertSee('Round 2 · Skills assessment')->assertSee($this->url)->assertDontSee('Record attendance');
+});
+
+test('a named recruiter needs separate approval and confirmation for temporary meeting access', function () {
+    ($this->interest)();
+    $seat = ($this->seat)();
+    $this->data += ['seat' => $seat->id, 'preparation' => 'Private scorecard'];
+    ($this->scheduleMeeting)();
+    $brief = route('interviews.brief', $this->meeting);
+    $month = route('interviews.calendar.index', ['date' => '2027-01-06']);
+    $this->actingAs($this->candidate)->get($this->url)->assertOk()->assertSee($seat->user->name)->assertSee('Approve interviewer');
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    $this->actingAs($seat->user)->get($brief)->assertNotFound();
+    $this->get($month)->assertDontSee($brief);
+    ($this->manage)($this->owner, 'approve')->assertForbidden();
+    ($this->manage)($this->candidate, 'approve')->assertRedirect();
+    $this->actingAs($seat->user)->get($brief)->assertOk()->assertSee($this->data['location'])
+        ->assertDontSee('Private scorecard')->assertDontSee('Private work history')->assertDontSee('Casey Candidate');
+    $this->get($month)->assertOk()->assertSee($brief)->assertDontSee('Casey Candidate');
+    $other = new Interview;
+    $other->duration = 30;
+    $start = $this->meeting->refresh()->starts_at;
+    expect(fn () => InterviewManagement::checkConflict($other, $seat->user, $start->addMinutes(20)))
+        ->toThrow(ValidationException::class);
+    InterviewManagement::checkConflict($other, $seat->user, $start->addMinutes(45));
+    $this->get($this->url)->assertNotFound();
+    $this->get($this->calendar)->assertNotFound();
+    ($this->manage)($seat->user, 'notes', ['preparation' => 'Attempt'])->assertNotFound();
+    $this->travelTo(CarbonImmutable::parse('2027-01-06 14:20 UTC'));
+    expect(app(RecruitingReminders::class)->run())->toBe(3);
+    $notice = $seat->user->notifications()->where('topic', 'interview_hour')->sole();
+    expect($notice->data['route'])->toBe('interviews.brief');
+    $seat->releaseAssignments($this->owner);
+    (new DeliverNotice($notice->id))->handle();
+    expect($notice->refresh()->mail_status)->toBe('skipped');
+    $this->get($brief)->assertNotFound();
+    expect($this->meeting->refresh()->interviewer_approved_at)->toBeNull();
+});
+
+test('assignment rejects invalid seats and a declined interviewer does not cancel the appointment', function () {
+    ($this->interest)();
+    ($this->scheduleMeeting)();
+    $company = Employer::factory()->active()->for($this->owner)->create();
+    $pending = ($this->seat)();
+    $pending->forceFill(['accepted_at' => null])->save();
+    foreach ([$pending, ($this->seat)('viewer'), ($this->seat)('recruiter', $company)] as $invalid) {
+        ($this->manage)($this->owner, 'assign', ['seat' => $invalid->id])->assertNotFound();
+    }
+    $seat = ($this->seat)();
+    ($this->manage)($this->owner, 'assign', ['seat' => $seat->id])->assertRedirect();
+    ($this->manage)($this->candidate, 'decline')->assertRedirect();
+    expect($this->meeting->refresh()->interviewer_id)->toBeNull();
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    expect($this->meeting->refresh()->label())->toBe('Confirmed');
+});
+
+test('ending a confirmed assignment withdraws access and invalidates pending email', function (string $action) {
+    ($this->interest)();
+    $seat = ($this->seat)();
+    $this->data['seat'] = $seat->id;
+    ($this->scheduleMeeting)();
+    ($this->manage)($this->candidate, 'approve')->assertRedirect();
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    $brief = route('interviews.brief', $this->meeting);
+    $this->actingAs($seat->user)->get(route('interviews.index'))->assertOk()->assertSee($brief)->assertDontSee('Casey Candidate');
+    $pending = $seat->user->notifications()->sole();
+    (match ($action) {
+        'withdraw' => $this->actingAs($this->candidate)->patch(route('candidate.submissions.withdraw', $this->entry)),
+        'cancel' => ($this->respond)($this->owner, 'cancel', 2),
+        'revoke' => ($this->manage)($this->candidate, 'decline'),
+        'remove' => ($this->manage)($this->owner, 'assign', ['seat' => null]),
+    })->assertRedirect();
+    $this->actingAs($seat->user)->get($brief)->assertNotFound();
+    (new DeliverNotice($pending->id))->handle();
+    expect($pending->refresh()->mail_status)->toBe('skipped');
+    $removal = $seat->user->notifications()->where('id', '!=', $pending->id)->sole();
+    expect($removal->data['route'])->toBe('interviews.calendar.index');
+    (new DeliverNotice($removal->id))->handle();
+    expect($removal->refresh()->mail_status)->toBe('sent');
+})->with(['withdraw', 'cancel', 'revoke', 'remove']);

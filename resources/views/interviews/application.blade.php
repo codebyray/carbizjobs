@@ -2,6 +2,7 @@
 <div class="iv-application">
     <div>
         <strong>{{ $meeting->label() }}</strong>
+        <p>{{ $meeting->roundLabel() }}</p>
         @if ($meeting->starts_at && $meeting->active_until->isFuture())
             <time datetime="{{ $meeting->starts_at->toAtomString() }}">{{ $meeting->starts_at->setTimezone($meeting->timezone)->format('D, M j · g:i A T') }} · {{ $meeting->duration }} min</time>
         @elseif ($options)

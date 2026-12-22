@@ -137,7 +137,7 @@
                 <div><strong>Viewer</strong><p>See all company pipeline candidates, stage history, team notes, assignments, follow-ups and recruiting analytics.</p></div>
                 <div><strong>Recruiter</strong><p>Everything a viewer can do, plus add candidates, move stages, write notes, assign recruiters and manage follow-ups.</p></div>
                 <div><strong>Owner</strong><p>Manage invitations, roles and membership. Only the owner can remove a candidate from a position or schedule an interview.</p></div>
-                <div><strong>What stays private</strong><p>Personal notes, shortlists, contact requests, messages and interview details stay private. Joining a team gives no access to billing or company settings.</p></div>
+                <div><strong>What stays private</strong><p>Personal notes, shortlists, contact requests and messages stay private. Only a named interviewer approved by the candidate can see a confirmed meeting brief. Joining a team gives no access to billing or company settings.</p></div>
             </div>
         </aside>
     </div>
