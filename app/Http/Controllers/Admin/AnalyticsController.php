@@ -8,6 +8,7 @@ use App\Services\PlatformAnalytics;
 use App\Services\PlatformHealth;
 use App\Services\RevenueAnalytics;
 use App\Services\SearchIntelligence;
+use App\Services\SubscriptionAnalytics;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -16,6 +17,8 @@ use Illuminate\Validation\ValidationException;
 
 final class AnalyticsController
 {
+    private const DAYS = 'sometimes|integer|in:7,30,90';
+
     public function __invoke(Request $request): View
     {
         return view('admin.analytics', (new PlatformAnalytics($this->days($request)))->report());
@@ -54,6 +57,22 @@ final class AnalyticsController
         return view('admin.health', $health->snapshot($admin) + $trends + ['days' => $days]);
     }
 
+    public function subscriptions(Request $request): View
+    {
+        $input = $request->validate([
+            'days' => self::DAYS,
+            'queue' => 'sometimes|in:attention,ending,renewing,checkout',
+            'page' => 'sometimes|integer|between:1,100000',
+        ]);
+        $queue = $input['queue'] ?? 'attention';
+        $analytics = new SubscriptionAnalytics((int) ($input['days'] ?? 30));
+
+        return view('admin.subscriptions', $analytics->report() + [
+            'queue' => $queue,
+            'companies' => $request->user()->can('employers.view') ? $analytics->companies($queue) : null,
+        ]);
+    }
+
     public function revenue(Request $request): View
     {
         $report = new RevenueAnalytics($this->days($request));
@@ -63,7 +82,7 @@ final class AnalyticsController
 
     private function days(Request $request): int
     {
-        $data = $request->validate(['days' => 'sometimes|integer|in:7,30,90']);
+        $data = $request->validate(['days' => self::DAYS]);
 
         return (int) ($data['days'] ?? 30);
     }

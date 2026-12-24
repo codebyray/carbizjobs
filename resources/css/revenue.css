@@ -1,3 +1,22 @@
+.subscription-report .subscription-note { padding: 14px 22px; color: var(--secondary); font-size: 13px; line-height: 1.55 }
+.subscription-report .subscription-note + .subscription-note { padding-top: 0 }
+.subscription-report .billing-filters { display: flex; gap: 8px; flex-wrap: wrap; padding: 16px 22px }
+.subscription-report .billing-filters a { padding: 8px 12px; border-radius: 9px; font-size: 14px; font-weight: 600; background: var(--subtle); color: var(--text) }
+.subscription-report .billing-filters a:is(:hover, [aria-current]) { background: #066dc4; color: white }
+.subscription-report .billing-filters strong { margin-left: 6px }
+.subscription-report .billing-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--stroke); padding: 16px 22px; font-size: 14px; overflow-wrap: anywhere }
+.subscription-report .billing-row small { display: block; font-size: 13px; color: var(--secondary); margin-top: 3px }
+.subscription-report .billing-row:hover { background: var(--subtle) }
+.subscription-report .revenue-rates dd:last-child { font-size: 20px }
+.subscription-report .revenue-rates > div { min-width: 0; overflow-wrap: anywhere }
+.subscription-report .plan-share { margin-top: 8px; height: 5px; border-radius: 5px; background: var(--stroke); overflow: hidden }
+.subscription-report .plan-share span { display: block; height: 100%; background: var(--imported) }
+@media (max-width: 720px) {
+    .subscription-report .billing-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px }
+    .subscription-report .billing-filters a { padding: 9px; font-size: 13px }
+    .subscription-report .billing-row, .subscription-report .subscription-note { padding-inline: 16px }
+    .subscription-report .billing-row div:first-child { flex-basis: 100% }
+}
 .revenue-total {
     display: grid; align-content: space-between; gap: 6px; padding: 18px 20px;
     background: var(--panel); border: 1px solid var(--stroke); border-radius: 14px;

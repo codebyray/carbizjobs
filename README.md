@@ -321,6 +321,16 @@ Open **Analytics → Revenue** on the admin host. Verified administrators need b
 - Conversion measures the share of distinct direct listings published or renewed in the period that received a paid upgrade in the period. Employer conversion groups those same listings by company. Both measures exclude fully refunded orders and payments under review.
 - Repeat purchases count every qualifying purchase after the company’s first, even when that first purchase predates the selected range. The five top employers are ranked by net spend on those qualifying orders, including first purchases. Orders without a listing still contribute to the financial totals but cannot be attributed to a company.
 
+### Subscription analytics
+
+Open **Analytics → Subscriptions** or follow the link from **Subscription plans**. The report requires `reports.view` and `subscriptions.manage`. Company names, billing queues and links to company records also require `employers.view`. It reads local records and makes no Stripe requests. Production uses live billing agreements. Other environments show test billing.
+
+- **Current subscriptions** shows estimated monthly and annual recurring revenue (MRR and ARR) from verified active terms at the agreed USD rates. Monthly prices are multiplied by 12, annual prices are added once and the total is divided by 12 to obtain MRR. Scheduled cancellations remain included until the paid term or cancellation date ends. The estimates exclude complimentary grants, overdue payments, one-time upgrades and credits.
+- **Plan adoption** counts approved companies once, with paid access taking precedence over an active grant. The revenue table covers all open paid agreements, including existing subscribers on hidden plans.
+- **Billing status** groups open records by whether they need review, have a scheduled cancellation, renew automatically or have a pending checkout. Review includes overdue payments, unconfirmed terms and expired checkouts awaiting reconciliation. The last sync time is shown when available.
+- **Activity** compares 7, 30 or 90 UTC dates including today with the preceding period. Checkouts belong to their creation period and count as converted once payment is confirmed. This count can change later. Paid cancellations use the locally recorded closure date. Credit use comes from the company redemption history and counts each company once per promotion type per period.
+- The period selector changes activity only. The current snapshot uses the latest synced terms. Historical invoice totals and past MRR cannot be reconstructed from checkout records.
+
 ### Search intelligence
 
 Run `php artisan migrate` and rebuild assets. Verified administrators with `reports.view` can open **Analytics → Search intelligence** on the admin host. Measurement starts after deployment. Private recommendation history is never imported.

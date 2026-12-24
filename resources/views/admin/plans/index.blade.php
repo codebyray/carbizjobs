@@ -5,6 +5,9 @@
             <p>Set prices and recruiting limits for each company plan.</p>
         </div>
         <div class="em-row">
+            @can('reports.view')
+                <a class="em-btn" href="{{ route('admin.analytics.subscriptions') }}"><flux:icon.chart-bar class="size-4"/> Subscription analytics</a>
+            @endcan
             @can('employers.view')
                 <a class="em-btn" href="{{ route('admin.plans.companies') }}"><flux:icon.building-office class="size-4"/> Company access</a>
             @endcan

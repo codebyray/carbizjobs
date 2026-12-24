@@ -5,7 +5,7 @@
     </div>
     <nav class="analytics-period" aria-label="Reporting period">
         @foreach ([7, 30, 90] as $length)
-            <a href="{{ route(request()->route()->getName(), ['days' => $length]) }}" @if ($length === $days) aria-current="page" @endif>{{ $length }} days</a>
+            <a href="{{ route(request()->route()->getName(), ['days' => $length] + ($periodFilters ?? [])) }}{{ $periodAnchor ?? '' }}" @if ($length === $days) aria-current="page" @endif>{{ $length }} days</a>
         @endforeach
     </nav>
 </div>
