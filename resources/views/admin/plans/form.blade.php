@@ -37,6 +37,7 @@
                 @endif
                 <hr>
                 <h2>Advanced tools</h2>
+                <p>Access follows the plan enforcement setting.</p>
                 @foreach ($plan::FEATURES as $key => $label)
                     <input type="hidden" name="{{ $key }}" value="0">
                     <label class="em-check"><input type="checkbox" name="{{ $key }}" value="1" @checked(old($key, $plan->$key))> {{ $label }}</label>
@@ -49,7 +50,7 @@
                     @if ($key === 'featured_credits')
                         <hr>
                         <h2>Monthly promotion credits</h2>
-                        <p>Credits and advanced tools are for upcoming features.</p>
+                        <p>Promotion credits are coming soon.</p>
                     @endif
                     <label>{{ $label }}
                         <input type="number" name="{{ $key }}" value="{{ old($key, $plan->$key ?? 0) }}" required min="0" max="100000">

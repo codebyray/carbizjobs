@@ -5,7 +5,8 @@
     $return = $query + ['page' => $candidates->currentPage()];
     $contactOptions = \App\Support\ContactOptions::forProfiles(auth()->user(), $candidates->pluck('candidate_profile_id')->all());
     $directory = PlatformSetting::option('candidate_directory');
-    $filtering = array_diff_key($query, ['list'=>true,'sort'=>true]);
+    $filtering = array_diff_key($query, ['list'=>true,'sort'=>true,'company'=>true]);
+    $bulk = $tools->allows('bulk_actions') && $lists->isNotEmpty() && $candidates->isNotEmpty();
     $choices = collect([[null, 'All saved', $total, 'bookmark'], ['unfiled', 'Unfiled', $unfiled, 'archive-box']])
         ->concat($lists->map(fn ($list) => [(string) $list->id, $list->name, $list->entries_count, 'folder']));
     $title = $selected?->name ?? ($selection === 'unfiled' ? 'Unfiled' : 'All saved');
@@ -17,7 +18,12 @@
             <p>Your saved candidates, lists and notes are private to your account.</p>
         </div>
         @if ($directory)
-            <a class="em-btn primary" href="{{ route('candidates.index') }}"><flux:icon.magnifying-glass class="size-4"/> Browse candidates</a>
+            <div class="em-row">
+                <a class="em-btn" href="{{ route('candidates.index') }}">Browse candidates</a>
+                @if ($tools->company)
+                    <a class="em-btn primary" href="{{ route('employer.search.index', ['company' => $tools->company->id]) }}"><flux:icon.magnifying-glass class="size-4"/> Advanced search</a>
+                @endif
+            </div>
         @endif
     </div>
     <div class="shortlist-layout">
@@ -39,7 +45,19 @@
             @include('employer.shortlists.list-dialog', ['editing' => null])
         </aside>
         <div class="min-w-0">
-            <section class="portal-section">
+            @if ($tools->company)
+                <div class="em-row mb-4 justify-between">
+                    @include('employer.search.company', ['action' => route('employer.shortlists.index'), 'keep' => $query])
+                    @if (! $tools->allows('bulk_actions'))
+                        @if (auth()->user()->can(['subscription.own.view','company.own.view']))
+                            <a class="em-link text-sm" href="{{ route('employer.plan', ['company' => $tools->company->id]) }}">View plans for bulk actions →</a>
+                        @endif
+                    @elseif ($lists->isEmpty() && $candidates->isNotEmpty())
+                        <p class="text-sm">Create a list to organize multiple candidates at once.</p>
+                    @endif
+                </div>
+            @endif
+            <section class="portal-section" x-data="{ picked: [] }">
                 <header class="portal-section-title">
                     <h2>{{ $title }} <span class="shortlist-count">{{ $candidates->total() }}</span></h2>
                     @if ($selected)
@@ -55,6 +73,7 @@
                     @endif
                 </header>
                 <form method="GET" class="shortlist-search" action="{{ route('employer.shortlists.index') }}" role="search">
+                    @if ($tools->company)<input type="hidden" name="company" value="{{ $tools->company->id }}">@endif
                     @if ($selection)<input type="hidden" name="list" value="{{ $selection }}">@endif
                     <label>
                         <span class="sr-only">Name, role, skill or city</span>
@@ -76,7 +95,10 @@
                     <button class="em-btn primary">Search</button>
                 </form>
                 @if ($filtering)
-                    <a class="em-link mx-5 mb-4 inline-flex text-sm" href="{{ route('employer.shortlists.index', ['list'=>$selection]) }}">Clear filters</a>
+                    <a class="em-link mx-5 mb-4 inline-flex text-sm" href="{{ route('employer.shortlists.index', ['list'=>$selection, 'company'=>$tools->company?->id]) }}">Clear filters</a>
+                @endif
+                @if ($bulk)
+                    @include('employer.shortlists.bulk', ['items' => $candidates, 'source' => 'shortlist'])
                 @endif
                 @forelse ($candidates as $entry)
                     @include('employer.shortlists.entry', ['profile' => $entry->profile])

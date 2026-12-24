@@ -5,6 +5,13 @@
         <span class="shortlist-initials">{{ $profile->initials() }}</span>
     @endif
     <div class="min-w-0">
+        @if ($bulk)
+            <input type="hidden" name="versions[{{ $entry->id }}]" value="{{ $entry->revision }}" form="bulk-shortlist">
+            <label class="talent-select">
+                <input type="checkbox" form="bulk-shortlist" name="picked[]" value="{{ $entry->id }}" x-model="picked">
+                Select<span class="sr-only">{{ $profile->display_name }}</span>
+            </label>
+        @endif
         <h3><a class="em-link" href="{{ $profile->url() }}">{{ $profile->display_name }} <flux:icon.arrow-up-right class="inline size-4"/></a></h3>
         <strong>{{ $profile->headline }}</strong>
         <p class="text-sm">{{ implode(' · ', array_filter([$profile->location(), \App\Models\CandidateProfile::AVAILABILITY[$profile->availability] ?? null, \App\Models\CandidateProfile::WORKPLACES[$profile->workplace] ?? null])) }}</p>
@@ -12,7 +19,7 @@
         @if ($entry->shortlists->isNotEmpty())
             <div class="shortlist-tags">
                 @foreach ($entry->shortlists as $list)
-                    <a href="{{ route('employer.shortlists.index', ['list'=>$list->id]) }}">{{ $list->name }}</a>
+                    <a href="{{ route('employer.shortlists.index', ['list'=>$list->id,'company'=>$tools->company?->id]) }}">{{ $list->name }}</a>
                 @endforeach
             </div>
         @endif

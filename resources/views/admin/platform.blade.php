@@ -41,7 +41,7 @@
                     @endif
                     @if ($key === 'enforce_plans')
                         <h2>Subscription plans</h2>
-                        <p>Existing members keep access. The limits apply to new contact requests, invitations and team joins.</p>
+                        <p>Controls advanced candidate search, bulk shortlist actions and advanced analytics. Limits apply to new contacts and seats. Existing members keep access.</p>
                         @can('subscriptions.manage')
                             <a class="em-link" href="{{ route('admin.plans.index') }}">Review plan limits →</a>
                         @endcan

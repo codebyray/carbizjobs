@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Employer;
 
 use App\Models\Employer;
 use App\Models\JobListing;
+use App\Services\CompanyEntitlements;
 use App\Services\RecruitingAnalytics;
+use App\Services\RecruitingInsights;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -34,6 +36,9 @@ final class RecruitingAnalyticsController
         $end = now('UTC');
         $start = $end->startOfDay()->subDays($days - 1);
         $report = (new RecruitingAnalytics($owner, $start, $end, $company?->id, $listing?->id))->report();
+        $insights = $company && (new CompanyEntitlements($company))->allows('advanced_analytics')
+            ? (new RecruitingInsights)->report($owner, $company, $listing, $start, $end, $days)
+            : null;
         $by = $company ? 'listing' : ($input['by'] ?? 'company');
         $filters = array_filter(['days' => $days, 'company' => $company?->id, 'listing' => $listing?->id, 'by' => $by]);
         $rows = collect($report['breakdown'][$by])->sortByDesc('entries');
@@ -43,6 +48,6 @@ final class RecruitingAnalyticsController
         ]);
         unset($report['breakdown']);
 
-        return view('employer.recruiting', $report + compact('start', 'end', 'days', 'companies', 'company', 'jobs', 'listing', 'filters', 'by', 'comparison'));
+        return view('employer.recruiting', $report + compact('insights', 'start', 'end', 'days', 'companies', 'company', 'jobs', 'listing', 'filters', 'by', 'comparison'));
     }
 }

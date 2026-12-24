@@ -13,11 +13,9 @@ final class ContactOptions
         if (! $ids || ! CandidateProfile::approvedEmployer($viewer)) {
             return [];
         }
-        $eligible = CandidateProfile::visibleTo($viewer)->whereKey($ids)->where('accepts_contact', true)
-            ->where('user_id', '!=', $viewer->id)
-            ->whereDoesntHave('contactRequests', fn ($requests) => $requests->preventsContact($viewer))
+        $eligible = CandidateProfile::visibleTo($viewer)->whereKey($ids)->contactableBy($viewer)
             ->pluck('id');
-        if ($eligible->isEmpty() || $viewer->messagingPauseUntil()) {
+        if ($eligible->isEmpty()) {
             return [];
         }
         $companies = $viewer->employers()->where('status', EmployerStatus::Active)

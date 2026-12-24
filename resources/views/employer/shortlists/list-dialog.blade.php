@@ -1,6 +1,6 @@
 @php($mode = $editing ? 'rename' : 'create')
 <dialog class="account-dialog" x-ref="{{ $mode }}" aria-labelledby="{{ $mode }}-list-title" @close="$el.querySelector('form').reset()">
-    <form action="{{ $editing ? route('employer.shortlists.rename', [$editing] + $return) : route('employer.shortlists.create') }}" method="POST">
+    <form action="{{ $editing ? route('employer.shortlists.rename', [$editing] + $return) : route('employer.shortlists.create', Arr::only($query, ['company'])) }}" method="POST">
         @csrf
         @if ($editing) @method('PATCH') @endif
         <header>

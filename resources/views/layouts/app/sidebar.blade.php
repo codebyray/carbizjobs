@@ -122,6 +122,9 @@
                             <flux:sidebar.item icon="view-columns" :href="route('employer.pipeline.index')" :current="request()->routeIs('employer.pipeline.*')">Recruiting pipeline</flux:sidebar.item>
                             <flux:sidebar.item icon="user-group" :href="route('employer.teams.index')" :current="request()->routeIs('employer.teams.*')">Hiring teams</flux:sidebar.item>
                         @endif
+                        @if (\App\Models\PlatformSetting::option('candidate_directory'))
+                            <flux:sidebar.item icon="magnifying-glass" :href="route('employer.search.index')" :current="request()->routeIs('employer.search.*')">Candidate search</flux:sidebar.item>
+                        @endif
                         <flux:sidebar.item icon="bookmark-square" :href="route('employer.shortlists.index')" :current="request()->routeIs('employer.shortlists.*')">Candidate shortlists</flux:sidebar.item>
                         <flux:sidebar.item icon="paper-airplane" :href="route('employer.contacts.index')" :current="request()->routeIs('employer.contacts.*')">Sent requests</flux:sidebar.item>
                         @can('company.own.view')

@@ -41,6 +41,7 @@
             <button class="em-btn primary"><flux:icon.funnel class="size-4"/> Filter</button>
             <a class="em-link" href="{{ route('employer.analytics.recruiting',['days'=>$days]) }}">Reset</a>
         </form>
+        @include('employer.recruiting-insights')
         @if (!$totals['entries'] && !$totals['invited'] && !$hasHiring)
             <section class="em-card em-empty">
                 <flux:icon.chart-bar class="size-8"/>

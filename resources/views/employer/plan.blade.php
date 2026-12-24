@@ -17,6 +17,19 @@
     </div>
     @if ($company)
         @include('plans.usage')
+        @if ($company->status === \App\Enums\EmployerStatus::Active)
+            <nav class="em-row mb-5" aria-label="Recruiting tools">
+                @if ($access->allows('advanced_search') && \App\Models\PlatformSetting::option('candidate_directory'))
+                    <a class="em-btn compact" href="{{ route('employer.search.index', ['company' => $company->id]) }}"><flux:icon.magnifying-glass class="size-4"/> Candidate search</a>
+                @endif
+                @if ($access->allows('bulk_actions'))
+                    <a class="em-btn compact" href="{{ route('employer.shortlists.index', ['company' => $company->id]) }}"><flux:icon.bookmark-square class="size-4"/> Manage shortlists</a>
+                @endif
+                @if ($access->allows('advanced_analytics') && auth()->user()->can(['jobs.own.view','applications.own.view']))
+                    <a class="em-btn compact" href="{{ route('employer.analytics.recruiting', ['company' => $company->id]) }}"><flux:icon.chart-bar class="size-4"/> Recruiting analytics</a>
+                @endif
+            </nav>
+        @endif
         @include('employer.billing')
     @else
         <div class="em-card plan-row">

@@ -16,7 +16,7 @@ final class PlatformSetting extends Model
         'review_renewals' => 'Review renewals before publication',
         'paid_upgrades' => 'Offer paid listing upgrades',
         'candidate_directory' => 'Enable the candidate directory',
-        'enforce_plans' => 'Enforce company plan limits on candidate contacts and hiring team seats',
+        'enforce_plans' => 'Enforce recruiting feature access, candidate contact limits and hiring team seats',
     ];
 
     public static function defaults(): array

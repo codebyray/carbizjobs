@@ -206,14 +206,22 @@ Run `php artisan migrate` to install the plan catalog, grant history and monthly
 | Pro | $29 | $290 | 30 | 3 | 1 / 2 / 3 |
 | Premium | $79 | $790 | 100 | 10 | 4 / 6 / 10 |
 
-- **Admin → Subscription plans** requires `subscriptions.manage`. Edit prices, limits and future benefits. Plan changes apply immediately to companies on that plan. Hiding a paid plan prevents new grants and removes it from comparisons. Existing grants continue. Free stays available at zero cost.
+- **Admin → Subscription plans** requires `subscriptions.manage`. Edit prices, limits and recruiting features. Plan changes apply immediately to companies on that plan. Hiding a paid plan prevents new grants and removes it from comparisons. Existing grants continue. Free stays available at zero cost.
 - **Company access** also requires `employers.view`. Grant an approved company complimentary access, replace a grant or return the company to Free. The optional last day is inclusive in UTC. Access is resolved on demand without a scheduler. Each change records an internal reason in the administrator audit log.
 - **Employer → Plan and usage** is available to the owner with `subscription.own.view` and `company.own.view`. Shared hiring team membership does not grant access to the owner's plan.
-- **Admin → Platform settings** controls enforcement. Leave it off during evaluation. Usage is recorded either way. Enabling limits checks new contacts, invitations and invitation acceptance. It never removes existing members.
+- **Admin → Platform settings** controls enforcement. Leave it off during evaluation. Usage is recorded either way. Enabling limits checks recruiting tools, new contacts, invitations and invitation acceptance. It never removes existing members.
 - Each successful candidate introduction counts once against that company. Existing requests in the current month initialize its first count. Changing plans preserves usage. Counters reset on the first day of each month at 00:00 UTC. Existing sender rate limits and candidate contact preferences always apply.
 - Seats exclude the owner. Pending, unexpired invitations reserve seats. If capacity falls while invitations are outstanding, acceptance checks the remaining capacity against accepted members.
 
-Advanced search, advanced analytics, bulk actions and promotion credits are configured for upcoming features. The plan catalog and subscription payments are separate from one-time listing upgrades.
+Promotion credits are reserved for a future release. The plan catalog and subscription payments are separate from one-time listing upgrades.
+
+### Premium recruiting tools
+
+Company plan enforcement is off by default. With enforcement on, the seeded Pro and Premium plans include advanced search and analytics. Premium also includes bulk shortlist actions. Admins can change these flags per plan. Approval, role permissions and candidate visibility still apply with enforcement off.
+
+- **Candidate search** at `/candidate-search` lets approved company owners combine location, skills, specialties, credentials, target roles, availability, work preferences, recent updates and contact eligibility. Comma-separated professional terms must all match. Only discoverable profiles are eligible. An owner can save up to 50 named searches per company. Filters are encrypted and rerun on current data. Disabling the candidate directory also disables search.
+- **Shortlists** remain private to the account across companies. The selected company controls plan access. Select up to 12 results per page to save profiles or add them to a list. From shortlists, add or remove list memberships without deleting saved profiles or notes. Batches recheck access and reject stale edits together. Outreach stays individual.
+- **Recruiting analytics** at `/analytics/recruiting` keeps the basic overview. Select one company or listing to compare new sourced and Quick Apply entries with the preceding period, see the current hiring outcome for those entries, and review open stages and overdue follow-ups across all dates. The existing team visibility rules apply.
 
 ### Recurring Stripe billing
 

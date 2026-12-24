@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers\Employer;
 
+use App\Actions\BulkShortlist;
+use App\Actions\SearchCandidates;
 use App\Models\CandidateProfile;
 use App\Models\CandidateShortlist;
+use App\Models\PlatformSetting;
 use App\Models\SavedCandidate;
 use App\Models\User;
+use App\Services\RecruitingTools;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,12 +26,14 @@ final class ShortlistController
     {
         $viewer = $request->user();
         $filters = $request->validate([
+            'company' => 'nullable|integer|min:1',
             'q' => 'nullable|string|max:100',
             'list' => ['nullable', 'string', 'regex:/^(unfiled|[1-9][0-9]{0,17})$/D'],
             'availability' => ['nullable', Rule::in(array_keys(CandidateProfile::AVAILABILITY))],
             'workplace' => ['nullable', Rule::in(array_keys(CandidateProfile::WORKPLACES))],
             'sort' => 'nullable|in:recent,oldest',
         ]);
+        $tools = new RecruitingTools($viewer, $filters['company'] ?? null);
         $lists = $viewer->candidateShortlists()->withCount([
             'entries' => fn ($entries) => $entries->accessibleTo($viewer),
         ])->orderBy('name_key')->get();
@@ -58,28 +64,44 @@ final class ShortlistController
             return to_route('employer.shortlists.index', $filters + ['page' => $candidates->lastPage()])->with('notice', session('notice'));
         }
 
-        return view('employer.shortlists.index', compact('candidates', 'lists', 'filters', 'selected', 'selection', 'total', 'unfiled'));
+        return view('employer.shortlists.index', compact('tools', 'candidates', 'lists', 'filters', 'selected', 'selection', 'total', 'unfiled'));
     }
 
     public function save(Request $request, string $handle): JsonResponse|RedirectResponse
     {
         $viewer = $request->user();
-        $profile = CandidateProfile::visibleTo($viewer)->where('user_id', '!=', $viewer->id)
-            ->where('handle', $handle)->firstOrFail();
+        if ($request->routeIs('employer.search.save')) {
+            abort_unless(PlatformSetting::option('candidate_directory'), 404);
+            $input = $request->validate(['company' => 'required|integer|min:1']);
+            abort_unless((new RecruitingTools($viewer, $input['company']))->allows('advanced_search'), 403);
+            $profiles = SearchCandidates::directory($viewer);
+        } else {
+            $profiles = CandidateProfile::visibleTo($viewer)->where('user_id', '!=', $viewer->id);
+        }
+        $profile = $profiles->where('handle', $handle)->firstOrFail();
         $entry = $viewer->savedCandidates()->firstOrCreate(['candidate_profile_id' => $profile->id]);
         $message = $entry->wasRecentlyCreated ? 'Candidate saved to your shortlists.' : 'Candidate already saved.';
 
-        return $request->expectsJson()
-            ? response()->json(['message' => $message])
-            : redirect()->to($profile->url())->with('notice', $message);
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message]);
+        }
+
+        return ($request->routeIs('employer.search.save') ? back() : redirect()->to($profile->url()))->with('notice', $message);
+    }
+
+    public function bulk(Request $request, BulkShortlist $bulk): RedirectResponse
+    {
+        $message = $bulk->handle($request);
+
+        return back()->with('notice', $message);
     }
 
     public function createList(Request $request): RedirectResponse
     {
-        $name = $request->validate(['name' => 'required|string|max:60'])['name'];
-        $list = DB::transaction(fn () => $this->writeList($request->user(), $name));
+        $input = $request->validate(['name' => 'required|string|max:60', 'company' => 'sometimes|integer|min:1']);
+        $list = DB::transaction(fn () => $this->writeList($request->user(), $input['name']));
 
-        return to_route('employer.shortlists.index', ['list' => $list->id])->with('notice', 'Shortlist created.');
+        return to_route('employer.shortlists.index', ['list' => $list->id] + Arr::only($input, ['company']))->with('notice', 'Shortlist created.');
     }
 
     public function renameList(Request $request, int $list): RedirectResponse
@@ -162,6 +184,6 @@ final class ShortlistController
 
     private function returnToResults(Request $request, string $message): RedirectResponse
     {
-        return to_route('employer.shortlists.index', Arr::only($request->query(), ['list', 'q', 'availability', 'workplace', 'sort', 'page']))->with('notice', $message);
+        return to_route('employer.shortlists.index', Arr::only($request->query(), ['company', 'list', 'q', 'availability', 'workplace', 'sort', 'page']))->with('notice', $message);
     }
 }

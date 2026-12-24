@@ -57,6 +57,19 @@ final class CandidateProfile extends Model
     }
 
     #[Scope]
+    protected function contactableBy(Builder $query, User $viewer): void
+    {
+        if ($viewer->messagingPauseUntil()) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->where('accepts_contact', true)->where('user_id', '!=', $viewer->id)
+            ->whereDoesntHave('contactRequests', fn ($requests) => $requests->preventsContact($viewer));
+    }
+
+    #[Scope]
     protected function matching(Builder $query, string $search): void
     {
         // Never match hidden work history, private notes or account details.

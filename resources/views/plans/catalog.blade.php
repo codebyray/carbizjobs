@@ -64,5 +64,5 @@
             </article>
         @endforeach
     </div>
-    <p class="mt-4 text-sm">Prices are in USD. Promotion credits and advanced tools are coming soon.</p>
+    <p class="mt-4 text-sm">Prices are in USD. Promotion credits are coming soon.</p>
 </section>

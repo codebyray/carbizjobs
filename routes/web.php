@@ -30,6 +30,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer\AnalyticsController;
 use App\Http\Controllers\Employer\ApplicantController;
 use App\Http\Controllers\Employer\BillingController;
+use App\Http\Controllers\Employer\CandidateSearchController;
 use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\HiringTeamController;
 use App\Http\Controllers\Employer\ListingController;
@@ -339,8 +340,16 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                     Route::delete('{entry}', 'remove')->name('remove');
                 });
             });
+        Route::prefix('candidate-search')->name('search.')->controller(CandidateSearchController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('throttle:20,1,candidate-search-')->name('store');
+            Route::delete('{search}', 'destroy')->whereNumber('search')->name('destroy');
+            Route::put('{handle}/save', [ShortlistController::class, 'save'])->where('handle', '[a-z0-9-]{3,32}')
+                ->middleware('throttle:40,1,shortlist-save-')->name('save');
+        });
         Route::prefix('shortlists')->name('shortlists.')->controller(ShortlistController::class)->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::post('bulk', 'bulk')->middleware('throttle:15,1,shortlist-bulk-')->name('bulk');
             Route::post('lists', 'createList')->middleware('throttle:30,1,shortlist-create-')->name('create');
             Route::patch('lists/{list}', 'renameList')->whereNumber('list')->name('rename');
             Route::delete('lists/{list}', 'deleteList')->whereNumber('list')->name('delete');
