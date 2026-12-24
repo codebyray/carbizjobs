@@ -363,6 +363,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('locations/{zip}', [CompanyController::class, 'location'])->where('zip', '[0-9]{5}')->name('location');
         Route::middleware(['can:subscription.own.view', 'can:company.own.view'])->group(function () {
             Route::get('plan', PlanController::class)->name('plan');
+            Route::post('jobs/{listing}/upgrades/{type}/credit', [OrderController::class, 'redeem'])
+                ->middleware(['can:subscription.own.update', 'throttle:15,1,promotion-credit-'])->name('orders.redeem');
             Route::prefix('plan/{company}')->whereNumber('company')->name('billing.')
                 ->controller(BillingController::class)->middleware(['can:subscription.own.update', 'throttle:15,1,plan-'])->group(function () {
                     Route::post('checkout', 'checkout')->name('checkout');

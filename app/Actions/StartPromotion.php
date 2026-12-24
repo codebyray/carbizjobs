@@ -26,6 +26,15 @@ class StartPromotion
             return 'Sample listings cannot be upgraded with live payments.';
         }
 
+        return self::placementIssue($job, $type, $active);
+    }
+
+    public static function placementIssue(JobListing $job, PromotionType $type, Collection $active): ?string
+    {
+        if (app()->isProduction() && $job->isSample()) {
+            return 'Sample listings cannot be promoted.';
+        }
+
         if ($job->expires_at->lessThanOrEqualTo(now()->addDays($type->days())->addHour())) {
             return $type->days() ? 'This listing has too little time left for '.$type->days().' full days.' : 'This listing expires in under an hour.';
         }
@@ -51,6 +60,20 @@ class StartPromotion
         return null;
     }
 
+    public static function newOrder(JobListing $job, PromotionType $type): JobOrder
+    {
+        $order = new JobOrder;
+        $order->user_id = auth()->id();
+        $order->type = $type;
+        $order->currency = 'USD';
+        $order->duration_days = $type->days();
+        $order->listing_published_at = $job->published_at;
+        $order->listing_ends_at = $job->expires_at;
+        $order->listing_link_type = $job->link_type;
+
+        return $order;
+    }
+
     public function handle(JobListing $listing, PromotionType $type, StripeCheckout $stripe): Session
     {
         $order = DB::transaction(function () use ($listing, $type) {
@@ -72,16 +95,9 @@ class StartPromotion
                 throw ValidationException::withMessages(['upgrade' => $reason]);
             }
 
-            $order = new JobOrder;
-            $order->user_id = auth()->id();
+            $order = self::newOrder($job, $type);
             $order->reference = (string) Str::uuid();
-            $order->type = $type;
             $order->amount_cents = $type->cents();
-            $order->currency = 'USD';
-            $order->duration_days = $type->days();
-            $order->listing_published_at = $job->published_at;
-            $order->listing_ends_at = $job->expires_at;
-            $order->listing_link_type = $job->link_type;
             $order->checkout_expires_at = now()->addHour();
             $job->orders()->save($order);
 

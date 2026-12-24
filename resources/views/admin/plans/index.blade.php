@@ -14,7 +14,7 @@
     <div class="em-card plan-row">
         <flux:icon.adjustments-horizontal class="size-5"/>
         <strong>Plan limits {{ \App\Models\PlatformSetting::option('enforce_plans') ? 'on' : 'off' }}</strong>
-        <p class="grow">Usage is tracked even when limits are off.</p>
+        <p class="grow">Usage is tracked even when limits are off. Promotion credits always follow each plan’s monthly allowance.</p>
         @can('settings.manage')
             <a class="em-link" href="{{ route('admin.platform.edit') }}">Platform settings →</a>
         @endcan

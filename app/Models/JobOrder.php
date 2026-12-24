@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\LinkType;
 use App\Enums\PromotionType;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +17,7 @@ class JobOrder extends Model
     {
         return [
             'type' => PromotionType::class,
+            'credit_number' => 'integer',
             'checkout_expires_at' => 'datetime',
             'listing_published_at' => 'datetime',
             'listing_ends_at' => 'datetime',
@@ -44,6 +46,7 @@ class JobOrder extends Model
             $this->refunded_at !== null => 'Refunded',
             $this->review_reason !== null => 'Needs review',
             $this->refunded_cents > 0 => 'Partially refunded',
+            $this->credit_month !== null => 'Credit redeemed',
             $this->paid_at !== null => 'Paid',
             $this->cancelled_at !== null => 'Cancelled',
             $this->checkout_expires_at?->lessThanOrEqualTo(now()) => 'Expired',
@@ -59,6 +62,15 @@ class JobOrder extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function activatePlacement(CarbonInterface $start, JobListing $job): void
+    {
+        $promotion = new JobPromotion;
+        $promotion->starts_at = $start;
+        $promotion->ends_at = $this->duration_days
+            ? $start->toImmutable()->addDays($this->duration_days) : $job->expires_at;
+        $this->promotion()->save($promotion);
     }
 
     public function promotion(): HasOne

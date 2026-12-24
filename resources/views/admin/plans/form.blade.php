@@ -50,7 +50,7 @@
                     @if ($key === 'featured_credits')
                         <hr>
                         <h2>Monthly promotion credits</h2>
-                        <p>Promotion credits are coming soon.</p>
+                        <p>Each credit covers one placement of its type. Credits reset on the first of every month at 00:00 UTC. Changing limits preserves this month’s usage.</p>
                     @endif
                     <label>{{ $label }}
                         <input type="number" name="{{ $key }}" value="{{ old($key, $plan->$key ?? 0) }}" required min="0" max="100000">

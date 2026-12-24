@@ -33,7 +33,8 @@ class JobPromotion extends Model
             ->whereNull('revoked_at')
             ->whereHas('order', fn (Builder $order) => $order
                 ->when($type, fn (Builder $q) => $q->where('type', $type))
-                ->where('paid_at', '<=', $now)
+                ->where(fn (Builder $funding) => $funding->where('paid_at', '<=', $now)
+                    ->orWhereNotNull('credit_month'))
                 ->whereNull('refunded_at')
                 ->whereNull('cancelled_at')
                 ->whereHas('jobListing', fn (Builder $job) => $job->visible()));

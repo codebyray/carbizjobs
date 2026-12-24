@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Employer;
 
 use App\Actions\ApplyStripePayment;
+use App\Actions\RedeemPromotionCredit;
 use App\Actions\StartPromotion;
 use App\Enums\PromotionType;
 use App\Models\JobListing;
@@ -43,6 +44,22 @@ class OrderController
         $orders = $orders->with(['promotion', 'jobListing.employer'])->latest('id')->paginate(15)->withQueryString();
 
         return view('employer.orders.index', compact('orders', 'reports', 'listing', 'company'));
+    }
+
+    public function redeem(Request $request, JobListing $listing, PromotionType $type, RedeemPromotionCredit $redeem): RedirectResponse
+    {
+        Gate::authorize('promote', $listing);
+        $input = $request->validate([
+            'company' => 'required|integer|min:1',
+            'month' => 'required|date_format:Y-m',
+            'number' => 'required|integer|between:1,100000',
+            'published' => 'required|integer',
+            'days' => 'required|integer|min:0',
+        ]);
+        $redeem->handle($listing, $type, $input);
+
+        return redirect()->to(route('employer.listings.show', $listing).'#upgrades')
+            ->with('notice', $type->label().' applied using one promotion credit. No charge.');
     }
 
     public function checkout(JobListing $listing, PromotionType $type, StartPromotion $start, StripeCheckout $stripe, ApplyStripePayment $payments): RedirectResponse

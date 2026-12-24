@@ -142,7 +142,7 @@
                 @if ($upgrades)
                 <details>
                     <summary>How do upgrades work?</summary>
-                    <p>Open a published listing in your employer dashboard to see available upgrades. Timed placements need enough time left to run in full. A highlighted job can be bumped. A featured job can’t be highlighted or bumped. You can bump the same job once every 24 hours.</p>
+                    <p>Open a published listing in your employer dashboard to see available upgrades. If your company has a matching promotion credit, you can use it at no extra charge. Credits reset on the first of each month at 00:00 UTC. Timed placements need enough time left to run in full. A highlighted job can be bumped. A featured job can’t be highlighted or bumped. You can bump the same job once every 24 hours.</p>
                 </details>
                 @endif
                 <details>

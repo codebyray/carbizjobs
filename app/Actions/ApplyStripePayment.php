@@ -4,7 +4,6 @@ namespace App\Actions;
 
 use App\Models\JobListing;
 use App\Models\JobOrder;
-use App\Models\JobPromotion;
 use App\Services\BoardNotices;
 use App\Services\StripeCheckout;
 use Illuminate\Support\Facades\DB;
@@ -53,11 +52,7 @@ class ApplyStripePayment
                 return;
             }
 
-            $promotion = new JobPromotion;
-            $promotion->starts_at = $order->paid_at;
-            $promotion->ends_at = $order->duration_days
-                ? $order->paid_at->addDays($order->duration_days) : $job->expires_at;
-            $order->promotion()->save($promotion);
+            $order->activatePlacement($order->paid_at, $job);
         });
     }
 

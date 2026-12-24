@@ -14,6 +14,7 @@ use App\Models\ListingView;
 use App\Models\PlatformSetting;
 use App\Models\State;
 use App\Services\BoardNotices;
+use App\Services\CompanyEntitlements;
 use App\Services\ListingInsights;
 use App\Support\EmployerQuality;
 use Illuminate\Contracts\View\View;
@@ -83,11 +84,17 @@ class ListingController
         Gate::authorize('view', $listing);
 
         $offers = [];
+        $access = null;
+        $credits = [];
         $active = $listing->promotions()->active()->with('order')->get();
         $pending = $listing->orders()->pending()->where('user_id', auth()->id())->first();
         if (PlatformSetting::option('paid_upgrades') && Gate::allows('promote', $listing) && ! $pending) {
+            if (auth()->user()->can(['company.own.view', 'subscription.own.view', 'subscription.own.update'])) {
+                $access = new CompanyEntitlements($listing->employer);
+                $credits = $access->promotionCredits();
+            }
             foreach (PromotionType::cases() as $type) {
-                $offers[] = [$type, StartPromotion::unavailable($listing, $type, $active)];
+                $offers[] = [$type, StartPromotion::unavailable($listing, $type, $active), StartPromotion::placementIssue($listing, $type, $active)];
             }
         }
         $submissions = auth()->user()->can('applications.own.view') && $listing->employer->status === EmployerStatus::Active
@@ -101,7 +108,7 @@ class ListingController
         $insight = ListingInsights::forJobs([$listing])[$listing->id] ?? null;
         $suggested = $insight && $active->isEmpty() && $quality->score >= 90 ? $insight->upgrade($offers) : null;
 
-        return view('employer.listings.show', compact('submissions', 'quality', 'insight', 'suggested', 'listing', 'offers', 'active', 'pending', 'clickRate'));
+        return view('employer.listings.show', compact('submissions', 'quality', 'insight', 'suggested', 'listing', 'offers', 'access', 'credits', 'active', 'pending', 'clickRate'));
     }
 
     public function submit(JobListing $listing): RedirectResponse

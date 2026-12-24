@@ -14,7 +14,7 @@ final class PlatformSetting extends Model
         'posting' => 'Allow new job postings and renewals',
         'review_jobs' => 'Review new submissions before publication',
         'review_renewals' => 'Review renewals before publication',
-        'paid_upgrades' => 'Offer paid listing upgrades',
+        'paid_upgrades' => 'Offer listing upgrades through checkout and plan credits',
         'candidate_directory' => 'Enable the candidate directory',
         'enforce_plans' => 'Enforce recruiting feature access, candidate contact limits and hiring team seats',
     ];

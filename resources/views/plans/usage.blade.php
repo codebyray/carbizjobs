@@ -36,6 +36,7 @@
         @endforeach
     </div>
     @unless ($access->enforced)
-        <p class="text-sm">Plan limits are off. Standard contact and account safeguards still apply.</p>
+        <p class="text-sm">Plan limits are off for recruiting tools, contacts and seats. Monthly promotion credits still follow your plan.</p>
     @endunless
 </section>
+@include('plans.credits')

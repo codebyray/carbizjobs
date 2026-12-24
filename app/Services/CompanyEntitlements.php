@@ -2,13 +2,16 @@
 
 namespace App\Services;
 
+use App\Enums\PromotionType;
 use App\Models\CompanySubscription;
 use App\Models\ContactRequest;
 use App\Models\Employer;
+use App\Models\JobOrder;
 use App\Models\PlanBilling;
 use App\Models\PlatformSetting;
 use App\Models\SubscriptionPlan;
 use Carbon\CarbonImmutable;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -22,7 +25,7 @@ final class CompanyEntitlements
 
     public readonly bool $enforced;
 
-    private readonly CarbonImmutable $month;
+    public readonly CarbonImmutable $month;
 
     public function __construct(private Employer $company)
     {
@@ -37,6 +40,32 @@ final class CompanyEntitlements
     public function allows(string $feature): bool
     {
         return isset(SubscriptionPlan::FEATURES[$feature]) && (! $this->enforced || $this->plan->{$feature});
+    }
+
+    /** @return array<string, array{limit:int, used:int, remaining:int}> */
+    public function promotionCredits(): array
+    {
+        // A plan change replaces the limit, never the company's usage for this UTC month.
+        // Disabling recruiting limits does not grant unlimited promotions.
+        $usage = JobOrder::where('credit_employer_id', $this->company->id)
+            ->where('credit_month', $this->month->toDateString())
+            ->groupBy('type')->selectRaw('type, max(credit_number) as spent')->toBase()->pluck('spent', 'type');
+
+        $balances = [];
+        foreach (PromotionType::cases() as $type) {
+            $limit = $this->plan->{$type->value.'_credits'};
+            $used = (int) $usage->get($type->value, 0);
+            $balances[$type->value] = ['limit' => $limit, 'used' => $used, 'remaining' => max(0, $limit - $used)];
+        }
+
+        return $balances;
+    }
+
+    public function creditHistory(): LengthAwarePaginator
+    {
+        return JobOrder::where('credit_employer_id', $this->company->id)->whereNotNull('credit_month')
+            ->with(['promotion', 'jobListing:id,employer_id'])->latest('id')
+            ->paginate(5, pageName: 'credits')->withQueryString()->fragment('promotion-credits');
     }
 
     public function contacts(): int

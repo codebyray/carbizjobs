@@ -213,7 +213,15 @@ Run `php artisan migrate` to install the plan catalog, grant history and monthly
 - Each successful candidate introduction counts once against that company. Existing requests in the current month initialize its first count. Changing plans preserves usage. Counters reset on the first day of each month at 00:00 UTC. Existing sender rate limits and candidate contact preferences always apply.
 - Seats exclude the owner. Pending, unexpired invitations reserve seats. If capacity falls while invitations are outstanding, acceptance checks the remaining capacity against accepted members.
 
-Promotion credits are reserved for a future release. The plan catalog and subscription payments are separate from one-time listing upgrades.
+### Monthly promotion credits
+
+Each company has separate Featured, Highlighted and Bump allowances. **Admin → Subscription plans** sets the quantities. The company’s effective plan supplies the current limits, including complimentary grants and paid annual plans. Balances refresh on the first of each month at 00:00 UTC without a scheduled job. Unused credits expire. A plan change replaces the limit immediately and retains the company’s spending for the month. Remaining credits never go below zero.
+
+- **Plan and usage** and **Admin → Subscription plans → Company access** show balances, the reset date and paginated redemption history. Select a company to see its own usage.
+- From a live listing, choose **Promote this job → Use 1 credit** and confirm. Each credit covers one matching placement. Owners need listing view/update, company view and subscription view/update permissions. Hiring team access alone does not authorize spending.
+- Credits remain limited when recruiting plan enforcement is off. The platform listing upgrades switch pauses both payment methods. Credit redemption works without Stripe Checkout. The separate **Pay** button always purchases a one-time upgrade.
+- Active promotions, pending checkouts, listing eligibility, placement duration and the bump cooldown are checked again on submission. Closing a job ends its placements without returning credits. Existing placements keep their dates across renewals of the company plan or changes to that plan.
+- A zero-dollar job order and its placement are stored together. The company, UTC month, promotion type and sequence number uniquely identify a redemption. Credit orders have no Stripe reference or paid timestamp and are excluded from payment receipts and revenue reports.
 
 ### Premium recruiting tools
 

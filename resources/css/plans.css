@@ -22,3 +22,11 @@
 .plan-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 22px }
 .plan-row + .plan-row { border-top: 1px solid var(--line) }
 a.plan-row:hover { background: var(--soft) }
+.credit-balances { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(195px, 100%), 1fr)); gap: 14px }
+.credit-balances > div { background: var(--soft); padding: 16px; border-radius: 12px; min-width: 0 }
+.credit-balances svg { color: var(--blue) }
+.credit-balances .plan-measure { align-items: center; flex-wrap: wrap }
+.credit-balances .plan-meter { background: var(--line) }
+.credit-history .plan-row { padding: 14px 0; align-items: center; font-size: 14px; overflow-wrap: anywhere }
+.credit-history summary { cursor: pointer; font-weight: 650; color: var(--blue) }
+.credit-history[open] summary { margin-bottom: 8px }
