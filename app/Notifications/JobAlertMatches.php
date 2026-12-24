@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\URL;
 
 final class JobAlertMatches extends Notification
 {
-    public function __construct(public JobAlert $alert, public array $matches, public string $summary) {}
+    public function __construct(public JobAlert $alert, public array $matches, public string $summary, public bool $test = false) {}
 
     public function via(object $notifiable): array
     {
@@ -21,10 +21,13 @@ final class JobAlertMatches extends Notification
     {
         $following = $this->alert->employer_id !== null;
 
+        $subject = $following ? 'New jobs at '.$this->matches[0]['company'] : 'New matches for '.$this->alert->name;
+
         return (new MailMessage)
-            ->subject($following ? 'New jobs at '.$this->matches[0]['company'] : 'New matches for '.$this->alert->name)
+            ->subject($this->test ? 'Test job alert · '.$this->alert->name : $subject)
             ->markdown('mail.job-alert', [
                 'alert' => $this->alert,
+                'test' => $this->test,
                 'matches' => $this->matches,
                 'summary' => $this->summary,
                 'following' => $following,

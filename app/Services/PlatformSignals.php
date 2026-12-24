@@ -15,7 +15,7 @@ final class PlatformSignals
         'accounts:reinstate' => ['Suspension expiry', 'Every minute', 5],
         'notifications:deliver' => ['Portal email', 'Every minute', 5],
         'support:automate' => ['Support automations', 'Every 15 minutes', 35],
-        'jobs:alerts' => ['Job alerts', 'Every 15 minutes', 35],
+        'jobs:alerts' => ['Job alerts', 'Every minute', 5],
         'notifications:remind' => ['Reminders', 'Hourly', 125],
         'jobs:sync' => ['Partner imports', 'Every 6 hours', 735],
         'admins:weekly-digest' => ['Administrator digest', 'Weekly', 8 * 1440],

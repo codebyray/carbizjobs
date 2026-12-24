@@ -2,32 +2,15 @@
 
 namespace App\Services;
 
+use App\Support\UsTimeZones;
 use Carbon\CarbonImmutable;
-use DateTimeZone;
 use Illuminate\Validation\ValidationException;
 
 final class InterviewTimes
 {
     public static function zones(): array
     {
-        $zones = [
-            'America/New_York' => 'Eastern · New York',
-            'America/Chicago' => 'Central · Chicago',
-            'America/Denver' => 'Mountain · Denver',
-            'America/Phoenix' => 'Arizona · Phoenix',
-            'America/Los_Angeles' => 'Pacific · Los Angeles',
-            'America/Anchorage' => 'Alaska · Anchorage',
-            'Pacific/Honolulu' => 'Hawaii · Honolulu',
-        ];
-        $other = [];
-        foreach (['US', 'PR', 'VI', 'GU', 'MP', 'AS'] as $country) {
-            foreach (DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, $country) as $zone) {
-                $other[$zone] = str_replace(['America/', 'Pacific/', '_', '/'], ['', '', ' ', ' · '], $zone);
-            }
-        }
-        asort($other);
-
-        return $zones + $other;
+        return UsTimeZones::options();
     }
 
     // A wall time can be missing in spring or refer to two different instants in fall.

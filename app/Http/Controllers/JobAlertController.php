@@ -3,14 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\JobAlert;
+use App\Notifications\JobAlertMatches;
+use App\Services\CandidateDigest;
+use App\Support\AlertSchedule;
 use App\Support\JobFacets;
 use App\Support\JobLocation;
 use App\Support\JobSearch;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 final class JobAlertController
 {
@@ -33,12 +38,37 @@ final class JobAlertController
         ]);
     }
 
+    public function preview(Request $request): JsonResponse
+    {
+        $digest = new CandidateDigest(new JobAlert, JobSearch::criteria($request->all()));
+
+        return response()->json(['count' => $digest->count()]);
+    }
+
+    public function testEmail(Request $request, int $id): RedirectResponse
+    {
+        $user = $request->user();
+        $alert = $user->jobAlerts()->findOrFail($id);
+        $filters = JobSearch::criteria($alert->filters);
+        $matches = (new CandidateDigest($alert, $filters))->matches();
+        $summary = JobSearch::describe($filters, new JobFacets($filters));
+
+        try {
+            $user->notifyNow(new JobAlertMatches($alert, array_map(fn ($job) => CandidateDigest::describe($job, test: true), $matches), $summary, test: true));
+        } catch (TransportExceptionInterface $error) {
+            report($error);
+
+            return back()->withErrors(['email' => 'We couldn’t send the test email. Please try again later.']);
+        }
+
+        return back()->with('notice', 'Test email sent to '.$user->email.'.');
+    }
+
     public function save(Request $request, ?int $id = null): RedirectResponse
     {
         $values = $request->validate([
             'name' => ['required', 'string', 'max:100', 'not_regex:/[\r\n]/'],
-            'frequency' => ['required', 'in:daily,weekly'],
-        ]);
+        ]) + AlertSchedule::validate($request);
         $filters = JobSearch::criteria($request->all());
         DB::transaction(function () use ($request, $values, $filters, $id) {
             $user = $request->user()->newQuery()->lockForUpdate()->findOrFail($request->user()->id);
@@ -52,8 +82,8 @@ final class JobAlertController
             $alert->fill($values + ['filters' => $filters]);
             if ($restart) {
                 $alert->startWindow();
-            } elseif ($alert->is_enabled && $alert->isDirty('frequency')) {
-                $alert->next_check_at = ($alert->last_checked_at ?? now())->addDays($alert->frequency === 'daily' ? 1 : 7);
+            } elseif ($alert->isDirty(['frequency', 'delivery_time', 'timezone'])) {
+                $alert->scheduleNext();
             }
             $alert->save();
         });

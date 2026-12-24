@@ -72,22 +72,26 @@ final class SendJobAlert implements ShouldBeUnique, ShouldQueue
             if ($inbox) {
                 if ($following) {
                     $company = $inbox[0]->employer;
-                    NoticeCenter::send($user, $topic, 'New jobs at '.$company->name,
+                    $sent = NoticeCenter::send($user, $topic, 'New jobs at '.$company->name,
                         'View new openings at this employer you follow.', 'companies.show', ['slug' => $company->profile_slug]);
                 } else {
-                    NoticeCenter::send($user, $topic, 'New jobs match your search',
+                    $sent = NoticeCenter::send($user, $topic, 'New jobs match your search',
                         $alert->name.' has new openings. View all matches on the job board.', JobSearch::boardRoute($criteria), $criteria);
+                }
+                if ($sent) {
+                    $digest->record('inbox', $inbox);
                 }
             }
             $mail = $topic->enabled($user, 'mail') ? $digest->matches('mail') : [];
             if ($mail) {
                 $summary = $following ? 'New openings at an employer you follow' : JobSearch::describe($criteria, new JobFacets($criteria));
-                $user->notifyNow(new JobAlertMatches($alert, array_map(CandidateDigest::describe(...), $mail), $summary));
+                $id = $digest->record('mail', $mail);
+                $user->notifyNow(new JobAlertMatches($alert, array_map(fn ($job) => CandidateDigest::describe($job, $id), $mail), $summary));
                 $alert->last_sent_at = $until;
             }
             // Follows use an exclusive lower bound. Include the cutoff second next time.
             $alert->last_checked_at = $following ? $until->copy()->subSecond() : $until;
-            $alert->next_check_at = $until->addDays($alert->frequency === 'daily' ? 1 : 7);
+            $alert->scheduleNext(afterCheck: true);
             $alert->save();
         });
     }

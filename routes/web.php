@@ -296,6 +296,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::prefix('job-alerts')->controller(JobAlertController::class)->middleware('can:job-alerts.own.view')->name('alerts.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('create', 'form')->middleware('can:job-alerts.own.create')->name('create');
+            Route::post('preview', 'preview')->middleware(['can:job-alerts.own.create', 'throttle:60,1,alert-preview'])->name('preview');
+            Route::post('{id}/test', 'testEmail')->whereNumber('id')->middleware(['can:job-alerts.own.create', 'throttle:3,10,alert-test'])->name('test');
             Route::post('/', 'save')->middleware(['can:job-alerts.own.create', 'throttle:15,1'])->name('store');
             Route::get('{id}/edit', 'form')->whereNumber('id')->middleware('can:job-alerts.own.update')->name('edit');
             Route::put('{id}', 'save')->whereNumber('id')->middleware('can:job-alerts.own.update')->name('update');

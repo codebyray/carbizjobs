@@ -34,7 +34,7 @@ final class PlatformAnalytics
         $this->prior = $this->start->subDays($days);
     }
 
-    public function period(): array
+    public function period(bool $includeAlerts = false): array
     {
         $dates = [];
         for ($day = $this->prior; $day < $this->end; $day = $day->addDay()) {
@@ -46,12 +46,13 @@ final class PlatformAnalytics
             'dates' => array_values($dates),
             'activity' => $this->activity(array_keys($dates)),
             'growth' => $this->growth(array_keys($dates)),
+            ...($includeAlerts ? ['alerts' => $this->alerts(array_keys($dates))] : []),
         ];
     }
 
     public function report(): array
     {
-        return $this->period() + [
+        return $this->period(includeAlerts: true) + [
             'inventory' => [
                 'companies' => Employer::where('status', EmployerStatus::Active)
                     ->whereHas('user', fn ($q) => $q->where('email', 'not like', '%@carbizjobs.invalid'))->count(),
@@ -101,6 +102,26 @@ final class PlatformAnalytics
             'imports' => ['New imports', 'arrow-path', $this->daily(ExternalJob::withoutSamples()->toBase())],
         ];
 
+        return $this->compare($dates, $sources);
+    }
+
+    private function alerts(array $dates): array
+    {
+        $clicks = $this->daily(DB::table('job_alert_deliveries'), 'clicked_at');
+        foreach ($this->daily(DB::table('external_job_alert_deliveries'), 'clicked_at') as $date => $count) {
+            $clicks[$date] = ($clicks[$date] ?? 0) + $count;
+        }
+
+        return $this->compare($dates, [
+            'mail' => ['Emails sent', 'envelope', $this->daily(DB::table('job_alert_sends')->where('channel', 'mail'))],
+            'inbox' => ['Inbox notices', 'bell', $this->daily(DB::table('job_alert_sends')->where('channel', 'inbox'))],
+            'clicks' => ['Email job clicks', 'cursor-arrow-rays', $clicks],
+            'applications' => ['Quick Apply submissions', 'clipboard-document-check', $this->daily(DB::table('job_alert_deliveries'), 'applied_at')],
+        ]);
+    }
+
+    private function compare(array $dates, array $sources): array
+    {
         $metrics = [];
         foreach ($sources as $key => [$label, $icon, $values]) {
             $points = [];

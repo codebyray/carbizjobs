@@ -7,6 +7,7 @@ import './pipeline';
 import './message-reports';
 import './quality';
 import './platform-analytics';
+import './alert-preview';
 
 document.addEventListener('alpine:init', () => {
     Alpine.data('zipLookup', (endpoint, zip) => ({

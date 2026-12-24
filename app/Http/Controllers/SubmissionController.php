@@ -11,6 +11,7 @@ use App\Models\JobListing;
 use App\Models\JobOffer;
 use App\Models\ListingView;
 use App\Models\User;
+use App\Services\AlertAttribution;
 use App\Services\ApplicationNotices;
 use App\Services\InterviewManagement;
 use App\Services\ListingEvents;
@@ -48,7 +49,7 @@ final class SubmissionController
         $job = $this->opening($user, $listing);
 
         if (ListingView::countable($request, $job)) {
-            ListingEvents::record($job, 'apply_start', 'direct');
+            ListingEvents::record($job, 'apply_start', AlertAttribution::source($request, $job));
         }
 
         $resumes = $user->can('profile.own.view')
@@ -122,7 +123,7 @@ final class SubmissionController
                 ApplicationNotices::candidate($submission, 'submitted');
                 ApplicationNotices::employer($submission, 'submitted');
                 if (ListingView::countable($request, $job)) {
-                    ListingEvents::record($job, 'apply_submit', 'direct');
+                    ListingEvents::record($job, 'apply_submit', AlertAttribution::source($request, $job, submitted: true));
                 }
 
                 return $submission;

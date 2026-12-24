@@ -7,22 +7,13 @@
                 @include('candidate.delivery')
             </div>
         </div>
-        <form method="POST" action="{{ $alert->exists ? route('candidate.alerts.update',$alert) : route('candidate.alerts.store') }}">
+        <form x-data="alertPreview(@js(route('candidate.alerts.preview')))" @input="changed($event)" method="POST" action="{{ $alert->exists ? route('candidate.alerts.update',$alert) : route('candidate.alerts.store') }}">
             @csrf
             @if ($alert->exists) @method('PUT') @endif
             <section class="em-card em-fields">
-                <div class="em-pair">
-                    <label>Alert name
-                        <input name="name" required maxlength="100" value="{{ old('name',$alert->name ?? $suggested) }}">
-                    </label>
-                    <label>Alert frequency
-                        <select name="frequency">
-                            @foreach (['daily','weekly'] as $option)
-                                <option value="{{ $option }}" @selected(old('frequency',$alert->frequency ?? 'weekly') === $option)>{{ ucfirst($option) }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                </div>
+                <label>Alert name
+                    <input name="name" required maxlength="100" value="{{ old('name',$alert->name ?? $suggested) }}">
+                </label>
                 <label>Job title, keyword or company
                     <input name="q" maxlength="100" placeholder="Service advisor" value="{{ old('q',$filters['q'] ?? '') }}">
                 </label>
@@ -65,7 +56,24 @@
                     </details>
                 @endforeach
             </section>
-            <p>We’ll check for new jobs {{ $alert->exists && !$alert->is_enabled ? 'after you resume this alert' : 'on your chosen schedule' }}. You can pause alerts at any time.</p>
+            <section class="em-card em-fields">
+                <div class="em-row">
+                    <flux:icon.bell class="size-5 text-[var(--action)]"/>
+                    <h2>Delivery schedule</h2>
+                </div>
+                @include('candidate.alert-schedule', ['following' => false])
+                @if ($alert->exists && !$alert->is_enabled)
+                    <p>This alert is paused. Resume it when you’re ready to receive updates.</p>
+                @endif
+            </section>
+            <div class="em-row alert-preview">
+                <flux:icon.magnifying-glass class="size-5"/>
+                <div class="em-main">
+                    <strong role="status" x-text="status">Current matches</strong>
+                    <p>Only new matches trigger alerts. Sample listings and live searches are excluded.</p>
+                </div>
+                <button type="button" class="em-btn compact" x-show="retry" x-cloak @click="preview()">Retry preview</button>
+            </div>
             <div class="em-row">
                 <button class="em-btn primary">{{ $alert->exists ? 'Save changes' : 'Create alert' }}</button>
                 <a class="em-btn" href="{{ route('candidate.alerts.index') }}">Cancel</a>

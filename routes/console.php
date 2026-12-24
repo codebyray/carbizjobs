@@ -37,13 +37,18 @@ Schedule::command('notifications:deliver')->name('notifications:deliver')->every
 
 Schedule::command('plans:sync')->everyFifteenMinutes()->name('plans:sync')->withoutOverlapping(30);
 
-Schedule::command('jobs:alerts')->name('jobs:alerts')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('jobs:alerts')->name('jobs:alerts')->everyMinute()->withoutOverlapping(10);
 
 Schedule::call(function () {
     $cutoff = now()->startOfDay()->subDays(179);
-    foreach (['listing_events', 'external_job_events'] as $table) {
+    foreach (['listing_events', 'external_job_events', 'job_alert_sends'] as $table) {
         DB::table($table)->where('created_at', '<', $cutoff)->delete();
     }
+    // Keep duplicate protection after the analytics window closes.
+    foreach (['job_alert_deliveries', 'external_job_alert_deliveries'] as $table) {
+        DB::table($table)->where('clicked_at', '<', $cutoff)->update(['clicked_at' => null]);
+    }
+    DB::table('job_alert_deliveries')->where('applied_at', '<', $cutoff)->update(['applied_at' => null]);
 })->dailyAt('03:40')->name('listing-events:prune')->withoutOverlapping();
 
 Schedule::call(fn () => DB::table('expired_listing_terms')->where('expired_at', '<', now('UTC')->startOfDay()->subDays(179))->delete())

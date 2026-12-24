@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Employer;
 use App\Models\JobListing;
+use App\Support\AlertSchedule;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,17 +47,17 @@ final class EmployerFollowController
 
     public function update(Request $request, int $company): RedirectResponse
     {
-        $frequency = $request->validate(['frequency' => 'required|in:daily,weekly,paused'])['frequency'];
-        DB::transaction(function () use ($request, $company, $frequency) {
+        $schedule = AlertSchedule::validate($request, following: true);
+        DB::transaction(function () use ($request, $company, $schedule) {
             $follow = $request->user()->employerFollows()->where('employer_id', $company)->lockForUpdate()->firstOrFail();
-            $follow->is_enabled = $frequency !== 'paused';
+            $follow->is_enabled = $schedule['frequency'] !== 'paused';
             if ($follow->is_enabled) {
-                $follow->frequency = $frequency;
+                $follow->fill($schedule);
             }
             if ($follow->isDirty('is_enabled')) {
                 $follow->startWindow();
-            } elseif ($follow->isDirty('frequency')) {
-                $follow->next_check_at = $follow->last_checked_at->copy()->addDays($frequency === 'daily' ? 1 : 7);
+            } elseif ($follow->isDirty(['frequency', 'delivery_time', 'timezone'])) {
+                $follow->scheduleNext();
             }
             $follow->save();
         });

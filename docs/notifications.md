@@ -8,7 +8,7 @@ Visit `/notifications/preferences` to manage inbox and email independently. Both
 
 - **Employers** receive company decisions, job submissions and publication decisions, expiration reminders, upgrade receipts, partial and full refund updates, and the end of timed placements.
 - **Administrators** receive requests to review companies, listings, job reports and payments needing attention, plus failed provider imports. Each recipient needs the relevant review permissions. Preview imports do not create notices.
-- **Candidates** receive updates for active saved searches and employers they follow. The existing daily or weekly digest handles email. The matching search opens from the inbox. Pausing a search or following its confirmed unsubscribe link pauses both channels for that search. Muting both channels still advances the search window.
+- **Candidates** receive updates for active saved searches and employers they follow. Choose instant, daily or weekly checks for each search or employer. The matching search opens from the inbox. Pausing a search or following its confirmed unsubscribe link pauses both channels for that search. Muting both channels still advances the search window.
 
 ## Platform health alerts
 
@@ -41,13 +41,19 @@ The hourly `notifications:remind` command checks candidate follow-ups from 9 a.m
 
 Inbox and email are independently controlled by **Application follow-up reminders**. A muted reminder is marked processed. The notification links to the candidate-owned record and excludes the job, employer, private label and notes. Application date defaults to the current Eastern date when the candidate selects Applied and leaves it blank.
 
-## Employer follows
+## Job alerts and employer follows
+
+The scheduler checks due alerts every minute. Instant alerts wait until a publication or import could have entered the search window, avoiding idle queue work. Employer follows only need direct publications. Allow for scheduler, queue and import delays. Daily and weekly schedules store the optional wall time and US time zone separately from the UTC check time. A missing hour in spring moves forward by the daylight saving gap. A repeated hour in fall runs once.
+
+The alert editor previews current eligible listings using the delivery filters, without time bounds or previous delivery receipts. Test emails are an explicit one-time request, limited to three per candidate every ten minutes. They go to the signed-in candidate’s verified address and skip alert tracking. No preview or test makes a provider API request.
 
 Follows are job alerts with an employer ID and a unique candidate and employer pair. The candidate’s saved search pages only access rows without an employer ID. A follow remains manageable when a profile goes offline. Only newly published, active, non-confidential direct openings qualify. Demo jobs and partner imports are excluded. The signed pause link requires confirmation and keeps the follow. Resuming starts a fresh window.
 
-For each channel, the first matching digest records the candidate, direct listing and publication time in `job_alert_deliveries`. Other searches and follows skip that publication on the same channel. A new publication after renewal can qualify again. Delivery and inbox creation run under a per-candidate database lock. A transport failure after accepting a message can still cause a retry.
+For each channel, the first matching digest records the candidate, direct listing and publication time in `job_alert_deliveries`. Other searches and follows skip that publication on the same channel. A new publication after renewal can qualify again. Imported jobs use the stored external job ID in `external_job_alert_deliveries` and qualify once per candidate per channel. Removing the stored job also removes its receipts. Delivery and inbox creation run under a per-candidate database lock. A transport failure after accepting a message can still cause a retry.
 
-During rollout, stop old workers, migrate and start workers on the new code before enabling follow requests. Older code treats every subscription as a saved search. Before reverting the code, stop workers and back up both tables. Reversing the migration deletes follow rows and delivery history while preserving regular searches.
+**Admin → Analytics → Job alerts** compares daily email sends, inbox notices, distinct job links clicked in email and attributed Quick Apply submissions. Sends count once per digest and channel. Mail transport acceptance cannot confirm arrival or reading. Each email carries a random digest ID on individual job links. Matching receipts count the first eligible visit per link, filtering known bots, prefetches and signed-in visitors other than the recipient. A candidate who signs in after opening a link can still receive credit for a submission in that session. Attribution requires the recipient and original publication within seven days of the click. Off-site applications and clicks on the general search button are excluded. Account or listing deletion can reduce historical counts. The scheduled listing cleanup removes digest IDs and engagement timestamps after 180 days while keeping duplicate checks.
+
+Stop old workers, migrate, rebuild assets and restart workers. Keep the scheduler running every minute. Rolling back the alert enhancement migration converts instant schedules to daily and drops delivery-time preferences, imported receipts and alert analytics. Back up those tables before rollback.
 
 ## Hiring teams
 

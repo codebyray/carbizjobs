@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\AlertAttribution;
 use App\Services\ListingEvents;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +22,9 @@ class ListingView extends Model
             $job->views()->firstOrCreate(['visitor_id' => ListingEvents::visitor()]);
         }
         $source ??= ListingEvents::source($request);
+        if ($source === 'alerts') {
+            AlertAttribution::click($request, $job);
+        }
         ListingEvents::record($job, 'view', $source);
         // Capture the application method at view time, even if the job changes later.
         if ($job instanceof JobListing && $job->acceptsOnSite()) {

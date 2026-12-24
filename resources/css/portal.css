@@ -354,3 +354,7 @@
     margin-left: auto; border-radius: 8px; padding: 7px; color: var(--secondary); cursor: pointer;
 }
 .portal-toast button:hover, .account-dialog header button:hover { background: var(--subtle); color: var(--text) }
+
+.portal .alert-preview { padding: 16px 18px; margin-bottom: 20px; background: var(--panel); border: 1px solid var(--stroke); border-radius: 12px }
+.portal .alert-preview > svg { color: var(--action) }
+.portal .em-fields.follow-schedule { max-width: 680px; padding: 16px 0 0 }
