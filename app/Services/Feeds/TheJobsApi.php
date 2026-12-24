@@ -29,17 +29,8 @@ final class TheJobsApi
         $today = now('UTC')->toDateString();
         if ($source->last_synced_at && ($state['expiry_day'] ?? null) !== $today) {
             $frame = ($state['expiry_day'] ?? null) === now('UTC')->subDay()->toDateString() ? '1d' : '1m';
-            $ids = $api->page('expired-ats', ['time_frame' => $frame]);
-            $known = array_fill_keys($source->externalJobs()->whereNull('withdrawn_at')->pluck('external_id')->all(), true);
-            foreach ($ids as $id) {
-                if (! is_int($id) || $id < 1) {
-                    throw new FeedException('Invalid expiry list from The Jobs API.');
-                }
-                if (isset($known[$id])) {
-                    $expired[] = (string) $id;
-                }
-            }
-            unset($ids);
+            $known = $source->externalJobs()->whereNull('withdrawn_at')->pluck('external_id')->all();
+            $expired = $api->expired($frame, $known);
         }
         $state['expiry_day'] = $today;
 

@@ -9,7 +9,9 @@ use App\Models\ProviderMonth;
 use App\Models\State;
 use App\Models\User;
 use App\Models\ZipCode;
+use App\Services\Feeds\FeedClient;
 use App\Services\Feeds\FeedException;
+use App\Services\Feeds\JobsApiClient;
 use Database\Seeders\JobTaxonomySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Http\Client\Request;
@@ -232,4 +234,60 @@ test('scheduled retention is opt in and monthly clicks survive pruning', functio
     $this->travelTo('2026-12-19 03:20:00');
     $this->artisan('schedule:run')->assertSuccessful();
     expect(ExternalJob::count())->toBe(0)->and(ProviderMonth::sole()->clicks)->toBe(1);
+});
+
+test('a missed daily check streams the monthly expiry list across split IDs and keeps unrelated listings', function () {
+    $other = ['id' => 4200] + $this->record;
+    // Split 4100 across a 64 KiB read, with an unrelated ID on each side.
+    $expiry = '['.str_repeat('7,', 32766).'4100,'.str_repeat('8,', 35000).'4100]';
+    Http::fakeSequence()->push([$this->record, $other])->push($expiry)->push([])->push([]);
+    ($this->sync)();
+    $this->travel(4)->days();
+    $run = ($this->sync)();
+    expect($run->removed)->toBe(1)
+        ->and(ExternalJob::whereNull('withdrawn_at')->sole()->external_id)->toBe('4200')
+        ->and(JobSource::sole()->sync_state['expiry_day'])->toBe('2026-12-19')
+        ->and(ProviderMonth::sole()->records)->toBe(2)
+        ->and(ProviderMonth::sole()->requests)->toBe(4);
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), '/expired-ats?country=US&time_frame=1m'));
+});
+
+test('invalid expiry data preserves every listing and the checkpoint', function (string $expiry) {
+    Http::fakeSequence()->push([$this->record])->push($expiry);
+    ($this->sync)();
+    $state = JobSource::sole()->sync_state;
+    $this->travel(2)->days();
+
+    expect(fn () => ($this->sync)())->toThrow(FeedException::class, 'Invalid expiry list')
+        ->and(JobSource::sole()->sync_state)->toEqual($state)
+        ->and(ExternalJob::sole()->withdrawn_at)->toBeNull();
+    Http::assertSentCount(2);
+})->with(['[4100,'.str_repeat('1,', 33000).'0]', '[4100,]', '["4100"]', '[4100', '{"0":4100}', '[-1]', '[1.5]']);
+
+test('a feed size failure is distinguishable from a transport failure without exposing private details', function () {
+    Http::fakeSequence()->push('secret payload')->pushFailedConnection('secret details');
+    $client = app(FeedClient::class);
+    $url = 'https://feed.example.com/partner';
+    expect(fn () => $client->request($url, maxBytes: 10))->toThrow(FeedException::class, 'Feed exceeds the response size limit of 10 bytes.')
+        ->and(fn () => $client->request($url))->toThrow(FeedException::class, 'Could not download the feed. Check connectivity and retry.');
+});
+
+test('only expiry downloads can pass the old cap and wrapped progress failures retain the size error', function () {
+    $bytes = 135543824;
+    Http::fake(function (Request $request, array $options) use (&$bytes) {
+        try {
+            $options['progress'](0, $bytes, 0, 0);
+        } catch (FeedException $exception) {
+            throw new RuntimeException('Private transport details', previous: $exception);
+        }
+
+        return Http::response([]);
+    });
+    $source = JobSource::provider('thejobsapi');
+    $client = new JobsApiClient(app(FeedClient::class), $source->slug, $source->policy()->values);
+    expect($client->expired('1m', ['4100']))->toBe([])
+        ->and(fn () => $client->page('active-ats', ['limit' => 1]))->toThrow(FeedException::class, 'Feed exceeds the response size limit of 8,388,608 bytes.');
+
+    $bytes = 256 * 1024 * 1024 + 1;
+    expect(fn () => $client->expired('1m', ['4100']))->toThrow(FeedException::class, 'Feed exceeds the response size limit of 268,435,456 bytes.');
 });

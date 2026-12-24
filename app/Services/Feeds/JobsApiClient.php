@@ -4,6 +4,7 @@ namespace App\Services\Feeds;
 
 use App\Models\ProviderMonth;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\Response;
 
 final class JobsApiClient
 {
@@ -36,7 +37,7 @@ final class JobsApiClient
             && ! ($this->usage->period_end?->isFuture() && $this->usage->requests_remaining === 0);
     }
 
-    public function page(string $endpoint, array $query): array
+    private function request(string $endpoint, array $query): Response
     {
         $usage = $this->usage;
         $limit = $query['limit'] ?? 0;
@@ -51,8 +52,11 @@ final class JobsApiClient
         $usage->requests++;
         $usage->records += $limit;
         $usage->save();
-        $response = $this->client->request('https://api.thejobsapi.com/v1/'.$endpoint.'?'.http_build_query(['country' => 'US'] + $query),
-            config('job-feeds')[$this->slug]['token'], maxBytes: $limit ? 8388608 : 67108864);
+        $url = 'https://api.thejobsapi.com/v1/'.$endpoint.'?'.http_build_query(['country' => 'US'] + $query);
+        $token = config('job-feeds')[$this->slug]['token'];
+        $response = $endpoint === 'expired-ats'
+            ? $this->client->request($url, $token, maxBytes: 256 * 1024 * 1024, timeout: 90)
+            : $this->client->request($url, $token);
         foreach (['jobs', 'requests'] as $name) {
             $remaining = $response->header('x-'.$name.'-remaining');
             if (ctype_digit((string) $remaining)) {
@@ -73,15 +77,29 @@ final class JobsApiClient
             });
         }
 
+        return $response;
+    }
+
+    /** @return list<string> */
+    public function expired(string $frame, array $known): array
+    {
+        $response = $this->request('expired-ats', ['time_frame' => $frame]);
+        $this->usage->save();
+
+        return ExpiredJobIds::matching($response->toPsrResponse()->getBody(), $known);
+    }
+
+    public function page(string $endpoint, array $query): array
+    {
+        $limit = $query['limit'];
+        $response = $this->request($endpoint, $query);
         $rows = $response->json();
         if (! is_array($rows) || ! array_is_list($rows) || ! str_starts_with(ltrim($response->body()), '[')
-            || ($limit && count($rows) > $limit)) {
+            || count($rows) > $limit) {
             throw new FeedException('Unexpected response from The Jobs API.');
         }
-        if ($limit) {
-            $usage->records -= $limit - count($rows);
-        }
-        $usage->save();
+        $this->usage->records -= $limit - count($rows);
+        $this->usage->save();
 
         return $rows;
     }

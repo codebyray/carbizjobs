@@ -10,16 +10,19 @@ use Throwable;
 
 final class FeedClient
 {
-    public function request(string $url, ?string $token = null, bool $xml = false, int $maxBytes = 8388608): Response
+    public function request(string $url, ?string $token = null, bool $xml = false, int $maxBytes = 8388608, int $timeout = 20): Response
     {
         if (! str_starts_with($url, 'https://') || Validator::make(['url' => $url], ['url' => new PublicWebLink])->fails()) {
             throw new FeedException('A public HTTPS feed URL is required.');
         }
 
+        $tooLarge = false;
+        $sizeError = 'Feed exceeds the response size limit of '.number_format($maxBytes).' bytes.';
         $request = Http::accept($xml ? 'application/xml' : 'application/json')->withUserAgent('CarBusinessJobs/1.0')
-            ->withoutRedirecting()->connectTimeout(5)->timeout(20)
-            ->withOptions(['progress' => static function ($size, $downloaded) use ($maxBytes) {
+            ->withoutRedirecting()->connectTimeout(5)->timeout($timeout)
+            ->withOptions(['progress' => static function ($size, $downloaded) use ($maxBytes, &$tooLarge) {
                 if (max($size, $downloaded) > $maxBytes) {
+                    $tooLarge = true;
                     throw new FeedException('Feed exceeds the response size limit.');
                 }
             }]);
@@ -30,11 +33,17 @@ final class FeedClient
         try {
             $response = $request->get($url);
         } catch (Throwable) {
-            throw new FeedException('Could not download the feed. Check connectivity and the response size.');
+            // Guzzle can wrap exceptions thrown by the progress callback.
+            throw new FeedException($tooLarge ? $sizeError : 'Could not download the feed. Check connectivity and retry.');
         }
 
-        if (strlen($response->body()) > $maxBytes) {
-            throw new FeedException('Feed exceeds the response size limit.');
+        // Inspect the decoded temporary stream without materializing a large response.
+        $size = $response->toPsrResponse()->getBody()->getSize();
+        if ($size === null) {
+            throw new FeedException('Could not verify the feed response size.');
+        }
+        if ($size > $maxBytes) {
+            throw new FeedException($sizeError);
         }
 
         return $response;
