@@ -1,4 +1,4 @@
-<section x-data="{ annual: false }">
+<section x-data="{ annual: @js(! $admin && request()->query('interval') === 'year') }">
     <div class="em-heading">
         <div>
             <h2>{{ $admin ? 'Plan catalog' : 'Compare plans' }}</h2>
@@ -12,7 +12,7 @@
     <div class="plan-grid">
         @foreach ($plans as $plan)
             @php($current = ! $admin && $access?->plan->is($plan))
-            <article @class(['em-card', 'is-current' => $current])>
+            <article id="plan-{{ $plan->id }}" @class(['em-card', 'is-current' => $current])>
                 <div class="em-row justify-between">
                     <h2>{{ $plan->name }}</h2>
                     @if ($current)

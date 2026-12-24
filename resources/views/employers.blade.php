@@ -30,6 +30,7 @@
                     @else
                         <a class="board-button" href="#account">How to post <flux:icon.arrow-down class="size-5"/></a>
                     @endif
+                    <a href="{{ route('pricing') }}">Compare plans <flux:icon.arrow-right class="size-4"/></a>
                     @if ($upgrades) <a href="#pricing">Compare upgrades <flux:icon.arrow-down class="size-4"/></a> @endif
                 </div>
             </div>
@@ -125,7 +126,7 @@
             <div>
                 <details>
                     <summary>Do I need a credit card to post?</summary>
-                    <p>No. A standard listing is free for {{ $days }} days. @if ($upgrades) You only pay if you choose an optional upgrade after publication. @endif</p>
+                    <p>No. A standard listing is free for {{ $days }} days. @if ($upgrades) One-time upgrades and recruiting plans are optional. @endif</p>
                 </details>
                 <details>
                     <summary>When does my listing go live?</summary>

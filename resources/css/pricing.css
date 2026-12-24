@@ -1,0 +1,73 @@
+.pricing .board-hero { padding-block: 34px 84px }
+.pricing .board-hero a, .pricing-preview {
+    display: inline-flex; gap: 8px; align-items: center; color: #b2dbff; font-size: 14px; font-weight: 600;
+}
+.pricing .board-hero a:hover, .pricing-preview:hover { text-decoration: underline; text-underline-offset: 4px }
+.pricing h1 { font-size: clamp(36px, 4.2vw, 56px); margin-top: 18px }
+.pricing .board-hero p { margin-block: 12px 0 }
+.pricing-period {
+    display: inline-flex; margin-top: 22px; border-radius: 12px; padding: 4px;
+    background: #203552; border: 1px solid #415570;
+}
+.pricing-period label { padding: 9px 24px; border-radius: 8px; font-weight: 650; font-size: 14px; cursor: pointer }
+.pricing-period label:has(:checked) { background: white; color: #075da6 }
+.pricing-period label:has(:focus-visible) { outline: 3px solid #6cbcff; outline-offset: 2px }
+.pricing:not(:has([value=year]:checked)) .pricing-year, .pricing:has([value=year]:checked) .pricing-month { display: none }
+.pricing-options { margin-top: -48px }
+.pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 20px }
+.pricing-card {
+    background: white; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 6px 18px #16294408;
+    display: flex; flex-direction: column; padding: clamp(20px, 2vw, 28px); overflow-wrap: anywhere;
+}
+.pricing-card h2 { gap: 14px; letter-spacing: -.035em }
+.pricing-card h2 span { display: grid; place-items: center; flex: none; width: 44px; height: 44px; background: #e8f4ff; color: #0569be; border-radius: 12px }
+.pricing-free h2 span { color: #047651; background: #e4f8ee }
+.pricing-rate { font-size: 16px; margin-block: 18px; color: var(--muted) }
+.pricing-rate strong { font-size: clamp(38px, 3vw, 46px); letter-spacing: -.045em; line-height: 1.15; color: var(--ink) }
+.pricing-rate small { display: block; margin-top: 6px; font-size: 14px }
+.pricing-savings { color: #047650; font-weight: 650 }
+.pricing-card ul { border-top: 1px solid var(--line); padding-block: 20px 24px; display: grid; gap: 13px }
+.pricing-card li { display: flex; gap: 10px; align-items: center }
+.pricing-card li svg { color: #126bb9; flex: none }
+.pricing-card .board-button { margin-top: auto; text-align: center }
+.pricing-card .board-button svg { flex: none }
+.pricing-card:not(.pricing-free) .board-button { --button-fill: #143457 }
+.pricing-notes { text-align: center; font-size: 14px; color: var(--muted); margin-top: 22px; line-height: 1.7 }
+.pricing-notes a { color: #0566b5; text-decoration: underline }
+.pricing-scroll { margin-top: 22px; overflow-x: auto; background: white; border: 1px solid var(--line); border-radius: 16px }
+.pricing-scroll table { width: 100%; color: var(--ink); text-align: center; font-variant-numeric: tabular-nums; table-layout: fixed }
+.pricing-scroll :is(th, td) { padding: 14px 20px; overflow-wrap: anywhere }
+.pricing-scroll tr { border-bottom: 1px solid #e7edf5 }
+.pricing-scroll tbody:last-child tr:last-child { border: 0 }
+.pricing-scroll th:first-child { width: 39%; text-align: left }
+.pricing-scroll thead, .pricing-scroll .pricing-group { background: #eaf1fb; font-size: 16px }
+.pricing-scroll th[scope=row] { font-weight: 550 }
+.pricing-scroll svg { display: inline-block; color: #067653; stroke-width: 2.25 }
+.pricing-scroll tbody tr:hover { background: #f7faff }
+.pricing-preview { margin-top: 18px; color: #0566b5 }
+.pricing .hiring-faq summary { min-height: 54px }
+
+@media (max-width: 1050px) {
+    .pricing-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 248px), 1fr)); gap: 14px }
+    .pricing-card li { font-size: 14px; gap: 7px }
+    .pricing-card .board-button { font-size: 14px; padding-inline: 10px }
+}
+@media (max-width: 870px) {
+    .pricing-grid { grid-template-columns: 1fr }
+    .pricing-card { display: grid; grid-template-columns: 1fr 1.2fr; gap: 12px 22px; align-items: center }
+    .pricing-rate { margin: 0 }
+    .pricing-card ul { grid-area: 1 / 2 / 3 / 3; padding: 0; border: 0 }
+    .pricing-card .board-button { grid-column: 1 / -1 }
+    .pricing-scroll :is(th, td) { padding: 12px 9px; font-size: 14px }
+}
+@media (max-width: 610px) {
+    .pricing .board-hero { padding-block: 24px 56px }
+    .pricing-options { margin-top: -30px }
+    .pricing-card { display: flex; align-items: stretch }
+    .pricing-card ul { border-top: 1px solid var(--line); padding-block: 14px 6px; gap: 10px }
+    .pricing-notes { text-align: left }
+    .pricing-notes p + p { margin-top: 6px }
+    .pricing-scroll :is(th, td) { font-size: 13px; padding: 12px 4px }
+    .pricing-scroll th:first-child { width: 40%; padding-left: 10px }
+    .pricing-scroll thead th:not(:first-child) { padding-inline: 1px; font-size: clamp(11px, 3.45vw, 13px) }
+}

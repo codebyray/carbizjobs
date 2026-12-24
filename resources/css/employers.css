@@ -5,6 +5,7 @@
 }
 .hiring .board-hero p { max-width: 535px }
 .hiring-actions, .hiring-actions a, .hiring-start .board-wrap { display: flex; align-items: center; gap: 24px }
+.hiring-actions { flex-wrap: wrap }
 .hiring-actions a { gap: 8px; font-weight: 600; min-height: 44px }
 .hiring-actions a + a:hover, .hiring-start p a { text-decoration: underline; text-underline-offset: 4px }
 .hiring-section { padding-block: clamp(36px, 4vw, 56px); color: var(--muted) }

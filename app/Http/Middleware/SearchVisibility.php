@@ -13,7 +13,7 @@ final class SearchVisibility
         $response = $next($request);
 
         $information = $request->routeIs('info.*') && ! config('information.'.substr($request->route()->getName(), 5).'.draft', false);
-        if (! $information && ! $request->routeIs('home', 'help.*', 'employers', 'jobs.index', 'jobs.department', 'jobs.listing', 'jobs.partner', 'jobs.show', 'jobs.place', 'jobs.category', 'candidates.show', 'companies.show', 'companies.index', 'sitemap', 'sitemap.jobs', 'robots')) {
+        if (! $information && ! $request->routeIs('home', 'help.*', 'employers', 'pricing', 'jobs.index', 'jobs.department', 'jobs.listing', 'jobs.partner', 'jobs.show', 'jobs.place', 'jobs.category', 'candidates.show', 'companies.show', 'companies.index', 'sitemap', 'sitemap.jobs', 'robots')) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         } elseif ($request->routeIs('jobs.partner') || ($request->routeIs('help.index') && $request->hasAny(['q', 'audience']))) {
             $response->headers->set('X-Robots-Tag', 'noindex, follow');

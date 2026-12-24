@@ -213,6 +213,12 @@ Run `php artisan migrate` to install the plan catalog, grant history and monthly
 - Each successful candidate introduction counts once against that company. Existing requests in the current month initialize its first count. Changing plans preserves usage. Counters reset on the first day of each month at 00:00 UTC. Existing sender rate limits and candidate contact preferences always apply.
 - Seats exclude the owner. Pending, unexpired invitations reserve seats. If capacity falls while invitations are outstanding, acceptance checks the remaining capacity against accepted members.
 
+### Public employer pricing
+
+The public `/pricing` page is linked from **For employers** and the footer. It uses the visible plan catalog, the current listing duration and promotion settings. Monthly is the default. Annual billing displays the full annual charge and any savings against twelve monthly payments. Hidden plans stay out of the comparison.
+
+Guests can register as employers for free. Signed-in employers with plan access can review a plan in **Plan and usage** with the selected billing period. Only the existing company checkout can start a subscription. Sales availability and recruiting limit enforcement are independent. Paused promotions hide the credit breakdown and one-time upgrade offers.
+
 ### Monthly promotion credits
 
 Each company has separate Featured, Highlighted and Bump allowances. **Admin → Subscription plans** sets the quantities. The company’s effective plan supplies the current limits, including complimentary grants and paid annual plans. Balances refresh on the first of each month at 00:00 UTC without a scheduled job. Unused credits expire. A plan change replaces the limit immediately and retains the company’s spending for the month. Remaining credits never go below zero.

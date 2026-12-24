@@ -26,6 +26,7 @@ test('public pages share the board navigation and highlight the current section'
         route('companies.index') => 'Companies',
         $job->employer->publicUrl() => 'Companies',
         route('employers') => 'For employers',
+        route('pricing') => 'For employers',
     ] as $url => $section) {
         Livewire::flushState();
         $response = $this->get($url)->assertOk();

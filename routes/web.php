@@ -54,6 +54,7 @@ use App\Http\Controllers\ListingImpressionController;
 use App\Http\Controllers\LiveJobOutboundController;
 use App\Http\Controllers\MessageReportController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PricingController;
 use App\Http\Controllers\PrivateMessageController;
 use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\SitemapController;
@@ -113,6 +114,7 @@ Route::domain($domain)->group(function () use ($domain) {
             ->middleware('throttle:20,1')->name('feedback');
     });
     Route::view('/employers', 'employers')->name('employers');
+    Route::get('/pricing', PricingController::class)->name('pricing');
     Route::view('/', 'welcome')->name('home');
     Route::view('/jobs', 'welcome')->name('jobs.index');
     Route::get('/jobs/department/{department}', function (string $department) {

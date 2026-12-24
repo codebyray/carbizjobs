@@ -44,8 +44,18 @@ final class SubscriptionPlan extends Model
 
     public function price(bool $annual = false): string
     {
-        $cents = $annual ? $this->annual_cents : $this->monthly_cents;
+        return self::usd($annual ? $this->annual_cents : $this->monthly_cents);
+    }
 
+    public function annualSavings(): ?string
+    {
+        $difference = 12 * $this->monthly_cents - $this->annual_cents;
+
+        return $difference > 0 ? self::usd($difference) : null;
+    }
+
+    private static function usd(int $cents): string
+    {
         return '$'.number_format($cents / 100, $cents % 100 ? 2 : 0);
     }
 }

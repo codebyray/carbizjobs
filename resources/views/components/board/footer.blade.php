@@ -14,9 +14,10 @@
                     <a href="{{ route('candidates.index') }}">Candidates</a>
                 @endif
                 <a href="{{ route('employers') }}">For employers</a>
+                <a href="{{ route('pricing') }}">Employer pricing</a>
                 @guest
                     @if (\App\Models\PlatformSetting::option('employer_registration') || \App\Models\PlatformSetting::option('candidate_registration'))
-                        <a href="{{ route('register', request()->routeIs('employers') ? ['role' => 'employer'] : []) }}">Create account</a>
+                        <a href="{{ route('register', request()->routeIs('employers', 'pricing') && \App\Models\PlatformSetting::option('employer_registration') ? ['role' => 'employer'] : []) }}">Create account</a>
                     @endif
                 @endguest
             </nav>
