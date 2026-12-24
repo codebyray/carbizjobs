@@ -1,0 +1,135 @@
+.employer-landing .board-hero { padding-block: clamp(42px, 4.5vw, 68px) }
+.employer-landing h1 { font-size: clamp(42px, 4.35vw, 64px) }
+.employer-landing .board-hero p { max-width: 510px; line-height: 1.6 }
+.employer-landing .hiring-actions { gap: 12px; flex-direction: row; align-items: center }
+.employer-landing .hiring-actions .board-button { min-height: 48px; padding-inline: 24px; font-size: 16px }
+.employer-landing .hiring-actions p { margin: 0 }
+.hiring-actions .hiring-secondary { --button-primary: #304b6c }
+.hiring-benefits, .hiring-benefits li, .hiring-help { display: flex; align-items: center; gap: 7px }
+.hiring-benefits { flex-wrap: wrap; gap: 6px 20px; font-size: 14px; margin-top: 18px; color: #dbeafb }
+.hiring-benefits svg { color: #72c6ff }
+.hiring-help { width: fit-content; margin-top: 14px; color: #0668bc; font-weight: 600 }
+.hiring-help:hover { text-decoration: underline }
+.hiring-team { background: #10284a; color: white }
+.hiring-team .board-wrap { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding-block: 36px }
+.hiring-team h2 svg { color: #73c9ff }
+.hiring-team p { max-width: 620px; margin-top: 9px; color: #d5e4f7; line-height: 1.65 }
+.hiring-team strong { color: white }
+.hiring-team .board-wrap > div + div { text-align: right; flex: none }
+.hiring-team .board-wrap > div + div p { margin: 0 0 12px }
+
+/* Public employer tool previews */
+.hiring-tour { background: white }
+.tour-layout { display: grid; grid-template-columns: 26% minmax(0, 1fr); gap: 4%; align-items: start; margin-top: 28px }
+.tour-layout fieldset { display: grid; gap: 6px; min-width: 0 }
+.tour-layout label {
+    position: relative; display: flex; align-items: center; gap: 13px; padding: 14px 16px; min-height: 56px;
+    background: #f4f7fb; border-radius: 11px; color: #2c415d; font-size: 16px; font-weight: 650; cursor: pointer;
+}
+.tour-layout label svg { flex: none }
+.tour-layout label svg:last-child { margin-left: auto }
+.tour-layout label:hover { background: #e6f2ff }
+.tour-layout label:has(:checked) { background: #076cc2; color: white }
+.tour-layout label:has(:focus-visible) { outline: 3px solid #399fee; outline-offset: 2px }
+.tour-window {
+    color: var(--ink); background: #f2f6fc; border: 1px solid var(--line); border-radius: 17px;
+    box-shadow: 0 8px 22px #0715290a; min-width: 0; overflow: hidden;
+}
+.tour-job, .tour-person, .tour-content h3, .tour-query, .tour-board h3, .tour-times small { display: flex; align-items: center; gap: 10px }
+.tour-job { background: #10284a; color: white; gap: 12px; padding: 15px 22px }
+.tour-job img { border-radius: 9px; flex: none }
+.tour-job strong { font-size: 17px; letter-spacing: -.02em }
+.tour-job small, .tour-person small { font-size: 13px; display: block; color: #c5d9f4 }
+.tour-job > span { margin-left: auto; background: #223f65; border-radius: 7px; color: #d6eaff; padding: 4px 9px; font-size: 12px; font-weight: 650 }
+.tour-window section { display: none }
+.tour-layout:has([value=pipeline]:checked) #tour-pipeline,
+.tour-layout:has([value=apply]:checked) #tour-apply,
+.tour-layout:has([value=search]:checked) #tour-search,
+.tour-layout:has([value=messages]:checked) #tour-messages,
+.tour-layout:has([value=interviews]:checked) #tour-interviews,
+.tour-layout:has([value=analytics]:checked) #tour-analytics { display: block }
+.tour-window section > p { min-height: 80px; padding: 16px 22px; border-top: 1px solid var(--line); background: white; color: #405774; line-height: 1.55 }
+.tour-window section > p a { color: #0668bc; font-weight: 650 }
+.tour-window section > p a:hover { text-decoration: underline }
+.tour-board, .tour-times, #tour-analytics dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px }
+.tour-board, .tour-content { min-height: 242px; padding: 20px 22px }
+.tour-board > div { --tint: #e1efff; --tone: #075eac }
+.tour-board > div:nth-child(2) { --tint: #f0eaff; --tone: #6542b1 }
+.tour-board > div:last-child { --tint: #daf6ee; --tone: #047451 }
+.tour-window h3 { font-size: 14px; font-weight: 650 }
+.tour-board h3 { gap: 7px; margin-bottom: 12px }
+.tour-board h3::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--tone) }
+.tour-board h3 span { background: var(--tint); color: var(--tone); font-size: 12px; padding: 1px 6px; border-radius: 6px }
+.tour-person, .tour-answer, .tour-times > div { background: white; border: 1px solid var(--line); border-radius: 11px; padding: 13px }
+.tour-person { font-size: 14px; box-shadow: 0 2px 4px #10284a04 }
+.tour-person + .tour-person { margin-top: 10px }
+.tour-person > span {
+    border-radius: 50%; width: 34px; height: 34px; display: grid; place-items: center; flex: none;
+    color: var(--tone, #075eac); background: var(--tint, #e1efff); font-size: 12px; font-weight: 700;
+}
+.tour-person small, .tour-content > small { color: var(--muted) }
+.tour-person svg { margin-left: auto; color: var(--blue) }
+.tour-content { max-width: 670px; margin: auto; font-size: 14px }
+.tour-answer { margin-top: 12px }
+.tour-answer p { margin-top: 4px; color: #405774 }
+.tour-query { margin-bottom: 12px; font-weight: 650 }
+.tour-query span { padding-left: 12px; border-left: 1px solid #bccbdf }
+.tour-content h3 svg, .tour-times small { color: #067653 }
+#tour-messages .tour-content p { padding: 11px 14px; border-radius: 12px 12px 12px 0; background: white; margin-top: 14px; width: fit-content; max-width: 82% }
+#tour-messages .tour-content p:first-of-type { background: #076cc2; color: white; margin-left: auto; border-radius: 12px 12px 0 }
+.tour-times { margin-block: 18px 10px; text-align: center }
+.tour-times strong { display: block; font-size: 20px; margin: 5px 0 }
+.tour-times > div:first-child { background: #ecfff7; border-color: #6dc9a5 }
+.tour-times small { justify-content: center; gap: 3px; font-weight: 650 }
+.tour-chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; align-items: end; text-align: center; font-size: 12px; margin-top: 5px }
+.tour-chart span { display: block; width: 65%; margin: 3px auto; background: #1178ce; border-radius: 5px 5px 0 0 }
+#tour-analytics dl { margin-bottom: 10px; border-bottom: 1px solid var(--line); padding-bottom: 10px }
+#tour-analytics dt { color: var(--muted); font-size: 13px }
+#tour-analytics dd { font-size: 22px; font-weight: 700 }
+
+@media (max-width: 1050px) {
+    .tour-layout { gap: 20px; grid-template-columns: 220px minmax(0, 1fr) }
+    .tour-layout label { font-size: 15px; padding: 12px; gap: 8px }
+    .tour-person { padding: 10px; gap: 7px }
+    .tour-board { gap: 9px; padding-inline: 14px }
+    .tour-board .tour-person > span { display: none }
+    .hiring-team .board-wrap > div + div { flex: 0 1 300px }
+}
+@media (max-width: 840px) {
+    .tour-layout { grid-template-columns: 1fr; gap: 16px; margin-top: 18px }
+    .tour-layout fieldset { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+    .tour-layout label { min-height: 46px; padding: 10px; justify-content: center; text-align: center; font-size: 14px }
+    .tour-layout label svg:last-child { display: none }
+    .hiring-team .board-wrap { flex-direction: column; gap: 18px; align-items: start }
+    .hiring-team .board-wrap > div + div { flex: none; text-align: left }
+}
+@media (max-width: 640px) {
+    .employer-landing h1 { font-size: clamp(34px, 8vw, 46px); text-wrap: balance }
+    .employer-landing .hiring-actions .board-button { padding-inline: 14px; min-height: 44px; font-size: 14px }
+    .hiring-benefits { font-size: 12px; gap: 6px 12px }
+    .tour-layout fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .tour-layout label { font-size: 13px; justify-content: start; line-height: 1.25 }
+    .tour-layout label svg { width: 17px }
+    .tour-job, .tour-content, .tour-window section > p, .tour-board { min-height: 0; padding: 14px }
+    .tour-job { gap: 8px; line-height: 1.35 }
+    .tour-job img { display: none }
+    .tour-job strong { font-size: 15px }
+    .tour-job small { font-size: 12px; margin-top: 3px }
+    .tour-board { grid-template-columns: 1fr; gap: 12px }
+    .tour-board > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px }
+    .tour-board h3 { grid-column: 1 / -1; margin: 0 }
+    .tour-board .tour-person { margin-top: 0; padding: 8px; font-size: 13px }
+    .tour-board .tour-person small { font-size: 12px }
+    .tour-window section > p { font-size: 14px }
+    .tour-times, #tour-analytics dl { gap: 5px; font-size: 12px }
+    .tour-times > div { padding: 10px 2px; overflow-wrap: anywhere }
+    .tour-times small svg { display: none }
+    #tour-analytics dt { font-size: 12px; min-height: 36px }
+}
+@media (max-width: 370px) {
+    .employer-landing .hiring-actions .board-button { flex: 1; font-size: 13px; padding-inline: 5px; gap: 4px }
+    .hiring-benefits li { gap: 4px }
+    .hiring-tour h2 { text-wrap: balance }
+    .tour-layout label { font-size: 12px; padding: 8px; gap: 6px }
+    .tour-layout label svg { display: none }
+}

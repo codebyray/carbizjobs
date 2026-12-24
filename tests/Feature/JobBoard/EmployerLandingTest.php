@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\PromotionType;
+use App\Models\PlatformSetting;
+use App\Models\SubscriptionPlan;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Dom\HTMLDocument;
@@ -68,3 +70,57 @@ test('other accounts get guidance without a link to a restricted posting form', 
         ->assertSee(route('logout'))->assertDontSee(route('employer.listings.create'))
         ->assertDontSee(route('register', ['role' => 'employer']));
 })->with(['candidate', 'admin']);
+
+test('the hiring tour connects each control to a fictional preview without creating recruiting activity', function () {
+    $response = $this->get($this->url)->assertOk()
+        ->assertSee('Example')->assertSee('Summit Motor Group')->assertSee('Hire as a team')
+        ->assertSee('team notes')->assertSee('Browse candidates')->assertSee('Job views by day')
+        ->assertSee('accepted your contact request')->assertSee('Offer extended')->assertSee('Resume attached')
+        ->assertSee('Shop interview')->assertDontSee(route('employer.applicants.index'));
+    $page = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+    $controls = $page->querySelectorAll('#hiring-tools input[name="tool"]');
+    expect($controls->length)->toBe(6)
+        ->and($page->querySelector('#hiring-tools input[checked]')->getAttribute('value'))->toBe('pipeline');
+
+    foreach ($controls as $control) {
+        $id = $control->getAttribute('aria-controls');
+        expect($id)->toBe('tour-'.$control->getAttribute('value'))
+            ->and($page->getElementById($id)->getAttribute('aria-label'))->toBe(trim($control->parentNode->textContent));
+    }
+    foreach (['application_submissions', 'pipeline_entries', 'contact_requests', 'private_messages', 'interviews', 'listing_views'] as $table) {
+        $this->assertDatabaseCount($table, 0);
+    }
+});
+
+test('employer plan pricing comes from the lowest visible paid plan only when subscriptions are available', function () {
+    config([
+        'promotions.subscriptions' => true,
+        'promotions.stripe_secret' => 'sk_test_fixture',
+        'promotions.webhook_secret' => 'whsec_fixture',
+    ]);
+    SubscriptionPlan::whereName('Pro')->update(['available' => false]);
+    SubscriptionPlan::whereName('Premium')->update(['monthly_cents' => 7150]);
+    $this->get($this->url)->assertOk()->assertSee('$71.50 per month')
+        ->assertDontSee('$29 per month')->assertSee(route('pricing'));
+    config(['promotions.subscriptions' => false]);
+    $this->get($this->url)->assertOk()->assertDontSee('Paid plans start at')->assertSee(route('pricing'));
+    config(['promotions.subscriptions' => true]);
+    SubscriptionPlan::where('is_free', false)->update(['available' => false]);
+    $this->get($this->url)->assertOk()->assertDontSee('Paid plans start at')->assertSee('Post a Job Free');
+    $this->assertDatabaseCount('plan_billings', 0);
+});
+
+test('the landing page respects directory, upgrade and registration switches while existing employers can still post', function () {
+    $settings = PlatformSetting::findOrFail(1);
+    $settings->forceFill(['options' => ['candidate_directory' => false, 'paid_upgrades' => false, 'employer_registration' => false]])->save();
+    $this->get($this->url)->assertOk()->assertDontSee('Candidate search')->assertDontSee('tour-search')
+        ->assertDontSee(route('candidates.index'))->assertDontSee('name="placement"', false)
+        ->assertDontSee('Post a Job Free')->assertDontSee(route('register', ['role' => 'employer']))
+        ->assertSee('Employer registration is temporarily paused')->assertSee(route('login'))->assertSee('Quick Apply');
+    $this->actingAs(User::factory()->create()->assignRole('employer'))->get($this->url)
+        ->assertSee('Post a Job Free')->assertSee(route('employer.listings.create'));
+    $settings->forceFill(['options' => ['posting' => false]])->save();
+    $this->get($this->url)->assertOk()->assertSee('New job postings are temporarily paused')
+        ->assertDontSee('Post a Job Free')->assertDontSee(route('employer.listings.create'))
+        ->assertSee(route('info.contact'))->assertSee(route('pricing'));
+});

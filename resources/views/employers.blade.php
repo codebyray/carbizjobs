@@ -1,45 +1,70 @@
 @php
     use App\Enums\PromotionType;
     use App\Models\JobListing;
+    use App\Models\PlatformSetting;
+    use App\Models\SubscriptionPlan;
+    use App\Services\StripeBilling;
     use App\Services\StripeCheckout;
 
     $days = JobListing::termDays();
+    $registrationPaused = auth()->guest() && ! PlatformSetting::option('employer_registration');
+    $paused = ! PlatformSetting::option('posting') || $registrationPaused;
     $postingUrl = auth()->guest()
         ? route('register', ['role' => 'employer'])
         : (auth()->user()->can(['employer-portal', 'jobs.own.create']) ? route('employer.listings.create') : null);
-    $paused = ! \App\Models\PlatformSetting::option('posting') || (auth()->guest() && ! \App\Models\PlatformSetting::option('employer_registration'));
-    $upgrades = \App\Models\PlatformSetting::option('paid_upgrades');
+    $upgrades = PlatformSetting::option('paid_upgrades');
+    $paidPlan = StripeBilling::selling() ? SubscriptionPlan::catalog()->where('is_free', false)->first() : null;
 @endphp
 <x-board.layout>
     <x-slot:head>
         <x-board.meta title="Post an automotive job for free" :canonical="route('employers')"
-            :description="'Hire technicians, service advisors, sales staff and more across the US. Post for '.$days.' days free and link directly to your application or job details page.'"/>
+            :description="'Hire technicians, service advisors and sales staff across the US. Post free for '.$days.' days, review Quick Apply applications and schedule interviews.'"/>
         <link rel="preload" href="{{ asset('images/automotive.webp') }}" as="image">
     </x-slot:head>
 
-    <main class="hiring">
+    <main class="hiring employer-landing">
         <section class="board-hero" style="--hero-image: url('{{ asset('images/automotive.webp') }}')">
             <div class="board-wrap">
-                <h1>Hire automotive talent.<span>Post for free.</span></h1>
-                <p>Reach technicians, service advisors and sales teams across the US. List your job for {{ $days }} days and accept applications here or link to your application or job details page.</p>
+                <h1>Hire for your dealership <span>or repair shop.</span></h1>
+                <p>Reach technicians, service advisors and sales professionals across the US. Collect resumes with Quick Apply or link to your application or job details page.</p>
                 <div class="hiring-actions">
                     @if ($paused)
-                        <p>New postings or registrations are temporarily paused.</p>
+                        <p>{{ $registrationPaused ? 'Employer registration is temporarily paused.' : 'New job postings are temporarily paused.' }}</p>
                     @elseif ($postingUrl)
                         <a class="board-button" href="{{ $postingUrl }}">Post a Job Free <flux:icon.arrow-right class="size-5"/></a>
                     @else
-                        <a class="board-button" href="#account">How to post <flux:icon.arrow-down class="size-5"/></a>
+                        <a class="board-button" href="#account">How to post <flux:icon.arrow-down class="size-4"/></a>
                     @endif
-                    <a href="{{ route('pricing') }}">Compare plans <flux:icon.arrow-right class="size-4"/></a>
-                    @if ($upgrades) <a href="#pricing">Compare upgrades <flux:icon.arrow-down class="size-4"/></a> @endif
+                    <a class="board-button hiring-secondary" href="{{ route('pricing') }}">Compare plans</a>
+                </div>
+                <ul class="hiring-benefits">
+                    <li><flux:icon.check-circle class="size-4"/> Free for {{ $days }} days</li>
+                    <li><flux:icon.check-circle class="size-4"/> No credit card required</li>
+                </ul>
+            </div>
+        </section>
+
+        <x-board.hiring-tour :directory="PlatformSetting::option('candidate_directory')"/>
+
+        <section class="hiring-team">
+            <div class="board-wrap">
+                <div>
+                    <h2><flux:icon.user-group class="size-6"/> Hire as a team</h2>
+                    <p>Invite a service manager to view your pipeline or let a recruiter move candidates and add team notes. Teammates can’t see your private messages or billing details.</p>
+                </div>
+                <div>
+                    @if ($paidPlan)
+                        <p>Paid plans start at <strong>{{ $paidPlan->price() }} per month</strong> per company.</p>
+                    @endif
+                    <a class="board-button" href="{{ route('pricing') }}">Compare plans <flux:icon.arrow-right class="size-4"/></a>
                 </div>
             </div>
         </section>
 
         @if ($upgrades)
         <section class="board-wrap hiring-section" id="pricing">
-            <h2>Listing options</h2>
-            <p>Preview each option below. You can upgrade a free listing once it goes live.</p>
+            <h2>Give your job more visibility</h2>
+            <p>Compare upgrades for a live listing. Select an option to preview how it appears in search results.</p>
             <fieldset class="hiring-compare">
                 <legend class="sr-only">Preview a listing option</legend>
                 <div class="hiring-options">
@@ -88,9 +113,9 @@
                 </div>
             </fieldset>
             <div class="hiring-terms">
-                <p>Upgrades are one-time payments in USD. They don’t extend your {{ $days }}-day listing or renew automatically.</p>
+                <p>Use a matching plan credit or pay once in USD. Promotions don’t extend your {{ $days }}-day listing or renew automatically.</p>
                 @if (! StripeCheckout::enabled())
-                    <p>Paid upgrades are currently unavailable. You can still post for free.</p>
+                    <p>Paid upgrades are currently unavailable.</p>
                 @elseif (! StripeCheckout::live())
                     <p>Checkout is in test mode. No real charges will be made.</p>
                 @endif
@@ -110,27 +135,30 @@
                     <li>
                         <flux:icon.link class="size-6"/>
                         <h3>Add your opening</h3>
-                        <p>Enter the role, location and pay. Link to the specific job on your site, preview the listing and submit it.</p>
+                        <p>Enter the role, location and pay. Choose Quick Apply or add your application link, then preview and submit the listing.</p>
                     </li>
                     <li>
                         <flux:icon.chart-bar class="size-6"/>
-                        <h3>Track candidate interest</h3>
-                        <p>Once published, check your dashboard for unique viewers, saves and clicks. Applications go through your own hiring process.</p>
+                        <h3>Review your applicants</h3>
+                        <p>Track interest from your dashboard. For Quick Apply listings, review resumes and invite candidates to interview.</p>
                     </li>
                 </ol>
             </div>
         </section>
 
         <section class="board-wrap hiring-section hiring-faq" id="faq">
-            <h2>Frequently asked questions</h2>
+            <div>
+                <h2>Frequently asked questions</h2>
+                <a class="hiring-help" href="{{ route('help.index') }}">Visit the Help Center <flux:icon.arrow-right class="size-4"/></a>
+            </div>
             <div>
                 <details>
                     <summary>Do I need a credit card to post?</summary>
-                    <p>No. A standard listing is free for {{ $days }} days. @if ($upgrades) One-time upgrades and recruiting plans are optional. @endif</p>
+                    <p>No. A standard listing is free for {{ $days }} days. You can hire without a subscription.</p>
                 </details>
                 <details>
                     <summary>When does my listing go live?</summary>
-                    <p>{{ \App\Models\PlatformSetting::option('review_jobs') ? 'We review your company first, then each job individually.' : 'Approved companies can publish new jobs immediately.' }} Your {{ $days }} days start on publication. If we request changes, you can edit and resubmit from your dashboard.</p>
+                    <p>{{ PlatformSetting::option('review_jobs') ? 'We review your company first, then each job individually.' : 'Approved companies can publish new jobs immediately.' }} Your {{ $days }} days start on publication. If we request changes, you can edit and resubmit from your dashboard.</p>
                 </details>
                 <details>
                     <summary>Where do candidates apply?</summary>
@@ -148,15 +176,21 @@
                 @endif
                 <details>
                     <summary>Can I close or renew my job?</summary>
-                    <p>Close a filled job anytime to end the listing and its upgrades. After a listing expires, you can resubmit it for another free {{ $days }} days. Paid upgrades don’t carry over.</p>
+                    <p>Close a filled job anytime. After a listing expires, you can resubmit it for another free {{ $days }} days. @if ($upgrades) Paid upgrades don’t carry over. @endif</p>
                 </details>
             </div>
         </section>
         <section class="hiring-start" id="account">
             <div class="board-wrap">
                 @if ($paused)
-                        <p>New postings or registrations are temporarily paused.</p>
-                    @elseif ($postingUrl)
+                    <div>
+                        <h2>{{ $registrationPaused ? 'Employer registration is paused' : 'Job posting is paused' }}</h2>
+                        @guest
+                            <p>Already have an employer account? <a href="{{ route('login') }}">Sign in</a></p>
+                        @endguest
+                    </div>
+                    <a class="board-button" href="{{ route('info.contact') }}">Contact support</a>
+                @elseif ($postingUrl)
                     <div>
                         <h2>Ready to hire?</h2>
                         @guest
