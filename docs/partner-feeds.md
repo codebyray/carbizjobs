@@ -121,7 +121,7 @@ php artisan jobs:sync partner --enable
 php artisan jobs:sync
 ```
 
-Run only the commands for sources you intend to use. The final command refreshes enabled stored feeds. Laravel schedules that command every six hours. Keep `php artisan schedule:work` running during local development for automatic refreshes. In production run `php artisan schedule:run` every minute from the project directory. Manual sync and preview work without a queue worker.
+Run only the commands for sources you intend to use. The final command manually refreshes all enabled stored feeds and can spend credits. Laravel runs `jobs:sync --scheduled` every six hours. Local development skips The Jobs API by default. The other enabled stored feeds keep their schedules. Set `THEJOBSAPI_SCHEDULED_SYNC=true` only to opt into local automatic credit use, or set it to false to disable automatic imports in another environment. Run `herd composer workers` during local development. In production run `php artisan schedule:run` every minute from the project directory. Manual sync and preview work without a queue worker.
 
 A per-source lock prevents overlapping imports. Invalid snapshots or failed downloads leave the previous inventory in place. Check import history for errors. Only complete snapshots withdraw missing jobs by omission. Pausing a source, removing its configuration or going 36 hours without a successful update hides its imported listings. Resync to recover. Local demo jobs are independent of these commands.
 

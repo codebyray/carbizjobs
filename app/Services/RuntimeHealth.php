@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Laravel\Horizon\Contracts\MasterSupervisorRepository;
 use Throwable;
 
 final class RuntimeHealth
@@ -16,17 +17,31 @@ final class RuntimeHealth
     public function read(): array
     {
         $this->signals = DB::table('platform_signals')->get()->keyBy('name');
+        $redis = config('queue.default') === 'redis';
+        $workerAction = $redis ? 'Check Horizon and its worker processes.' : 'Check the default queue worker.';
         $checks = [
             'scheduler' => $this->pulse('scheduler', 'Scheduler', 'Run php artisan schedule:run every minute and check the cron log.'),
-            'worker' => $this->pulse(PlatformSignals::workerKey(), 'Queue worker', 'Check the supervisor for php artisan queue:work on the default queue.'),
+            'worker' => $this->pulse(PlatformSignals::workerKey(), 'Queue worker', $workerAction),
             'queue' => $this->queue(),
             'failed' => $this->failures(),
             'mail' => $this->mail(),
             'alerts' => $this->alerts(),
         ];
 
+        if ($redis) {
+            $checks['horizon'] = $this->horizon();
+            $queue = config('queue.connections.redis.alerts_queue');
+            if ($queue !== config('queue.connections.redis.queue')) {
+                $checks['alert_worker'] = $this->pulse(PlatformSignals::workerKey($queue), 'Job alert worker', $workerAction);
+                $checks['alert_queue'] = $this->queue($queue, 'Job alert queue');
+            }
+        }
+
         $tasks = [];
         foreach (PlatformSignals::TASKS as $name => [$label, $cadence, $minutes]) {
+            if ($name === 'horizon:snapshot' && ! $redis) {
+                continue;
+            }
             $signal = $this->signals->get($name);
             $state = $this->status($signal, $minutes);
             $tasks[$name] = [
@@ -68,9 +83,28 @@ final class RuntimeHealth
         return compact('label', 'state', 'detail', 'action');
     }
 
-    private function queue(): array
+    private function horizon(): array
     {
-        $label = 'Default queue';
+        $label = 'Horizon';
+        $action = 'Check php artisan horizon:status and the supervisor logs.';
+        try {
+            $masters = collect(app(MasterSupervisorRepository::class)->all());
+            $state = match (true) {
+                $masters->isEmpty() => 'Inactive',
+                $masters->contains('status', 'paused') => 'Paused',
+                default => 'Healthy',
+            };
+            $detail = $masters->count() === 1 ? '1 supervisor instance' : $masters->count().' supervisor instances';
+        } catch (Throwable) {
+            $state = 'Unavailable';
+            $detail = 'Horizon status could not be read';
+        }
+
+        return compact('label', 'state', 'detail', 'action');
+    }
+
+    private function queue(?string $name = null, string $label = 'Default queue'): array
+    {
         $driver = config('queue.connections.'.config('queue.default').'.driver');
         $action = 'Check the queue connection and worker capacity.';
         if (! in_array($driver, ['database', 'redis'], true)) {
@@ -81,10 +115,10 @@ final class RuntimeHealth
         }
         try {
             $queue = Queue::connection();
-            $pending = $queue->pendingSize();
-            $reserved = $queue->reservedSize();
-            $delayed = $queue->delayedSize();
-            $oldest = $pending ? $queue->creationTimeOfOldestPendingJob() : null;
+            $pending = $queue->pendingSize($name);
+            $reserved = $queue->reservedSize($name);
+            $delayed = $queue->delayedSize($name);
+            $oldest = $pending ? $queue->creationTimeOfOldestPendingJob($name) : null;
             $late = $oldest && $oldest <= now()->subMinutes(10)->timestamp;
             $state = $late ? 'Backlog' : 'Healthy';
             $detail = "$pending ready · $reserved reserved · $delayed delayed";

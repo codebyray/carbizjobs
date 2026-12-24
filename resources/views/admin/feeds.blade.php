@@ -51,6 +51,9 @@
                         <p>Last successful sync · {{ $source->last_synced_at?->format('M j, Y · g:i A T') ?? 'Never' }}</p>
                     </div>
                 @endif
+                @if (!config("job-feeds.$slug.scheduled", true))
+                    <p>Manual sync only. Automatic imports are off in this environment.</p>
+                @endif
                 @if ($api)
                     <div>
                         <div class="em-row justify-between">
@@ -106,5 +109,5 @@
         @endforelse
     </div>
     {{ $runs->links() }}
-    <p>Enabled imports refresh every six hours when the Laravel scheduler is running. Listings are hidden after 36 hours without a successful sync.</p>
+    <p>Enabled automatic imports refresh every six hours when the Laravel scheduler is running. Listings are hidden after 36 hours without a successful sync.</p>
 </x-employer.layout>

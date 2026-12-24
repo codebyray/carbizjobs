@@ -6,6 +6,7 @@ return array_filter([
         'name' => 'The Jobs API',
         'alerts' => true,
         'driver' => 'thejobsapi',
+        'scheduled' => env('THEJOBSAPI_SCHEDULED_SYNC', env('APP_ENV') !== 'local'),
         'token' => env('THEJOBSAPI_KEY'),
         'website' => 'https://thejobsapi.com',
     ],

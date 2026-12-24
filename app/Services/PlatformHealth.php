@@ -48,7 +48,7 @@ final class PlatformHealth
         $issues = [];
         foreach ([$checks, $tasks, $feeds, $reviews] as $section) {
             foreach ($section as $key => $row) {
-                if (self::needsAttention($row) || (in_array($key, ['scheduler', 'worker'], true) && $row['state'] === 'Waiting')) {
+                if (self::needsAttention($row) || (in_array($key, ['scheduler', 'worker', 'alert_worker'], true) && $row['state'] === 'Waiting')) {
                     $issues[] = $row;
                 }
             }
@@ -73,6 +73,7 @@ final class PlatformHealth
                 $run?->status === 'running' && $run->started_at->lte(now()->subMinutes(15)) => 'Stalled',
                 $last && $last->lte(now()->subHours(JobSource::MAX_AGE_HOURS)) => 'Stale',
                 $run?->status === 'running' => 'Running',
+                ! config("job-feeds.{$source->slug}.scheduled", true) => 'Manual',
                 ! $last => 'Never synced',
                 $last->lte(now()->subHours(12)) => 'Overdue',
                 default => 'Healthy',
@@ -83,7 +84,11 @@ final class PlatformHealth
             }
             $feeds[$source->slug] = [
                 'label' => $source->name, 'state' => $state,
-                'detail' => $state === 'On demand' ? 'No scheduled imports' : $freshness,
+                'detail' => match ($state) {
+                    'On demand' => 'No scheduled imports',
+                    'Manual' => 'Manual sync only · '.$freshness,
+                    default => $freshness,
+                },
                 'action' => $state === 'Unconfigured' ? 'Check the feed configuration and credentials.' : 'Check recent imports and provider limits before syncing again.',
                 'url' => $configured ? route('admin.feeds.show', $source->slug) : null,
             ];
@@ -94,7 +99,7 @@ final class PlatformHealth
 
     private static function needsAttention(array $row): bool
     {
-        return ! in_array($row['state'], ['Healthy', 'Waiting', 'On demand', 'Running'], true);
+        return ! in_array($row['state'], ['Healthy', 'Waiting', 'On demand', 'Manual', 'Running'], true);
     }
 
     public function notify(): void

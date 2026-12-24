@@ -15,6 +15,7 @@ final class PlatformSignals
         'accounts:reinstate' => ['Suspension expiry', 'Every minute', 5],
         'notifications:deliver' => ['Portal email', 'Every minute', 5],
         'support:automate' => ['Support automations', 'Every 15 minutes', 35],
+        'horizon:snapshot' => ['Horizon metrics', 'Every 5 minutes', 12],
         'jobs:alerts' => ['Job alerts', 'Every minute', 5],
         'notifications:remind' => ['Reminders', 'Hourly', 125],
         'jobs:sync' => ['Partner imports', 'Every 6 hours', 735],
@@ -34,30 +35,32 @@ final class PlatformSignals
         }
     }
 
-    public static function workerKey(): string
+    public static function workerKey(?string $queue = null): string
     {
         $connection = config('queue.default');
 
-        return 'worker:'.sha1($connection.':'.config("queue.connections.$connection.queue", 'default'));
+        return 'worker:'.sha1($connection.':'.($queue ?? config("queue.connections.$connection.queue", 'default')));
     }
 
     public static function worker(Looping $event): void
     {
         static $last = [];
         $connection = config('queue.default');
-        $queue = config("queue.connections.$connection.queue", 'default');
-        if ($event->connectionName !== $connection || ! in_array($queue, explode(',', $event->queue ?: $queue), true)) {
+        if ($event->connectionName !== $connection) {
             return;
         }
+        $default = config("queue.connections.$connection.queue", 'default');
+        $queues = $connection === 'redis' ? [$default, config('queue.connections.redis.alerts_queue')] : [$default];
 
         // Idle daemon workers loop several times a minute. Limit writes per process.
-        $key = self::workerKey();
-        $time = now()->timestamp;
-        if (isset($last[$key]) && $time >= $last[$key] && $time - $last[$key] < 30) {
-            return;
+        foreach (array_intersect($queues, explode(',', $event->queue ?: $default)) as $queue) {
+            $key = self::workerKey($queue);
+            $time = now()->timestamp;
+            if (! isset($last[$key]) || $time >= $last[$key] + 30 || $time < $last[$key]) {
+                $last[$key] = $time;
+                self::record($key);
+            }
         }
-        $last[$key] = $time;
-        self::record($key);
     }
 
     public static function record(string $name, bool $successful = true): void

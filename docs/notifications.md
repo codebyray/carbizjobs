@@ -83,7 +83,7 @@ Only eligible Quick Apply applicants for the same listing receive a decision. Th
 
 ## Operations
 
-Apply migrations, use a persistent queue connection and configure the mail transport. Run the Laravel scheduler every minute and supervise `php artisan queue:work`. Restart workers after releases. Use a development mail catcher locally.
+Apply migrations, set `QUEUE_CONNECTION=redis` and configure the mail transport. Use `herd composer workers` and a mail catcher locally. In production, schedule Laravel every minute and supervise `php artisan horizon` as described in the [launch checklist](launch.md). The default queue handles portal and support email. The alerts queue handles saved searches and employer follows. Job-specific attempts and backoffs still apply.
 
 | Command | Behavior |
 | --- | --- |

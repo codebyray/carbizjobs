@@ -17,6 +17,10 @@ Artisan::command('inspire', function () {
 
 Schedule::call(fn () => PlatformSignals::record('scheduler'))->everyMinute()->name('health:heartbeat');
 
+if (config('queue.default') === 'redis') {
+    Schedule::command('horizon:snapshot')->name('horizon:snapshot')->everyFiveMinutes()->withoutOverlapping(5);
+}
+
 Schedule::command('support:automate')->name('support:automate')->everyFifteenMinutes()->withoutOverlapping();
 
 Schedule::call(fn () => SupportTicket::purgeUnverified())->name('support:purge-unverified')->hourly()->withoutOverlapping();
@@ -58,7 +62,7 @@ Schedule::call(fn () => DB::table('search_daily_totals')
     ->where('day', '<', now('UTC')->subDays(179)->toDateString())->delete())
     ->dailyAt('03:45')->name('search-demand:prune')->withoutOverlapping();
 
-Schedule::command('jobs:sync')->name('jobs:sync')->everySixHours()->withoutOverlapping(45);
+Schedule::command('jobs:sync --scheduled')->name('jobs:sync')->everySixHours()->withoutOverlapping(45);
 
 Schedule::call(function () {
     JobSource::whereIn('slug', array_keys(config('job-feeds')))->eachById(function ($source) {

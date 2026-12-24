@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 
 class SyncPartnerJobs extends Command
 {
-    protected $signature = 'jobs:sync {source?} {--enable : Enable one configured source after a successful import} {--preview : Validate without writing}';
+    protected $signature = 'jobs:sync {source?} {--enable : Enable one configured source after a successful import} {--preview : Validate without writing} {--scheduled : Respect each provider’s automatic import setting}';
 
     protected $description = 'Refresh enabled automotive feeds or import a specified source';
 
@@ -26,6 +26,11 @@ class SyncPartnerJobs extends Command
             ->whereIn('slug', array_keys(array_filter(config('job-feeds'), fn ($feed) => $feed['driver'] !== 'live')))->pluck('slug')->all();
         $result = self::SUCCESS;
         foreach ($sources as $source) {
+            if ($this->option('scheduled') && ! config("job-feeds.$source.scheduled", true)) {
+                $this->info($source.' · manual sync only');
+
+                continue;
+            }
             try {
                 $run = $sync->run($source, $this->option('enable'), $this->option('preview'));
                 $this->info(sprintf('%s %s · %d eligible · %d skipped · %d withdrawn',

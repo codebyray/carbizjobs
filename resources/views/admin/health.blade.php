@@ -5,7 +5,14 @@
                 <h1>Platform health</h1>
                 <p>Checked {{ now('UTC')->format('M j, Y · H:i:s') }} UTC</p>
             </div>
-            <a class="em-btn" href="{{ route('admin.analytics.health', ['days' => $days]) }}"><flux:icon.arrow-path class="size-4"/> Refresh checks</a>
+            <div class="em-row">
+                @can('viewHorizon')
+                    <a class="em-btn primary" href="{{ route('horizon.index') }}" target="_blank" rel="noopener">
+                        <flux:icon.queue-list class="size-4"/> Horizon <flux:icon.arrow-up-right class="size-4"/>
+                    </a>
+                @endcan
+                <a class="em-btn" href="{{ route('admin.analytics.health', ['days' => $days]) }}"><flux:icon.arrow-path class="size-4"/> Refresh checks</a>
+            </div>
         </div>
         @include('admin.analytics-tabs')
 

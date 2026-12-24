@@ -27,7 +27,12 @@ final class SendJobAlert implements ShouldBeUnique, ShouldQueue
 
     public int $uniqueFor = 3600;
 
-    public function __construct(public int $alertId) {}
+    public function __construct(public int $alertId)
+    {
+        if (config('queue.default') === 'redis') {
+            $this->onQueue(config('queue.connections.redis.alerts_queue'));
+        }
+    }
 
     public function uniqueId(): string
     {

@@ -4,7 +4,7 @@ A U.S. automotive job board built with Laravel 13, Livewire 4, Flux, Tailwind CS
 
 ## Local development
 
-Use the latest PHP 8.5 patch, Composer 2, Node.js 22.12+ and npm. Enable PDO SQLite for the test suite. Install the matching PDO driver if using MySQL locally.
+Use PHP 8.5 with PCNTL and POSIX, Composer 2, Redis, Node.js 22.12+ and npm. Enable PDO SQLite for the test suite. Install the matching PDO driver if using MySQL locally.
 
 With **Laravel Herd**, run the following from this project directory to select PHP 8.5 for this site and check the active version.
 
@@ -16,6 +16,20 @@ herd composer --version
 
 If your shell uses a different PHP version, prefix the PHP and Composer commands below with `herd`, for example `herd php artisan migrate` and `herd composer test`. When Herd serves the site, use `npm run dev` for frontend changes.
 
+### Background work in Warp
+
+Start Redis and your local mail catcher. In a separate Warp tab in the project, run the following command.
+
+```sh
+herd composer workers
+```
+
+This starts Horizon and the Laravel scheduler in the foreground using the Herd PHP binary. Leave the tab open during development. Ctrl+C stops both. Restart after changes to PHP code, dependencies or configuration. If your shell already selects PHP 8.5, `composer workers` works too. The full `composer dev` command already includes both processes, so use just one of these commands.
+
+Horizon reserves a worker for the default queue (account and support email) and one for job alerts. **Analytics → Platform health → Horizon** opens the queue dashboard on the admin host at `/horizon` or at `/admin/horizon` in single-host mode. The dashboard and API require a verified, active administrator with reporting and settings permissions. Staff two-factor rules apply locally too. Use `php artisan horizon:status`, `php artisan horizon:supervisors` and `php artisan health:check` to check the processes. The scheduler starts work at the next minute boundary. Horizon metrics refresh every five minutes.
+
+The scheduler processes pending mail and runs normal application maintenance. Local automatic imports from The Jobs API are disabled by default. Manual sync and preview can spend credits.
+
 On a **fresh checkout**, run these commands.
 
 ```sh
@@ -25,7 +39,7 @@ composer setup
 composer dev
 ```
 
-Setup installs locked dependencies, copies the example environment if needed, generates an application key, migrates and seeds the database, and builds assets. The example uses MySQL and Redis. Create the database and replace the example credentials first. For a lightweight setup, use SQLite with a local database file, remove DB_DATABASE, and set SESSION_DRIVER and QUEUE_CONNECTION to database. For Herd, set APP_URL to the site’s exact HTTPS address. The project version files select Node 24 and PHP 8.5.
+Setup installs locked dependencies, copies the example environment if needed, generates an application key, migrates and seeds the database, and builds assets. The example uses MySQL and Redis. Create the database and replace the example credentials first. For a lightweight database setup, use SQLite with a local database file and remove DB_DATABASE. Keep QUEUE_CONNECTION=redis for Horizon. For Herd, set APP_URL to the site’s exact HTTPS address. The project version files select Node 24 and PHP 8.5.
 
 For an **existing installation**, preserve the application key and local environment. Use composer install, npm ci, php artisan migrate and npm run build. The bundled Predis client supports Redis sessions, queues and cache without a PHP extension.
 
@@ -286,7 +300,7 @@ Run `php artisan migrate` for provider management. See [Partner feed setup](docs
 
 Preview the federal feed with `php artisan jobs:sync usajobs --preview`. To publish eligible results, run `php artisan jobs:sync usajobs --enable` or use **Partner feeds** in the admin portal. Each source can be paused independently.
 
-Enabled feeds refresh every six hours when the Laravel scheduler runs. Use `php artisan schedule:work` locally and run `php artisan schedule:run` every minute in production. Imported jobs disappear after 36 hours without a successful refresh.
+Enabled automatic feeds refresh every six hours when the Laravel scheduler runs. Use `herd composer workers` locally and run `php artisan schedule:run` every minute in production. Imported jobs disappear after 36 hours without a successful refresh.
 
 ## Notifications, renewal and reporting
 
@@ -478,7 +492,7 @@ Run `php artisan migrate` and restart the queue workers before accepting follows
 
 Verified candidates can bookmark public direct and imported listings and revisit them from the dashboard or `/saved-jobs` on the app host. An unavailable job stays removable without revealing its previous details. Create an instant, daily or weekly alert from a board search, or visit `/job-alerts` to edit, test, pause, resume or delete an alert. Weekly is the default. The live preview counts currently eligible listings before you save. A confirmed test email goes only to the verified account address and includes up to ten current matches. It works even if there are no matches or regular delivery is off. Tests leave delivery settings, statistics and duplicate checks unchanged.
 
-Run `php artisan migrate` and configure the mail transport and public, app and admin URLs. Keep a queue worker (`php artisan queue:work`) and the Laravel scheduler running. The scheduler checks for due alerts every minute. Use `php artisan jobs:alerts --dry-run` to count due alerts without queueing messages. The normal `jobs:alerts` command queues due checks and can send real mail. Use a local mail catcher during development.
+Run `php artisan migrate` and configure the mail transport and public, app and admin URLs. Keep Horizon and the Laravel scheduler running. The scheduler checks for due alerts every minute. Use `php artisan jobs:alerts --dry-run` to count due alerts without queueing messages. The normal `jobs:alerts` command queues due checks and can send real mail. Use a local mail catcher during development.
 
 Instant alerts group new matches at the next minute check. Imports become eligible after they reach the board. Daily and weekly alerts accept a preferred local time in a US time zone. The first daily check uses the next occurrence of that time, and weekly checks begin on the same weekday next week. Leaving the time blank keeps automatic delivery one day or one week after creation. Changing the search or resuming resets the window. Only new matches trigger a notification. When email is enabled, the digest includes up to ten listings, direct jobs first. The full search opens on the board. Alerts use stored results from The Jobs API and USAJOBS without requesting fresh data. Live searches and demo listings are excluded. Enable `PARTNER_FEED_ALERTS=true` only for an approved feed that allows email distribution. Each signed unsubscribe link opens a confirmation page and pauses one alert.
 

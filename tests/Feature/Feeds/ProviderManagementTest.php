@@ -56,6 +56,23 @@ test('The Jobs API stays disabled until explicitly configured and activated', fu
     $this->assertDatabaseCount('job_sources', 0);
 });
 
+test('scheduled imports skip manual providers without spending credits or disabling manual sync', function () {
+    config(['job-feeds.thejobsapi.scheduled' => false]);
+    $source = JobSource::provider('thejobsapi');
+    $source->forceFill(['is_enabled' => true, 'last_synced_at' => now()->subDay()])->save();
+    $this->artisan('jobs:sync --scheduled')->expectsOutputToContain('manual sync only')->assertSuccessful();
+    Http::assertNothingSent();
+    $this->assertDatabaseCount('job_import_runs', 0);
+    expect($source->fresh()->is_enabled)->toBeTrue();
+    ($this->admin)();
+    $this->get(route('admin.feeds.index'))->assertOk()->assertSee('Manual sync only');
+    $this->get(route('admin.analytics.health'))->assertOk()->assertSee('Manual sync only');
+    // Existing imports check expired IDs before requesting new openings.
+    Http::fakeSequence()->push([])->push([$this->record]);
+    $this->artisan('jobs:sync thejobsapi')->assertSuccessful();
+    $this->assertDatabaseCount('external_jobs', 1);
+});
+
 test('preview uses credits without storing job data and shows a sanitized sample', function () {
     Http::fakeSequence()->push([$this->record], 200, ['x-jobs-remaining' => '9999', 'x-requests-remaining' => '4999', 'x-period-end' => '2027-01-15T00:00:00Z']);
     ($this->admin)();
