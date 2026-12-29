@@ -6,6 +6,7 @@ use App\Models\PlanBilling;
 use App\Services\BoardNotices;
 use App\Services\StripeBilling;
 use App\Services\StripeCheckout;
+use App\Services\SubscriptionHistory;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Stripe\Checkout\Session;
@@ -255,6 +256,7 @@ final class SyncPlanBilling
             }
             $record->forceFill($changes);
             if ($record->isDirty()) {
+                SubscriptionHistory::record($record);
                 $record->revision++;
             }
             $record->synced_at = now();

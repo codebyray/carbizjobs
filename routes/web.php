@@ -115,6 +115,8 @@ Route::domain($domain)->group(function () use ($domain) {
     });
     Route::view('/employers', 'employers')->name('employers');
     Route::get('/pricing', PricingController::class)->name('pricing');
+    Route::post('/pricing/engagement', [PricingController::class, 'engagement'])
+        ->middleware('throttle:20,1,pricing-')->name('pricing.engagement');
     Route::view('/', 'welcome')->name('home');
     Route::view('/jobs', 'welcome')->name('jobs.index');
     Route::get('/jobs/department/{department}', function (string $department) {
@@ -505,6 +507,8 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
             ->middleware('can:reports.view')->name('analytics.search');
         Route::get('analytics/health', [AdminAnalyticsController::class, 'health'])
             ->middleware(['can:reports.view', 'can:settings.manage'])->name('analytics.health');
+        Route::get('analytics/conversions', [AdminAnalyticsController::class, 'conversions'])
+            ->middleware(['can:reports.view', 'can:subscriptions.manage'])->name('analytics.conversions');
         Route::get('analytics/subscriptions', [AdminAnalyticsController::class, 'subscriptions'])
             ->middleware(['can:reports.view', 'can:subscriptions.manage'])->name('analytics.subscriptions');
         Route::get('analytics/revenue', [AdminAnalyticsController::class, 'revenue'])

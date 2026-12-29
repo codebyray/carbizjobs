@@ -6,15 +6,19 @@ use App\Enums\PromotionType;
 use App\Models\JobListing;
 use App\Models\PlatformSetting;
 use App\Models\SubscriptionPlan;
+use App\Services\ConversionVisits;
 use App\Services\StripeBilling;
 use App\Services\StripeCheckout;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 
 final class PricingController
 {
     public function __invoke(Request $request): View
     {
+        rescue(fn () => ConversionVisits::pricing($request));
         $user = $request->user();
         $plans = SubscriptionPlan::catalog()->get();
         $features = SubscriptionPlan::FEATURES;
@@ -37,5 +41,13 @@ final class PricingController
             'canPost' => $user?->can(['employer-portal', 'jobs.own.create']),
             'canReview' => $user?->can(['employer-portal', 'subscription.own.view', 'company.own.view']),
         ]);
+    }
+
+    public function engagement(Request $request): Response
+    {
+        $input = $request->validate(['action' => ['required', Rule::in(ConversionVisits::ACTIONS)]]);
+        ConversionVisits::engage($request, $input['action']);
+
+        return response()->noContent();
     }
 }

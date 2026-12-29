@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Services\AdminDigest;
+use App\Services\ConversionAnalytics;
 use App\Services\ListingHealthTrends;
 use App\Services\PlatformAnalytics;
 use App\Services\PlatformHealth;
@@ -55,6 +56,11 @@ final class AnalyticsController
         $trends = $admin->can(['jobs.view', 'jobs.moderate', 'employers.view']) ? ListingHealthTrends::report($days) : [];
 
         return view('admin.health', $health->snapshot($admin) + $trends + ['days' => $days]);
+    }
+
+    public function conversions(Request $request): View
+    {
+        return view('admin.conversions', (new ConversionAnalytics($this->days($request)))->report());
     }
 
     public function subscriptions(Request $request): View

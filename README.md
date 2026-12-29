@@ -361,6 +361,17 @@ Open **Analytics → Subscriptions** or follow the link from **Subscription plan
 - **Activity** compares 7, 30 or 90 UTC dates including today with the preceding period. Checkouts belong to their creation period and count as converted once payment is confirmed. This count can change later. Paid cancellations use the locally recorded closure date. Credit use comes from the company redemption history and counts each company once per promotion type per period.
 - The period selector changes activity only. The current snapshot uses the latest synced terms. Historical invoice totals and past MRR cannot be reconstructed from checkout records.
 
+### Employer conversions
+
+Open **Analytics → Conversions** with `reports.view` and `subscriptions.manage` on the admin host. Run migrations, rebuild assets and keep the existing scheduler and Stripe webhooks running. The report compares 7, 30 or 90 UTC dates with the preceding period. Both groups reflect progress to date. An earlier group has had longer to reach a milestone.
+
+- **Pricing engagement** counts one visit per browser session per UTC day. JavaScript records annual selection, comparison views and free or paid plan clicks. Clicking both kinds of action counts once for the action rate. Blocked requests and disabled JavaScript can lower these counts. A click indicates interest only.
+- **Registration** measures successful employer signups in the same session and UTC day after a guest pricing visit or after opening registration with Employer selected. Visit rows contain an independent random key and milestone times. The daily prune keeps 180 UTC dates. Admin sessions, recognized bots, prefetches and signed-in demo accounts are excluded.
+- **Onboarding** groups employer accounts by signup date, excluding admins and demo accounts. Owners count once at each milestone across their companies, including soft-deleted records. First publication completes onboarding. The migration preserves the earliest available submission or publication evidence. Sample listings are excluded.
+- **Free to paid** groups companies by creation date. A confirmed paid subscription counts once per company even after cancellation. Companies with a past or current complimentary grant are excluded. One-time upgrades and unpaid checkouts do not qualify.
+- **Renewal retention** divides renewed paid terms by terms due. A verified late payment updates the original due period. A mid-term change that replaces the due date creates no extra renewal. Existing open paid terms supply their next due date. Earlier renewal history, visits and reasons cannot be reconstructed. Production uses live billing and other environments use test billing.
+- **Cancellation reasons** are optional, fixed choices in the employer confirmation dialog. The report counts confirmed requests by request date. Resuming renewal preserves the request and marks it resumed. The ended subscription count remains in **Subscriptions**.
+
 ### Search intelligence
 
 Run `php artisan migrate` and rebuild assets. Verified administrators with `reports.view` can open **Analytics → Search intelligence** on the admin host. Measurement starts after deployment. Private recommendation history is never imported.

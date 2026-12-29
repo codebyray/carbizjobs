@@ -10,9 +10,11 @@ use App\Models\PlanBilling;
 use App\Services\PlatformSignals;
 use App\Services\StripeBilling;
 use App\Services\StripeCheckout;
+use App\Services\SubscriptionHistory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Stripe\Exception\ApiErrorException;
 use UnexpectedValueException;
@@ -67,7 +69,11 @@ final class BillingController
             return $this->change($request, $billing, $action);
         }
 
-        return $this->perform($billing, $action);
+        if ($action === 'cancel') {
+            $request->validate(['reason' => ['nullable', 'string', Rule::in(array_keys(SubscriptionHistory::REASONS))]]);
+        }
+
+        return $this->perform($billing, $action, $action === 'cancel' ? $request->input('reason') : null);
     }
 
     private function change(Request $request, PlanBilling $billing, string $action): RedirectResponse
@@ -123,7 +129,7 @@ final class BillingController
             ->where('reference', $reference)->where('live', StripeCheckout::live())->firstOrFail();
     }
 
-    private function perform(PlanBilling $billing, string $action): RedirectResponse
+    private function perform(PlanBilling $billing, string $action, ?string $reason = null): RedirectResponse
     {
         abort_unless(StripeCheckout::enabled(), 503);
         $return = to_route('employer.plan', ['company' => $billing->employer_id]);
@@ -160,6 +166,9 @@ final class BillingController
                     $this->stripe->renewal($billing, $cancel);
                 }
                 $this->sync->refresh($billing);
+                if ($reason && $billing->cancel_at) {
+                    SubscriptionHistory::feedback($billing, $reason);
+                }
             }
 
             return $return->with('notice', 'Subscription status updated. '.$billing->label().'.');

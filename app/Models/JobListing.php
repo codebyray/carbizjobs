@@ -56,6 +56,7 @@ class JobListing extends Model
             'link_type' => LinkType::class,
             'application_questions' => 'array',
             'pay_basis' => PayBasis::class,
+            'first_submitted_at' => 'datetime',
             'first_published_at' => 'datetime',
             'published_at' => 'datetime',
             'expires_at' => 'datetime',
@@ -138,9 +139,13 @@ class JobListing extends Model
     protected static function booting(): void
     {
         static::saving(function (self $listing): void {
+            if ($listing->submitted_at) {
+                $listing->first_submitted_at ??= $listing->submitted_at;
+            }
             if ($listing->status === ListingStatus::Published && $listing->isDirty('status')) {
                 $listing->published_at ??= now();
                 $listing->first_published_at ??= $listing->published_at;
+                $listing->first_submitted_at ??= $listing->first_published_at;
                 $listing->expires_at ??= $listing->published_at->addDays(self::termDays());
             }
         });

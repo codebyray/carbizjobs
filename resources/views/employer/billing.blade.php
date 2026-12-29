@@ -42,7 +42,7 @@
                             </form>
                         @endif
                     @elseif (! $billing->cancel_at)
-                        <form action="{{ $url('cancel') }}" method="post" data-confirm="Stop automatic renewal for {{ $company->name }}? Access continues through the paid period.">
+                        <form id="subscription-cancel" action="{{ $url('cancel') }}" method="post" data-confirm="Stop automatic renewal for {{ $company->name }}? Access continues through the paid period.">
                             @csrf
                             <input type="hidden" name="revision" value="{{ $billing->revision }}">
                             <button class="em-btn danger">Cancel subscription</button>

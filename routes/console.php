@@ -45,7 +45,7 @@ Schedule::command('jobs:alerts')->name('jobs:alerts')->everyMinute()->withoutOve
 
 Schedule::call(function () {
     $cutoff = now()->startOfDay()->subDays(179);
-    foreach (['listing_events', 'external_job_events', 'job_alert_sends'] as $table) {
+    foreach (['listing_events', 'external_job_events', 'job_alert_sends', 'conversion_visits'] as $table) {
         DB::table($table)->where('created_at', '<', $cutoff)->delete();
     }
     // Keep duplicate protection after the analytics window closes.

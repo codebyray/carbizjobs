@@ -29,6 +29,7 @@
     </header>
     <div class="dialog-content">
         <strong class="dialog-account" id="admin-confirm-subject" x-text="subject"></strong>
+        {{ $slot }}
         <template x-if="changes.length">
             <ul class="access-changes">
                 <template x-for="change in changes"><li x-text="change"></li></template>

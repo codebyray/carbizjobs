@@ -503,3 +503,45 @@ test('expired Stripe updates restore the original renewal without a second payme
     expect($this->bill->refresh()->pending_change)->toBeNull()->and($this->bill->canChange())->toBeTrue()
         ->and(($this->access)()->plan->name)->toBe('Pro');
 });
+
+test('confirmed cancellation requests capture optional reasons exactly once and track resumption', function () {
+    ($this->activate)();
+    $this->get($this->page)->assertSee('Why are you canceling?')->assertSee('form="subscription-cancel"', false);
+    $revision = $this->bill->revision;
+    $this->post(($this->manage)('cancel'), ['revision' => $revision, 'reason' => 'arbitrary text'])->assertSessionHasErrors('reason');
+    $this->assertDatabaseCount('plan_cancellations', 0);
+    $this->post(($this->manage)('cancel'), ['revision' => $revision, 'reason' => 'cost'])->assertSessionHasNoErrors();
+    ($this->event)('customer.subscription.updated', $this->sub)->assertNoContent();
+    $this->assertDatabaseCount('plan_cancellations', 1);
+    $this->assertDatabaseHas('plan_cancellations', ['reason' => 'cost', 'resumed_at' => null]);
+    $this->post(($this->manage)('resume'), ['revision' => $this->bill->refresh()->revision])->assertSessionHasNoErrors();
+    $this->assertDatabaseMissing('plan_cancellations', ['resumed_at' => null]);
+    $this->post(($this->manage)('cancel'), ['revision' => $this->bill->refresh()->revision])->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('plan_cancellations', ['reason' => null, 'resumed_at' => null]);
+    $this->assertDatabaseCount('plan_cancellations', 2);
+    $this->actingAs(User::factory()->create()->assignRole('admin'));
+    $report = $this->get(route('admin.analytics.conversions'))->assertOk()->assertSee('Too expensive')->assertSee('No reason given');
+    expect($report->viewData('current'))->toMatchArray(['cancellations' => 2, 'resumed' => 1]);
+});
+
+test('a verified extension counts one renewal while a mid-term switch replaces the due date', function () {
+    ($this->activate)();
+    $this->assertDatabaseCount('plan_renewals', 1);
+    $this->post(($this->manage)('change'), ($this->review)('Pro', 'year'))->assertSessionHasNoErrors();
+    $this->assertDatabaseCount('plan_renewals', 1);
+    $due = $this->bill->refresh()->paid_until;
+    $this->assertDatabaseHas('plan_renewals', ['due_at' => $due, 'renewed_at' => null]);
+    $this->travelTo($due->addHour());
+    $this->sub['status'] = 'past_due';
+    ($this->event)('invoice.payment_failed', $this->sub['latest_invoice'])->assertNoContent();
+    $this->assertDatabaseHas('plan_renewals', ['due_at' => $due, 'renewed_at' => null]);
+    $this->sub['status'] = 'active';
+    $this->due = 29000;
+    ($this->settle)();
+    ($this->event)('invoice.paid', $this->sub['latest_invoice'])->assertNoContent();
+    ($this->event)('invoice.paid', $this->sub['latest_invoice'])->assertNoContent();
+    $this->assertDatabaseCount('plan_renewals', 2);
+    $this->assertDatabaseMissing('plan_renewals', ['due_at' => $due, 'renewed_at' => null]);
+    $this->actingAs(User::factory()->create()->assignRole('admin'));
+    expect($this->get(route('admin.analytics.conversions'))->viewData('current'))->toMatchArray(['due' => 1, 'renewed' => 1]);
+});

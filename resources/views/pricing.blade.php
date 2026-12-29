@@ -5,7 +5,7 @@
         <link rel="preload" href="{{ asset('images/automotive.webp') }}" as="image">
     </x-slot:head>
 
-    <main class="hiring pricing">
+    <main class="hiring pricing" data-pricing-endpoint="{{ route('pricing.engagement') }}">
         <section class="board-hero" style="--hero-image: url('{{ asset('images/automotive.webp') }}')">
             <div class="board-wrap">
                 <a href="{{ route('employers') }}"><flux:icon.arrow-left class="size-4"/> For employers</a>
@@ -54,15 +54,15 @@
                             @endif
                         </ul>
                         @if ($plan->is_free && $posting && ($register || $canPost))
-                            <a class="board-button" href="{{ $register ? route('register', ['role' => 'employer']) : route('employer.listings.create') }}">Post a job free <flux:icon.arrow-right class="size-4"/></a>
+                            <a data-pricing-action="free" class="board-button" href="{{ $register ? route('register', ['role' => 'employer']) : route('employer.listings.create') }}">Post a job free <flux:icon.arrow-right class="size-4"/></a>
                         @elseif ($canReview)
                             @foreach (['month', 'year'] as $interval)
-                                <a class="board-button pricing-{{ $interval }}" href="{{ route('employer.plan', ['interval' => $interval]) }}#plan-{{ $plan->id }}">Review {{ $plan->name }} <flux:icon.arrow-right class="size-4"/></a>
+                                <a data-pricing-action="{{ $plan->is_free ? 'free' : 'paid' }}" class="board-button pricing-{{ $interval }}" href="{{ route('employer.plan', ['interval' => $interval]) }}#plan-{{ $plan->id }}">Review {{ $plan->name }} <flux:icon.arrow-right class="size-4"/></a>
                             @endforeach
                         @elseif (! $plan->is_free && $selling && $register)
-                            <a class="board-button" href="{{ route('register', ['role' => 'employer']) }}">Create employer account <flux:icon.arrow-right class="size-4"/></a>
+                            <a data-pricing-action="paid" class="board-button" href="{{ route('register', ['role' => 'employer']) }}">Create employer account <flux:icon.arrow-right class="size-4"/></a>
                         @else
-                            <a class="board-button" href="#compare">Compare features <flux:icon.arrow-down class="size-4"/></a>
+                            <a data-pricing-action="compare" class="board-button" href="#compare">Compare features <flux:icon.arrow-down class="size-4"/></a>
                         @endif
                     </article>
                 @endforeach
