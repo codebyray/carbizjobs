@@ -31,6 +31,8 @@ final class PlanController
         return view('employer.plan', [
             'companies' => $companies, 'company' => $company,
             'access' => $access, 'billing' => $billing, 'manage' => $manage, 'selling' => $selling, 'history' => $history,
+            'quote' => $selling && $billing?->canChange() && $request->session()->get('review_plan') === $billing->reference
+                ? $request->session()->get('plan_change.'.$billing->reference) : null,
             'plans' => SubscriptionPlan::catalog()->get(),
         ]);
     }

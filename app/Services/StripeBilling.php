@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Cache;
 use Stripe\Checkout\Session;
 use Stripe\StripeClient;
 use Stripe\Subscription;
+use Stripe\SubscriptionSchedule;
+use UnexpectedValueException;
 
 class StripeBilling
 {
@@ -83,6 +85,125 @@ class StripeBilling
     public function subscription(string $id): Subscription
     {
         return $this->client()->subscriptions->retrieve($id, ['expand' => ['latest_invoice']]);
+    }
+
+    // Preview with an inline price. No Stripe catalog or subscription writes until confirmation.
+    public function preview(PlanBilling $bill, array $change, string $product): int
+    {
+        $item = ['id' => $change['item'], 'quantity' => 1];
+        if (isset($change['price'])) {
+            $item['price'] = $change['price'];
+        } else {
+            $item['price_data'] = ['currency' => 'usd', 'product' => $product,
+                'recurring' => ['interval' => $change['interval']], 'unit_amount' => $change['cents']];
+        }
+
+        $invoice = $this->client()->invoices->createPreview([
+            'customer' => $bill->customer_id, 'subscription' => $bill->subscription_id,
+            'subscription_details' => ['items' => [$item], 'proration_behavior' => 'always_invoice',
+                'proration_date' => $change['at']],
+        ]);
+        if ($invoice->customer !== $bill->customer_id || $invoice->livemode !== $bill->live
+            || $invoice->currency !== 'usd' || ! is_int($invoice->amount_due) || $invoice->amount_due < 0
+            || $invoice->amount_due > $change['cents']) {
+            throw new UnexpectedValueException('Unexpected subscription preview.');
+        }
+
+        return $invoice->amount_due;
+    }
+
+    public function changePrice(PlanBilling $bill, array $change): string
+    {
+        $price = $this->client()->prices->create([
+            'currency' => 'usd', 'unit_amount' => $change['cents'],
+            'product_data' => ['name' => 'Car Business Jobs · '.$change['name']],
+            'recurring' => ['interval' => $change['interval']],
+        ], ['idempotency_key' => 'cbj-price-'.$change['id']]);
+
+        if (! str_starts_with((string) $price->id, 'price_') || $price->livemode !== $bill->live
+            || $price->currency !== 'usd' || $price->unit_amount !== $change['cents']
+            || $price->recurring->interval !== $change['interval'] || $price->recurring->interval_count !== 1) {
+            throw new UnexpectedValueException('Unexpected recurring price.');
+        }
+
+        return $price->id;
+    }
+
+    public function switchNow(PlanBilling $bill, array $change): void
+    {
+        $this->client()->subscriptions->update($bill->subscription_id, [
+            'items' => [['id' => $change['item'], 'price' => $change['price'], 'quantity' => 1]],
+            'proration_behavior' => 'always_invoice', 'proration_date' => $change['at'],
+            'payment_behavior' => 'pending_if_incomplete',
+        ], ['idempotency_key' => 'cbj-change-'.$change['id']]);
+    }
+
+    public function createSchedule(PlanBilling $bill, array $change): SubscriptionSchedule
+    {
+        $schedules = $this->client()->subscriptionSchedules;
+        $schedule = $schedules->create(['from_subscription' => $bill->subscription_id],
+            ['idempotency_key' => 'cbj-schedule-'.$change['id']]);
+        $this->checkSchedule($bill, $schedule);
+
+        return $schedule;
+    }
+
+    public function scheduleChange(PlanBilling $bill, array $change, SubscriptionSchedule $schedule): void
+    {
+        $this->client()->subscriptionSchedules->update($schedule->id, [
+            'end_behavior' => 'release', 'proration_behavior' => 'none',
+            'metadata' => ['cbj_change' => $change['id']],
+            'phases' => [
+                ['start_date' => $schedule->current_phase->start_date, 'end_date' => $change['renewal'],
+                    'items' => [['price' => $bill->price_id, 'quantity' => 1]]],
+                ['start_date' => $change['renewal'], 'proration_behavior' => 'none',
+                    'duration' => ['interval' => $change['interval'], 'interval_count' => 1],
+                    'items' => [['price' => $change['price'], 'quantity' => 1]]],
+            ],
+        ], ['idempotency_key' => 'cbj-phases-'.$change['id']]);
+    }
+
+    public function scheduleState(PlanBilling $bill, string $id): string
+    {
+        $schedule = $this->client()->subscriptionSchedules->retrieve($id);
+        $this->checkSchedule($bill, $schedule);
+        $change = $bill->pending_change;
+        if (($change['schedule'] ?? $id) !== $id || $schedule->id !== $id) {
+            throw new UnexpectedValueException('Subscription schedule was replaced.');
+        }
+        // A timeout between creating and configuring the schedule leaves only the original phase.
+        if (count($schedule->phases) === 1 && count($schedule->phases[0]->items) === 1
+            && $schedule->phases[0]->items[0]->price === $bill->price_id && $change['state'] === 'processing') {
+            return 'incomplete';
+        }
+
+        $next = $schedule->phases[1] ?? null;
+        if (count($schedule->phases) !== 2 || $schedule->end_behavior !== 'release'
+            || ($schedule->metadata->cbj_change ?? null) !== $change['id']
+            || $next?->start_date !== $change['renewal'] || count($next->items) !== 1
+            || $next->items[0]->price !== $change['price'] || $next->items[0]->quantity !== 1) {
+            throw new UnexpectedValueException('Unexpected subscription schedule.');
+        }
+
+        return 'scheduled';
+    }
+
+    private function checkSchedule(PlanBilling $bill, SubscriptionSchedule $schedule): void
+    {
+        if ($schedule->subscription !== $bill->subscription_id || $schedule->customer !== $bill->customer_id
+            || $schedule->livemode !== $bill->live || $schedule->status !== 'active') {
+            throw new UnexpectedValueException('Subscription schedule mismatch.');
+        }
+    }
+
+    public function release(string $schedule, string $change): void
+    {
+        $this->client()->subscriptionSchedules->release($schedule, [], ['idempotency_key' => 'cbj-release-'.$change]);
+    }
+
+    public function voidUpdate(string $invoice, string $change): void
+    {
+        $this->client()->invoices->voidInvoice($invoice, [], ['idempotency_key' => 'cbj-void-'.$change]);
     }
 
     public function renewal(PlanBilling $billing, bool $cancel): void

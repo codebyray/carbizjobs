@@ -1,4 +1,4 @@
-<section x-data="{ annual: @js(! $admin && request()->query('interval') === 'year') }">
+<section x-data="{ annual: @js(! $admin && request()->query('interval', $billing->interval ?? 'month') === 'year') }">
     <div class="em-heading">
         <div>
             <h2>{{ $admin ? 'Plan catalog' : 'Compare plans' }}</h2>
@@ -58,6 +58,19 @@
                             <flux:icon.credit-card class="size-4"/>
                             <span x-text="annual ? 'Subscribe annually' : 'Subscribe monthly'">Subscribe monthly</span>
                             <span class="sr-only"> {{ $plan->name }}</span>
+                        </button>
+                    </form>
+                @elseif (! $plan->is_free && $selling && ! $access->subscription && $billing?->canChange())
+                    <form class="mt-auto" method="post" action="{{ route('employer.billing.manage', [$company, $billing->reference, 'preview']) }}"
+                          @if ($current) x-cloak x-show="annual !== @js($billing->interval === 'year')" @endif>
+                        @csrf
+                        <input type="hidden" name="plan" value="{{ $plan->id }}">
+                        <input type="hidden" name="plan_revision" value="{{ $plan->revision }}">
+                        <input type="hidden" name="revision" value="{{ $billing->revision }}">
+                        <input type="hidden" name="interval" value="month" :value="annual ? 'year' : 'month'">
+                        <button class="em-btn primary">
+                            <flux:icon.arrows-right-left class="size-4"/>
+                            Review {{ $current ? ($billing->interval === 'year' ? 'monthly billing' : 'annual billing') : $plan->name }}
                         </button>
                     </form>
                 @endif

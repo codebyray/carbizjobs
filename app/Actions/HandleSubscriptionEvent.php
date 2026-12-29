@@ -11,6 +11,7 @@ use Stripe\Subscription;
 final class HandleSubscriptionEvent
 {
     public const EVENTS = [
+        'customer.subscription.pending_update_applied', 'customer.subscription.pending_update_expired',
         'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted',
         'customer.subscription.paused', 'customer.subscription.resumed', 'invoice.paid',
         'invoice.payment_failed', 'invoice.payment_action_required', 'invoice.voided', 'invoice.marked_uncollectible',

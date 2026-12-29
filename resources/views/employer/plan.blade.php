@@ -16,6 +16,9 @@
         @endif
     </div>
     @if ($company)
+        @if ($quote)
+            @include('employer.change-review')
+        @endif
         @include('plans.usage')
         @if ($company->status === \App\Enums\EmployerStatus::Active)
             <nav class="em-row mb-5" aria-label="Recruiting tools">

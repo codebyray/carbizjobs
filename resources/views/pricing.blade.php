@@ -199,6 +199,10 @@
                         <p>The annual price is charged once for the full year. Any savings shown compare that price with twelve monthly payments at the current rate. Monthly allowances still reset every month.</p>
                     </details>
                     <details>
+                        <summary>Can I switch plans or billing periods?</summary>
+                        <p>In Plan and usage, choose monthly or annual and review the new price. Upgrades and switches to annual billing take effect after payment. A lower tier or a move to monthly billing starts at renewal. You can undo a scheduled change before it starts.</p>
+                    </details>
+                    <details>
                         <summary>Can I cancel a subscription?</summary>
                         <p>Yes. In Plan and usage, select your company and choose Cancel subscription before renewal. Your paid features continue through the end of your paid term, then your company returns to Free.</p>
                     </details>

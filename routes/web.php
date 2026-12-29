@@ -374,7 +374,7 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                     Route::post('checkout', 'checkout')->name('checkout');
                     Route::get('{reference}/return', 'returned')->whereUuid('reference')->name('return');
                     Route::post('{reference}/{action}', 'manage')->whereUuid('reference')
-                        ->whereIn('action', ['continue', 'discard', 'refresh', 'portal', 'cancel', 'resume'])->name('manage');
+                        ->whereIn('action', ['continue', 'discard', 'refresh', 'portal', 'cancel', 'resume', 'preview', 'change', 'undo'])->name('manage');
                 });
         });
         Route::get('companies', [CompanyController::class, 'index'])->middleware('can:company.own.view')->name('companies.index');

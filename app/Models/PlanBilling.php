@@ -7,11 +7,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 final class PlanBilling extends Model
 {
-    protected $hidden = ['checkout_id', 'customer_id', 'subscription_id', 'price_id'];
+    protected $hidden = ['checkout_id', 'customer_id', 'subscription_id', 'price_id', 'pending_change'];
 
     protected function casts(): array
     {
         return [
+            'pending_change' => 'array', 'payment_failed_at' => 'immutable_datetime',
             'amount_cents' => 'integer', 'live' => 'boolean', 'revision' => 'integer',
             'checkout_expires_at' => 'immutable_datetime', 'paid_until' => 'immutable_datetime',
             'cancel_at' => 'immutable_datetime', 'closed_at' => 'immutable_datetime', 'synced_at' => 'immutable_datetime',
@@ -29,9 +30,22 @@ final class PlanBilling extends Model
             && (! $this->cancel_at || $this->cancel_at->isFuture());
     }
 
+    public function canChange(): bool
+    {
+        return $this->entitled() && ! $this->cancel_at && ! $this->pending_change
+            && $this->subscription_id && $this->price_id && $this->paid_until->gt(now()->addMinutes(5));
+    }
+
+    public function changeRate(): ?string
+    {
+        $change = $this->pending_change;
+
+        return $change ? SubscriptionPlan::usd($change['cents']).' / '.$change['interval'] : null;
+    }
+
     public function rate(): string
     {
-        return '$'.number_format($this->amount_cents / 100, $this->amount_cents % 100 ? 2 : 0).' / '.$this->interval;
+        return SubscriptionPlan::usd($this->amount_cents).' / '.$this->interval;
     }
 
     public function label(): string

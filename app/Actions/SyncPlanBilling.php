@@ -89,47 +89,161 @@ final class SyncPlanBilling
         return $fields + $this->subscriptionFields($billing, $session->subscription, $session->customer);
     }
 
-    private function subscriptionFields(PlanBilling $billing, string $id, string $customer): array
+    private function verifiedSubscription(PlanBilling $bill, string $id, string $customer): Subscription
     {
         $sub = $this->stripe->subscription($id);
-        $this->check($sub->id === $id && $sub->livemode === $billing->live && $sub->customer === $customer
-            && $sub->metadata !== null && $sub->metadata->cbj_billing === $billing->reference
-            && $sub->metadata->company === (string) $billing->employer_id
-            && $sub->metadata->plan === (string) $billing->subscription_plan_id);
+        $this->check($sub->id === $id && $sub->livemode === $bill->live && $sub->customer === $customer
+            && $sub->metadata !== null && $sub->metadata->cbj_billing === $bill->reference
+            && $sub->metadata->company === (string) $bill->employer_id
+            && $sub->metadata->plan === (string) ($bill->checkout_plan_id ?? $bill->subscription_plan_id));
 
-        $fields = ['subscription_id' => $id, 'customer_id' => $customer, 'status' => $sub->status];
-        if (in_array($sub->status, ['canceled', 'incomplete_expired'], true)) {
-            return $fields + ['closed_at' => now()];
-        }
+        return $sub;
+    }
 
+    public function current(PlanBilling $bill): Subscription
+    {
+        $this->check($bill->live === StripeCheckout::live() && $bill->entitled() && $bill->subscription_id && $bill->customer_id);
+        $sub = $this->verifiedSubscription($bill, $bill->subscription_id, $bill->customer_id);
+        $this->check($sub->status === 'active' && ! $sub->cancel_at_period_end && ! $sub->cancel_at
+            && $sub->collection_method === 'charge_automatically');
+        $this->checkPrice($sub, $bill->price_id, $bill->amount_cents, $bill->interval);
+        $this->check($sub->items->data[0]->current_period_end === $bill->paid_until->timestamp);
+
+        return $sub;
+    }
+
+    private function checkPrice(Subscription $sub, ?string $id, int $amount, string $interval): void
+    {
         $item = $sub->items->data[0] ?? null;
         $price = $item?->price;
         $this->check($item && count($sub->items->data) === 1 && ! $sub->items->has_more
-            && $item->quantity === 1 && $price?->currency === 'usd' && $price->unit_amount === $billing->amount_cents
-            && $price->recurring->interval === $billing->interval && $price->recurring->interval_count === 1
-            && $price->id && (! $billing->price_id || $billing->price_id === $price->id));
+            && $item->quantity === 1 && $price?->currency === 'usd' && $price->unit_amount === $amount
+            && $price->recurring->interval === $interval && $price->recurring->interval_count === 1
+            && $price->id && (! $id || $id === $price->id));
+    }
+
+    private function subscriptionFields(PlanBilling $billing, string $id, string $customer): array
+    {
+        $sub = $this->verifiedSubscription($billing, $id, $customer);
+        $fields = ['subscription_id' => $id, 'customer_id' => $customer, 'status' => $sub->status];
+        if (in_array($sub->status, ['canceled', 'incomplete_expired'], true)) {
+            return $fields + ['closed_at' => now(), 'pending_change' => null, 'payment_failed_at' => null];
+        }
+
+        $change = $billing->pending_change;
+        $item = $sub->items->data[0] ?? null;
+        $switching = $change && ($item?->price?->id ?? null) === $change['price'];
+        if ($switching) {
+            $this->checkPrice($sub, $change['price'], $change['cents'], $change['interval']);
+            $this->check(($change['deferred'] || $item->id === $change['item']) && ! ($sub->pending_update ?? null));
+            if ($change['deferred']) {
+                $this->check($item->current_period_start >= $change['renewal'] && $change['renewal'] <= now()->timestamp);
+            }
+        } else {
+            $this->checkPrice($sub, $billing->price_id, $billing->amount_cents, $billing->interval);
+        }
+
         $period = $item->current_period_end;
         $cancelAt = $sub->cancel_at ?? ($sub->cancel_at_period_end ? $period : null);
         $fields['cancel_at'] = $cancelAt ? CarbonImmutable::createFromTimestampUTC($cancelAt) : null;
-        $fields['price_id'] = $price->id;
-        if ($sub->status === 'active' && $this->paid($billing, $sub)) {
+        $fields['payment_failed_at'] = in_array($sub->status, ['past_due', 'unpaid', 'incomplete'], true)
+            ? ($billing->payment_failed_at ?? now()) : null;
+
+        if ($switching) {
+            $expected = $change['deferred'] || $item->current_period_start >= $change['renewal'] ? $change['cents'] : $change['due'];
+            if ($sub->status !== 'active' || ! $this->paid($sub, $expected)) {
+                // A schedule may switch the price before its renewal invoice settles.
+                // Never grant the new tier or extend the old paid term on that basis.
+                return $fields;
+            }
+            if ($sub->schedule) {
+                $this->check($change['deferred'] && $sub->schedule === ($change['schedule'] ?? null)
+                    && $this->stripe->scheduleState($billing, $sub->schedule) === 'scheduled');
+                $this->stripe->release($sub->schedule, $change['id']);
+            }
+
+            return $fields + [
+                'checkout_plan_id' => $billing->checkout_plan_id ?? $billing->subscription_plan_id,
+                'subscription_plan_id' => $change['plan'], 'plan_name' => $change['name'],
+                'price_id' => $change['price'], 'amount_cents' => $change['cents'], 'interval' => $change['interval'],
+                'paid_until' => CarbonImmutable::createFromTimestampUTC($period), 'pending_change' => null,
+            ];
+        }
+
+        if ($change) {
+            $fields['pending_change'] = $this->pending($billing, $sub, $change);
+        }
+        $fields['price_id'] = $item->price->id;
+        if ($sub->status === 'active' && $this->paid($sub, $billing->amount_cents)) {
             $fields['paid_until'] = CarbonImmutable::createFromTimestampUTC($period);
         }
 
         return $fields;
     }
 
-    private function paid(PlanBilling $billing, Subscription $sub): bool
+    private function pending(PlanBilling $bill, Subscription $sub, array $change): ?array
+    {
+        if ($change['deferred'] && $sub->schedule) {
+            $state = $this->stripe->scheduleState($bill, $sub->schedule);
+            if ($state === 'incomplete') {
+                // Another request may still be configuring the second phase.
+                if ($change['requested'] < now()->subMinutes(5)->timestamp) {
+                    $this->check(($change['schedule'] ?? null) === $sub->schedule);
+                    $this->stripe->release($sub->schedule, $change['id']);
+
+                    return null;
+                }
+
+                return $change;
+            }
+            $change['schedule'] = $sub->schedule;
+            $change['state'] = 'scheduled';
+
+            return $change;
+        }
+
+        if (! $change['deferred'] && $sub->pending_update) {
+            $invoice = $sub->latest_invoice;
+            $this->check(($invoice->parent->subscription_details->subscription ?? null) === $sub->id
+                && $invoice->customer === $sub->customer && $invoice->currency === 'usd'
+                && $invoice->amount_due === $change['due'] && $invoice->status === 'open'
+                && ($invoice->billing_reason ?? null) === 'subscription_update'
+                && $this->hasLine($sub, $change['price']));
+            $change['state'] = 'payment';
+            $change['invoice'] = $invoice->id;
+            $change['expires'] = $sub->pending_update->expires_at;
+
+            return $change;
+        }
+
+        // Tolerate events racing the outgoing Stripe call. If it timed out,
+        // an authoritative read after the grace window frees an unused reservation.
+        return $change['state'] === 'processing' && $change['requested'] >= now()->subMinutes(5)->timestamp
+            ? $change : null;
+    }
+
+    private function hasLine(Subscription $sub, string $price, ?int $period = null): bool
+    {
+        foreach ($sub->latest_invoice->lines->data ?? [] as $line) {
+            if (($line->pricing->price_details->price ?? null) === $price
+                && ($period === null || ($line->period->end ?? null) === $period)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function paid(Subscription $sub, int $expected): bool
     {
         $invoice = $sub->latest_invoice;
         $item = $sub->items->data[0];
-        $line = $invoice->lines->data[0] ?? null;
 
         return ($invoice->status ?? null) === 'paid' && $invoice->customer === $sub->customer
             && ($invoice->parent->subscription_details->subscription ?? null) === $sub->id
-            && $invoice->currency === 'usd' && $invoice->amount_paid === $billing->amount_cents
-            && ($line->pricing->price_details->price ?? null) === $item->price->id
-            && $line->period->end === $item->current_period_end;
+            && $invoice->currency === 'usd' && $invoice->amount_paid === $expected
+            && ($invoice->amount_due ?? $expected) === $expected
+            && $this->hasLine($sub, $item->price->id, $item->current_period_end);
     }
 
     private function apply(PlanBilling $billing, array $changes): bool
@@ -145,7 +259,7 @@ final class SyncPlanBilling
             }
             $record->synced_at = now();
             $record->saveOrFail();
-            if ($record->subscription_id && $record->wasChanged(['status', 'paid_until', 'cancel_at'])) {
+            if ($record->subscription_id && $record->wasChanged(['status', 'paid_until', 'cancel_at', 'pending_change', 'price_id'])) {
                 BoardNotices::billing($record);
             }
             $billing->refresh();

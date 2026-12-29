@@ -31,6 +31,8 @@ final class SyncSubscriptions extends Command
                         $due->where('synced_at', '<=', now()->subDay())
                             ->orWhere(fn ($recent) => $recent->where('synced_at', '<=', now()->subMinutes(15))
                                 ->where(fn ($period) => $period->whereNull('paid_until')->orWhere('paid_until', '<=', now())
+                                    ->orWhereNotNull('payment_failed_at')
+                                    ->orWhereIn('pending_change->state', ['processing', 'payment'])
                                     ->orWhere('cancel_at', '<=', now())));
                     }));
             }));

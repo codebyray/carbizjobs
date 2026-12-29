@@ -8,6 +8,7 @@ use App\Enums\NoticeTopic;
 use App\Models\JobApplication;
 use App\Models\JobListing;
 use App\Models\JobPromotion;
+use App\Services\BoardNotices;
 use App\Services\NoticeCenter;
 use Illuminate\Console\Command;
 
@@ -15,7 +16,7 @@ final class SendReminders extends Command
 {
     protected $signature = 'notifications:remind {--dry-run : Count eligible events without writing notifications}';
 
-    protected $description = 'Send application follow-ups and notify employers about deadlines and expired placements';
+    protected $description = 'Send application follow-ups and notify employers about deadlines, expired placements and billing';
 
     public function handle(): int
     {
@@ -53,6 +54,7 @@ final class SendReminders extends Command
             });
 
         $count += JobApplication::sendReminders($preview);
+        $count += BoardNotices::billingReminders($preview);
 
         $this->info($count.($preview ? ' eligible events.' : ' new reminders.'));
 

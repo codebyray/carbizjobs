@@ -54,7 +54,7 @@ final class SubscriptionPlan extends Model
         return $difference > 0 ? self::usd($difference) : null;
     }
 
-    private static function usd(int $cents): string
+    public static function usd(int $cents): string
     {
         return '$'.number_format($cents / 100, $cents % 100 ? 2 : 0);
     }

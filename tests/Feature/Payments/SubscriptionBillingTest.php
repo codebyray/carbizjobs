@@ -9,6 +9,7 @@ use App\Notifications\PortalNotice;
 use App\Services\CompanyEntitlements;
 use Database\Seeders\JobTaxonomySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
@@ -33,6 +34,9 @@ beforeEach(function () {
         $this->calls[] = [$path, $params, $headers];
         if ($this->offline ?? false) {
             return ['{"error":{"type":"api_error","message":"Temporary error"}}', 500, []];
+        }
+        if (isset($this->lifecycle) && ($result = ($this->lifecycle)($path, $params))) {
+            return [json_encode($result), 200, []];
         }
         if ($path === 'post /v1/checkout/sessions') {
             $this->sessionData = ['object' => 'checkout.session', 'id' => 'cs_billing', 'livemode' => false, 'mode' => $params['mode'],
@@ -86,6 +90,86 @@ beforeEach(function () {
         return $this->call('POST', route('stripe.webhook'), [], [], [], [
             'HTTP_STRIPE_SIGNATURE' => "t=$time,v1=$sig", 'CONTENT_TYPE' => 'application/json',
         ], $body);
+    };
+    $this->activate = function (string $interval = 'month', ?SubscriptionPlan $plan = null) {
+        $plan ??= $this->pro;
+        ($this->start)(['plan' => $plan->id, 'revision' => $plan->revision, 'interval' => $interval]);
+        ($this->complete)();
+        $this->sub += ['collection_method' => 'charge_automatically', 'schedule' => null, 'pending_update' => null, 'cancel_at' => null];
+        $this->sub['items']['data'][0] += ['id' => 'si_test', 'current_period_start' => now()->subDay()->timestamp];
+        $this->sub['items']['data'][0]['price']['product'] = 'prod_test';
+        $this->get($this->returnUrl)->assertSessionHasNoErrors();
+        $this->bill->refresh();
+        $this->due = 1234;
+        $this->lifecycle = function ($path, $params) {
+            if ($path === 'post /v1/invoices/create_preview') {
+                return ['object' => 'invoice', 'customer' => 'cus_test', 'currency' => 'usd', 'livemode' => false, 'amount_due' => $this->due];
+            }
+            if ($path === 'post /v1/prices') {
+                return $this->price = ['object' => 'price', 'id' => 'price_new', 'livemode' => false, 'currency' => 'usd',
+                    'unit_amount' => (int) $params['unit_amount'], 'recurring' => $params['recurring'] + ['interval_count' => 1]];
+            }
+            if ($path === 'post /v1/subscriptions/sub_billing' && isset($params['items'])) {
+                $this->update = $params;
+                $this->sub['pending_update'] = ['expires_at' => now()->addHours(23)->timestamp];
+                $this->sub['latest_invoice'] = ['id' => 'in_switch', 'amount_due' => $this->due, 'amount_paid' => 0,
+                    'status' => 'open', 'billing_reason' => 'subscription_update'] + $this->sub['latest_invoice'];
+                $this->sub['latest_invoice']['lines']['data'][] = ['pricing' => ['price_details' => ['price' => 'price_new']]];
+                if (! ($this->paymentRequired ?? false)) {
+                    ($this->settle)();
+                }
+
+                return $this->sub;
+            }
+            if ($path === 'post /v1/invoices/in_switch/void') {
+                $this->sub['pending_update'] = null;
+                $this->sub['latest_invoice']['status'] = 'void';
+
+                return $this->sub['latest_invoice'];
+            }
+            if ($path === 'post /v1/subscription_schedules') {
+                $this->sub['schedule'] = 'sub_sched_test';
+
+                return $this->scheduleData = ['id' => 'sub_sched_test', 'object' => 'subscription_schedule',
+                    'customer' => 'cus_test', 'subscription' => $params['from_subscription'], 'status' => 'active', 'livemode' => false,
+                    'current_phase' => ['start_date' => $this->sub['items']['data'][0]['current_period_start']]];
+            }
+            if ($path === 'post /v1/subscription_schedules/sub_sched_test') {
+                if ($this->interruptSchedule ?? false) {
+                    $this->scheduleData['phases'] = [$params['phases'][0]];
+                    throw new UnexpectedValueException('Schedule setup interrupted');
+                }
+
+                return $this->scheduleData = $params + $this->scheduleData;
+            }
+            if ($path === 'get /v1/subscription_schedules/sub_sched_test') {
+                return $this->scheduleData;
+            }
+            if ($path === 'post /v1/subscription_schedules/sub_sched_test/release') {
+                $this->sub['schedule'] = null;
+
+                return $this->scheduleData;
+            }
+
+            return null;
+        };
+    };
+    $this->settle = function () {
+        $this->sub['pending_update'] = null;
+        $this->sub['items']['data'][0]['price'] = $this->price;
+        $end = $this->price['recurring']['interval'] === 'year' ? now()->addYear()->timestamp : now()->addMonth()->timestamp;
+        $this->sub['items']['data'][0]['current_period_end'] = $end;
+        $this->sub['latest_invoice'] = ['status' => 'paid', 'amount_paid' => $this->due, 'amount_due' => $this->due] + $this->sub['latest_invoice'];
+        $this->sub['latest_invoice']['lines']['data'][1] = ['pricing' => ['price_details' => ['price' => 'price_new']], 'period' => ['end' => $end]];
+    };
+    $this->review = function (string $name = 'Premium', string $interval = 'month') {
+        $plan = SubscriptionPlan::whereName($name)->sole();
+        $this->post(($this->manage)('preview'), ['plan' => $plan->id, 'plan_revision' => $plan->revision,
+            'revision' => $this->bill->revision, 'interval' => $interval, 'due' => 1])->assertSessionHasNoErrors()->assertRedirect($this->page.'#change-review');
+        $quote = session('plan_change.'.$this->bill->reference);
+        $this->get($this->page)->assertOk()->assertSee('Review plan change')->assertSee($quote['id'])->assertDontSee('sub_billing');
+
+        return ['revision' => $this->bill->revision, 'quote' => $quote['id']];
     };
     $this->access = fn () => new CompanyEntitlements($this->company);
 });
@@ -263,4 +347,159 @@ test('owners cannot orphan an open billing agreement through account deletion', 
     Livewire::test('pages::settings.delete-user-modal')
         ->set('password', 'password')->call('deleteUser')->assertHasErrors(['password']);
     expect($this->owner->fresh())->not->toBeNull();
+});
+
+test('prorated upgrades and monthly to annual switches require a fresh matching preview and a paid invoice', function ($name, $interval, $cents) {
+    ($this->activate)();
+    $this->get($this->page)->assertOk()->assertSee('Review Premium')->assertSee('Review annual billing');
+    $data = ($this->review)($name, $interval);
+    expect(isset($this->price))->toBeFalse();
+    $at = now()->timestamp;
+    $this->travel(20)->seconds();
+    $this->post(($this->manage)('change'), $data + ['due' => 1])->assertSessionHasNoErrors();
+    expect($this->update['payment_behavior'])->toBe('pending_if_incomplete')
+        ->and($this->update['proration_behavior'])->toBe('always_invoice')
+        ->and($this->update['proration_date'])->toBe($at)
+        ->and($this->update['items'][0]['id'])->toBe('si_test')
+        ->and($this->bill->refresh()->amount_cents)->toBe($cents)
+        ->and($this->bill->interval)->toBe($interval)
+        ->and($this->bill->pending_change)->toBeNull()
+        ->and(($this->access)()->plan->name)->toBe($name);
+    $this->post(($this->manage)('change'), $data)->assertSessionHasErrors('plan');
+    $this->post(($this->manage)('refresh'))->assertSessionHasNoErrors();
+    expect($this->bill->refresh()->entitled())->toBeTrue();
+})->with([['Premium', 'month', 7900], ['Pro', 'year', 29000]]);
+
+test('tampered, stale or repriced reviews never mutate the subscription', function (string $reason) {
+    ($this->activate)();
+    $data = ($this->review)();
+    match ($reason) {
+        'token' => $data['quote'] = (string) Str::uuid(),
+        'expired' => $this->travel(6)->minutes(),
+        'catalog' => SubscriptionPlan::whereName('Premium')->increment('revision'),
+        'stripe' => $this->due++,
+    };
+    $this->post(($this->manage)('change'), $data)->assertSessionHasErrors('plan');
+    expect($this->bill->refresh()->pending_change)->toBeNull()->and(isset($this->update))->toBeFalse();
+})->with(['token', 'expired', 'catalog', 'stripe']);
+
+test('open upgrade invoices keep old benefits until payment or can be discarded', function (bool $undo) {
+    ($this->activate)();
+    $this->paymentRequired = true;
+    $this->post(($this->manage)('change'), ($this->review)())->assertSessionHasNoErrors();
+    expect(($this->access)()->plan->name)->toBe('Pro')->and($this->bill->refresh()->pending_change['state'])->toBe('payment');
+    $this->get($this->page)->assertSee('Update payment method and pay invoice')->assertSee('Undo plan change');
+    if ($undo) {
+        $this->post(($this->manage)('undo'), ['revision' => $this->bill->revision])->assertSessionHasNoErrors();
+    } else {
+        ($this->settle)();
+        ($this->event)('customer.subscription.pending_update_applied', $this->sub)->assertNoContent();
+    }
+    expect(($this->access)()->plan->name)->toBe($undo ? 'Pro' : 'Premium')->and($this->bill->refresh()->pending_change)->toBeNull();
+})->with([true, false]);
+
+test('downgrades and annual to monthly switches preserve the original paid term and can be reversed', function (string $from, string $interval, bool $undo) {
+    ($this->activate)($interval, SubscriptionPlan::whereName($from)->sole());
+    $renewal = $this->bill->paid_until;
+    $this->post(($this->manage)('change'), ($this->review)('Pro'))->assertSessionHasNoErrors();
+    $this->get($this->page)->assertSee('Plan change scheduled')->assertSee('Undo plan change')->assertDontSee('Cancel subscription');
+    expect($this->bill->refresh()->pending_change['state'])->toBe('scheduled')
+        ->and(($this->access)()->plan->name)->toBe($from)
+        ->and($this->scheduleData['phases'][1]['start_date'])->toBe($renewal->timestamp)
+        ->and($this->scheduleData['phases'][1]['items'][0]['price'])->toBe('price_new');
+    $this->post(($this->manage)('cancel'), ['revision' => $this->bill->revision])->assertSessionHasErrors('plan');
+    if ($undo) {
+        $this->post(($this->manage)('undo'), ['revision' => $this->bill->revision])->assertSessionHasNoErrors();
+        expect($this->bill->refresh()->interval)->toBe($interval);
+    } else {
+        $this->travelTo($renewal->subDays(5));
+        $this->artisan('notifications:remind')->assertSuccessful();
+        expect($this->owner->notifications()->latest('id')->get()->pluck('data.message')->implode(' '))->toContain('Pro renews')->toContain('$29 / month');
+        $this->travelTo($renewal->addMinute());
+        $this->due = 2900;
+        ($this->settle)();
+        $this->sub['items']['data'][0]['current_period_start'] = $renewal->timestamp;
+        $this->sub['latest_invoice']['status'] = 'open';
+        ($this->event)('customer.subscription.updated', $this->sub)->assertNoContent();
+        expect(($this->access)()->plan->is_free)->toBeTrue();
+        $this->sub['latest_invoice']['status'] = 'paid';
+        ($this->event)('invoice.paid', $this->sub['latest_invoice'])->assertNoContent();
+        expect(($this->access)()->plan->name)->toBe('Pro')->and($this->bill->refresh()->interval)->toBe('month');
+    }
+    expect($this->sub['schedule'])->toBeNull()->and($this->bill->refresh()->pending_change)->toBeNull();
+})->with([['Premium', 'month', false], ['Pro', 'year', true]]);
+
+test('billing reminders respect dry runs and deduplicate renewal and overdue notices', function () {
+    ($this->activate)();
+    $this->travelTo($this->bill->paid_until->subDays(6));
+    $this->artisan('notifications:remind --dry-run')->assertSuccessful();
+    expect($this->owner->notifications()->count())->toBe(1);
+    $this->artisan('notifications:remind')->assertSuccessful();
+    $this->artisan('notifications:remind')->assertSuccessful();
+    expect($this->owner->notifications()->count())->toBe(2);
+    $this->sub['status'] = 'past_due';
+    ($this->event)('invoice.payment_failed', $this->sub['latest_invoice'])->assertNoContent();
+    $this->travel(25)->hours();
+    $this->artisan('notifications:remind')->assertSuccessful();
+    $this->artisan('notifications:remind')->assertSuccessful();
+    expect($this->owner->notifications()->count())->toBe(4);
+    $this->sub['status'] = 'active';
+    ($this->event)('invoice.paid', $this->sub['latest_invoice'])->assertNoContent();
+    expect($this->bill->refresh()->payment_failed_at)->toBeNull();
+});
+
+test('interrupted schedule setup releases only the schedule created by this request', function (bool $replaced) {
+    ($this->activate)('year');
+    $this->interruptSchedule = true;
+    $this->post(($this->manage)('change'), ($this->review)('Pro'))->assertSessionHasErrors('billing');
+    expect($this->bill->refresh()->pending_change['state'])->toBe('processing');
+    $this->post(($this->manage)('refresh'))->assertSessionHasNoErrors();
+    expect($this->sub['schedule'])->toBe('sub_sched_test');
+    $this->travel(16)->minutes();
+    if ($replaced) {
+        $this->scheduleData['id'] = 'sub_sched_other';
+        $this->artisan('plans:sync')->assertFailed();
+        expect($this->sub['schedule'])->toBe('sub_sched_test');
+    } else {
+        $this->artisan('plans:sync')->assertSuccessful();
+        expect($this->bill->refresh()->pending_change)->toBeNull()->and($this->sub['schedule'])->toBeNull();
+    }
+    expect(($this->access)()->plan->name)->toBe('Pro');
+})->with([true, false]);
+
+test('a mismatched paid invoice cannot activate a new tier even if Stripe has switched the price', function () {
+    ($this->activate)();
+    $this->paymentRequired = true;
+    $this->post(($this->manage)('change'), ($this->review)())->assertSessionHasNoErrors();
+    ($this->settle)();
+    $this->sub['latest_invoice']['amount_paid'] = 1;
+    ($this->event)('invoice.paid', $this->sub['latest_invoice'])->assertNoContent();
+    expect(($this->access)()->plan->name)->toBe('Pro');
+    $this->sub['latest_invoice']['amount_paid'] = $this->due;
+    ($this->event)('invoice.paid', $this->sub['latest_invoice'])->assertNoContent();
+    expect(($this->access)()->plan->name)->toBe('Premium');
+});
+
+test('no-op changes and changes by other owners or during a sales pause are blocked', function () {
+    ($this->activate)();
+    $data = ['plan' => $this->pro->id, 'plan_revision' => $this->pro->revision, 'revision' => $this->bill->revision, 'interval' => 'month'];
+    $this->post(($this->manage)('preview'), $data)->assertSessionHasErrors('plan');
+    $review = ($this->review)();
+    $this->actingAs(User::factory()->create()->assignRole('employer'));
+    $this->post(($this->manage)('change'), $review)->assertNotFound();
+    $this->actingAs($this->owner);
+    config(['promotions.subscriptions' => false]);
+    $this->post(($this->manage)('change'), $review)->assertForbidden();
+    expect(isset($this->price))->toBeFalse();
+});
+
+test('expired Stripe updates restore the original renewal without a second payment', function () {
+    ($this->activate)();
+    $this->paymentRequired = true;
+    $this->post(($this->manage)('change'), ($this->review)())->assertSessionHasNoErrors();
+    $this->sub['pending_update'] = null;
+    $this->sub['latest_invoice']['status'] = 'void';
+    ($this->event)('customer.subscription.pending_update_expired', $this->sub)->assertNoContent();
+    expect($this->bill->refresh()->pending_change)->toBeNull()->and($this->bill->canChange())->toBeTrue()
+        ->and(($this->access)()->plan->name)->toBe('Pro');
 });
