@@ -1,0 +1,76 @@
+.setup-card {
+    padding: clamp(18px, 3vw, 28px);
+    display: grid;
+    gap: 20px;
+}
+.setup-top, .setup-next, .setup-foot, .setup-help, .setup-progress li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.setup-top, .setup-next { justify-content: space-between; flex-wrap: wrap }
+.setup-top .em-kicker { margin: 0 }
+.setup-help { gap: 5px; font-size: 14px }
+.setup-next > div { flex: 1 1 340px; min-width: 0 }
+.setup-next p { margin-top: 6px; max-width: 68ch }
+.setup-progress {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+.setup-progress li {
+    border-top: 4px solid var(--stroke);
+    padding-top: 11px;
+    color: var(--secondary);
+    font-size: 14px;
+    font-weight: 600;
+    gap: 8px;
+}
+.setup-progress li > span {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--subtle);
+    border: 1px solid var(--stroke);
+    font-weight: 700;
+    font-size: 13px;
+}
+.setup-progress .complete { color: var(--positive); border-color: currentColor }
+.setup-progress [aria-current] { color: var(--action); border-color: currentColor }
+.setup-progress .complete > span { background: var(--button-positive); color: white; border: none }
+.setup-progress [aria-current] > span { background: var(--button-primary); color: white; border: none }
+.setup-foot { border-top: 1px solid var(--stroke); padding-top: 16px; font-size: 14px; color: var(--secondary) }
+.setup-foot svg { flex: none; color: var(--positive) }
+.setup-location { font-size: 14px; font-weight: 650 }
+.setup-controls small { flex-basis: 100%; order: 1 }
+.setup-tip {
+    font-size: 14px;
+    padding: 12px 15px;
+    border-left: 3px solid var(--action);
+    border-radius: 0 8px 8px 0;
+    background: color-mix(in srgb, var(--action) 6%, var(--panel));
+}
+.em-editor .em-fields[hidden], .em-editor .setup-controls [hidden] { display: none }
+@media (max-width: 680px) {
+    .setup-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+    .setup-progress li { font-size: 13px; padding-top: 7px }
+    .setup-next .em-btn { width: 100% }
+    .setup-card { gap: 16px }
+}
+
+/* Keep the first input within reach on a phone. The heading above the
+   progress bar already announces the current step number. */
+@media (max-width: 560px) {
+    .em-editor .setup-card { gap: 12px; padding: 15px }
+    .em-editor .setup-top { gap: 6px }
+    .em-editor .setup-top .em-kicker { letter-spacing: .06em; font-size: 10px }
+    .em-editor .setup-help { font-size: 13px; gap: 3px }
+    .em-editor .setup-progress { grid-template-columns: 1fr 1fr 1.3fr 1fr; gap: 5px }
+    .em-editor .setup-progress li { display: block; font-size: 12px; line-height: 1.25 }
+    .em-editor .setup-progress li > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%) }
+    .em-editor .setup-location { font-size: 13px }
+    .em-editor .setup-tip { padding: 10px 12px; font-size: 13px }
+}

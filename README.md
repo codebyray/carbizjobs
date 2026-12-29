@@ -170,6 +170,14 @@ Each job category belongs to one automotive department. Both kinds of listing sh
 - Create clicks and bookmarks through the relevant job relationship. Each model checks for exactly one target when saved. Use a separate random visitor UUID for analytics. Never store an authentication session ID in this field.
 - Use Eloquent saves for validation and publication defaults. Bulk imports bypass model events and must validate records and set dates before writing.
 
+## Employer onboarding
+
+The employer dashboard tracks progress from setting up a company through drafting, submitting and publishing the first free job. The guide resumes from saved company and listing records. It uses owned companies only, gives priority to a submission already in review and otherwise opens the most recently edited draft or rejected listing. Accepted hiring team members without their own company can start setup through Post a job. Search and status filters keep the guide out of the results.
+
+The company checklist uses the existing profile quality checks. Only the company name is required. Choose **Show all fields** to leave the walkthrough without clearing the form. Back and Next keep edits in the current tab. Save the company or draft on the final screen before leaving. Validation errors reopen the full form. The preview still requires an explicit submission. The configured free listing term starts at publication.
+
+The first publication ends onboarding, including for confidential listings. The first publication timestamp survives closure, editing, renewal and soft deletion. For existing listings, the migration uses the earliest recorded approval or publication date available.
+
 ## Free employer posting
 
 Share `/employers` on the public host to explain free posting and link to employer registration. Signed-in employers with posting access can start a listing directly. The hiring tour at `/employers#hiring-tools` uses fictional profiles and activity for a single technician opening. Candidate search follows the directory switch. The team section links to `/pricing` and shows the lowest visible paid monthly rate when subscription sales are enabled. `/employers#pricing` compares standard and paid placements with a sample job. Prices come from the same configuration as checkout. Previewing an option records no job activity and creates no order.

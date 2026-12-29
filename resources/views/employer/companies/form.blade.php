@@ -1,15 +1,22 @@
 @php
     $quality = App\Support\EmployerQuality::company($company);
-    $posting = old('posting', request()->boolean('posting'));
+    $posting = (bool) old('posting', request()->boolean('posting') || ($guided && ! $company->exists));
     $title = $company->exists ? 'Edit company' : 'Add your company';
 @endphp
 <x-employer.layout :title="$title">
-    <div class="em-editor">
-        <a class="em-link" href="{{ route('employer.companies.index') }}">← Companies</a>
+    <div class="em-editor" @if ($guided) x-data="postingGuide(@js($errors->any()), @js(['Public profile', 'Working here', 'Private contact']))" @invalid.capture="revealInvalid($event)" @submit="submitStep($event)" @hashchange.window="followAnchor()" @endif>
+        @if ($guided)
+            <a class="em-link" href="{{ route('dashboard') }}">← Job listings</a>
+        @else
+            <a class="em-link" href="{{ route('employer.companies.index') }}">← Companies</a>
+        @endif
         <div class="em-heading"><div>
             <h1>{{ $title }}</h1>
             <p>{{ $posting ? 'Set up a company profile once, then create your first free job listing.' : 'Use this profile across your job listings.' }}</p>
         </div></div>
+        @if ($guided)
+            <x-employer.setup-guide :step="1" />
+        @endif
         <form x-data="qualityMeter(@js($quality->checks))" @input.debounce.100ms="updateQuality()" @change="updateQuality()"
               method="POST" enctype="multipart/form-data" action="{{ $company->exists ? route('employer.companies.update', $company) : route('employer.companies.store') }}">
             @csrf
@@ -26,6 +33,9 @@
                     <h2>Public profile</h2>
                     <p>After approval, your profile is public while you have at least one live, non-confidential job.</p>
                 </div>
+                @if ($guided)
+                    <p class="setup-tip">Only the company name is required. Use the name on your sign or website. You can add photos later.</p>
+                @endif
                 <label>Company name<input name="name" maxlength="150" required value="{{ old('name', $company->name) }}" autocomplete="organization" placeholder="Dealership or shop name"></label>
                 <label>Business type (optional)
                     <select name="business_type">
@@ -57,6 +67,9 @@
             </section>
             <section class="em-card em-fields">
                 <h2>Working here</h2>
+                @if ($guided)
+                    <p class="setup-tip">Give candidates a feel for a shift at your shop. Mention the vehicles you service, team size and training opportunities. You can add these details later.</p>
+                @endif
                 <label id="about">About the company (optional)<textarea name="description" rows="3" maxlength="3000">{{ old('description', $company->description) }}</textarea>
                     <small x-text="wordHint('description')"></small>
                 </label>
@@ -78,8 +91,11 @@
                     <label>Address (optional)<input name="address" maxlength="255" value="{{ old('address', $company->address) }}"></label>
                 </div>
             </section>
-            <div class="em-row">
-                <button type="submit" class="em-btn primary">{{ $company->status->value === 'rejected' ? 'Resubmit company for review' : ($posting ? 'Save and continue to job' : 'Save company') }}</button>
+            <div class="em-row setup-controls">
+                @if ($guided)
+                    <x-employer.setup-controls/>
+                @endif
+                <button @if ($guided) :hidden="!all && !last" @endif type="submit" class="em-btn primary">{{ $company->status->value === 'rejected' ? 'Resubmit company for review' : ($posting ? 'Save and continue to job' : 'Save company') }}</button>
                 <a class="quality-back" href="#quality" @click="$refs.quality.open = true">Profile completeness <b x-text="score + '%'">{{ $quality->score }}%</b> ↑</a>
             </div>
         </form>

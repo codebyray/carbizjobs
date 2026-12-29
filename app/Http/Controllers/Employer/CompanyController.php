@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Employer;
 use App\Enums\BusinessType;
 use App\Enums\EmployerStatus;
 use App\Models\Employer;
+use App\Models\PlatformSetting;
 use App\Models\ZipCode;
 use App\Rules\PublicWebLink;
 use App\Services\BoardNotices;
+use App\Support\EmployerOnboarding;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -33,7 +35,10 @@ class CompanyController
             abort_unless($company->user_id === $request->user()->id && $company->status !== EmployerStatus::Suspended, 403);
         }
 
-        return view('employer.companies.form', ['company' => $company ?? new Employer]);
+        return view('employer.companies.form', [
+            'company' => $company ?? new Employer,
+            'guided' => (! $company || $company->status === EmployerStatus::Rejected) && EmployerOnboarding::available($request->user()),
+        ]);
     }
 
     public function save(Request $request, ?Employer $company = null): RedirectResponse
@@ -113,7 +118,7 @@ class CompanyController
             Storage::disk('public')->delete($previous);
         }
 
-        if ($request->boolean('posting')) {
+        if ($request->boolean('posting') && PlatformSetting::option('posting') && $request->user()->can('jobs.own.create')) {
             return to_route('employer.listings.create', ['company' => $company->id]);
         }
 

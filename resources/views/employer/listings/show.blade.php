@@ -6,6 +6,26 @@
             <h1>Listing preview</h1>
             <span class="em-badge {{ $status->value }}">{{ $status->label() }}</span>
         </div>
+        @if ($guided)
+            <section class="em-card setup-card" aria-label="First job preview">
+                <div class="setup-top">
+                    <span class="em-kicker">First listing · Step 3 of 4</span>
+                    <x-employer.setup-help review/>
+                </div>
+                <x-employer.setup-progress :step="3"/>
+                <p>Check the title, location and pay below.
+                    @if ($listing->acceptsOnSite())
+                        Review the questions candidates will see in Quick Apply.
+                    @else
+                        Open your link to check it leads to the right job.
+                    @endif
+                    @if ($listing->is_confidential)
+                        Check the text and application instructions for anything that identifies your company.
+                    @endif
+                </p>
+                <a class="em-link" href="#listing-actions">Go to submission options ↓</a>
+            </section>
+        @endif
         @if ($listing->employer->status->value !== 'active')
             <div class="message">
                 <div>This company needs approval before its jobs can appear on the board.
@@ -55,7 +75,7 @@
             @php($remaining = (int) ceil(now()->diffInDays($listing->expires_at)))
             <p>{{ $remaining }} {{ Str::plural('day', $remaining) }} remaining · Expires {{ $listing->expires_at?->format('M j, Y') }}. Close this listing to edit and resubmit it.</p>
         @endif
-        <div class="em-row">
+        <div id="listing-actions" class="em-row">
             @can('renew', $listing)
                 <form method="POST" action="{{ route('employer.listings.renew',$listing) }}">
                     @csrf

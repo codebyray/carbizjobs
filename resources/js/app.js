@@ -6,6 +6,7 @@ import './messages';
 import './pipeline';
 import './message-reports';
 import './quality';
+import './posting-guide';
 import './platform-analytics';
 import './alert-preview';
 

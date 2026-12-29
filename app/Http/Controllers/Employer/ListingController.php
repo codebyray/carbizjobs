@@ -16,6 +16,7 @@ use App\Models\State;
 use App\Services\BoardNotices;
 use App\Services\CompanyEntitlements;
 use App\Services\ListingInsights;
+use App\Support\EmployerOnboarding;
 use App\Support\EmployerQuality;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -46,6 +47,7 @@ class ListingController
     {
         return view('employer.listings.form', [
             'listing' => $listing,
+            'guided' => EmployerOnboarding::available($request->user()),
             'companies' => $request->user()->employers()->accepting()->orderBy('name')->get(),
             'departments' => Department::where('is_active', true)->orderBy('sort_order')
                 ->with(['categories' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')])->get(),
@@ -108,7 +110,9 @@ class ListingController
         $insight = ListingInsights::forJobs([$listing])[$listing->id] ?? null;
         $suggested = $insight && $active->isEmpty() && $quality->score >= 90 ? $insight->upgrade($offers) : null;
 
-        return view('employer.listings.show', compact('submissions', 'quality', 'insight', 'suggested', 'listing', 'offers', 'access', 'credits', 'active', 'pending', 'clickRate'));
+        $guided = Gate::allows('submit', $listing) && EmployerOnboarding::available(auth()->user());
+
+        return view('employer.listings.show', compact('guided', 'submissions', 'quality', 'insight', 'suggested', 'listing', 'offers', 'access', 'credits', 'active', 'pending', 'clickRate'));
     }
 
     public function submit(JobListing $listing): RedirectResponse

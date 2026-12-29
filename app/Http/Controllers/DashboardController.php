@@ -6,6 +6,7 @@ use App\Enums\ListingStatus;
 use App\Models\JobListing;
 use App\Models\PipelineEntry;
 use App\Services\ListingInsights;
+use App\Support\EmployerOnboarding;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,6 +67,10 @@ class DashboardController
             ? PipelineEntry::forTeam($request->user())->whereDate('follow_up_on', '<=', now(PipelineEntry::TIMEZONE)->toDateString())->count()
             : 0;
 
-        return view('employer.dashboard', compact('due', 'insights', 'title', 'listings', 'counts', 'liveCount', 'filter', 'live', 'search'));
+        $setup = ! $filter && ! $live && $search === '' && $listings->onFirstPage()
+            ? EmployerOnboarding::dashboard($request->user())
+            : null;
+
+        return view('employer.dashboard', compact('setup', 'due', 'insights', 'title', 'listings', 'counts', 'liveCount', 'filter', 'live', 'search'));
     }
 }

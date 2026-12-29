@@ -35,6 +35,7 @@
 @import "./admin-roles.css";
 @import "./admin-audit.css";
 @import "./quality.css";
+@import "./onboarding.css";
 @import '../../vendor/livewire/flux/dist/flux.css';
 @import "./controls.css";
 
