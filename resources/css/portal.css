@@ -33,27 +33,72 @@
     color: white;
     border-right: 1px solid #ffffff12;
     padding: 20px 16px;
-    gap: 32px;
+    gap: 22px;
+    scrollbar-width: thin;
+    scrollbar-color: #354c69 transparent;
 }
 .portal-sidebar [data-flux-sidebar-header] { padding-inline: 6px }
-.portal-nav-group { display: grid; gap: 3px }
-.portal-nav-group + .portal-nav-group { margin-top: 28px }
+.portal-nav-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px }
+.portal-nav-group:has(> h2:only-child) { display: none }
+.portal-nav-group + .portal-nav-group { margin-top: 18px }
 .portal-nav-group h2 {
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .14em;
     color: #91a9c8;
-    margin: 0 12px 7px;
+    margin: 0 12px 4px;
 }
+.portal-nav-section summary,
 .portal-sidebar [data-flux-sidebar-item] {
     color: #cedbf0;
-    height: 42px;
+    min-height: 40px;
     border: 0;
     font-weight: 550;
     gap: 12px;
 }
-.portal-sidebar [data-flux-sidebar-item] svg { width: 19px; height: 19px }
+.portal-nav-section summary {
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    font-size: 14px;
+    cursor: pointer;
+    list-style: none;
+    border-radius: 8px;
+}
+.portal-nav-section summary::-webkit-details-marker { display: none }
+.portal-nav-section summary svg,
+.portal-sidebar [data-flux-sidebar-item] svg { width: 18px; height: 18px; flex: none }
+.portal-nav-section summary .portal-nav-chevron {
+    width: 15px;
+    height: 15px;
+    margin-left: auto;
+    color: #91a9c8;
+    transform: rotate(-90deg);
+}
+.portal-nav-section[open] .portal-nav-chevron { transform: none }
+.portal-nav-section[open] summary { color: white }
+.portal-nav-section:has([data-current]) summary { color: #7bc8ff }
+.portal-nav-links {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border-left: 1px solid #304764;
+    margin: 2px 0 6px 20px;
+    padding-left: 8px;
+}
+.portal-sidebar .portal-nav-links [data-flux-sidebar-item] {
+    color: #afc3dc;
+    min-height: 36px;
+    height: auto;
+    padding: 7px 10px;
+}
+.portal-nav-links [data-content] { white-space: normal; line-height: 1.4 }
+.portal-sidebar :is(summary, a):focus-visible { outline: 2px solid #7bc8ff; outline-offset: 1px }
+@media (max-width: 1023px), (pointer: coarse) {
+    .portal-sidebar :is(.portal-nav-section summary, [data-flux-sidebar-item]),
+    .portal-sidebar .portal-nav-links [data-flux-sidebar-item] { min-height: 44px }
+}
+.portal-nav-section summary:hover,
 .portal-sidebar [data-flux-sidebar-item]:hover { background: #152b48; color: white }
 .portal-sidebar [data-flux-sidebar-item][data-current] { color: white; background: #076fc7 }
 .portal-board-link { margin-top: auto; border-top: 1px solid #ffffff26; padding-top: 14px }

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\PlatformSignals;
 use App\Services\RuntimeHealth;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Dom\HTMLDocument;
 use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -38,6 +39,20 @@ test('Horizon is limited to the admin host and verified administrators with heal
     $this->admin->roles()->first()->revokePermissionTo('settings.manage');
     $this->actingAs($this->admin->fresh())->get($url)->assertForbidden();
     $this->postJson(route('horizon.retry-jobs.show', 'example'))->assertForbidden();
+});
+
+test('the admin sidebar opens Horizon in a new tab only for authorized staff', function () {
+    $url = route('horizon.index');
+    $response = $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk();
+    $page = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+    $link = $page->querySelector('nav[aria-label="Main navigation"] a[href="'.$url.'"]');
+
+    expect(trim($link->textContent))->toBe('Horizon')
+        ->and($link->getAttribute('target'))->toBe('_blank')
+        ->and($link->getAttribute('rel'))->toContain('noopener');
+
+    $this->admin->roles()->first()->revokePermissionTo('settings.manage');
+    $this->actingAs($this->admin->fresh())->get(route('admin.dashboard'))->assertOk()->assertDontSee($url);
 });
 
 test('the local environment cannot bypass staff two-factor checks or the Horizon gate', function () {

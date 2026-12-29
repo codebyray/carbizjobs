@@ -5,11 +5,14 @@
     </head>
     <body class="portal min-h-screen">
         @php
-            $dashboard = auth()->user()->dashboardRoute();
+            $user = auth()->user();
+            $candidate = $user->can('candidate-portal');
+            $employer = $user->can('employer-portal');
+            $dashboard = $user->dashboardRoute();
             $accountRole = match (true) {
                 $dashboard === 'admin.dashboard' => 'Admin',
-                auth()->user()->hasRole('employer') => 'Employer',
-                auth()->user()->hasRole('candidate') => 'Candidate',
+                $user->hasRole('employer') => 'Employer',
+                $user->hasRole('candidate') => 'Candidate',
                 default => 'Account',
             };
             $pageName = request()->routeIs('dashboard', 'admin.dashboard') ? 'Dashboard' : ($title ?? 'Settings');
@@ -24,133 +27,155 @@
 
             <nav aria-label="Main navigation">
                 <div class="portal-nav-group">
-                    <h2>{{ match ($accountRole) {
-                        'Admin' => 'Administration',
-                        'Employer' => 'Hiring',
-                        'Candidate' => 'Job search',
-                        default => 'Overview',
-                    } }}</h2>
                     <flux:sidebar.item icon="squares-2x2" :href="route($dashboard)" :current="request()->routeIs($dashboard)">
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
-                    @if (auth()->user()->can(['admin.access', 'reports.view']))
+                    @if ($user->can(['admin.access', 'reports.view']))
                         <flux:sidebar.item icon="chart-bar" :href="route('admin.analytics')" :current="request()->routeIs('admin.analytics', 'admin.analytics.*')">Analytics</flux:sidebar.item>
                     @endif
-                    @if (auth()->user()->can(['admin.access', 'users.view']))
-                        <flux:sidebar.item icon="users" :href="route('admin.users.index')" :current="request()->routeIs('admin.users.*')">Users</flux:sidebar.item>
-                    @endif
-                    @if (auth()->user()->can(['admin.access', 'roles.manage']))
-                        <flux:sidebar.item icon="shield-check" :href="route('admin.roles.index')" :current="request()->routeIs('admin.roles.*')">Roles &amp; permissions</flux:sidebar.item>
-                    @endif
-                    @if (auth()->user()->can(['admin.access', 'support.manage']))
-                        <flux:sidebar.item icon="inbox" :href="route('admin.support.index')" :current="request()->routeIs('admin.support.*')">Support queue</flux:sidebar.item>
-                    @endif
-                    @if (auth()->user()->can(['admin.access', 'help.manage']))
-                        <flux:sidebar.item icon="book-open" :href="route('admin.help.index')" :current="request()->routeIs('admin.help.*')">Help articles</flux:sidebar.item>
-                    @endif
-                    @if (auth()->user()->can(['admin.access', 'audit.view']))
-                        <flux:sidebar.item icon="clock" :href="route('admin.audit.index')" :current="request()->routeIs('admin.audit.*')">Audit log</flux:sidebar.item>
-                    @endif
-                    @if (auth()->user()->can(['admin.access', 'employers.view']))
-                        @if (auth()->user()->can(['jobs.moderate', 'jobs.view']))
-                            <flux:sidebar.item icon="clipboard-document-check" :href="route('admin.listings.index')" :current="request()->routeIs('admin.listings.*')">
-                                Review jobs
-                            </flux:sidebar.item>
+                    @can('viewHorizon')
+                        <flux:sidebar.item icon="queue-list" icon:trailing="arrow-up-right" :href="route('horizon.index')" :current="false" target="_blank" rel="noopener">Horizon</flux:sidebar.item>
+                    @endcan
+                    @if ($employer)
+                        @can('jobs.own.view')
+                            <flux:sidebar.item icon="chart-bar" :href="route('employer.analytics')" :current="request()->routeIs('employer.analytics', 'employer.analytics.*')">{{ $accountRole === 'Admin' ? 'Hiring analytics' : 'Analytics' }}</flux:sidebar.item>
+                        @endcan
+                        @if ($user->can('jobs.own.create') && \App\Models\PlatformSetting::option('posting'))
+                            <flux:sidebar.item icon="plus-circle" :href="route('employer.listings.create')" :current="request()->routeIs('employer.listings.create')">Post a job</flux:sidebar.item>
                         @endif
-                        <flux:sidebar.item icon="building-office" :href="route('admin.companies.index')" :current="request()->routeIs('admin.companies.*')">
-                            Companies
-                        </flux:sidebar.item>
                     @endif
-                    @if (auth()->user()->can(['admin.access', 'messages.moderate']))
-                        <flux:sidebar.item icon="shield-exclamation" :href="route('admin.message-reports.index')" :current="request()->routeIs('admin.message-reports.*')">Message reports</flux:sidebar.item>
-                    @endif
-                    @if (auth()->user()->can(['admin.access','reports.view','jobs.moderate']))
-                        <flux:sidebar.item icon="flag" :href="route('admin.reports.index')" :current="request()->routeIs('admin.reports.*')">Reported jobs</flux:sidebar.item>
-                    @endif
-                    @if (auth()->user()->can(['admin.access', 'settings.manage', 'jobs.moderate']))
-                        <flux:sidebar.item icon="arrow-path" :href="route('admin.feeds.index')" :current="request()->routeIs('admin.feeds.*')">
-                            Partner feeds
-                        </flux:sidebar.item>
-                    @endif
-                    @if (auth()->user()->can(['admin.access', 'subscriptions.manage']))
-                        <flux:sidebar.item icon="squares-2x2" :href="route('admin.plans.index')" :current="request()->routeIs('admin.plans.*')">Subscription plans</flux:sidebar.item>
-                        <flux:sidebar.item icon="credit-card" :href="route('admin.orders.index')" :current="request()->routeIs('admin.orders.*')">
-                            Upgrade orders
-                        </flux:sidebar.item>
-                    @endif
-                    @if (auth()->user()->can(['admin.access', 'settings.manage']))
-                        <flux:sidebar.item icon="cog-6-tooth" :href="route('admin.platform.edit')" :current="request()->routeIs('admin.platform.*')">Platform settings</flux:sidebar.item>
-                    @endif
-                    @can('candidate-portal')
-                        @if ($accountRole === 'Admin')
-                            <h2 class="mt-5">Job search</h2>
-                        @endif
-                        @can('jobs.view')
-                            <flux:sidebar.item icon="sparkles" :href="route('candidate.recommendations.index')" :current="request()->routeIs('candidate.recommendations.*')">Recommended jobs</flux:sidebar.item>
+                </div>
+
+                @can('admin.access')
+                    <div class="portal-nav-group">
+                        <h2>Administration</h2>
+                        <x-portal.nav-section label="Job board" icon="briefcase" :expanded="request()->routeIs('admin.dashboard', 'admin.listings.*', 'admin.companies.*', 'admin.feeds.*')">
+                            @if ($user->can(['employers.view', 'jobs.moderate', 'jobs.view']))
+                                <flux:sidebar.item :href="route('admin.listings.index')" :current="request()->routeIs('admin.listings.*')">Review jobs</flux:sidebar.item>
+                            @endif
+                            @can('employers.view')
+                                <flux:sidebar.item :href="route('admin.companies.index')" :current="request()->routeIs('admin.companies.*')">Companies</flux:sidebar.item>
+                            @endcan
+                            @if ($user->can(['settings.manage', 'jobs.moderate']))
+                                <flux:sidebar.item :href="route('admin.feeds.index')" :current="request()->routeIs('admin.feeds.*')">Partner feeds</flux:sidebar.item>
+                            @endif
+                        </x-portal.nav-section>
+                        <x-portal.nav-section label="Users & access" icon="users" :expanded="request()->routeIs('admin.users.*', 'admin.roles.*')">
+                            @can('users.view')
+                                <flux:sidebar.item :href="route('admin.users.index')" :current="request()->routeIs('admin.users.*')">Users</flux:sidebar.item>
+                            @endcan
+                            @can('roles.manage')
+                                <flux:sidebar.item :href="route('admin.roles.index')" :current="request()->routeIs('admin.roles.*')">Roles &amp; permissions</flux:sidebar.item>
+                            @endcan
+                        </x-portal.nav-section>
+                        <x-portal.nav-section label="Moderation" icon="shield-check" :expanded="request()->routeIs('admin.reports.*', 'admin.message-reports.*')">
+                            @if ($user->can(['reports.view', 'jobs.moderate']))
+                                <flux:sidebar.item :href="route('admin.reports.index')" :current="request()->routeIs('admin.reports.*')">Reported jobs</flux:sidebar.item>
+                            @endif
+                            @can('messages.moderate')
+                                <flux:sidebar.item :href="route('admin.message-reports.index')" :current="request()->routeIs('admin.message-reports.*')">Message reports</flux:sidebar.item>
+                            @endcan
+                        </x-portal.nav-section>
+                        <x-portal.nav-section label="Support" icon="lifebuoy" :expanded="request()->routeIs('admin.support.*', 'admin.help.*')">
+                            @can('support.manage')
+                                <flux:sidebar.item :href="route('admin.support.index')" :current="request()->routeIs('admin.support.*')">Support queue</flux:sidebar.item>
+                            @endcan
+                            @can('help.manage')
+                                <flux:sidebar.item :href="route('admin.help.index')" :current="request()->routeIs('admin.help.*')">Help articles</flux:sidebar.item>
+                            @endcan
+                        </x-portal.nav-section>
+                        @can('subscriptions.manage')
+                            <x-portal.nav-section label="Billing" icon="credit-card" :expanded="request()->routeIs('admin.plans.*', 'admin.orders.*')">
+                                <flux:sidebar.item :href="route('admin.plans.index')" :current="request()->routeIs('admin.plans.*')">Subscription plans</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('admin.orders.index')" :current="request()->routeIs('admin.orders.*')">Upgrade orders</flux:sidebar.item>
+                            </x-portal.nav-section>
+                        @endcan
+                        <x-portal.nav-section label="System" icon="cog-6-tooth" :expanded="request()->routeIs('admin.platform.*', 'admin.audit.*')">
+                            @can('settings.manage')
+                                <flux:sidebar.item :href="route('admin.platform.edit')" :current="request()->routeIs('admin.platform.*')">Platform settings</flux:sidebar.item>
+                            @endcan
+                            @can('audit.view')
+                                <flux:sidebar.item :href="route('admin.audit.index')" :current="request()->routeIs('admin.audit.*')">Audit log</flux:sidebar.item>
+                            @endcan
+                        </x-portal.nav-section>
+                    </div>
+                @endcan
+
+                @if ($candidate)
+                    <div class="portal-nav-group">
+                        <h2>Candidate</h2>
+                        <x-portal.nav-section label="Job search" icon="magnifying-glass" :expanded="request()->routeIs('dashboard', 'candidate.recommendations.*', 'candidate.saved', 'candidate.following.*', 'candidate.alerts.*')">
+                            @can('jobs.view')
+                                <flux:sidebar.item :href="route('candidate.recommendations.index')" :current="request()->routeIs('candidate.recommendations.*')">Recommended jobs</flux:sidebar.item>
+                            @endcan
+                            @can('jobs.saved.view')
+                                <flux:sidebar.item :href="route('candidate.saved')" :current="request()->routeIs('candidate.saved')">Saved jobs</flux:sidebar.item>
+                            @endcan
+                            @can('job-alerts.own.view')
+                                <flux:sidebar.item :href="route('candidate.following.index')" :current="request()->routeIs('candidate.following.*')">Following</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('candidate.alerts.index')" :current="request()->routeIs('candidate.alerts.*')">Job alerts</flux:sidebar.item>
+                            @endcan
+                        </x-portal.nav-section>
+                        @can('applications.own.view')
+                            <x-portal.nav-section label="Applications" icon="clipboard-document-list" :expanded="request()->routeIs('candidate.submissions.*', 'candidate.applications.*', 'interviews.*', 'offers.*')">
+                                <flux:sidebar.item :href="route('candidate.submissions.index')" :current="request()->routeIs('candidate.submissions.*')">Submitted applications</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('candidate.applications.index')" :current="request()->routeIs('candidate.applications.*')">Private tracker</flux:sidebar.item>
+                                @include('layouts.app.interview-links')
+                            </x-portal.nav-section>
                         @endcan
                         @can('profile.own.view')
-                            <flux:sidebar.item icon="identification" :href="route('candidate.profile.edit')" :current="request()->routeIs('candidate.profile.*')">Professional profile</flux:sidebar.item>
-                            <flux:sidebar.item icon="document-text" :href="route('candidate.resumes.index')" :current="request()->routeIs('candidate.resumes.*')">My resumes</flux:sidebar.item>
-                            <flux:sidebar.item icon="inbox" :href="route('candidate.contacts.index')" :current="request()->routeIs('candidate.contacts.*')">Contact requests</flux:sidebar.item>
+                            <x-portal.nav-section label="Profile & resumes" icon="identification" :expanded="request()->routeIs('candidate.profile.*', 'candidate.resumes.*')">
+                                <flux:sidebar.item :href="route('candidate.profile.edit')" :current="request()->routeIs('candidate.profile.*')">Professional profile</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('candidate.resumes.index')" :current="request()->routeIs('candidate.resumes.*')">My resumes</flux:sidebar.item>
+                            </x-portal.nav-section>
                         @endcan
-                        @can('jobs.saved.view')
-                            <flux:sidebar.item icon="bookmark" :href="route('candidate.saved')" :current="request()->routeIs('candidate.saved')">Saved jobs</flux:sidebar.item>
-                        @endcan
-                        @can('applications.own.view')
-                            <flux:sidebar.item icon="paper-airplane" :href="route('candidate.submissions.index')" :current="request()->routeIs('candidate.submissions.*')">Submitted applications</flux:sidebar.item>
-                            <flux:sidebar.item icon="clipboard-document-list" :href="route('candidate.applications.index')" :current="request()->routeIs('candidate.applications.*')">Private tracker</flux:sidebar.item>
-                        @endcan
-                        @can('job-alerts.own.view')
-                            <flux:sidebar.item icon="heart" :href="route('candidate.following.index')" :current="request()->routeIs('candidate.following.*')">Following</flux:sidebar.item>
-                            <flux:sidebar.item icon="envelope" :href="route('candidate.alerts.index')" :current="request()->routeIs('candidate.alerts.*')">Job alerts</flux:sidebar.item>
-                        @endcan
-                    @endcan
-                    @can('employer-portal')
-                        @if ($accountRole === 'Admin')
-                            <h2 class="mt-5">Hiring</h2>
+                    </div>
+                @endif
+
+                @if ($employer)
+                    <div class="portal-nav-group">
+                        <h2>Hiring</h2>
+                        @if ($user->can(['jobs.own.view', 'applications.own.view']))
+                            <x-portal.nav-section label="Recruiting" icon="view-columns" :expanded="request()->routeIs('dashboard', 'employer.applicants.*', 'employer.pipeline.*') || (! $candidate && request()->routeIs('interviews.*', 'offers.*'))">
+                                <flux:sidebar.item :href="route('employer.applicants.index')" :current="request()->routeIs('employer.applicants.*')">Applicants</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('employer.pipeline.index')" :current="request()->routeIs('employer.pipeline.*')">Recruiting pipeline</flux:sidebar.item>
+                                @unless ($candidate)
+                                    @include('layouts.app.interview-links')
+                                @endunless
+                            </x-portal.nav-section>
                         @endif
-                        @can('jobs.own.view')
-                            <flux:sidebar.item icon="chart-bar" :href="route('employer.analytics')" :current="request()->routeIs('employer.analytics', 'employer.analytics.*')">Analytics</flux:sidebar.item>
-                        @endcan
-                        @if (auth()->user()->can('jobs.own.create') && \App\Models\PlatformSetting::option('posting'))
-                            <flux:sidebar.item icon="plus-circle" :href="route('employer.listings.create')" :current="request()->routeIs('employer.listings.create')">
-                                Post a job
-                            </flux:sidebar.item>
-                        @endif
-                        @if (auth()->user()->can(['jobs.own.view', 'applications.own.view']))
-                            <flux:sidebar.item icon="inbox" :href="route('employer.applicants.index')" :current="request()->routeIs('employer.applicants.*')">Applicants</flux:sidebar.item>
-                            <flux:sidebar.item icon="view-columns" :href="route('employer.pipeline.index')" :current="request()->routeIs('employer.pipeline.*')">Recruiting pipeline</flux:sidebar.item>
-                            <flux:sidebar.item icon="user-group" :href="route('employer.teams.index')" :current="request()->routeIs('employer.teams.*')">Hiring teams</flux:sidebar.item>
-                        @endif
-                        @if (\App\Models\PlatformSetting::option('candidate_directory'))
-                            <flux:sidebar.item icon="magnifying-glass" :href="route('employer.search.index')" :current="request()->routeIs('employer.search.*')">Candidate search</flux:sidebar.item>
-                        @endif
-                        <flux:sidebar.item icon="bookmark-square" :href="route('employer.shortlists.index')" :current="request()->routeIs('employer.shortlists.*')">Candidate shortlists</flux:sidebar.item>
-                        <flux:sidebar.item icon="paper-airplane" :href="route('employer.contacts.index')" :current="request()->routeIs('employer.contacts.*')">Sent requests</flux:sidebar.item>
-                        @can('company.own.view')
-                            <flux:sidebar.item icon="building-office" :href="route('employer.companies.index')" :current="request()->routeIs('employer.companies.*')">
-                                Companies
-                            </flux:sidebar.item>
-                        @endcan
-                        @if (auth()->user()->can(['subscription.own.view', 'company.own.view']))
-                            <flux:sidebar.item icon="squares-2x2" :href="route('employer.plan')" :current="request()->routeIs('employer.plan')">Plan and usage</flux:sidebar.item>
-                        @endif
-                        <flux:sidebar.item icon="credit-card" :href="route('employer.orders.index')" :current="request()->routeIs('employer.orders.*')">
-                            Upgrade orders
-                        </flux:sidebar.item>
-                    @endcan
-                </div>
-                @if (auth()->user()->hasVerifiedEmail())
+                        <x-portal.nav-section label="Find candidates" icon="magnifying-glass" :expanded="request()->routeIs('employer.search.*', 'employer.shortlists.*', 'employer.contacts.*')">
+                            @if (\App\Models\PlatformSetting::option('candidate_directory'))
+                                <flux:sidebar.item :href="route('employer.search.index')" :current="request()->routeIs('employer.search.*')">Candidate search</flux:sidebar.item>
+                            @endif
+                            <flux:sidebar.item :href="route('employer.shortlists.index')" :current="request()->routeIs('employer.shortlists.*')">Candidate shortlists</flux:sidebar.item>
+                            <flux:sidebar.item :href="route('employer.contacts.index')" :current="request()->routeIs('employer.contacts.*')">Sent requests</flux:sidebar.item>
+                        </x-portal.nav-section>
+                        <x-portal.nav-section label="Companies & teams" icon="building-office" :expanded="request()->routeIs('employer.companies.*', 'employer.teams.*')">
+                            @can('company.own.view')
+                                <flux:sidebar.item :href="route('employer.companies.index')" :current="request()->routeIs('employer.companies.*')">Companies</flux:sidebar.item>
+                            @endcan
+                            @if ($user->can(['jobs.own.view', 'applications.own.view']))
+                                <flux:sidebar.item :href="route('employer.teams.index')" :current="request()->routeIs('employer.teams.*')">Hiring teams</flux:sidebar.item>
+                            @endif
+                        </x-portal.nav-section>
+                        <x-portal.nav-section label="Billing" icon="credit-card" :expanded="request()->routeIs('employer.plan', 'employer.orders.*')">
+                            @if ($user->can(['subscription.own.view', 'company.own.view']))
+                                <flux:sidebar.item :href="route('employer.plan')" :current="request()->routeIs('employer.plan')">Plan and usage</flux:sidebar.item>
+                            @endif
+                            <flux:sidebar.item :href="route('employer.orders.index')" :current="request()->routeIs('employer.orders.*')">Upgrade orders</flux:sidebar.item>
+                        </x-portal.nav-section>
+                    </div>
+                @endif
+
+                @if ($user->hasVerifiedEmail())
                     <div class="portal-nav-group">
                         <h2>Account</h2>
-                        @can('use-interviews')
-                            <flux:sidebar.item icon="calendar-days" :href="route('interviews.index')" :current="request()->routeIs('interviews.*')">Interviews</flux:sidebar.item>
-                        @endcan
-                        @can('use-offers')
-                            <flux:sidebar.item icon="document-text" :href="route('offers.index')" :current="request()->routeIs('offers.*')">Job offers</flux:sidebar.item>
-                        @endcan
+                        @if ($candidate && $user->can('profile.own.view'))
+                            <flux:sidebar.item icon="inbox" :href="route('candidate.contacts.index')" :current="request()->routeIs('candidate.contacts.*')">Contact requests</flux:sidebar.item>
+                        @endif
                         @can('use-messages')
-                            @php($unreadThreads = \App\Models\ContactRequest::conversationsFor(auth()->user())->archivedFor(auth()->user(), false)->whereHas('messages', fn ($q) => $q->unreadBy(auth()->user()))->count())
+                            @php($unreadThreads = \App\Models\ContactRequest::conversationsFor($user)->archivedFor($user, false)->whereHas('messages', fn ($q) => $q->unreadBy($user))->count())
                             <flux:sidebar.item icon="chat-bubble-left-right" :href="route('messages.index')" :current="request()->routeIs('messages.*')">
                                 Messages
                                 @if ($unreadThreads)
@@ -158,17 +183,17 @@
                                 @endif
                             </flux:sidebar.item>
                         @endcan
-                        <flux:sidebar.item icon="lifebuoy" :href="route('support.index')" :current="request()->routeIs('support.*')">My requests</flux:sidebar.item>
+                        <flux:sidebar.item icon="lifebuoy" :href="route('support.index')" :current="request()->routeIs('support.*')">My support requests</flux:sidebar.item>
                         <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')">Notifications</flux:sidebar.item>
                     </div>
                 @endif
             </nav>
             <div class="portal-board-link portal-nav-group">
                 <flux:sidebar.item icon="question-mark-circle" icon:trailing="arrow-up-right" :href="route('help.index')" :current="false">Help Center</flux:sidebar.item>
-                @can('candidate-portal')
+                @if ($candidate)
                     <flux:sidebar.item icon="building-office" icon:trailing="arrow-up-right" :href="route('companies.index')" :current="false">Browse companies</flux:sidebar.item>
-                @endcan
-                @if (auth()->user()->can('employer-portal') && \App\Models\PlatformSetting::option('candidate_directory'))
+                @endif
+                @if ($employer && \App\Models\PlatformSetting::option('candidate_directory'))
                     <flux:sidebar.item icon="users" icon:trailing="arrow-up-right" :href="route('candidates.index')" :current="false">Browse candidates</flux:sidebar.item>
                 @endif
                 <flux:sidebar.item icon="briefcase" icon:trailing="arrow-up-right" :href="route('jobs.index')" :current="false">Find jobs</flux:sidebar.item>
@@ -182,7 +207,7 @@
                 <span class="portal-role">{{ $accountRole === 'Admin' ? 'Internal' : $accountRole }}</span>
             </div>
             <div class="ms-auto flex shrink-0 items-center gap-1.5">
-                @if (auth()->user()->hasVerifiedEmail())
+                @if ($user->hasVerifiedEmail())
                     <x-notification-bell />
                 @endif
                 <x-appearance-selector />
