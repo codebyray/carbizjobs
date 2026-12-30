@@ -25,14 +25,26 @@ final class ConversionVisits
         }
     }
 
-    public static function registration(Request $request): void
+    public static function registration(Request $request, bool $employer): void
     {
-        self::visit($request, true)?->whereNull('registration_at')->update(['registration_at' => now()]);
+        $visit = self::visit($request, true);
+        if ($visit) {
+            (clone $visit)->whereNull('signup_opened_at')->update(['signup_opened_at' => now()]);
+            if ($employer) {
+                $visit->whereNull('registration_at')->update(['registration_at' => now()]);
+            }
+        }
     }
 
-    public static function completed(Request $request): void
+    public static function completed(Request $request, bool $employer): void
     {
-        self::visit($request)?->whereNull('registered_at')->update(['registered_at' => now()]);
+        $visit = self::visit($request);
+        if ($visit) {
+            (clone $visit)->whereNotNull('signup_opened_at')->whereNull('signup_completed_at')->update(['signup_completed_at' => now()]);
+            if ($employer) {
+                $visit->whereNull('registered_at')->update(['registered_at' => now()]);
+            }
+        }
     }
 
     private static function visit(Request $request, bool $create = false): ?Builder

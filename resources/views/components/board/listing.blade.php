@@ -14,6 +14,7 @@
                 <div class="listing-byline">
                     @if ($companyUrl)
                         <a href="{{ $companyUrl }}">{{ $company }}</a>
+                        @if ($job->employer->is_founding ?? false)<x-founding-badge/>@endif
                     @else
                         <span>{{ $company }}</span>
                     @endif

@@ -1,0 +1,56 @@
+#feedback-dialog {
+    width: min(560px, 94vw);
+    max-height: 92dvh;
+    margin: auto;
+    background: var(--panel, white);
+    border-radius: 18px;
+    box-shadow: 0 18px 65px #04183133;
+}
+#feedback-dialog::backdrop { background: #03132bb0; backdrop-filter: blur(3px) }
+body:has(#feedback-dialog[open]) { overflow: hidden }
+#feedback-dialog form { gap: 14px; grid-template-columns: minmax(0, 1fr) }
+#feedback-dialog .em-link { margin: 0 }
+#feedback-dialog [aria-busy] { opacity: .75; cursor: progress }
+#feedback-dialog input[type=file] { max-width: 100%; font-weight: 500 }
+.feedback-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px }
+.feedback-types label {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 6px;
+    text-align: center;
+    border-radius: 10px;
+    cursor: pointer;
+    min-height: 80px;
+    padding: 8px 4px;
+    background: var(--soft);
+    color: var(--muted);
+    line-height: 1.2;
+}
+#feedback-dialog .feedback-types input { width: 1px; height: 1px; margin: 0; padding: 0; border: 0 }
+.feedback-types label:hover { color: var(--blue) }
+.feedback-types label:has(:checked) { background: var(--button-primary); color: white }
+.feedback-types label:focus-within { outline: 2px solid var(--blue); outline-offset: 2px }
+.feedback-trigger {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 7px 10px;
+    font-size: 14px;
+    font-weight: 650;
+    background: var(--button-primary);
+    border-radius: 8px;
+    cursor: pointer;
+    color: white;
+}
+.feedback-trigger:hover { background: #055ca7 }
+@media (max-width: 680px) {
+    .portal-topbar .feedback-trigger { padding: 8px }
+    .portal-topbar .feedback-trigger span { display: none }
+}
+@media (min-width: 1400px) {
+    .board-footer .feedback-trigger {
+        position: fixed; right: 0; top: 45%; z-index: 4; writing-mode: vertical-rl;
+        padding: 14px 9px; border-radius: 9px 0 0 9px;
+    }
+}

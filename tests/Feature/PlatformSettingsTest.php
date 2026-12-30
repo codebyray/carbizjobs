@@ -18,7 +18,7 @@ beforeEach(function () {
     $this->admin = User::factory()->create()->assignRole('admin');
     $this->owner = User::factory()->create()->assignRole('employer');
     $this->url = route('admin.platform.edit');
-    $this->settings = ['revision' => 1, 'highlighted_price' => '9.75', 'featured_price' => '19', 'bump_price' => '5', 'listing_days' => 45, 'highlighted_days' => 10, 'featured_days' => 7] + array_fill_keys(array_keys(PlatformSetting::SWITCHES), 1);
+    $this->settings = ['revision' => 1, 'founding_limit' => 50, 'highlighted_price' => '9.75', 'featured_price' => '19', 'bump_price' => '5', 'listing_days' => 45, 'highlighted_days' => 10, 'featured_days' => 7] + array_fill_keys(array_keys(PlatformSetting::SWITCHES), 1);
 });
 
 test('only settings administrators can change allowlisted platform options and stale forms are rejected', function () {
@@ -30,6 +30,18 @@ test('only settings administrators can change allowlisted platform options and s
     expect(PlatformSetting::find(1)->options)->not->toHaveKey('stripe_secret')
         ->and(AdminAuditEvent::where('action', 'platform-settings')->count())->toBe(1);
     $this->get(route('employers'))->assertSee('45 days')->assertSee('$9.75')->assertSee('10 days');
+});
+
+test('administrators can pause applications and change the founding cap without displacing members', function () {
+    $this->actingAs($this->admin);
+    foreach (Employer::factory()->count(2)->active()->for($this->owner)->create() as $company) {
+        $this->patch(route('admin.founding.decide', [$company, 'enroll']))->assertSessionHasNoErrors();
+    }
+
+    $this->put($this->url, ['founding_limit' => 1] + $this->settings)->assertSessionHasErrors('founding_limit');
+    $this->put($this->url, ['founding_limit' => 25, 'founding_applications' => 0] + $this->settings)->assertSessionHasNoErrors();
+    expect(PlatformSetting::option('founding_limit'))->toBe(25)
+        ->and(PlatformSetting::option('founding_applications'))->toBeFalse();
 });
 
 test('posting and registration controls apply on the server', function () {

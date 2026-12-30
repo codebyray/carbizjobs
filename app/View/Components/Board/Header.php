@@ -17,7 +17,7 @@ class Header extends Component
             'section' => match (true) {
                 request()->routeIs('candidates.*', 'candidate.profile.preview') => 'candidates',
                 request()->routeIs('companies.*', 'employer.companies.preview') => 'companies',
-                request()->routeIs('help.*', 'guest.support.*', 'safety') => 'help',
+                request()->routeIs('help.*', 'guest.support.*', 'safety', 'features.index') => 'help',
                 request()->routeIs('info.*') => 'information',
                 request()->routeIs('employers', 'pricing') => 'employers',
                 default => 'jobs',

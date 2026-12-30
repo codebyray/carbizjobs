@@ -25,7 +25,7 @@ final class JobPageController
     public function show(Request $request, string $slug, int $id, string $kind = 'direct'): View|RedirectResponse
     {
         $direct = $kind === 'direct';
-        $query = $direct ? JobListing::visible()->with(['employer', 'category.department', 'state']) : ExternalJob::visible()->with('source');
+        $query = $direct ? JobListing::visible()->with(['employer' => fn ($q) => $q->withFoundingBadge(), 'category.department', 'state']) : ExternalJob::visible()->with('source');
         if ($request->user()?->can(['candidate-portal', 'jobs.saved.view'])) {
             $query->withExists(['saves as is_saved' => fn ($q) => $q->where('user_id', $request->user()->id)]);
         }

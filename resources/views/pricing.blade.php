@@ -1,3 +1,4 @@
+@php($waitlist = $register && \App\Models\PlatformSetting::registrationMode('employer') === 'invite')
 <x-board.layout>
     <x-slot:head>
         <x-board.meta title="Employer plans and pricing" :canonical="route('pricing')"
@@ -54,13 +55,13 @@
                             @endif
                         </ul>
                         @if ($plan->is_free && $posting && ($register || $canPost))
-                            <a data-pricing-action="free" class="board-button" href="{{ $register ? route('register', ['role' => 'employer']) : route('employer.listings.create') }}">Post a job free <flux:icon.arrow-right class="size-4"/></a>
+                            <a data-pricing-action="free" class="board-button" href="{{ $register ? route($waitlist ? 'early-access' : 'register', ['role' => 'employer']) : route('employer.listings.create') }}">{{ $waitlist ? 'Join employer waitlist' : 'Post a job free' }} <flux:icon.arrow-right class="size-4"/></a>
                         @elseif ($canReview)
                             @foreach (['month', 'year'] as $interval)
                                 <a data-pricing-action="{{ $plan->is_free ? 'free' : 'paid' }}" class="board-button pricing-{{ $interval }}" href="{{ route('employer.plan', ['interval' => $interval]) }}#plan-{{ $plan->id }}">Review {{ $plan->name }} <flux:icon.arrow-right class="size-4"/></a>
                             @endforeach
                         @elseif (! $plan->is_free && $selling && $register)
-                            <a data-pricing-action="paid" class="board-button" href="{{ route('register', ['role' => 'employer']) }}">Create employer account <flux:icon.arrow-right class="size-4"/></a>
+                            <a data-pricing-action="paid" class="board-button" href="{{ route($waitlist ? 'early-access' : 'register', ['role' => 'employer']) }}">{{ $waitlist ? 'Join employer waitlist' : 'Create employer account' }} <flux:icon.arrow-right class="size-4"/></a>
                         @else
                             <a data-pricing-action="compare" class="board-button" href="#compare">Compare features <flux:icon.arrow-down class="size-4"/></a>
                         @endif

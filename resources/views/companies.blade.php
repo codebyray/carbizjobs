@@ -79,6 +79,7 @@
                                     <x-employer.logo :company="$company"/>
                                     <div>
                                         <h3>{{ $company->name }}</h3>
+                                        @if ($company->is_founding)<x-founding-badge/>@endif
                                         @if ($company->business_type)<p>{{ $company->business_type->label() }}</p>@endif
                                     </div>
                                 </a>

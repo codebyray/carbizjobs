@@ -29,6 +29,7 @@ final class TicketDesk
             $ticket->guest_email = $data['email'];
         }
         $ticket->subject = $data['subject'];
+        $ticket->feedback_type = $data['feedback_type'] ?? null;
         $ticket->category = $data['category'];
         if ($ticket->category === 'dispute') {
             $ticket->related_company_id = $data['company_id'];

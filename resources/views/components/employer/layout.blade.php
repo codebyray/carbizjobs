@@ -1,18 +1,26 @@
 @props(['title'])
 <x-layouts::app :title="$title">
     <div class="employer">
-        @php($actionError = request()->routeIs('candidate.alerts.index', 'admin.users.*', 'admin.roles.*', 'admin.message-reports.*', 'security.sessions', 'messages.*', 'interviews.*', 'offers.*', 'candidate.contacts.*', 'employer.contacts.*', 'employer.pipeline.*', 'employer.applicants.*', 'employer.teams.*', 'employer.shortlists.*', 'employer.search.*', 'candidate.profile.*', 'candidate.submissions.*', 'candidate.resumes.*', 'employer.listings.show', 'employer.plan', 'admin.plans.*', 'admin.platform.*', 'admin.support.*', 'support.*') ? $errors->first() : null)
+        @php($actionError = request()->routeIs('candidate.alerts.index', 'admin.users.*', 'admin.early-access.*', 'admin.founding.*', 'admin.roles.*', 'admin.message-reports.*', 'security.sessions', 'messages.*', 'interviews.*', 'offers.*', 'candidate.contacts.*', 'employer.contacts.*', 'employer.pipeline.*', 'employer.applicants.*', 'employer.teams.*', 'employer.shortlists.*', 'employer.search.*', 'candidate.profile.*', 'candidate.submissions.*', 'candidate.resumes.*', 'employer.listings.show', 'employer.companies.index', 'employer.plan', 'admin.plans.*', 'admin.platform.*', 'admin.support.*', 'support.*') ? $errors->first() : null)
         @if (session('notice') || $actionError)
             <x-portal-toast :error="(bool) $actionError" :message="$actionError ?: session('notice')" />
         @endif
-        @if ($errors->any() && ! request()->routeIs('candidate.alerts.index', 'admin.users.*', 'admin.roles.*', 'admin.message-reports.*', 'security.sessions', 'messages.*', 'interviews.*', 'offers.*', 'candidate.contacts.*', 'employer.contacts.*', 'employer.pipeline.*', 'employer.applicants.*', 'employer.teams.*', 'employer.shortlists.*', 'employer.search.*', 'candidate.profile.*', 'candidate.submissions.*', 'candidate.resumes.*', 'employer.listings.show', 'employer.plan', 'admin.plans.*', 'admin.platform.*', 'admin.support.*', 'support.*'))
+        @if ($errors->any() && ! request()->routeIs('candidate.alerts.index', 'admin.users.*', 'admin.early-access.*', 'admin.founding.*', 'admin.roles.*', 'admin.message-reports.*', 'security.sessions', 'messages.*', 'interviews.*', 'offers.*', 'candidate.contacts.*', 'employer.contacts.*', 'employer.pipeline.*', 'employer.applicants.*', 'employer.teams.*', 'employer.shortlists.*', 'employer.search.*', 'candidate.profile.*', 'candidate.submissions.*', 'candidate.resumes.*', 'employer.listings.show', 'employer.companies.index', 'employer.plan', 'admin.plans.*', 'admin.platform.*', 'admin.support.*', 'support.*'))
             <div role="alert" class="message error">
                 <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
             </div>
         @endif
         {{ $slot }}
-        @if (request()->routeIs('candidate.alerts.index', 'messages.*', 'interviews.*', 'offers.*', 'candidate.contacts.*', 'employer.contacts.*', 'employer.pipeline.*', 'employer.applicants.*', 'employer.teams.*', 'employer.shortlists.*', 'employer.search.*', 'candidate.profile.*', 'candidate.submissions.*', 'candidate.resumes.*', 'employer.listings.show', 'employer.plan') || (request()->routeIs('admin.*') && ! request()->routeIs('admin.users.show', 'admin.users.index', 'admin.users.security')))
+        @if (request()->routeIs('candidate.alerts.index', 'messages.*', 'interviews.*', 'offers.*', 'candidate.contacts.*', 'employer.contacts.*', 'employer.pipeline.*', 'employer.applicants.*', 'employer.teams.*', 'employer.shortlists.*', 'employer.search.*', 'candidate.profile.*', 'candidate.submissions.*', 'candidate.resumes.*', 'employer.listings.show', 'employer.companies.index', 'employer.plan') || (request()->routeIs('admin.*') && ! request()->routeIs('admin.users.show', 'admin.users.index', 'admin.users.security')))
             <x-admin.confirm-action>
+                @if (request()->routeIs('admin.founding.index'))
+                    <label x-cloak x-show="form?.hasAttribute('data-reason')" class="mt-4 grid gap-2 text-sm font-semibold">
+                        Internal reason (required)
+                        <textarea :form="form?.hasAttribute('data-reason') ? form.id : null" name="reason" rows="3" maxlength="500"
+                            x-effect="if (form) $el.value = ''" class="rounded-lg border border-[var(--line)] p-3"></textarea>
+                        <small>Only visible in the administrator audit log.</small>
+                    </label>
+                @endif
                 @if (request()->routeIs('employer.plan'))
                     <label x-cloak x-show="form?.id === 'subscription-cancel'" class="mt-4 grid gap-2 text-sm font-semibold">
                         Why are you canceling? (optional)

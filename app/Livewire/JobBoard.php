@@ -250,7 +250,7 @@ class JobBoard extends Component
         $partnerJobs = $partners->paginate(10, pageName: 'partnerPage', total: $facets->totalFor(ExternalJob::class));
 
         $visibleDirect = $featuredJobs->concat($directJobs->items());
-        $visibleDirect->load('employer:id,name,profile_slug,logo_path');
+        $visibleDirect->load(['employer' => fn ($q) => $q->select('id', 'name', 'profile_slug', 'logo_path')->withFoundingBadge()]);
         $facets->attachEmploymentTypes($visibleDirect);
         $facets->attachEmploymentTypes($partnerJobs);
 

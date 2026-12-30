@@ -23,6 +23,7 @@
     @unless ($livewireBoard)
         <x-board.footer/>
     @endunless
+    <x-board.feedback/>
     <x-board.toasts/>
     @livewireScripts
 </body>

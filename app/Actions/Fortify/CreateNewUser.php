@@ -4,11 +4,11 @@ namespace App\Actions\Fortify;
 
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
-use App\Models\PlatformSetting;
+use App\Models\EarlyAccessInvitation;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
@@ -22,26 +22,42 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
-        $validated = Validator::make($input, [
-            ...$this->profileRules(),
+        $access = Validator::make($input, [
             'role' => ['required', 'string', 'in:employer,candidate'],
-            'password' => $this->passwordRules(),
+            'invitation' => ['sometimes', 'integer', 'min:1'],
         ])->validate();
 
-        if (! PlatformSetting::option($validated['role'].'_registration')) {
-            throw ValidationException::withMessages(['role' => 'Registration is paused for this account type.']);
-        }
+        $user = DB::transaction(function () use ($access, $input): User {
+            // Check access before the unique email rule can disclose account membership.
+            $email = is_string($input['email'] ?? null) ? Str::lower($input['email']) : '';
+            $invitation = EarlyAccessInvitation::forRegistration(
+                $access['role'], $email, session(EarlyAccessInvitation::SESSION),
+                isset($access['invitation']) ? (int) $access['invitation'] : null,
+            );
+            $validated = Validator::make(['email' => $email] + $input, [
+                ...$this->profileRules(),
+                'password' => $this->passwordRules(),
+            ])->validate();
 
-        return DB::transaction(function () use ($validated): User {
-            $user = User::create([
+            $user = new User([
                 'name' => $validated['name'],
-                'email' => $validated['email'],
+                'email' => $email,
                 'password' => $validated['password'],
             ]);
 
-            $user->assignRole($validated['role']);
+            $user->onboarding_started_at = now();
+            $user->saveOrFail();
+            $user->assignRole($access['role']);
+            $invitation?->redeem();
+
+            // A group link or open signup may supersede a waitlist request for either role.
+            EarlyAccessInvitation::where('email', $email)->whereIn('status', ['pending', 'invited'])
+                ->update(['status' => 'closed', 'token_hash' => null]);
 
             return $user;
-        });
+        }, 3);
+        session()->forget(EarlyAccessInvitation::SESSION);
+
+        return $user;
     }
 }

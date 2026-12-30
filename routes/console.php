@@ -35,6 +35,8 @@ Schedule::command('employers:weekly-digest')->name('employers:weekly-digest')->t
 
 Schedule::command('recruiting:remind')->name('recruiting:remind')->everyFiveMinutes()->withoutOverlapping(10);
 
+Schedule::command('onboarding:remind')->name('onboarding:remind')->timezone('UTC')->dailyAt('15:00')->withoutOverlapping(30);
+
 Schedule::command('notifications:remind')->name('notifications:remind')->hourly()->withoutOverlapping();
 
 Schedule::call(fn () => app(ModerateAccount::class)->expireDue())
@@ -50,6 +52,7 @@ Schedule::call(function () {
     foreach (['listing_events', 'external_job_events', 'job_alert_sends', 'conversion_visits'] as $table) {
         DB::table($table)->where('created_at', '<', $cutoff)->delete();
     }
+    DB::table('launch_activity_days')->where('active_on', '<', $cutoff->toDateString())->delete();
     // Keep duplicate protection after the analytics window closes.
     foreach (['job_alert_deliveries', 'external_job_alert_deliveries'] as $table) {
         DB::table($table)->where('clicked_at', '<', $cutoff)->update(['clicked_at' => null]);

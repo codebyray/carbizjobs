@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\CheckAccountVersion;
+use App\Http\Middleware\RecordLaunchActivity;
 use App\Http\Middleware\SearchVisibility;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -13,7 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [SearchVisibility::class, CheckAccountVersion::class]);
+        $middleware->web(append: [SearchVisibility::class, CheckAccountVersion::class, RecordLaunchActivity::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

@@ -19,7 +19,7 @@
 </tbody>
 @endforeach
 </table>
-<p class="digest-caption">Change compares the two completed weeks. @isset($sections['Upgrade revenue']) Net revenue is gross sales less refunds, before fees. Partner revenue is separate. @endisset</p>
+<p class="digest-caption">Change compares the two completed weeks. Launch invitation and setup progress is current. Rate changes use percentage points (pp). @isset($sections['Upgrade revenue']) Net revenue is gross sales less refunds, before fees. Partner revenue is separate. @endisset</p>
 @if ($reviews || $health)
 <h2>Current priorities</h2>
 <p class="digest-caption">Checked {{ $checked }}</p>

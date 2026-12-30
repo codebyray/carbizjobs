@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Responses\PasswordResetLinkResponse;
+use App\Models\EarlyAccessInvitation;
 use App\Models\PlatformSetting;
 use App\Services\ConversionVisits;
 use Illuminate\Auth\Events\Registered;
@@ -42,9 +43,7 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
 
         Event::listen(Registered::class, function (Registered $event) {
-            if ($event->user->hasRole('employer')) {
-                rescue(fn () => ConversionVisits::completed(request()));
-            }
+            rescue(fn () => ConversionVisits::completed(request(), $event->user->hasRole('employer')));
         });
 
         VerifyEmail::toMailUsing(fn ($user, string $url) => (new MailMessage)
@@ -80,11 +79,28 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::twoFactorChallengeView(fn () => view('pages::auth.two-factor-challenge'));
         Fortify::confirmPasswordView(fn () => view('pages::auth.confirm-password'));
         Fortify::registerView(function (Request $request) {
-            if ($request->query('role') === 'employer' && PlatformSetting::option('employer_registration')) {
-                rescue(fn () => ConversionVisits::registration($request));
+            $invitation = null;
+            if ($request->boolean('invited')) {
+                $invitation = EarlyAccessInvitation::grant($request->session()->get(EarlyAccessInvitation::SESSION));
+                if (! $invitation || PlatformSetting::registrationMode($invitation->role) === 'paused') {
+                    return to_route('early-access')->withErrors(['invitation' => EarlyAccessInvitation::INVALID]);
+                }
+            } else {
+                $request->session()->forget(EarlyAccessInvitation::SESSION);
             }
 
-            return view('pages::auth.register');
+            $modes = PlatformSetting::registrationModes();
+            $open = $invitation ? [$invitation->role] : array_keys($modes, 'open', true);
+            $waiting = $invitation ? [] : array_keys($modes, 'invite', true);
+            $role = $invitation?->role ?? $request->query('role');
+            if (in_array($role, $waiting, true)) {
+                return to_route('early-access', ['role' => $role]);
+            }
+            if ($open) {
+                rescue(fn () => ConversionVisits::registration($request, $role === 'employer' && in_array('employer', $open, true)));
+            }
+
+            return view('pages::auth.register', compact('invitation', 'open', 'waiting'));
         });
 
         Fortify::resetPasswordView(fn () => view('pages::auth.reset-password'));

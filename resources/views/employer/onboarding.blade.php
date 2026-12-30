@@ -7,10 +7,16 @@
 <section class="em-card setup-card" aria-labelledby="setup-title">
     <div class="setup-top">
         <span class="em-kicker">First listing · Step {{ $setup->step }} of 4</span>
-        <x-employer.setup-help :review="$review"/>
+        <div class="em-row">
+            <x-employer.setup-help :review="$review"/>
+            <x-portal.welcome-tour employer/>
+        </div>
     </div>
     <x-employer.setup-progress :step="$setup->step"/>
     <div class="setup-next">
+        <span class="quality-ring" style="--completion: {{ ($setup->step - 1) * 25 }}%">
+            <strong>{{ ($setup->step - 1) * 25 }}%</strong>
+        </span>
         <div>
             @if (! $company)
                 <h2 id="setup-title">Post your first job</h2>
@@ -54,6 +60,10 @@
         <flux:icon.check-circle class="size-5"/> Free for {{ \App\Models\JobListing::termDays() }} days from publication. No payment required.
     </div>
 </section>
+@if ($job && auth()->user()->can('update', $job))
+    <x-employer.quality id="listing-checklist" :quality="\App\Support\EmployerQuality::listing($job)" :title="$job->title.' · Listing checklist'"
+        :edit="route('employer.listings.edit', $job)"/>
+@endif
 @if ($company?->acceptsListings())
     <x-employer.quality :quality="\App\Support\EmployerQuality::company($company)" :title="$company->name.' · Profile checklist'"
         :edit="route('employer.companies.edit', $company)"/>

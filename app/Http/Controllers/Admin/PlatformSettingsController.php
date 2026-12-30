@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\PromotionType;
 use App\Models\AdminAuditEvent;
+use App\Models\FoundingEmployer;
 use App\Models\PlatformSetting;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -24,6 +25,7 @@ final class PlatformSettingsController
     {
         $rules = [
             'revision' => 'required|integer|min:1',
+            'founding_limit' => 'required|integer|between:1,10000',
             'listing_days' => 'required|integer|between:2,365',
             'highlighted_days' => 'required|integer|min:1|lt:listing_days',
             'featured_days' => 'required|integer|min:1|lt:listing_days',
@@ -41,7 +43,7 @@ final class PlatformSettingsController
         foreach (PromotionType::cases() as $type) {
             $options[$type->value.'_cents'] = (int) round(100 * $data[$type->value.'_price']);
         }
-        foreach (['listing_days', 'highlighted_days', 'featured_days'] as $key) {
+        foreach (['founding_limit', 'listing_days', 'highlighted_days', 'featured_days'] as $key) {
             $options[$key] = (int) $data[$key];
         }
         foreach (['contact_email', 'contact_phone'] as $key) {
@@ -52,6 +54,10 @@ final class PlatformSettingsController
             $settings = PlatformSetting::lockForUpdate()->findOrFail(1);
             if ($settings->revision !== (int) $data['revision']) {
                 throw ValidationException::withMessages(['revision' => 'Settings changed in another session. Reload before saving.']);
+            }
+
+            if ($options['founding_limit'] < FoundingEmployer::enrolledCount()) {
+                throw ValidationException::withMessages(['founding_limit' => 'The limit cannot be lower than the number of enrolled companies.']);
             }
 
             $before = $settings->options + PlatformSetting::defaults();

@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Enums\SupportRecord;
+use App\Enums\UserStatus;
+use App\Models\FeatureIdea;
 use App\Models\SupportMessage;
 use App\Models\SupportReply;
 use App\Models\SupportTicket;
 use App\Services\TicketDesk;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -26,8 +29,10 @@ final class SupportController
             'q' => 'nullable|string|max:100',
             'category' => ['nullable', Rule::in(array_keys(SupportTicket::CATEGORIES))],
             'status' => ['nullable', Rule::in(array_keys(SupportTicket::STATUSES))],
-            'queue' => ['nullable', Rule::in($staff ? ['mine', 'unassigned', 'overdue', 'active', 'safety'] : ['active'])],
+            'queue' => ['nullable', Rule::in($staff ? ['mine', 'unassigned', 'overdue', 'active', 'safety', 'feedback'] : ['active'])],
         ] + ($staff ? [
+            'kind' => ['nullable', Rule::in(array_keys(SupportTicket::FEEDBACK))],
+            'feature' => 'nullable|integer|min:1',
             'priority' => ['nullable', Rule::in(array_keys(SupportTicket::PRIORITIES))],
             'agent' => 'nullable|integer|min:0',
             'sort' => ['nullable', Rule::in(['deadline', 'priority', 'oldest', 'latest'])],
@@ -35,17 +40,26 @@ final class SupportController
         $agents = $staff ? SupportTicket::agents()->get(['id', 'name']) : collect();
         $query = SupportTicket::whereNotNull('verified_at')
             ->when(! $staff, fn ($q) => $q->where('user_id', $request->user()->id));
-        $active = (clone $query)->whereIn('status', ['open', 'in_progress']);
-        $counts = $staff ? [
-            'active' => (clone $active)->count(),
-            'unassigned' => (clone $active)->whereNull('assigned_to')->count(),
-            'mine' => (clone $active)->where('assigned_to', $request->user()->id)->count(),
-            'overdue' => (clone $active)->where('response_due_at', '<', now())->count(),
-        ] : [];
-
         $queue = $filters['queue'] ?? null;
+        $active = (clone $query)->whereIn('status', ['open', 'in_progress']);
+        $counts = match (true) {
+            ! $staff => [],
+            $queue === 'feedback' => (clone $query)->whereNotNull('feedback_type')
+                ->groupBy('feedback_type')->selectRaw('feedback_type, count(*) as total')->pluck('total', 'feedback_type'),
+            default => [
+                'active' => (clone $active)->count(),
+                'unassigned' => (clone $active)->whereNull('assigned_to')->count(),
+                'mine' => (clone $active)->where('assigned_to', $request->user()->id)->count(),
+                'overdue' => (clone $active)->where('response_due_at', '<', now())->count(),
+            ],
+        };
+
         if ($queue === 'safety') {
             $query->whereIn('category', array_keys(SupportTicket::SAFETY));
+        } elseif ($queue === 'feedback') {
+            $query->whereNotNull('feedback_type')
+                ->when($filters['kind'] ?? null, fn ($q, $kind) => $q->where('feedback_type', $kind))
+                ->when($filters['feature'] ?? null, fn ($q, $id) => $q->where('feature_idea_id', $id));
         } elseif ($queue) {
             $query = $active;
             match ($queue) {
@@ -133,6 +147,35 @@ final class SupportController
             : to_route('support.show', $ticket)->with('notice', $ticket->number().' submitted.');
     }
 
+    public function feedback(Request $request, TicketDesk $desk): JsonResponse
+    {
+        $user = $request->user();
+        abort_if($user && (! $user->hasVerifiedEmail() || $user->status !== UserStatus::Active), 403);
+        $data = $request->validate([
+            'feedback_type' => ['required', Rule::in(array_keys(SupportTicket::FEEDBACK))],
+            'subject' => 'required|string|max:150',
+            'body' => 'required|string|max:8000',
+            'screenshots' => 'sometimes|array|max:5',
+            'screenshots.*' => 'required|image|mimes:png,jpg,jpeg,webp|extensions:png,jpg,jpeg,webp|max:5120',
+        ] + ($user ? [] : [
+            'name' => 'required|string|max:100',
+            'email' => 'required|string|email:rfc|max:254',
+        ]));
+        if (! $user) {
+            $this->limitEmail($data['email']);
+        }
+        $bug = $data['feedback_type'] === 'bug';
+        $ticket = $desk->create($user, $data + [
+            'category' => $bug ? 'technical' : 'other',
+            'priority' => $bug ? 'normal' : 'low',
+            'attachments' => $data['screenshots'] ?? [],
+        ]);
+
+        return response()->json(['message' => $user
+            ? 'Thank you. Track '.$ticket->number().' in My support requests.'
+            : 'Check your email to confirm your feedback.'], 201);
+    }
+
     public function show(Request $request, SupportTicket $ticket): View
     {
         $guest = $request->routeIs('guest.support.*');
@@ -150,7 +193,10 @@ final class SupportController
             ? SupportReply::where('active', true)->orderByRaw('CASE WHEN category = ? THEN 0 WHEN category IS NULL THEN 1 ELSE 2 END', [$ticket->category])
                 ->orderBy('title')->get() : collect();
 
-        return view('support.show', compact('guest', 'staff', 'ticket', 'messages', 'agents', 'links', 'replies'));
+        $ideas = $staff && $ticket->feedback_type === 'idea'
+            ? FeatureIdea::orderBy('title')->get(['id', 'title', 'published']) : collect();
+
+        return view('support.show', compact('ideas', 'guest', 'staff', 'ticket', 'messages', 'agents', 'links', 'replies'));
     }
 
     public function rate(Request $request, SupportTicket $ticket): RedirectResponse

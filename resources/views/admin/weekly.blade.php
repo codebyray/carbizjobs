@@ -20,7 +20,7 @@
         </div>
         @include('admin.analytics-tabs')
 
-        @php($icons = ['Growth' => 'arrow-trending-up', 'Listing activity' => 'briefcase', 'Search demand' => 'magnifying-glass', 'Upgrade revenue' => 'banknotes'])
+        @php($icons = ['Growth' => 'arrow-trending-up', 'Launch performance' => 'chart-bar', 'Listing activity' => 'briefcase', 'Search demand' => 'magnifying-glass', 'Upgrade revenue' => 'banknotes'])
         <div class="weekly-grid">
             @foreach ($sections as $heading => $metrics)
                 <section class="portal-section">
@@ -44,6 +44,10 @@
                     </table>
                     @if ($heading === 'Search demand' && $opportunity)
                         <p class="weekly-note"><strong>Search gap</strong> · {{ $opportunity }}</p>
+                    @elseif ($heading === 'Launch performance')
+                        <p class="weekly-note">Invitation and setup progress is current. Rate changes are in percentage points.
+                            <a href="{{ route('admin.analytics.launch', ['days' => 7]) }}">Open launch analytics →</a>
+                        </p>
                     @elseif ($heading === 'Upgrade revenue')
                         <p class="weekly-note">Net revenue is gross sales less refunds, before fees. Partner revenue is separate.</p>
                     @endif

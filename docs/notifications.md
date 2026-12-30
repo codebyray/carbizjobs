@@ -10,6 +10,12 @@ Visit `/notifications/preferences` to manage inbox and email independently. Both
 - **Administrators** receive requests to review companies, listings, job reports and payments needing attention, plus failed provider imports. Each recipient needs the relevant review permissions. Preview imports do not create notices.
 - **Candidates** receive updates for active saved searches and employers they follow. Choose instant, daily or weekly checks for each search or employer. The matching search opens from the inbox. Pausing a search or following its confirmed unsubscribe link pauses both channels for that search. Muting both channels still advances the search window.
 
+## Getting started reminders
+
+The scheduler checks new registrations daily at 15:00 UTC in two 24-hour windows starting 2 and 7 days after signup. Each reminder points to the dashboard and includes a tip for the next unfinished step. It contains no profile or draft content. Existing accounts have no start date. Only active, verified candidates and employers with the appropriate permissions qualify. Staff and local samples are excluded.
+
+Users can turn off inbox or email separately under **Getting started reminders**. Hiding the dashboard guide pauses both channels. Completed profiles, first publications, submissions awaiting review, suspended companies, paused posting and team members without their own company do not trigger reminders. The delivery worker checks progress and eligibility again and drops queued email once 48 hours have passed since the window opened.
+
 ## Platform health alerts
 
 Every five minutes the scheduler checks operational signals. Verified administrators with reporting and settings access can opt into email under **Platform health alerts**. Each failing runtime check or scheduled task generates at most one alert per administrator per UTC day. Opening or refreshing the dashboard never sends notices.
@@ -21,6 +27,7 @@ Feed freshness and signed Stripe processing exceptions use the existing feed and
 At 8 a.m. Eastern on Monday, `admins:weekly-digest` prepares one notice per verified user with `admin.access` and `reports.view`. The **Weekly administrator digest** preference starts with inbox and email enabled. An administrator can disable either channel independently. A quiet week still produces a report.
 
 - The inbox summary includes signups, direct publications and outbound clicks. The linked report and email compare two completed Monday–Sunday UTC weeks. The largest search gap appears only when at least five searches in a recognized group returned no jobs.
+- Launch performance compares invitation acceptance, registration completion, setup, active accounts, day 7 returns and time to first publication and Quick Apply. Invitation and signup groups reflect progress to date. Rate changes use percentage points. A dash indicates missing coverage or no eligible records. The existing digest preference controls delivery.
 - Revenue requires `subscriptions.manage`. USD refunds adjust the original sale. Processing fees and monthly partner statements are excluded. The company, listing, report and payment queues follow their existing access checks. Platform health requires `settings.manage` and lists up to three operational issues, with the full count and a link to all checks.
 - Current priorities reflect the time of delivery or viewing. Historical totals are recalculated from retained data and may change after refunds or removal of records. Dated links use `/analytics/weekly?week=YYYY-MM-DD` on the admin host. If the previous comparison week is outside the 180-day retention period, the link shows the latest week with a notice.
 - The worker checks permissions and delivery preferences again before sending. Pending digests are skipped once another week closes. A retry uses the original notification. Restart workers after deployment.
@@ -93,6 +100,8 @@ Apply migrations, set `QUEUE_CONNECTION=redis` and configure the mail transport.
 | `php artisan employers:weekly-digest` | Prepare missing notices after a missed Monday run. The unique employer and week key prevents duplicates. |
 | `php artisan recruiting:remind --dry-run` | Count unprocessed reminder windows before access and preference checks. One record can have multiple recipients. |
 | `php artisan recruiting:remind` | Every five minutes. Process interview reminders, unanswered invitations and employer follow-ups. |
+| `php artisan onboarding:remind --dry-run` | Count eligible recipients before deduplication without creating notices. |
+| `php artisan onboarding:remind` | Daily at 15:00 UTC. Create at most one notice per user and signup window. |
 | `php artisan notifications:remind --dry-run` | Count deadline events in the current windows before deduplication and recipient preferences. |
 | `php artisan notifications:deliver --dry-run` | Count pending portal emails without dispatching them. |
 | `php artisan notifications:remind` | Hourly. Process candidate follow-ups and create listing reminders near seven days, one day and expiration, plus timed placement end notices. Skip local samples and one-time bumps. |

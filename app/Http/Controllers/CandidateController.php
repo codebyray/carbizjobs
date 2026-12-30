@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\NoticeTopic;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\SavedJob;
 use App\Models\User;
 use App\Services\JobRecommendations;
+use App\Support\CandidateOnboarding;
 use App\Support\JobFacets;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +31,9 @@ final class CandidateController
         $recommendations = $user->can('jobs.view') ? new JobRecommendations($user, $facets) : null;
         $preview = $recommendations?->preview();
 
-        return view('candidate.dashboard', compact('recommendations', 'preview', 'user', 'saved', 'alerts', 'follows', 'followUps', 'facets'));
+        $setup = NoticeTopic::Onboarding->allowed($user) ? CandidateOnboarding::forUser($user) : null;
+
+        return view('candidate.dashboard', compact('setup', 'recommendations', 'preview', 'user', 'saved', 'alerts', 'follows', 'followUps', 'facets'));
     }
 
     private function savedQuery(User $user)

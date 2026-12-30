@@ -18,6 +18,7 @@
                     <div class="careers-eyebrow">Careers at</div>
                     <h1>{{ $company->name }}</h1>
                     <div class="careers-facts">
+                        @if ($company->is_founding ?? false)<x-founding-badge/>@endif
                         @if ($company->business_type)
                             <span><flux:icon.building-office class="size-4"/>{{ $company->business_type->label() }}</span>
                         @endif

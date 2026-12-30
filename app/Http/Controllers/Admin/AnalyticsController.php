@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Models\PlatformSetting;
 use App\Services\AdminDigest;
 use App\Services\ConversionAnalytics;
+use App\Services\LaunchAnalytics;
 use App\Services\LaunchReadiness;
 use App\Services\ListingHealthTrends;
 use App\Services\PlatformAnalytics;
@@ -51,13 +52,20 @@ final class AnalyticsController
         return view('admin.search', (new SearchIntelligence($this->days($request)))->report());
     }
 
+    public function launchAnalytics(Request $request): View
+    {
+        return view('admin.launch-analytics', (new LaunchAnalytics($this->days($request)))->report());
+    }
+
     public function launch(LaunchReadiness $readiness): View
     {
         $report = $readiness->report();
         $controls = [];
         if (($report['checks']['settings']['status'] ?? null) === 'passed') {
             foreach (['candidate_registration' => 'Candidate registration', 'employer_registration' => 'Employer registration',
+                'candidate_invite_only' => 'Candidate invitations required', 'employer_invite_only' => 'Employer invitations required',
                 'posting' => 'Posting and renewals', 'review_jobs' => 'New listing review', 'review_renewals' => 'Renewal review',
+                'founding_applications' => 'Founding applications',
                 'candidate_directory' => 'Candidate directory'] as $key => $label) {
                 $controls[$label] = PlatformSetting::option($key);
             }

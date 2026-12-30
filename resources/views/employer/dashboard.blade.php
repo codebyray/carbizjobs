@@ -15,6 +15,8 @@
     </div>
     @if ($setup)
         @include('employer.onboarding')
+    @elseif ($restoreGuide)
+        <x-portal.welcome-tour restore/>
     @endif
     @if (! $setup || $counts->sum())
         <div class="portal-metrics">

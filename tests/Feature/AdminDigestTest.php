@@ -100,7 +100,7 @@ test('weekly admin digest compares closed UTC weeks and links to the same report
     $html = (string) $mail->render();
     $text = (string) app(Markdown::class)->renderText($mail->markdown, $data);
     foreach ([$html, $text] as $body) {
-        expect($body)->toContain('Dec 14', 'Dec 20, 2026', 'Denver', 'Job alerts', '$26.75', $this->url,
+        expect($body)->toContain('Launch performance', 'Active candidates', 'Dec 14', 'Dec 20, 2026', 'Denver', 'Job alerts', '$26.75', $this->url,
             route('notifications.preferences'), route('admin.companies.index', ['status' => 'pending']))
             ->not->toContain('Private report', 'Private dealership', 'Pueblo', 'Boulder', 'Aurora', $listing->apply_url);
     }

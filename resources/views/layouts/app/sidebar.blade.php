@@ -60,10 +60,13 @@
                                 <flux:sidebar.item :href="route('admin.feeds.index')" :current="request()->routeIs('admin.feeds.*')">Partner feeds</flux:sidebar.item>
                             @endif
                         </x-portal.nav-section>
-                        <x-portal.nav-section label="Users & access" icon="users" :expanded="request()->routeIs('admin.users.*', 'admin.roles.*')">
+                        <x-portal.nav-section label="Users & access" icon="users" :expanded="request()->routeIs('admin.users.*', 'admin.roles.*', 'admin.early-access.*')">
                             @can('users.view')
                                 <flux:sidebar.item :href="route('admin.users.index')" :current="request()->routeIs('admin.users.*')">Users</flux:sidebar.item>
                             @endcan
+                            @if ($user->can(['users.view', 'users.update']))
+                                <flux:sidebar.item :href="route('admin.early-access.index')" :current="request()->routeIs('admin.early-access.*')">Early access</flux:sidebar.item>
+                            @endif
                             @can('roles.manage')
                                 <flux:sidebar.item :href="route('admin.roles.index')" :current="request()->routeIs('admin.roles.*')">Roles &amp; permissions</flux:sidebar.item>
                             @endcan
@@ -78,15 +81,20 @@
                         </x-portal.nav-section>
                         <x-portal.nav-section label="Support" icon="lifebuoy" :expanded="request()->routeIs('admin.support.*', 'admin.help.*')">
                             @can('support.manage')
-                                <flux:sidebar.item :href="route('admin.support.index')" :current="request()->routeIs('admin.support.*')">Support queue</flux:sidebar.item>
+                                @php($feedbackQueue = request()->routeIs('admin.support.features') || (request()->routeIs('admin.support.index') && request('queue') === 'feedback'))
+                                <flux:sidebar.item :href="route('admin.support.index')" :current="request()->routeIs('admin.support.*') && ! $feedbackQueue">Support queue</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('admin.support.index', ['queue' => 'feedback'])" :current="$feedbackQueue">Feedback &amp; ideas</flux:sidebar.item>
                             @endcan
                             @can('help.manage')
                                 <flux:sidebar.item :href="route('admin.help.index')" :current="request()->routeIs('admin.help.*')">Help articles</flux:sidebar.item>
                             @endcan
                         </x-portal.nav-section>
                         @can('subscriptions.manage')
-                            <x-portal.nav-section label="Billing" icon="credit-card" :expanded="request()->routeIs('admin.plans.*', 'admin.orders.*')">
+                            <x-portal.nav-section label="Billing" icon="credit-card" :expanded="request()->routeIs('admin.plans.*', 'admin.orders.*', 'admin.founding.*')">
                                 <flux:sidebar.item :href="route('admin.plans.index')" :current="request()->routeIs('admin.plans.*')">Subscription plans</flux:sidebar.item>
+                                @can('employers.view')
+                                    <flux:sidebar.item :href="route('admin.founding.index')" :current="request()->routeIs('admin.founding.*')">Founding employers</flux:sidebar.item>
+                                @endcan
                                 <flux:sidebar.item :href="route('admin.orders.index')" :current="request()->routeIs('admin.orders.*')">Upgrade orders</flux:sidebar.item>
                             </x-portal.nav-section>
                         @endcan
@@ -211,6 +219,9 @@
             </div>
             <div class="ms-auto flex shrink-0 items-center gap-1.5">
                 @if ($user->hasVerifiedEmail())
+                    <button type="button" class="feedback-trigger" data-feedback-open aria-label="Send feedback" aria-haspopup="dialog" title="Send feedback">
+                        <flux:icon.chat-bubble-left-ellipsis class="size-4"/><span>Feedback</span>
+                    </button>
                     <x-notification-bell />
                 @endif
                 <x-appearance-selector />
@@ -220,6 +231,9 @@
 
         {{ $slot }}
 
+        @if ($user->hasVerifiedEmail())
+            <x-board.feedback :endpoint="request()->routeIs('admin.*') ? 'admin.feedback' : 'support.feedback'"/>
+        @endif
         @fluxScripts
     </body>
 </html>

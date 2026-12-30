@@ -28,6 +28,6 @@ final class CompanySubscription extends Model
 
     public function lastAccessDay(): string
     {
-        return $this->ends_at?->utc()->subDay()->format('M j, Y') ?? 'No expiration';
+        return $this->ends_at?->utc()->subSecond()->format('M j, Y') ?? 'No expiration';
     }
 }

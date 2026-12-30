@@ -14,7 +14,7 @@ final class CompanyProfileController
 {
     public function show(Request $request, string $slug): View
     {
-        $company = Employer::where('profile_slug', $slug)->where('status', EmployerStatus::Active)->firstOrFail();
+        $company = Employer::withFoundingBadge()->where('profile_slug', $slug)->where('status', EmployerStatus::Active)->firstOrFail();
 
         return $this->profile($request, $company, false);
     }

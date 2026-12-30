@@ -11,18 +11,24 @@ final class PlatformSetting extends Model
     public const SWITCHES = [
         'candidate_registration' => 'Allow candidate registrations',
         'employer_registration' => 'Allow employer registrations',
+        'candidate_invite_only' => 'Require an invitation for candidate registration',
+        'employer_invite_only' => 'Require an invitation for employer registration',
         'posting' => 'Allow new job postings and renewals',
         'review_jobs' => 'Review new submissions before publication',
         'review_renewals' => 'Review renewals before publication',
         'paid_upgrades' => 'Offer listing upgrades through checkout and plan credits',
         'candidate_directory' => 'Enable the candidate directory',
+        'founding_applications' => 'Accept applications from approved company owners',
         'enforce_plans' => 'Enforce recruiting feature access, candidate contact limits and hiring team seats',
     ];
 
     public static function defaults(): array
     {
         return [
+            'candidate_invite_only' => false,
+            'employer_invite_only' => false,
             'enforce_plans' => false,
+            'founding_limit' => 50,
             'listing_days' => JobListing::DURATION_DAYS,
             'highlighted_days' => 7, 'featured_days' => 7,
             'highlighted_cents' => config('promotions.prices.highlighted'),
@@ -30,6 +36,23 @@ final class PlatformSetting extends Model
             'bump_cents' => config('promotions.prices.bump'),
             'contact_email' => null, 'contact_phone' => null,
         ] + array_fill_keys(array_keys(self::SWITCHES), true);
+    }
+
+    public static function registrationModes(): array
+    {
+        return [
+            'candidate' => self::registrationMode('candidate'),
+            'employer' => self::registrationMode('employer'),
+        ];
+    }
+
+    public static function registrationMode(string $role): string
+    {
+        if (! self::option($role.'_registration')) {
+            return 'paused';
+        }
+
+        return self::option($role.'_invite_only') ? 'invite' : 'open';
     }
 
     public static function option(string $key): mixed

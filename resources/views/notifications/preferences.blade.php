@@ -16,7 +16,9 @@
                 @foreach ($topics as $topic)
                     <div class="grid grid-cols-[1fr_3.5rem_3.5rem] items-center gap-2 border-t border-zinc-200 p-4 dark:border-zinc-700">
                         <span>{{ $topic->label() }}
-                            @if ($topic === \App\Enums\NoticeTopic::InterviewResponse)
+                            @if ($topic === \App\Enums\NoticeTopic::Onboarding)
+                                <small class="block mt-1">If setup is incomplete, we’ll remind you 2 and 7 days after signup. Hide the dashboard guide to stop both reminders.</small>
+                            @elseif ($topic === \App\Enums\NoticeTopic::InterviewResponse)
                                 <small class="block mt-1">After 24 hours without a reply, including requests for new times.</small>
                             @elseif ($topic === \App\Enums\NoticeTopic::RecruitingFollowUp)
                                 <small class="block mt-1">At 9 a.m. Eastern on the due date and once the next day if still open. The owner and assigned recruiter can receive these.</small>

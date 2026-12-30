@@ -19,6 +19,7 @@ use App\Models\PlanBilling;
 use App\Models\SupportTicket;
 use App\Models\User;
 use App\Services\ApplicationNotices;
+use App\Services\OnboardingReminders;
 use App\Services\RecruitingReminders;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -74,6 +75,7 @@ final class PortalNotice extends Notification
         }
 
         return match ($this->topic) {
+            NoticeTopic::Onboarding => OnboardingReminders::current($user, $this->details['context'], $forDelivery),
             NoticeTopic::Support => SupportTicket::where('reference', $id)->where('user_id', $user->id)->exists(),
             NoticeTopic::SupportQueue => SupportTicket::where('reference', $id)->whereNotNull('verified_at')->exists(),
             NoticeTopic::MessageReports => MessageReport::reviewableBy($user)->whereKey($parameters['report'])->whereNull('reviewed_at')->exists(),
@@ -100,6 +102,11 @@ final class PortalNotice extends Notification
                 && (! $forDelivery || PlanBilling::where('employer_id', $parameters['company'])->where('user_id', $user->id)
                     ->latest('id')->first()?->only(['id', 'revision']) == $this->details['context']),
             NoticeTopic::Following => Employer::where('profile_slug', $parameters['slug'])->has('publicOpenings')->exists(),
+            NoticeTopic::FoundingQueue => Employer::whereKey($parameters['company'])
+                ->whereHas('foundingMembership', fn ($q) => $q->where('status', 'pending'))->exists(),
+            NoticeTopic::Companies => ! isset($this->details['context']['founding']) || $user->employers()
+                ->whereKey($this->details['context']['founding'])
+                ->whereHas('foundingMembership', fn ($q) => $q->where('status', $this->details['context']['status']))->exists(),
             NoticeTopic::CompanyQueue => Employer::whereKey($id)->where('status', EmployerStatus::Pending)->exists(),
             NoticeTopic::JobQueue => JobListing::whereKey($id)->where('status', ListingStatus::Pending)->has('employer')->exists(),
             NoticeTopic::Reports => JobReport::whereKey($parameters['report'] ?? null)->whereNull('reviewed_at')->exists(),

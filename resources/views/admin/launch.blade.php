@@ -6,6 +6,7 @@
                 <p>{{ app()->isProduction() ? 'Production' : 'Preview against production requirements' }} · {{ now('UTC')->format('M j, Y · H:i') }} UTC</p>
             </div>
             <div class="em-row">
+                <a class="em-btn" href="{{ route('admin.analytics.launch') }}"><flux:icon.chart-bar class="size-4"/> Launch analytics</a>
                 <a class="em-btn" href="{{ route('admin.analytics.health') }}"><flux:icon.signal class="size-4"/> Platform health</a>
                 <a class="em-btn primary" href="{{ route('admin.launch') }}"><flux:icon.arrow-path class="size-4"/> Refresh checks</a>
             </div>

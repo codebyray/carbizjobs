@@ -16,8 +16,12 @@
                 <a href="{{ route('employers') }}">For employers</a>
                 <a href="{{ route('pricing') }}">Employer pricing</a>
                 @guest
-                    @if (\App\Models\PlatformSetting::option('employer_registration') || \App\Models\PlatformSetting::option('candidate_registration'))
-                        <a href="{{ route('register', request()->routeIs('employers', 'pricing') && \App\Models\PlatformSetting::option('employer_registration') ? ['role' => 'employer'] : []) }}">Create account</a>
+                    @php($modes = \App\Models\PlatformSetting::registrationModes())
+                    @if (in_array('invite', $modes, true))
+                        <a href="{{ route('early-access') }}">Join the waitlist</a>
+                    @endif
+                    @if (in_array('open', $modes, true))
+                        <a href="{{ route('register', request()->routeIs('employers', 'pricing') && $modes['employer'] === 'open' ? ['role' => 'employer'] : []) }}">Create account</a>
                     @endif
                 @endguest
             </nav>
@@ -26,6 +30,10 @@
                 <a href="{{ route('info.about') }}">About us</a>
                 <a href="{{ route('info.contact') }}">Contact us</a>
                 <a href="{{ route('help.index') }}">Help Center</a>
+                <a href="{{ route('features.index') }}">Feature requests</a>
+                <button type="button" data-feedback-open class="feedback-trigger" aria-haspopup="dialog">
+                    <flux:icon.chat-bubble-left-ellipsis class="size-4"/> Feedback
+                </button>
                 <a href="{{ route('safety') }}">Trust &amp; Safety</a>
                 <a href="{{ route('info.accessibility') }}">Accessibility</a>
             </nav>

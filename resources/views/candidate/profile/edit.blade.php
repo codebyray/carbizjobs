@@ -19,6 +19,9 @@
             @endif
         </div>
     </div>
+    @can('profile.own.update')
+        <x-portal.profile-progress :progress="new \App\Support\CandidateOnboarding($profile)" editing/>
+    @endcan
     <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)]">
         <aside class="em-card em-fields min-w-0 xl:col-start-2 xl:row-start-1">
             <div class="em-row justify-between">
@@ -80,7 +83,7 @@
                 @method('PUT')
                 <input type="hidden" name="revision" value="{{ old('revision', $profile->exists ? $profile->revision : 0) }}">
                 <section class="em-card em-fields">
-                    <h2>About you</h2>
+                    <h2 id="setup-identity">About you</h2>
                     @unless ($profile->exists)
                         <label>Permanent profile handle
                             <input name="handle" value="{{ old('handle') }}" placeholder="alex-rivera" maxlength="33" required>
@@ -88,7 +91,7 @@
                         <p>Your link will look like /candidates/&#64;alex-rivera. Choose 3–32 letters, numbers or hyphens. You can’t change this later.</p>
                     @endunless
                     <label>Display name<input name="display_name" value="{{ old('display_name', $profile->display_name ?? auth()->user()->name) }}" maxlength="80" required></label>
-                    <label>Professional headline<input name="headline" value="{{ old('headline', $profile->headline) }}" maxlength="120" placeholder="ASE-certified technician specializing in diagnostics"></label>
+                    <label id="setup-headline">Professional headline<input name="headline" value="{{ old('headline', $profile->headline) }}" maxlength="120" placeholder="ASE-certified technician specializing in diagnostics"></label>
                     <div class="em-pair">
                         <label>City<input name="city" maxlength="80" value="{{ old('city', $profile->city) }}"></label>
                         <label>State
@@ -100,7 +103,7 @@
                             </select>
                         </label>
                     </div>
-                    <label>Introduction<textarea name="intro" rows="4" maxlength="2000" placeholder="What do you enjoy working on? What would you like to do next?">{{ old('intro', $profile->intro) }}</textarea></label>
+                    <label id="setup-intro">Introduction<textarea name="intro" rows="4" maxlength="2000" placeholder="What do you enjoy working on? What would you like to do next?">{{ old('intro', $profile->intro) }}</textarea></label>
                     <label>Portfolio or professional website<input name="website" type="url" maxlength="500" placeholder="https://" value="{{ old('website', $profile->website) }}"></label>
                     @if ($profile->photo)
                         <div class="em-row">
@@ -127,7 +130,7 @@
                     </div>
                     <p>Separate skills and specialties with commas. Empty sections stay hidden.</p>
                     @foreach (CandidateProfile::SECTIONS as $key => $label)
-                        <label>{{ $label }}<textarea name="{{ $key }}" maxlength="1000" rows="2">{{ old($key, $profile->$key) }}</textarea></label>
+                        <label id="setup-{{ $key }}">{{ $label }}<textarea name="{{ $key }}" maxlength="1000" rows="2">{{ old($key, $profile->$key) }}</textarea></label>
                     @endforeach
                 </section>
                 <section class="em-card em-fields" x-data="{ jobs: @js($history) }">

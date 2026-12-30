@@ -91,6 +91,17 @@ class Employer extends Model
         return $this->hasOne(PlanBilling::class)->whereNull('closed_at');
     }
 
+    public function foundingMembership(): HasOne
+    {
+        return $this->hasOne(FoundingEmployer::class);
+    }
+
+    #[Scope]
+    protected function withFoundingBadge(Builder $query): void
+    {
+        $query->withExists(['foundingMembership as is_founding' => fn ($q) => $q->where('status', 'active')]);
+    }
+
     public function planGrants(): HasMany
     {
         return $this->hasMany(CompanySubscription::class);

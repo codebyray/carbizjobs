@@ -21,6 +21,13 @@
             <button class="em-btn primary" type="submit">Find jobs <flux:icon.arrow-right class="size-4"/></button>
         </form>
     </section>
+    @if ($setup?->next)
+        @if ($user->onboarding_dismissed_at)
+            <x-portal.welcome-tour restore/>
+        @else
+            <x-portal.profile-progress :progress="$setup"/>
+        @endif
+    @endif
     <div class="portal-columns">
         @if ($preview?->isNotEmpty())
             <section class="portal-section col-span-full">

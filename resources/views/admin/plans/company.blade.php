@@ -2,6 +2,7 @@
     <a class="em-link" href="{{ route('admin.plans.companies') }}">← Company access</a>
     <div class="em-heading">
         <h1>Company plan</h1>
+        <a class="em-btn" href="{{ route('admin.founding.index', ['company' => $company->id]) }}"><flux:icon.trophy class="size-4"/> Founding program</a>
     </div>
     @include('plans.usage')
     <div class="grid items-start gap-x-5 lg:grid-cols-2">

@@ -32,7 +32,9 @@
             @else
                 <a href="{{ route('login') }}">Sign in</a>
             @endauth
-            @if (\App\Models\PlatformSetting::option('posting'))
+            @if (auth()->guest() && \App\Models\PlatformSetting::registrationMode('employer') === 'invite')
+                <a class="board-button" href="{{ route('early-access') }}">Early access</a>
+            @elseif (\App\Models\PlatformSetting::option('posting'))
             @if (auth()->user()?->can(['employer-portal', 'jobs.own.create']))
                 <a class="board-button" href="{{ route('employer.listings.create') }}"><flux:icon.plus class="size-4"/> Post a job</a>
             @else

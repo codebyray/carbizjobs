@@ -4,8 +4,10 @@ namespace App\Support;
 
 use App\Enums\SupportRecord;
 use App\Models\AdminAuditEvent;
+use App\Models\EarlyAccessInvitation;
 use App\Models\Employer;
 use App\Models\ExternalJob;
+use App\Models\FeatureIdea;
 use App\Models\HelpArticle;
 use App\Models\HelpCategory;
 use App\Models\JobListing;
@@ -26,6 +28,11 @@ final class AuditLog
     public const AUTOMATIC = ['expired', 'ticket-reminder', 'ticket-auto-closed', 'ticket-overdue'];
 
     public const AREAS = [
+        'Early access' => [
+            'invite-send' => 'Email invitation issued', 'invite-link' => 'Group link created',
+            'invite-approve' => 'Waitlist request approved', 'invite-decline' => 'Waitlist request declined',
+            'invite-resend' => 'Invitation reissued', 'invite-revoke' => 'Invitation revoked',
+        ],
         'Sign-in support' => [
             'password-reset' => 'Password reset link', 'verification' => 'Verification email',
         ],
@@ -41,10 +48,16 @@ final class AuditLog
             'role-created' => 'Role created', 'role-updated' => 'Role updated',
             'role-deleted' => 'Role deleted', 'roles-assigned' => 'Staff roles changed',
         ],
+        'Founding employers' => [
+            'founding-approve' => 'Founding application approved', 'founding-enroll' => 'Founding employer enrolled',
+            'founding-decline' => 'Founding application declined', 'founding-revoke' => 'Founding membership revoked',
+        ],
         'Subscription plans' => ['plan-created' => 'Plan created', 'plan-updated' => 'Plan updated',
             'plan-granted' => 'Complimentary plan granted', 'plan-revoked' => 'Complimentary plan revoked'],
         'Platform settings' => ['platform-settings' => 'Platform settings updated'],
         'Support' => [
+            'feature-created' => 'Feature request created', 'feature-updated' => 'Feature request updated',
+            'ticket-feature' => 'Related feature request changed',
             'support-rules' => 'Support automations updated', 'ticket-reminder' => 'Requester reminder',
             'ticket-auto-closed' => 'Ticket closed after inactivity', 'ticket-overdue' => 'Overdue support alert',
             'ticket-reply' => 'Support reply sent', 'ticket-note' => 'Internal support note added',
@@ -89,8 +102,10 @@ final class AuditLog
         'plan' => SubscriptionPlan::class,
         'platform' => PlatformSetting::class,
         'automation' => SupportAutomationSetting::class,
+        'feature' => FeatureIdea::class,
         'ticket' => SupportTicket::class, 'reply' => SupportReply::class,
         'article' => HelpArticle::class, 'category' => HelpCategory::class,
+        'invitation' => EarlyAccessInvitation::class,
         'user' => User::class, 'role' => Role::class, 'company' => Employer::class,
         'job' => JobListing::class, 'report' => JobReport::class, 'feed' => JobSource::class,
         'partner-job' => ExternalJob::class, 'statement' => ProviderMonth::class,
@@ -106,10 +121,11 @@ final class AuditLog
         $result = [];
         foreach (self::AREAS as $area => $actions) {
             $abilities = match ($area) {
-                'Sign-in support' => ['users.view', 'users.update'],
+                'Early access', 'Sign-in support' => ['users.view', 'users.update'],
                 'Account security' => ['users.view', 'users.security'],
                 'Accounts' => ['users.view', 'users.moderate'],
                 'Access' => ['roles.manage'],
+                'Founding employers' => ['subscriptions.manage', 'employers.view'],
                 'Subscription plans' => ['subscriptions.manage'],
                 'Platform settings' => ['settings.manage'],
                 'Support' => ['support.manage'],
@@ -157,7 +173,7 @@ final class AuditLog
             'ticket' => $subject?->number(),
             'user', 'company', 'category', 'plan' => $subject?->name,
             'role' => $event->reference ?? $subject?->name,
-            'job', 'partner-job', 'article', 'reply' => $subject?->title,
+            'job', 'partner-job', 'article', 'reply', 'feature' => $subject?->title,
             'feed', 'statement' => $event->reference,
             default => null,
         } : null;
@@ -181,13 +197,16 @@ final class AuditLog
 
         return match (true) {
             $event->subject instanceof SubscriptionPlan => route('admin.plans.edit', $event->subject_id),
+            str_starts_with($event->action, 'founding-') && $event->subject instanceof Employer => route('admin.founding.index', ['company' => $event->subject_id]),
             in_array($event->action, ['plan-granted', 'plan-revoked'], true) && $event->subject instanceof Employer => route('admin.plans.company', $event->subject_id),
             $event->subject instanceof PlatformSetting => route('admin.platform.edit'),
             $event->subject instanceof SupportAutomationSetting => route('admin.support.automation'),
             $event->subject instanceof SupportReply => route('admin.support.replies').'#reply-'.$event->subject_id,
+            $event->subject instanceof FeatureIdea => route('admin.support.features', ['q' => $event->subject->title]),
             $event->subject instanceof SupportTicket => route('admin.support.show', $event->subject),
             $event->subject instanceof HelpArticle => route('admin.help.edit', $event->subject_id),
             $event->subject instanceof HelpCategory => route('admin.help.categories.edit', $event->subject_id),
+            $event->subject instanceof EarlyAccessInvitation => route('admin.early-access.index', ['q' => '#'.$event->subject_id]),
             $event->subject instanceof User => route('admin.users.show', $event->subject_id),
             $event->subject instanceof Role => route('admin.roles.show', $event->subject_id),
             $event->subject instanceof Employer => route('admin.companies.show', $event->subject_id),

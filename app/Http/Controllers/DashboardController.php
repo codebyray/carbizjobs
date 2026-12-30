@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ListingStatus;
+use App\Enums\NoticeTopic;
 use App\Models\JobListing;
 use App\Models\PipelineEntry;
 use App\Services\ListingInsights;
@@ -40,6 +41,21 @@ class DashboardController
         return view('dashboard', ['title' => $title, 'user' => $user]);
     }
 
+    public function guide(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(NoticeTopic::Onboarding->allowed($user), 403);
+        $request->validate(['hidden' => ['required', 'boolean']]);
+
+        $hidden = $request->boolean('hidden');
+        $user->onboarding_dismissed_at = $hidden ? now() : null;
+        $user->saveOrFail();
+
+        return to_route('dashboard')->with('notice', $hidden
+            ? 'Setup guide hidden. Getting started reminders stopped.'
+            : 'Setup guide restored.');
+    }
+
     private function employer(Request $request, string $title): View
     {
         $jobs = $request->user()->jobListings();
@@ -71,6 +87,11 @@ class DashboardController
             ? EmployerOnboarding::dashboard($request->user())
             : null;
 
-        return view('employer.dashboard', compact('setup', 'due', 'insights', 'title', 'listings', 'counts', 'liveCount', 'filter', 'live', 'search'));
+        $restoreGuide = $setup && $request->user()->onboarding_dismissed_at;
+        if ($restoreGuide) {
+            $setup = null;
+        }
+
+        return view('employer.dashboard', compact('setup', 'restoreGuide', 'due', 'insights', 'title', 'listings', 'counts', 'liveCount', 'filter', 'live', 'search'));
     }
 }

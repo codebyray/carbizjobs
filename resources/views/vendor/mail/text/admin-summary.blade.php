@@ -10,6 +10,7 @@ Change compared with the previous week
 Search gap · {{ $opportunity }}
 @endif
 @endforeach
+Launch invitation and setup progress is current. Rate changes use percentage points (pp).
 @isset($sections['Upgrade revenue'])
 Net revenue is gross sales less refunds, before fees. Partner revenue is separate.
 @endisset

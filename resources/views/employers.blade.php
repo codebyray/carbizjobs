@@ -7,10 +7,12 @@
     use App\Services\StripeCheckout;
 
     $days = JobListing::termDays();
+    $founding = PlatformSetting::option('founding_applications') ? \App\Services\FoundingProgram::overview() : null;
+    $waitlist = auth()->guest() && PlatformSetting::registrationMode('employer') === 'invite';
     $registrationPaused = auth()->guest() && ! PlatformSetting::option('employer_registration');
     $paused = ! PlatformSetting::option('posting') || $registrationPaused;
     $postingUrl = auth()->guest()
-        ? route('register', ['role' => 'employer'])
+        ? route($waitlist ? 'early-access' : 'register', ['role' => 'employer'])
         : (auth()->user()->can(['employer-portal', 'jobs.own.create']) ? route('employer.listings.create') : null);
     $upgrades = PlatformSetting::option('paid_upgrades');
     $paidPlan = StripeBilling::selling() ? SubscriptionPlan::catalog()->where('is_free', false)->first() : null;
@@ -31,7 +33,7 @@
                     @if ($paused)
                         <p>{{ $registrationPaused ? 'Employer registration is temporarily paused.' : 'New job postings are temporarily paused.' }}</p>
                     @elseif ($postingUrl)
-                        <a class="board-button" href="{{ $postingUrl }}">Post a Job Free <flux:icon.arrow-right class="size-5"/></a>
+                        <a class="board-button" href="{{ $postingUrl }}">{{ $waitlist ? 'Join employer waitlist' : 'Post a Job Free' }} <flux:icon.arrow-right class="size-5"/></a>
                     @else
                         <a class="board-button" href="#account">How to post <flux:icon.arrow-down class="size-4"/></a>
                     @endif
@@ -43,6 +45,26 @@
                 </ul>
             </div>
         </section>
+
+        @if (($founding['open'] ?? false) && (! auth()->check() || auth()->user()->can(['employer-portal', 'company.own.view'])))
+            <section class="hiring-team">
+                <div class="board-wrap">
+                    <div>
+                        <x-founding-badge/>
+                        <h2 class="mt-3">Help launch Car Business Jobs</h2>
+                        <p>Approved employers on Free can apply for 90 days of Pro with monthly promotion credits. Keep your badge when you return to Free. No automatic billing.</p>
+                    </div>
+                    <div>
+                        <p><strong>{{ $founding['remaining'] }} of {{ $founding['limit'] }} places available</strong></p>
+                        @auth
+                            <a class="board-button" href="{{ route('employer.companies.index') }}">Apply from Companies <flux:icon.arrow-right class="size-4"/></a>
+                        @else
+                            <a class="board-button" href="{{ route('login') }}">Sign in to apply <flux:icon.arrow-right class="size-4"/></a>
+                        @endauth
+                    </div>
+                </div>
+            </section>
+        @endif
 
         <x-board.hiring-tour :directory="PlatformSetting::option('candidate_directory')"/>
 
@@ -199,7 +221,7 @@
                             <p><a href="{{ route('dashboard') }}">Manage your listings</a> or start a new one.</p>
                         @endguest
                     </div>
-                    <a class="board-button" href="{{ $postingUrl }}">Post a Job Free <flux:icon.arrow-right class="size-5"/></a>
+                    <a class="board-button" href="{{ $postingUrl }}">{{ $waitlist ? 'Join employer waitlist' : 'Post a Job Free' }} <flux:icon.arrow-right class="size-5"/></a>
                 @else
                     <div>
                         <h2>Posting requires an employer account</h2>

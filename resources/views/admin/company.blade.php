@@ -8,6 +8,7 @@
         <div class="em-heading">
             <h1>Company review</h1>
             @can('subscriptions.manage')
+                <a class="em-btn" href="{{ route('admin.founding.index', ['company' => $company->id]) }}"><flux:icon.trophy class="size-4"/> Founding program</a>
                 <a class="em-btn" href="{{ route('admin.plans.company', $company) }}"><flux:icon.squares-2x2 class="size-4"/> Manage plan</a>
             @endcan
             <span class="em-badge {{ $status }}">{{ ucfirst($status) }}</span>

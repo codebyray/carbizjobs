@@ -32,12 +32,26 @@
             </section>
             <section class="em-card em-fields">
                 <h2>Registration and posting</h2>
+                <p>Keep registration enabled to accept invitations. Requiring an invitation opens that role’s waitlist. Pausing registration also pauses invitation use.</p>
+                @if (auth()->user()->can(['users.view', 'users.update']))
+                    <a class="em-link" href="{{ route('admin.early-access.index') }}">Manage early access →</a>
+                @endif
                 @foreach (\App\Models\PlatformSetting::SWITCHES as $key => $label)
                     @if ($key === 'review_jobs')
                         <h2>Moderation</h2>
                         <p>Turning off review allows approved companies to publish immediately. Other companies still need approval.</p>
                     @elseif ($key === 'paid_upgrades')
                         <h2>Features</h2>
+                    @endif
+                    @if ($key === 'founding_applications')
+                        <h2 id="founding-employers">Founding employers</h2>
+                        <label>Maximum enrolled companies
+                            <input type="number" min="1" max="10000" name="founding_limit" required value="{{ old('founding_limit', $options['founding_limit']) }}">
+                        </label>
+                        <p>Pausing applications hides the public offer. Administrators can still review requests and enroll companies up to the limit.</p>
+                        @if (auth()->user()->can(['subscriptions.manage', 'employers.view']))
+                            <a class="em-link" href="{{ route('admin.founding.index') }}">Manage founding employers →</a>
+                        @endif
                     @endif
                     @if ($key === 'enforce_plans')
                         <h2>Subscription plans</h2>

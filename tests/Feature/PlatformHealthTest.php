@@ -68,10 +68,10 @@ test('only verified reporting admins with settings access can read health and se
 
 test('scheduler and worker signals age independently and only the configured queue counts', function () {
     $this->artisan('health:check')->expectsOutputToContain('[Waiting] Scheduler')->assertFailed();
-    $this->assertDatabaseCount('platform_signals', 0);
+    expect(DB::table('platform_signals')->pluck('name')->all())->toBe(['launch:tracking']);
     event(new Looping('database', 'other'));
     event(new Looping('redis', 'default'));
-    $this->assertDatabaseCount('platform_signals', 0);
+    expect(DB::table('platform_signals')->pluck('name')->all())->toBe(['launch:tracking']);
     event(new Looping('database', 'urgent,default'));
     PlatformSignals::record('scheduler');
     $this->artisan('health:check')->assertSuccessful();
@@ -97,7 +97,7 @@ test('the actual schedule updates its heartbeat and task failure clears after a 
     $task->exitCode = 0;
     event(new ScheduledTaskFinished($task, 0.8));
     expect($this->health->snapshot()['tasks'][$name]['state'])->toBe('Healthy');
-})->with(['jobs:alerts', 'plans:sync']);
+})->with(['jobs:alerts', 'plans:sync', 'onboarding:remind']);
 
 test('ready queue backlog, delayed jobs, failures and late email are monitored without revealing payloads', function () {
     $timestamp = now()->timestamp;

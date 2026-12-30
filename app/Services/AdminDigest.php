@@ -77,6 +77,8 @@ final class AdminDigest
             }
         }
 
+        $sections['Launch performance'] = (new LaunchAnalytics(7, $this->week))->digest();
+
         $gap = $search->gaps()->first();
         $opportunity = null;
         if ($gap) {

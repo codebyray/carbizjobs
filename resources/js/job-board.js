@@ -1,5 +1,6 @@
 import './impressions';
 import './job-report';
+import './feedback';
 
 document.addEventListener('alpine:init', () => {
     Alpine.data('zipLookup', (endpoint, zip) => ({

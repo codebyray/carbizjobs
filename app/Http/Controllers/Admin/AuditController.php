@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\AdminAuditEvent;
+use App\Models\EarlyAccessInvitation;
 use App\Models\Employer;
 use App\Models\ExternalJob;
+use App\Models\FeatureIdea;
 use App\Models\HelpArticle;
 use App\Models\HelpCategory;
 use App\Models\JobListing;
@@ -71,12 +73,13 @@ final class AuditController
         $title = fn ($query) => $query->select('id', 'title');
         $id = fn ($query) => $query->select('id');
         $subject->constrain([
+            FeatureIdea::class => $title,
             SupportReply::class => $title,
             SupportTicket::class => fn ($query) => $query->select('id', 'reference'),
             SubscriptionPlan::class => $name, HelpCategory::class => $name, HelpArticle::class => $title,
             User::class => $name, Employer::class => $name, Role::class => $name,
             JobListing::class => $title, ExternalJob::class => $title,
-            MessageReport::class => $id, JobReport::class => $id, JobSource::class => $id, ProviderMonth::class => $id,
+            EarlyAccessInvitation::class => $id, MessageReport::class => $id, JobReport::class => $id, JobSource::class => $id, ProviderMonth::class => $id,
         ]);
     }
 

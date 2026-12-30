@@ -1,8 +1,8 @@
-@props(['quality', 'title', 'edit' => null, 'live' => false])
+@props(['quality', 'title', 'edit' => null, 'live' => false, 'id' => 'quality'])
 @php
     $next = array_values($quality->missing)[0]['tip'] ?? 'All checks complete.';
 @endphp
-<details id="quality" class="em-card quality-panel" @if ($live) x-ref="quality" @else x-data x-init="if (location.hash === '#quality') $el.open = true" @endif>
+<details id="{{ $id }}" class="em-card quality-panel" @if ($live) x-ref="quality" @else x-data x-init="if (location.hash === '#' + $el.id) $el.open = true" @endif>
     <summary>
         <span class="quality-ring" style="--completion: {{ $quality->score }}%" @if ($live) :style="{ '--completion': score + '%' }" @endif>
             <strong @if ($live) x-text="score + '%'" @endif>{{ $quality->score }}%</strong>

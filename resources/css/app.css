@@ -38,6 +38,7 @@
 @import "./onboarding.css";
 @import '../../vendor/livewire/flux/dist/flux.css';
 @import "./controls.css";
+@import "./feedback.css";
 @import "./theme.css";
 
 @source '../views';

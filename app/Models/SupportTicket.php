@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Storage;
 
 final class SupportTicket extends Model
 {
+    public const FEEDBACK = ['feedback' => 'General feedback', 'bug' => 'Bug report', 'idea' => 'Feature request'];
+
     public const SAFETY = ['appeal' => 'Account suspension appeal', 'dispute' => 'Employer verification dispute', 'fraud' => 'Fraud or scam report'];
 
     public const DECISIONS = ['accepted' => 'Appeal or dispute accepted', 'upheld' => 'Original decision upheld', 'confirmed' => 'Report confirmed', 'dismissed' => 'Report dismissed', 'inconclusive' => 'Insufficient evidence'];
@@ -64,6 +66,11 @@ final class SupportTicket extends Model
     public function number(): string
     {
         return 'SUP-'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT);
+    }
+
+    public function featureIdea(): BelongsTo
+    {
+        return $this->belongsTo(FeatureIdea::class);
     }
 
     public function requester(): BelongsTo

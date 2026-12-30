@@ -10,7 +10,7 @@
     @endunless
     <div class="em-heading">
         <div>
-            <div class="em-kicker">{{ $ticket->number() }} · {{ SupportTicket::CATEGORIES[$ticket->category] }}</div>
+            <div class="em-kicker">{{ $ticket->number() }} · {{ SupportTicket::FEEDBACK[$ticket->feedback_type] ?? SupportTicket::CATEGORIES[$ticket->category] }}</div>
             <h1>{{ $ticket->subject }}</h1>
             <p>Opened {{ $ticket->created_at->format('M j, Y · H:i T') }} · {{ SupportTicket::PRIORITIES[$ticket->priority] }} priority</p>
         </div>
@@ -149,6 +149,17 @@
             @endif
         </div>
         <aside>
+            @if ($ticket->feedback_type === 'idea')
+                @if ($staff)
+                    @include('support.feature-link')
+                @elseif ($ticket->featureIdea?->published)
+                    <section class="em-card em-fields">
+                        <h2>Related feature request</h2>
+                        <a class="em-link" href="{{ route('features.index', ['q' => $ticket->featureIdea->title]) }}">{{ $ticket->featureIdea->title }} →</a>
+                        <p>{{ \App\Models\FeatureIdea::STAGES[$ticket->featureIdea->stage] }}</p>
+                    </section>
+                @endif
+            @endif
             @if ($staff)
                 <section class="em-card">
                     <header class="support-heading"><flux:icon.ticket class="size-5"/><h2>Ticket details</h2></header>

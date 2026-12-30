@@ -18,6 +18,19 @@ test('launch checks and next steps fit the mobile administrator dashboard', func
         ->assertNoJavaScriptErrors();
 });
 
+test('admins can compare launch periods from the mobile analytics navigation', function () {
+    $this->actingAs(User::factory()->create()->assignRole('admin'));
+    visit(route('admin.analytics', absolute: false))->on()->mobile()
+        ->click('.em-tabs a[href*="analytics/launch"]')
+        ->assertSee('Launch analytics')
+        ->assertSee('Invitations and registration')
+        ->click('.analytics-period a[href*="days=90"]')
+        ->assertSee('Compared with the prior 90 days')
+        ->assertSee('Day 30 return')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
+        ->assertNoJavaScriptErrors();
+});
+
 test('admins must confirm a password reset before a link is sent', function () {
     Notification::fake();
     $admin = User::factory()->create()->assignRole('admin');

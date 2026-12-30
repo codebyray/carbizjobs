@@ -19,6 +19,7 @@ final class PlatformSignals
         'horizon:snapshot' => ['Horizon metrics', 'Every 5 minutes', 12],
         'jobs:alerts' => ['Job alerts', 'Every minute', 5],
         'notifications:remind' => ['Reminders', 'Hourly', 125],
+        'onboarding:remind' => ['Getting started reminders', 'Daily', 26 * 60],
         'jobs:sync' => ['Partner imports', 'Every 6 hours', 735],
         'admins:weekly-digest' => ['Administrator digest', 'Weekly', 8 * 1440],
         'employers:weekly-digest' => ['Employer digest', 'Weekly', 8 * 1440],

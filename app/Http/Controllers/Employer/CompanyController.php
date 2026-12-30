@@ -9,6 +9,7 @@ use App\Models\PlatformSetting;
 use App\Models\ZipCode;
 use App\Rules\PublicWebLink;
 use App\Services\BoardNotices;
+use App\Services\FoundingProgram;
 use App\Support\EmployerOnboarding;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -25,7 +26,10 @@ class CompanyController
     public function index(Request $request): View
     {
         return view('employer.companies.index', [
-            'companies' => $request->user()->employers()->with('latestReview')->withCount('jobListings')->withExists('publicOpenings')->orderBy('name')->paginate(12),
+            'program' => FoundingProgram::overview(),
+            'companies' => $request->user()->employers()->with(['latestReview', 'foundingMembership.grant'])->withCount('jobListings')
+                ->withExists(['publicOpenings', 'openBilling', 'planGrants as has_grant' => fn ($q) => $q->current()])
+                ->orderBy('name')->paginate(12),
         ]);
     }
 

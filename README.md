@@ -53,6 +53,27 @@ After building the frontend, run `composer verify:release` to rehearse an isolat
 
 Use PHP 8.5 for PHP-FPM, Composer, queue workers and scheduled tasks. Install the PDO driver for the production database. Run `composer check-platform-reqs --no-dev` after installing dependencies. Reload PHP-FPM and restart long-running workers when changing PHP versions.
 
+## Early access and invitations
+
+After running `php artisan migrate`, open **Admin → System → Platform settings**. Candidate and employer registration remain open by default. Configure the roles independently.
+
+- Leave registration enabled and require an invitation to open that role’s waitlist at `/early-access` on the public site. Existing accounts can still sign in.
+- Disable registration to pause new accounts, invitations and waitlist submissions for a role. Existing links keep their original expiration time.
+- Clear the invitation requirement to resume open signup. Pending entries stay available for review. Signing up closes any outstanding requests for that email.
+
+Use **Admin → Users & access → Early access** with `users.view` and `users.update` to approve or decline requests, issue invitations, resend email or revoke access. Platform settings require `settings.manage`. Admin actions appear in the audit log. Declines and duplicate requests send no email.
+
+Email invitations are single-use and bound to the recipient’s email and role. Approval and resend links last seven days. Reissuing invalidates the previous link. Run the normal queue worker (`composer workers` locally) for delivery. Direct invitations and group links can last 1–30 days. Copy a group link immediately and share it privately. Anyone with the link can register for its role up to the chosen limit of 1–100 accounts. Only account creation counts toward the limit. Email verification and employer approval still apply.
+
+## Founding employer program
+
+The program starts open with 50 places. **Admin → System → Platform settings → Founding employers** controls applications and the company limit. Pausing applications hides the public offer and leaves administrative enrollment available. The limit cannot fall below current membership.
+
+- Approved company owners apply from **Companies**. Applications are independent of registration invitations and do not reserve a place. Administrators with `subscriptions.manage` and `employers.view` review them or enroll a company directly from **Billing → Founding employers**. A decline or revocation requires an internal audit reason.
+- Enrollment requires an approved company, an active verified employer, an available paid plan named Pro and no open checkout, subscription or current complimentary grant. Benefits start at enrollment and end exactly 90 days later in UTC. Normal monthly Pro credit limits and existing usage apply. No Stripe checkout or automatic renewal occurs.
+- After expiry, the company keeps its badge and place. The badge appears in the public company directory, on company profiles and on named direct listings. Confidential jobs and partner listings never show the badge. Revocation frees the place and ends only the still-current founding grant. A revoked company cannot enroll a second time.
+- Staff can configure founding application notifications. Owners receive updates through their company decision preferences. The regular notice queue handles delivery.
+
 ## Access and permissions
 
 Public registration accepts employer and candidate accounts. A verified email and dashboard access permission are required for /dashboard. Administrators are assigned privately. No admin account or default password is created.
@@ -133,6 +154,14 @@ The public Help Center is at `/help`. Run `php artisan migrate`, build the asset
 - Run the scheduler and queue worker for inbox and email delivery. Guest access emails use the default queue. Account and staff updates use the existing notification preferences and delivery process. Preserve the application key for encrypted message bodies, guest details and file metadata.
 - Store uploads on the private local disk under `storage/app/private/support`. Keep this directory persistent and shared across web instances. Downloads and previews check access to both the ticket and message. Allow up to five files of 20 MB each per message. Set PHP and web server request limits above 100 MB to allow multipart overhead. File type, extension and size checks are in place. Malware scanning is not included.
 
+### Feedback and feature requests
+
+Open **Feedback** from the public footer or portal header. The public site also has a side tab on wide screens. General feedback and suggestions create low-priority support tickets. Bugs create normal-priority technical tickets. Each submission can include up to five private PNG, JPEG or WebP screenshots of 5 MB each. Guest submissions enter the queue after email confirmation. Signed-in members can track replies in **My support requests**.
+
+In **Support → Feedback & ideas** on the admin host, filter by type or status and open a ticket to assign it, reply, view attachments or add an internal note. Staff with `support.manage` can link a suggestion to an existing feature request or create a separate entry. Start with a clean title and summary, review for private details and explicitly select public visibility to publish. The original tickets, attachments, notes and requester identities stay private. Multiple tickets can share one entry and vote count. Unlinking a ticket leaves the board entry intact. Publishing or changing the stage does not close the support conversation.
+
+Anyone can browse `/feature-requests` on the public site, search by keyword and sort by newest or most votes. Active members with verified email can vote once per request. **Released** and **Not planned** close voting. Members can still remove an existing vote while the entry is public. Hiding an entry keeps its votes and links. Board changes and ticket links appear in the administrator audit log.
+
 ### Support administration
 
 Open **Support queue** on the admin host. Search by ticket number, subject, member name or exact member email. Filter by priority, assignee, category or status and sort by deadline, priority, age or activity. Select up to one page of tickets to change assignment or priority together. If any selected ticket changed after the page loaded, the whole batch is rejected.
@@ -176,11 +205,19 @@ Each job category belongs to one automotive department. Both kinds of listing sh
 - Create clicks and bookmarks through the relevant job relationship. Each model checks for exactly one target when saved. Use a separate random visitor UUID for analytics. Never store an authentication session ID in this field.
 - Use Eloquent saves for validation and publication defaults. Bulk imports bypass model events and must validate records and set dates before writing.
 
-## Employer onboarding
+## Guided onboarding
+
+Candidates and employers can open a short **Welcome tour** on the dashboard while setup is incomplete. **Hide guide** dismisses the dashboard checklist across devices and stops setup reminders. **Show setup guide** restores it and leaves notification preferences unchanged. Saved work stays intact.
+
+The candidate checklist uses five saved items on **Professional profile**. Choose a name and handle, add a headline and introduction, list skills or specialties and describe a target role or dream job. Each link jumps to the relevant field. Candidates can finish privately. Sharing, search visibility, a photo and a resume are optional.
+
+Only new registrations enter the reminder schedule. See [Getting started reminders](docs/notifications.md#getting-started-reminders) for timing, preferences and the dry run.
+
+### Employer onboarding
 
 The employer dashboard tracks progress from setting up a company through drafting, submitting and publishing the first free job. The guide resumes from saved company and listing records. It uses owned companies only, gives priority to a submission already in review and otherwise opens the most recently edited draft or rejected listing. Accepted hiring team members without their own company can start setup through Post a job. Search and status filters keep the guide out of the results.
 
-The company checklist uses the existing profile quality checks. Only the company name is required. Choose **Show all fields** to leave the walkthrough without clearing the form. Back and Next keep edits in the current tab. Save the company or draft on the final screen before leaving. Validation errors reopen the full form. The preview still requires an explicit submission. The configured free listing term starts at publication.
+The company and draft listing checklists use the existing quality checks. Each suggestion links to the relevant editor step. Only the company name is required. Choose **Show all fields** to leave the walkthrough without clearing the form. Back and Next keep edits in the current tab. Save the company or draft on the final screen before leaving. Validation errors reopen the full form. The preview still requires an explicit submission. The configured free listing term starts at publication.
 
 The first publication ends onboarding, including for confidential listings. The first publication timestamp survives closure, editing, renewal and soft deletion. For existing listings, the migration uses the earliest recorded approval or publication date available.
 
@@ -397,9 +434,19 @@ Open **Analytics → Platform health** on the admin host at `/analytics/health` 
 - Compare direct listing expirations and newly filed reports over 7, 30 or 90 UTC dates against the preceding period. Reports include reviewed cases. Completed listing terms are preserved across renewal for 180 UTC dates. Expirations already cleared by earlier renewals cannot be reconstructed.
 - Run `php artisan health:check` independently of the scheduler. It exits nonzero for any item requiring attention, including a missing scheduler or worker check-in.
 
+### Launch analytics
+
+Open **Analytics → Launch** at `/analytics/launch` on the admin host with the same reporting permissions. Run migrations before deploying the new workers. The **Launch readiness** page remains the operational checklist.
+
+- Email acceptance counts registrations from individual invitations by most recent issue date. Group links compare registrations with issued capacity. Unissued waitlist requests do not count. Reissues and later redemptions can change prior results.
+- Registration completion measures a signup after viewing an available form in the same anonymous session and UTC day. Refreshes count once. Account totals use registration dates independently, including users who signed up without a tracked visit.
+- Onboarding uses all five saved candidate profile steps, including private profiles, or an owner's first published job. Both signup groups reflect progress as of viewing. Average time starts at signup and includes only accounts that reached the milestone. Renewals and later Quick Apply submissions do not restart the clock. Outbound clicks cannot confirm applications.
+- Active accounts visited a signed-in HTML page. Each account contributes at most one day per UTC date across sessions. Repeat engagement requires two distinct dates. Day 7 and day 30 rates measure returns on the exact calendar day after signup, using only return dates in the period with a complete day of tracking.
+- Form and activity tracking start at rollout. The existing daily listing event cleanup retains 180 UTC dates. Activity stores only a user ID and date, removed with the account. Anonymous form visits remain separate. Results use current roles and exclude admin and demo accounts. Each role is counted independently.
+
 ### Weekly administrator digest
 
-Open **Analytics → Weekly digest** on the admin host to compare completed UTC weeks. Growth, listing activity, search demand and permitted upgrade revenue appear alongside current review queues and health checks. The [weekly administrator digest](docs/notifications.md#weekly-administrator-digest) runs Mondays at 8 a.m. Eastern. Preview eligibility with `php artisan admins:weekly-digest --dry-run`. This uses the existing notification tables, scheduler and queue. Restart workers after deploying.
+Open **Analytics → Weekly digest** on the admin host to compare completed UTC weeks. Growth, launch performance, listing activity, search demand and permitted upgrade revenue appear alongside current review queues and health checks. The [weekly administrator digest](docs/notifications.md#weekly-administrator-digest) runs Mondays at 8 a.m. Eastern. Preview eligibility with `php artisan admins:weekly-digest --dry-run`. This uses the existing notification tables, scheduler and queue. Restart workers after deploying.
 
 ## Employer analytics
 

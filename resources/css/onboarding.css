@@ -54,9 +54,16 @@
     background: color-mix(in srgb, var(--action) 6%, var(--panel));
 }
 .em-editor .em-fields[hidden], .em-editor .setup-controls [hidden] { display: none }
+[id^="setup-"] { scroll-margin-top: 96px }
+.profile-steps a { color: inherit; text-decoration: underline; text-underline-offset: 4px }
+.profile-steps a:hover { color: var(--action) }
+@media (min-width: 681px) {
+    .setup-progress.profile-steps { grid-template-columns: repeat(5, minmax(0, 1fr)) }
+}
 @media (max-width: 680px) {
     .setup-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
     .setup-progress li { font-size: 13px; padding-top: 7px }
+    .setup-next:has(.quality-ring) > div { flex-basis: calc(100% - 75px) }
     .setup-next .em-btn { width: 100% }
     .setup-card { gap: 16px }
 }

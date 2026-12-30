@@ -6,6 +6,7 @@
 @import './employer.css';
 @import './portal.css';
 @import './controls.css';
+@import './feedback.css';
 @import './theme.css';
 
 @source '../views/welcome.blade.php';

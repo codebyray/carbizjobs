@@ -25,7 +25,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'recommendation_preferences', 'recommendation_searches'])]
+#[Hidden(['password', 'onboarding_started_at', 'onboarding_dismissed_at', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'recommendation_preferences', 'recommendation_searches'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -42,6 +42,8 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'onboarding_started_at' => 'immutable_datetime',
+            'onboarding_dismissed_at' => 'immutable_datetime',
             'last_login_at' => 'datetime',
             'status' => UserStatus::class,
             'moderation_version' => 'integer',
