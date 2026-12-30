@@ -23,7 +23,8 @@ jobs:
         if: '!cancelled()'
 
   ci:
-    runs-on: ubuntu-latest
+    # The locked Playwright version supports Chromium on Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     env:
       DB_USERNAME: cbj_test
       DB_PASSWORD: ci_test_only
