@@ -1,0 +1,13 @@
+[program:carbizjobs-horizon]
+directory=/var/www/carbizjobs/current
+command=/usr/bin/php8.5 /var/www/carbizjobs/current/artisan horizon
+user=carbizjobs
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=3600
+redirect_stderr=true
+stdout_logfile=/var/log/carbizjobs/horizon.log
+stdout_logfile_maxbytes=20MB
+stdout_logfile_backups=5

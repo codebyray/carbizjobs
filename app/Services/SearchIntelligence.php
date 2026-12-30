@@ -82,7 +82,15 @@ final class SearchIntelligence
     {
         return DB::table('search_daily_totals')->whereBetween('day', [$from->toDateString(), $this->end->toDateString()])
             ->selectRaw('sum(searches) as volume, sum(no_results) as empty_count,
-                sum(limited) as few, sum(matches) as result_count');
+                sum(limited) as few, sum(matches) as result_count')
+            // MySQL returns exact SUM values as decimal strings.
+            ->afterQuery(function (Collection $rows) {
+                foreach ($rows as $row) {
+                    foreach (['volume', 'empty_count', 'few', 'result_count'] as $field) {
+                        $row->$field = (int) $row->$field;
+                    }
+                }
+            });
     }
 
     private function ranking(string $dimension): Collection

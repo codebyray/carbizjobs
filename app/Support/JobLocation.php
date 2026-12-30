@@ -5,7 +5,7 @@ namespace App\Support;
 use App\Models\State;
 use App\Models\ZipCode;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 final class JobLocation
 {
@@ -24,6 +24,8 @@ final class JobLocation
     private array $aliases = [];
 
     private ?Builder $nearby = null;
+
+    private ?array $nearbyCodes = null;
 
     private ?Builder $places = null;
 
@@ -58,7 +60,7 @@ final class JobLocation
             [$city, $region] = self::splitCity($input);
             $this->city = mb_strtolower($city);
             $this->state = $region;
-            $this->aliases = self::aliases($this->city, $region)->pluck('code')->all();
+            $this->aliases = JobReferenceData::aliases()[$this->city] ?? [];
             $places = ZipCode::where(function ($query) {
                 $query->whereRaw('lower(city) = ?', [$this->city])->orWhereIn('code', $this->aliases);
             })->when($region, fn ($query) => $query->where('state_code', $region));
@@ -111,14 +113,22 @@ final class JobLocation
     public function apply(Builder $jobs): void
     {
         if ($this->nearby) {
-            $jobs->leftJoinSub($this->nearby, 'nearby', 'nearby.code', '=', 'zip_code')
-                ->where(function (Builder $query) {
-                    $query->whereRaw('nearby.distance_miles <= CAST(? AS DECIMAL(10,4))', [$this->miles]);
-                    if ($this->city !== null) {
-                        $query->orWhere(fn ($q) => $q->whereNull('zip_code')->where('state_code', $this->state)
-                            ->whereRaw('lower(city) = ?', [$this->city]));
-                    }
-                });
+            // Filter using ZIP indexes before adding distances to the results.
+            $codes = DB::query()->fromSub($this->nearby, 'nearby')->select('code')
+                ->whereRaw('distance_miles <= CAST(? AS DECIMAL(10,4))', [$this->miles]);
+            // MySQL can turn the OR below into a dependent ZIP lookup for each job.
+            // Bind ordinary markets once per search, leaving dense regions in SQL.
+            if ($jobs->getConnection()->getDriverName() === 'mysql') {
+                $this->nearbyCodes ??= (clone $codes)->limit(501)->pluck('code')->all();
+                if (count($this->nearbyCodes) <= 500) {
+                    $codes = $this->nearbyCodes;
+                }
+            }
+            $jobs->where(function (Builder $query) use ($codes) {
+                $query->whereIn('zip_code', $codes)
+                    ->orWhere(fn ($q) => $q->whereNull('zip_code')->where('state_code', $this->state)
+                        ->whereRaw('lower(city) = ?', [$this->city]));
+            });
         } elseif ($this->zip !== null) {
             $jobs->where('zip_code', $this->zip);
         } elseif ($this->city !== null) {
@@ -162,12 +172,12 @@ final class JobLocation
         return [$input, null];
     }
 
-    private static function aliases(string $city, ?string $state): Collection
+    public function includeDistance(Builder $jobs): void
     {
-        return ZipCode::whereJsonLength('aliases', '>', 0)
-            ->when($state, fn ($q) => $q->where('state_code', $state))
-            ->get(['code', 'aliases', 'state_code'])
-            ->filter(fn ($zip) => in_array($city, array_map('mb_strtolower', $zip->aliases), true));
+        if ($this->nearby) {
+            $jobs->leftJoinSub($this->nearby, 'nearby', 'nearby.code', '=', 'zip_code')
+                ->addSelect('nearby.distance_miles');
+        }
     }
 
     public static function suggestions(string $term): array

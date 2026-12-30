@@ -130,14 +130,17 @@ test('invitations require the correct employer, an accepted connection at this c
     $this->get($this->url)->assertNotFound();
 });
 
-test('time validation handles DST gaps, ambiguous times, invalid options and expired slots', function () {
+test('time validation rejects DST gaps, ambiguous times and out-of-range dates', function () {
     $this->actingAs($this->owner);
     foreach (['2027-03-14T02:15', '2027-11-07T01:30', '2027-01-01T12:00', '2026-02-31T09:00', '2028-06-01T11:00'] as $time) {
         $this->postJson($this->schedule, ['slots' => [$time]] + $this->data)->assertJsonValidationErrors('slots.0');
     }
+});
+
+test('interview validation rejects invalid options and expired slots', function () {
+    $this->actingAs($this->owner);
     foreach ([['slots' => []], ['slots' => array_fill(0, 4, '2027-02-01T12:00')], ['slots' => array_fill(0, 2, '2027-02-01T12:00')], ['location' => 'http://example.org'], ['location' => 'https://localhost'], ['duration' => 100], ['timezone' => 'Bad/Zone']] as $input) {
         $this->postJson($this->schedule, $input + $this->data)->assertUnprocessable();
-        $this->travel(2)->minutes();
     }
     ($this->invite)();
     $this->travelTo(CarbonImmutable::parse('2027-01-06 16:00:00', 'UTC'));

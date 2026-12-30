@@ -6,8 +6,47 @@ permissions:
   contents: read
 
 jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+      - run: composer audit --locked
+      - run: npm audit
+        if: '!cancelled()'
+
   ci:
     runs-on: ubuntu-latest
+    env:
+      DB_USERNAME: cbj_test
+      DB_PASSWORD: ci_test_only
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+          MYSQL_DATABASE: carbizjobs_testing_db
+          MYSQL_USER: cbj_test
+          MYSQL_PASSWORD: ci_test_only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=5s --health-retries=10
 
     steps:
       - uses: actions/checkout@v6
@@ -16,7 +55,7 @@ jobs:
         with:
           php-version: '8.5'
           tools: composer:v2
-          extensions: pcntl, posix, pdo_sqlite, xmlreader, zip
+          extensions: pcntl, posix, pdo_mysql, pdo_sqlite, xmlreader, zip
           coverage: none
 
       - uses: actions/setup-node@v6
@@ -30,4 +69,23 @@ jobs:
       - run: php artisan key:generate
       - run: npm ci
       - run: npm run build
+      - name: Rehearse a cached production build
+        run: composer verify:release
       - run: php artisan test
+
+      - name: Install headless Chromium
+        run: npx --no-install playwright install --with-deps --only-shell chromium
+
+      - name: Run browser tests
+        id: browser
+        timeout-minutes: 10
+        run: php vendor/bin/pest --configuration=phpunit.browser.xml
+
+      - name: Save browser failure screenshots
+        if: failure() && steps.browser.outcome == 'failure'
+        uses: actions/upload-artifact@v6
+        with:
+          name: browser-failure-screenshots
+          path: tests/Browser/Screenshots/
+          if-no-files-found: ignore
+          retention-days: 7

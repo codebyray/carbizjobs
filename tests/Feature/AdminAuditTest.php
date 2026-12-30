@@ -4,10 +4,8 @@ use App\Actions\ModerateAccount;
 use App\Actions\ReviewSubmission;
 use App\Models\AdminAuditEvent;
 use App\Models\Employer;
-use App\Models\JobListing;
 use App\Models\JobReport;
 use App\Models\JobSource;
-use App\Models\ModerationReview;
 use App\Models\User;
 use Database\Seeders\JobTaxonomySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -78,10 +76,10 @@ test('audit search combines literal text, account, administrator, dates, actions
     ($this->event)('expired');
     $this->travel(1)->second();
     foreach (range(1, 22) as $i) {
-        ($this->event)();
+        $last = ($this->event)();
     }
     $page = ($this->listEvents)(['q' => 'casey@example.test', 'area' => 'Accounts']);
-    expect($page->total())->toBe(23)->and($page->first()->id)->toBe(24)
+    expect($page->total())->toBe(23)->and($page->first()->id)->toBe($last->id)
         ->and($page->nextPageUrl())->toContain('area=Accounts', 'page=2');
     $filters = ['from' => '2026-12-20', 'to' => '2026-12-20'];
     expect(($this->listEvents)($filters)->total())->toBe(2)
@@ -164,28 +162,4 @@ test('feed actions record useful changes without storing credentials, request bo
     $this->get($url)->assertSee('$22.50')->assertSee('$35.00');
     $staff = User::factory()->create()->givePermissionTo(['admin.access', 'audit.view', 'settings.manage', 'jobs.moderate']);
     $this->actingAs($staff)->get($url)->assertDontSee('$22.50')->assertDontSee('$35.00');
-});
-
-test('the audit migration preserves past decision dates and keeps unresolved reports out of the timeline', function () {
-    // Only exercise schema rollback on the disposable, in-memory test database.
-    if (DB::connection()->getDatabaseName() !== ':memory:') {
-        $this->markTestSkipped('Requires in-memory SQLite.');
-    }
-    $migration = require database_path('migrations/2026_12_20_000017_centralize_admin_audit_log.php');
-    $migration->down();
-    $company = Employer::factory()->active()->create();
-    $job = JobListing::factory()->published()->for($company)->create(['workplace' => 'remote', 'city' => null, 'state_code' => null, 'zip_code' => null]);
-    $date = now()->subDays(14);
-    ModerationReview::forceCreate(['employer_id' => $company->id, 'job_listing_id' => $job->id,
-        'reviewer_id' => $this->admin->id, 'previous_status' => 'pending', 'status' => 'published', 'created_at' => $date]);
-    JobReport::forceCreate(['report_key' => str_repeat('a', 64), 'reason' => 'expired', 'resolution' => 'dismissed',
-        'reviewed_at' => $date, 'reviewed_by' => null]);
-    JobReport::forceCreate(['report_key' => str_repeat('b', 64), 'reason' => 'other']);
-    $migration->up();
-    $this->assertDatabaseCount('admin_audit_events', 2);
-    $event = AdminAuditEvent::whereAction('job-publish')->sole();
-    expect($event->created_at->equalTo($date))->toBeTrue()->and($event->actor_id)->toBe($this->admin->id)
-        ->and($event->subject_id)->toBe($job->id);
-    $this->actingAs($this->admin->fresh())->get($this->index)->assertSee('Former administrator')->assertSee('Report dismissed')->assertSee('Job published');
-    $this->get(route('admin.audit.show', $event))->assertSee(route('admin.listings.show', $job));
 });

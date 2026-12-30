@@ -4,7 +4,7 @@ A U.S. automotive job board built with Laravel 13, Livewire 4, Flux, Tailwind CS
 
 ## Local development
 
-Use PHP 8.5 with PCNTL and POSIX, Composer 2, Redis, Node.js 22.12+ and npm. Enable PDO SQLite for the test suite. Install the matching PDO driver if using MySQL locally.
+Use PHP 8.5 with PCNTL and POSIX, Composer 2, Redis, Node.js 22.12+ and npm. Enable PDO MySQL and PDO SQLite for tests.
 
 With **Laravel Herd**, run the following from this project directory to select PHP 8.5 for this site and check the active version.
 
@@ -45,7 +45,9 @@ For an **existing installation**, preserve the application key and local environ
 
 ## Search and launch
 
-See the [launch checklist](docs/launch.md) for release checks, public job URLs, indexing rules and rollback. Run `php artisan jobs:launch-check` to inspect production prerequisites without changing data. A local installation with demo credentials and Vite running will intentionally fail this production check.
+Open **Administration → System → Launch readiness** on the admin host or use `php artisan jobs:launch-check` for the same read-only production checks. Add `--json` for automation. Local hosts, demo accounts and draft policies intentionally block a public launch. The separate `php artisan health:check` covers running services.
+
+After building the frontend, run `composer verify:release` to rehearse an isolated production install, migrations, caches and HTTP requests. See the [launch checklist](docs/launch.md) for the [production environment template](docs/production.env.example), policy approvals, phased rollout, monitoring and rollback.
 
 ## Production runtime
 
@@ -62,6 +64,10 @@ To apply the default web role permissions to an existing database, run the follo
 ```sh
 php artisan db:seed --class=RolesAndPermissionsSeeder
 ```
+
+## Security and privacy checks
+
+Review [access, file handling and retention](docs/security-and-privacy.md) before launch and when adding new routes or uploads. Run `composer audit --locked`, `npm audit` and the [test suites](#checks) after dependency changes.
 
 ## User management
 
@@ -557,6 +563,8 @@ The main host serves the board. The app subdomain serves sign-in, registration, 
 
 ## Checks
 
+Start MySQL and Redis locally. Create a disposable MySQL database named `carbizjobs_testing_db` once and give the test user permission to create and drop tables there. **Laravel recreates its tables on each suite run.** Keep all development data in a separate database. The tests use the local ports and credentials from the environment. You can use a separate `.env.testing` for test credentials.
+
 ```sh
 composer validate --strict
 npm run build
@@ -565,4 +573,32 @@ composer audit --locked
 npm audit
 ```
 
-Composer test runs Pint and the Pest suite. Feature tests migrate an in-memory SQLite database. GitHub Actions checks formatting and runs the application tests on PHP 8.5.
+The `composer test` command runs Pint and the unit and feature suites on PHP 8.5. The default [test configuration](phpunit.xml) points to MySQL and Redis on `127.0.0.1`. Feature tests cover the public, app and admin subdomains. GitHub Actions provisions both services and runs the browser suite on pushes and pull requests.
+
+- Reserve Redis databases 12 (sessions, queues, cache locks and Horizon) and 13 (cache) for tests. Each test uses a unique prefix and removes only its own keys. The tests use Predis and require a standalone Redis server with these databases available.
+- Mail stays in memory. No Horizon worker is needed. [The service check](tests/Feature/TestingServicesTest.php) persists a session and processes a Redis job that writes to the cache. Run it alone with `php artisan test --filter=TestingServicesTest`.
+- MySQL rollbacks leave gaps in generated IDs. Use IDs returned by factories in assertions. For tests that depend on cache expiration, `$this->travelWithRedisCache($seconds)` also advances the expiry of this test’s cache keys.
+- The audit migration rollback check and job board benchmark each use a disposable in-memory SQLite database. MySQL schema changes implicitly commit transactions. The benchmark also uses SQLite-specific query plans. The browser suite has its own configuration.
+
+### Billing and operational checks
+
+Run `composer verify:operations` locally to test the scheduler, Horizon, SMTP and a MySQL and file restore with disposable data. Run `composer verify:stripe` separately with a dedicated Stripe sandbox key. It creates real test-mode billing objects. Both checks are opt-in. See [operational verification](docs/operational-verification.md) for prerequisites, cleanup and staging checks.
+
+### Job board performance
+
+Run `composer benchmark:jobs` after building assets to measure five public searches with 10,000 synthetic listings in memory. See [Job board performance](docs/performance.md) for larger datasets, query plans, cache maintenance and baseline results.
+
+### Browser tests
+
+After the normal project setup (`composer install`, `npm ci` and an application key), install the headless Chromium version paired with the locked Playwright dependency. Repeat the install after changing Playwright versions.
+
+```sh
+npx --no-install playwright install --only-shell chromium
+composer test:browser
+```
+
+On Linux, add `--with-deps` to the install command if system libraries are missing. The Composer command builds the frontend and runs Pest Browser. For a focused rerun with assets already built, use `php vendor/bin/pest --configuration=phpunit.browser.xml --filter=EmployerTest`.
+
+Pest serves the app on a temporary loopback port using single-host routes. It ignores the Vite dev server and uses in-memory SQLite, array mail and sessions, and a synchronous queue. No Herd domains, workers, scheduler or paid integrations are needed. Keep the separate browser configuration when running tests under `tests/Browser`.
+
+The suite covers mobile navigation and dialogs, pricing, registration, job search, saved jobs, employer sign-in and posting, and admin confirmations. Failed browser assertions can produce screenshots in `tests/Browser/Screenshots/`. CI retains them for seven days.

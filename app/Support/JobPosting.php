@@ -12,7 +12,9 @@ final class JobPosting
     /** Only for public, single-listing pages. Never expose the outbound URL or private employer fields. */
     public static function forListing(JobListing $job): ?array
     {
-        if ($job->isSample() || blank($job->description)) {
+        if ($job->isSample() || blank($job->title) || blank($job->description) || blank($job->publicCompanyName())
+            || ! $job->published_at || ! $job->expires_at || $job->published_at->isFuture() || $job->expires_at->lte(now())
+            || (! $job->acceptsOnSite() && blank($job->apply_url))) {
             return null;
         }
 
@@ -50,6 +52,9 @@ final class JobPosting
                 ? State::whereIn('code', $job->eligible_states)->orderBy('name')->pluck('name')
                     ->map(fn ($name) => ['@type' => 'State', 'name' => $name.', US'])->all()
                 : ['@type' => 'Country', 'name' => 'US'];
+            if ($job->eligible_states && count($data['applicantLocationRequirements']) !== count(array_unique($job->eligible_states))) {
+                return null;
+            }
         } else {
             if (blank($job->city) || blank($job->state_code)) {
                 return null;

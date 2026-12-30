@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
+use Spatie\Permission\Models\Role;
 
 new class extends Component {
     use PasswordValidationRules;
@@ -24,7 +25,14 @@ new class extends Component {
         ]);
 
         DB::transaction(function () use ($logout) {
+            // Serialize administrator departures with staff assignment changes.
+            Role::where('guard_name', 'web')->where('name', 'admin')->lockForUpdate()->first();
             $user = User::lockForUpdate()->findOrFail(Auth::id());
+            if ($user->hasRole('admin') && ! User::activePortalMember('admin', 'admin.access')
+                ->whereKeyNot($user->id)->lockForUpdate()->first()) {
+                throw ValidationException::withMessages(['password' => 'Assign another active, verified administrator before deleting your account.']);
+            }
+
             if (PlanBilling::where('user_id', $user->id)->whereNull('closed_at')->exists()) {
                 throw ValidationException::withMessages(['password' => 'Close pending checkouts and end company subscriptions in Plan and usage before deleting your account.']);
             }
@@ -43,7 +51,7 @@ new class extends Component {
             <flux:heading size="lg">{{ __('Are you sure you want to delete your account?') }}</flux:heading>
 
             <flux:subheading>
-                {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
+                {{ __('This permanently removes your account, profiles, resumes and owned job listings. Support requests and attachments, reported messages, billing records and audit history may remain. Enter your password to confirm.') }}
             </flux:subheading>
         </div>
 

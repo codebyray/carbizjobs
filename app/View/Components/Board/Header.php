@@ -2,7 +2,7 @@
 
 namespace App\View\Components\Board;
 
-use App\Models\Department;
+use App\Support\JobReferenceData;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
@@ -13,8 +13,7 @@ class Header extends Component
     public function render(): View
     {
         return view('components.board.header', [
-            'departments' => $this->departments ?? Department::where('is_active', true)
-                ->orderBy('sort_order')->pluck('name', 'slug'),
+            'departments' => $this->departments ?? JobReferenceData::filters()['departments'],
             'section' => match (true) {
                 request()->routeIs('candidates.*', 'candidate.profile.preview') => 'candidates',
                 request()->routeIs('companies.*', 'employer.companies.preview') => 'companies',

@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -67,14 +68,24 @@ class User extends Authenticatable implements MustVerifyEmail
 
     private ?string $profilePhotoToDelete = null;
 
+    private array $companyImagesToDelete = [];
+
     protected static function booted(): void
     {
         static::deleting(function (User $user) {
+            Password::deleteToken($user);
+            $user->companyImagesToDelete = $user->employers()->withTrashed()->get(['logo_path', 'cover_path'])
+                ->flatMap(fn (Employer $company) => [$company->logo_path, $company->cover_path])
+                ->filter(fn ($path) => $path && preg_match('~^company-(logos|covers)/[a-zA-Z0-9_-]+[.][a-zA-Z0-9]+$~D', $path))
+                ->unique()->values()->all();
             $user->profilePhotoToDelete = CandidateProfile::where('user_id', $user->id)->value('photo');
         });
         static::deleted(function (User $user) {
             $directory = 'resumes/'.$user->getKey();
             DB::afterCommit(fn () => Storage::disk('local')->deleteDirectory($directory));
+            if ($images = $user->companyImagesToDelete) {
+                DB::afterCommit(fn () => Storage::disk('public')->delete($images));
+            }
             if ($photo = $user->profilePhotoToDelete) {
                 DB::afterCommit(fn () => Storage::disk('local')->delete($photo));
             }
@@ -89,6 +100,11 @@ class User extends Authenticatable implements MustVerifyEmail
         });
 
         static::updated(function (User $user) {
+            if ($user->wasChanged(['email', 'password'])) {
+                // The broker keys reset links by email, independently of the account ID.
+                Password::deleteToken(new self(['email' => $user->getRawOriginal('email')]));
+            }
+
             if ($user->wasChanged('moderation_version')) {
                 LoginActivity::where('user_id', $user->id)->where('version', '<', $user->moderation_version)
                     ->whereNull('ended_at')->update(['ended_at' => now(), 'end_reason' => 'Access changed']);

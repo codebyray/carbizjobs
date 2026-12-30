@@ -174,7 +174,7 @@ test('the reset action uses the broker and never writes the token to the audit r
     $this->get($this->show)->assertSee('Password reset link')->assertDontSee($notice->token);
     $this->post($this->resetLink)->assertSessionHasErrors('support');
     Notification::assertCount(1);
-    $this->travel(61)->seconds();
+    $this->travelWithRedisCache(61);
     $this->post($this->resetLink)->assertSessionHas('notice');
     Notification::assertCount(2);
 });

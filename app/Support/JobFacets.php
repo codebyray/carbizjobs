@@ -2,9 +2,7 @@
 
 namespace App\Support;
 
-use App\Models\Department;
 use App\Models\EmploymentType;
-use App\Models\State;
 use Illuminate\Database\Eloquent\Builder;
 
 final class JobFacets
@@ -40,30 +38,19 @@ final class JobFacets
 
     public function __construct(array $values)
     {
-        $departments = Department::where('is_active', true)->orderBy('sort_order')
-            ->with(['categories' => fn ($q) => $q->orderBy('sort_order')])->get();
-        $types = EmploymentType::orderBy('sort_order')->get();
+        $data = JobReferenceData::filters();
+        $this->departmentByCategory = $data['departmentByCategory'];
+        $this->categoryDepartments = $data['categoryDepartments'];
+        $types = EmploymentType::hydrate($data['types']);
         $this->types = $types->keyBy('id')->all();
         $types = $types->where('is_active', true);
         $this->typeById = $types->pluck('slug', 'id')->all();
-        $categories = [];
-        foreach ($departments as $department) {
-            foreach ($department->categories as $category) {
-                $this->departmentByCategory[$category->id] = $department->slug;
-                if ($category->is_active) {
-                    $categories[$category->slug] = $category->name;
-                    $this->categoryDepartments[$category->slug] = $department->name;
-                }
-            }
-        }
-
-        asort($categories);
         $this->options = [
-            'department' => $departments->pluck('name', 'slug')->all(),
+            'department' => $data['departments'],
             'type' => $types->pluck('name', 'slug')->all(),
             'workplace' => ['onsite' => 'On-site', 'hybrid' => 'Hybrid', 'remote' => 'Remote'],
-            'states' => State::orderBy('name')->pluck('name', 'code')->all(),
-            'category' => $categories,
+            'states' => $data['states'],
+            'category' => $data['categories'],
             'pay' => self::PAY,
             'posted' => [1 => 'Last 24 hours', 7 => 'Last 7 days', 30 => 'Last 30 days'],
         ];

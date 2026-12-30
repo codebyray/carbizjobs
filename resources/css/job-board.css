@@ -1,0 +1,17 @@
+/* The search pages use Flux icons, shared forms and toasts, without the portal UI kit. */
+@import 'tailwindcss' source(none);
+@import './board.css';
+@import './company.css';
+@import './listing.css';
+@import './employer.css';
+@import './portal.css';
+@import './controls.css';
+@import './theme.css';
+
+@source '../views/welcome.blade.php';
+@source '../views/livewire/job-board.blade.php';
+@source '../views/components/board';
+@source '../views/components/portal-toast.blade.php';
+@source '../../vendor/livewire/flux/stubs/resources/views/flux/icon/*.blade.php';
+@source '../../vendor/livewire/livewire/src/Features/SupportPagination/views/*.blade.php';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

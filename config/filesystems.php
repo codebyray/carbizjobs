@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Resumes, profile photos and support files require their application policies.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

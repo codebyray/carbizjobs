@@ -245,11 +245,11 @@ test('scheduled retention is opt in and monthly clicks survive pruning', functio
     $this->get(route('jobs.out', ['partner', $job->id]))->assertRedirect();
     $job->forceFill(['withdrawn_at' => now()])->save();
     $this->travelTo('2026-12-18 03:20:00');
-    $this->artisan('schedule:run')->assertSuccessful();
+    $this->runScheduledCallbacks();
     expect(ExternalJob::count())->toBe(1);
     JobSource::sole()->forceFill(['settings' => ['retention_days' => 2]])->save();
     $this->travelTo('2026-12-19 03:20:00');
-    $this->artisan('schedule:run')->assertSuccessful();
+    $this->runScheduledCallbacks();
     expect(ExternalJob::count())->toBe(0)->and(ProviderMonth::sole()->clicks)->toBe(1);
 });
 

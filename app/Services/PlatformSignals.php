@@ -14,6 +14,7 @@ final class PlatformSignals
     public const TASKS = [
         'accounts:reinstate' => ['Suspension expiry', 'Every minute', 5],
         'notifications:deliver' => ['Portal email', 'Every minute', 5],
+        'plans:sync' => ['Subscription reconciliation', 'Every 15 minutes', 35],
         'support:automate' => ['Support automations', 'Every 15 minutes', 35],
         'horizon:snapshot' => ['Horizon metrics', 'Every 5 minutes', 12],
         'jobs:alerts' => ['Job alerts', 'Every minute', 5],

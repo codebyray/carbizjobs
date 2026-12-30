@@ -1,5 +1,6 @@
 @php
-    $draft = $page['draft'] ?? false;
+    $page = config('information.'.$slug);
+    $draft = \App\Support\PublicInformation::isDraft($slug);
     $email = \App\Models\PlatformSetting::option('contact_email');
     $phone = \App\Models\PlatformSetting::option('contact_phone');
 @endphp
@@ -15,6 +16,8 @@
             <article class="rounded-2xl border border-slate-200 bg-white p-6 md:p-9">
                 @if ($draft)
                     <p class="mb-6 rounded-xl bg-amber-50 p-4 text-amber-950"><strong>Draft for review</strong> · This policy has not been approved or put into effect.</p>
+                @elseif (!empty($page['effective_on']))
+                    <p class="mb-6 text-sm text-slate-600">Effective <time datetime="{{ $page['effective_on'] }}">{{ \Carbon\CarbonImmutable::parse($page['effective_on'])->format('F j, Y') }}</time></p>
                 @endif
                 @foreach ($page['sections'] as $heading => $copy)
                     <section class="mb-6 last:mb-0">

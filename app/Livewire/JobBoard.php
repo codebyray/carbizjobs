@@ -213,8 +213,7 @@ class JobBoard extends Component
         }
         $facets = new JobFacets($this->only(JobSearch::FILTERS));
         $direct = JobSearch::filter(JobListing::visible(), $location, $facets, $this->keywords, $this->sort);
-        $partners = JobSearch::filter(ExternalJob::visible()->with('source'), $location, $facets, $this->keywords, $this->sort);
-        $featured = fn (Builder $q) => $q->active(PromotionType::Featured);
+        $partners = JobSearch::filter(ExternalJob::visible()->with('source:id,name,slug,attribution'), $location, $facets, $this->keywords, $this->sort);
 
         if (auth()->user()?->can(['candidate-portal', 'jobs.saved.view'])) {
             foreach ([$direct, $partners] as $query) {
@@ -226,8 +225,14 @@ class JobBoard extends Component
             $direct->withExists(['submissions as has_applied' => fn ($q) => $q->where('user_id', auth()->id())]);
         }
 
-        $rail = (clone $direct)->whereHas('promotions', $featured);
-        $direct->whereDoesntHave('promotions', $featured);
+        // Start with active purchases and exclude only the IDs displayed on the rail.
+        $placements = JobPromotion::active(PromotionType::Featured)
+            ->join('job_orders', 'job_orders.id', '=', 'job_promotions.job_order_id')
+            ->select('job_orders.job_listing_id');
+        $featuredJobs = (clone $direct)->whereIn('job_listings.id', $placements)->get();
+        if ($featuredJobs->isNotEmpty()) {
+            $direct->whereIntegerNotInRaw('job_listings.id', $featuredJobs->modelKeys());
+        }
         if ($this->sort === 'newest') {
             $bumps = JobPromotion::active(PromotionType::Bump)
                 ->join('job_orders', 'job_orders.id', '=', 'job_promotions.job_order_id')
@@ -239,14 +244,13 @@ class JobBoard extends Component
                 ->orderByDesc('bumps.bumped_at')->orderByDesc('job_listings.id');
         }
 
-        $featuredJobs = $rail->get();
         $directJobs = $direct
             ->withExists(['promotions as highlighted' => fn (Builder $q) => $q->active(PromotionType::Highlighted)])
             ->paginate(10, pageName: 'directPage', total: max(0, $facets->totalFor(JobListing::class) - $featuredJobs->count()));
         $partnerJobs = $partners->paginate(10, pageName: 'partnerPage', total: $facets->totalFor(ExternalJob::class));
 
         $visibleDirect = $featuredJobs->concat($directJobs->items());
-        $visibleDirect->load('employer');
+        $visibleDirect->load('employer:id,name,profile_slug,logo_path');
         $facets->attachEmploymentTypes($visibleDirect);
         $facets->attachEmploymentTypes($partnerJobs);
 

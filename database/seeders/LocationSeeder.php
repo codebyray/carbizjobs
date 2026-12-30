@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Support\JobReferenceData;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -12,6 +13,9 @@ class LocationSeeder extends Seeder
     public function run(): void
     {
         DB::transaction(function (): void {
+            // Bulk upserts do not dispatch model events.
+            DB::afterCommit(JobReferenceData::forgetFilters(...));
+            DB::afterCommit(JobReferenceData::forgetAliases(...));
             $this->import('states', ['code', 'name']);
             $this->import('zip_codes', ['code', 'state_code', 'city', 'aliases', 'latitude', 'longitude']);
         });

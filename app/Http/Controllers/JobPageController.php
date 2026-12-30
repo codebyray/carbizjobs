@@ -43,7 +43,7 @@ final class JobPageController
         $location = $job->workplace === Workplace::Remote ? 'Remote, US' : implode(', ', array_filter([$job->city, $job->state_code]));
         $title = $job->title.' · '.$company.' · '.$location;
         $description = Str::limit(Str::squish($title.'. '.($job->summary ?: $job->description)), 160);
-        $posting = $indexable ? JobPosting::forListing($job) : null;
+        $posting = $indexable && config('app.public_indexing') ? JobPosting::forListing($job) : null;
         $related = $indexable ? JobListing::discoverable()->whereKeyNot($job->id)
             ->when($job->is_confidential, fn ($query) => $query->where('employer_id', '!=', $job->employer_id))
             ->where('job_category_id', $job->job_category_id)->with('employer')

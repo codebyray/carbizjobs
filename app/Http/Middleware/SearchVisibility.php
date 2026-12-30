@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\PublicInformation;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -12,16 +13,21 @@ final class SearchVisibility
     {
         $response = $next($request);
 
-        $information = $request->routeIs('info.*') && ! config('information.'.substr($request->route()->getName(), 5).'.draft', false);
-        if (! $information && ! $request->routeIs('home', 'help.*', 'employers', 'pricing', 'jobs.index', 'jobs.department', 'jobs.listing', 'jobs.partner', 'jobs.show', 'jobs.place', 'jobs.category', 'candidates.show', 'companies.show', 'companies.index', 'sitemap', 'sitemap.jobs', 'robots')) {
+        $information = $request->routeIs('info.*') && ! PublicInformation::isDraft(substr($request->route()->getName(), 5));
+        $public = $information || $request->routeIs('home', 'help.*', 'employers', 'pricing', 'jobs.index', 'jobs.department', 'jobs.listing', 'jobs.partner', 'jobs.show', 'jobs.place', 'jobs.category', 'candidates.show', 'companies.show', 'companies.index', 'sitemap', 'sitemap.jobs', 'robots');
+        if (! $public || ! config('app.public_indexing')) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         } elseif ($request->routeIs('jobs.partner') || ($request->routeIs('help.index') && $request->hasAny(['q', 'audience']))) {
             $response->headers->set('X-Robots-Tag', 'noindex, follow');
         }
 
-        if ($request->routeIs('horizon.*', 'candidates.*', 'candidate.profile.*', 'candidate.resumes.*', 'candidate.submissions.*', 'employer.applicants.*', 'employer.listings.show', 'candidate.contacts.*', 'messages.*', 'interviews.*', 'offers.*', 'admin.plans.*', 'admin.analytics.subscriptions', 'admin.analytics.conversions', 'employer.plan', 'employer.billing.*', 'admin.message-reports.*', 'employer.contacts.*', 'employer.pipeline.*', 'employer.teams.*', 'employer.analytics.recruiting', 'employer.shortlists.*', 'employer.search.*', 'support.*', 'guest.support.*', 'admin.support.*')) {
+        // Private by default, including new portal routes, Livewire updates and signed links.
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
+        $sensitive = ! $public || $request->routeIs('candidates.*');
+        if ($sensitive || $request->user()) {
             $response->headers->set('Cache-Control', 'private, no-store');
-            $response->headers->set('Referrer-Policy', 'no-referrer');
+            $response->headers->set('Referrer-Policy', $sensitive ? 'no-referrer' : 'same-origin');
         }
 
         return $response;

@@ -154,7 +154,7 @@ test('old engagement data expires while deduplication survives', function () {
         $this->get($match['url'])->assertOk();
     }
     $this->travelTo(now()->addDays(181)->setTime(3, 40));
-    $this->artisan('schedule:run')->assertSuccessful();
+    $this->runScheduledCallbacks();
     $this->assertDatabaseCount('job_alert_sends', 0);
     foreach (['job_alert_deliveries', 'external_job_alert_deliveries'] as $table) {
         $this->assertDatabaseCount($table, 2);

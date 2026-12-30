@@ -10,6 +10,7 @@
         </testsuite>
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
+            <directory>tests/Database</directory>
         </testsuite>
     </testsuites>
     <source>
@@ -19,18 +20,29 @@
     </source>
     <php>
         <env name="APP_ENV" force="true" value="testing"/>
+        <env name="APP_CONFIG_CACHE" force="true" value="bootstrap/cache/testing-config.php"/>
+        <env name="APP_ROUTES_CACHE" force="true" value="bootstrap/cache/testing-routes.php"/>
+        <env name="PUBLIC_INDEXING_ENABLED" force="true" value="true"/>
         <env name="APP_URL" force="true" value="https://carbizjobs.test"/>
         <env name="PORTAL_DOMAIN" force="true" value="carbizjobs.test"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
-        <env name="BROADCAST_CONNECTION" value="null"/>
-        <env name="CACHE_STORE" value="array"/>
-        <env name="DB_CONNECTION" force="true" value="sqlite"/>
-        <env name="DB_DATABASE" force="true" value=":memory:"/>
+        <env name="BROADCAST_CONNECTION" force="true" value="null"/>
+        <!-- Keep tests away from development sessions, workers, locks and Horizon. -->
+        <env name="REDIS_CLIENT" force="true" value="predis"/>
+        <env name="REDIS_URL" force="true" value="(null)"/>
+        <env name="REDIS_HOST" force="true" value="127.0.0.1"/>
+        <env name="REDIS_DB" force="true" value="12"/>
+        <env name="REDIS_CACHE_DB" force="true" value="13"/>
+        <env name="DB_HOST" force="true" value="127.0.0.1"/>
+        <env name="DB_SOCKET" force="true" value=""/>
+        <env name="CACHE_STORE" force="true" value="redis"/>
+        <env name="DB_CONNECTION" force="true" value="mysql"/>
+        <env name="DB_DATABASE" force="true" value="carbizjobs_testing_db"/>
         <env name="DB_URL" force="true" value=""/>
-        <env name="MAIL_MAILER" value="array"/>
-        <env name="QUEUE_CONNECTION" value="sync"/>
-        <env name="SESSION_DRIVER" value="array"/>
+        <env name="MAIL_MAILER" force="true" value="array"/>
+        <env name="QUEUE_CONNECTION" force="true" value="redis"/>
+        <env name="SESSION_DRIVER" force="true" value="redis"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

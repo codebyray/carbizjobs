@@ -85,21 +85,19 @@ test('scheduler and worker signals age independently and only the configured que
     $this->assertDatabaseCount('notifications', 0);
 });
 
-test('the actual schedule updates its heartbeat and task failure clears after a successful run', function () {
-    // Artisan subprocesses cannot see the test's in-memory DB. Use an in-process task for this run.
-    collect(Schedule::events())->firstWhere('description', 'notifications:deliver')->skip(fn () => true);
+test('the actual schedule updates its heartbeat and task failure clears after a successful run', function (string $name) {
     Schedule::call(fn () => true)->name('notifications:deliver')->everyMinute();
-    $this->artisan('schedule:run')->assertSuccessful();
+    $this->runScheduledCallbacks();
     $this->assertDatabaseHas('platform_signals', ['name' => 'scheduler']);
     $this->assertDatabaseHas('platform_signals', ['name' => 'accounts:reinstate', 'successful' => true]);
     $this->assertDatabaseHas('platform_signals', ['name' => 'notifications:deliver', 'successful' => true]);
-    $task = collect(Schedule::events())->firstWhere('description', 'jobs:alerts');
+    $task = collect(Schedule::events())->firstWhere('description', $name);
     event(new ScheduledTaskFailed($task, new RuntimeException('secret error')));
-    expect($this->health->snapshot()['tasks']['jobs:alerts']['state'])->toBe('Failed');
+    expect($this->health->snapshot()['tasks'][$name]['state'])->toBe('Failed');
     $task->exitCode = 0;
     event(new ScheduledTaskFinished($task, 0.8));
-    expect($this->health->snapshot()['tasks']['jobs:alerts']['state'])->toBe('Healthy');
-});
+    expect($this->health->snapshot()['tasks'][$name]['state'])->toBe('Healthy');
+})->with(['jobs:alerts', 'plans:sync']);
 
 test('ready queue backlog, delayed jobs, failures and late email are monitored without revealing payloads', function () {
     $timestamp = now()->timestamp;

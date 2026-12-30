@@ -6,6 +6,7 @@
                 <p>Checked {{ now('UTC')->format('M j, Y · H:i:s') }} UTC</p>
             </div>
             <div class="em-row">
+                <a class="em-btn" href="{{ route('admin.launch') }}"><flux:icon.rocket-launch class="size-4"/> Launch readiness</a>
                 @can('viewHorizon')
                     <a class="em-btn primary" href="{{ route('horizon.index') }}" target="_blank" rel="noopener">
                         <flux:icon.queue-list class="size-4"/> Horizon <flux:icon.arrow-up-right class="size-4"/>

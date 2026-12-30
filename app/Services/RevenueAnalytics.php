@@ -153,6 +153,10 @@ final class RevenueAnalytics
             ->select('employers.name', 'sales.purchases', 'sales.net')
             ->orderByDesc('sales.net')->orderBy('sales.employer_id')->limit(5)->get();
 
+        foreach ($top as $buyer) {
+            $buyer->net = (int) $buyer->net;
+        }
+
         return [
             'companies' => (int) $counts->companies,
             'purchases' => (int) $counts->purchases,

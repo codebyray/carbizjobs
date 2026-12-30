@@ -58,9 +58,9 @@ test('featured results count once and sorting and pagination do not record searc
     $this->artisan('jobs:demo')->assertSuccessful();
     $board = Livewire::test(JobBoard::class)->set('department', 'service,technicians')
         ->assertSee('6 jobs found')->set('sort', 'oldest')->call('setPage', 2, 'directPage')->call('$refresh');
-    expect(($this->totals)()->sum('searches'))->toBe(1)->and(($this->totals)()->sum('matches'))->toBe(6);
+    expect(($this->totals)()->numericAggregate('sum', ['searches']))->toBe(1)->and(($this->totals)()->numericAggregate('sum', ['matches']))->toBe(6);
     $board->set('type', 'contract')->assertSee('1 job found')->call('clearFilters');
-    expect(($this->totals)()->sum('searches'))->toBe(2)->and(($this->totals)()->sum('limited'))->toBe(1);
+    expect(($this->totals)()->numericAggregate('sum', ['searches']))->toBe(2)->and(($this->totals)()->numericAggregate('sum', ['limited']))->toBe(1);
 });
 
 test('submitted searches roll up atomically without storing raw text, ZIP codes or visitor details', function () {
@@ -69,9 +69,9 @@ test('submitted searches roll up atomically without storing raw text, ZIP codes 
     $board = Livewire::test(JobBoard::class)->set('keywords', 'owner@example.com')->set('location', '80202');
     $this->assertDatabaseCount('search_daily_totals', 0);
     $board->call('search')->assertSee('No jobs match')->call('search');
-    expect(($this->totals)()->sum('searches'))->toBe(1);
+    expect(($this->totals)()->numericAggregate('sum', ['searches']))->toBe(1);
     $board->set('keywords', 'private phone 202-555-0198')->call('search');
-    $this->travel(6)->minutes();
+    $this->travelWithRedisCache(360);
     $board->call('search');
     $row = (array) ($this->totals)()->sole();
     expect($row)->toEqual([
@@ -146,6 +146,6 @@ test('the daily prune retains just the two 90 day windows', function () {
     foreach ([179, 180] as $age) {
         ($this->day)(['day' => now()->subDays($age)->toDateString()]);
     }
-    $this->artisan('schedule:run')->assertSuccessful();
+    $this->runScheduledCallbacks();
     expect(($this->totals)()->sole()->day)->toBe(now()->subDays(179)->toDateString());
 });

@@ -15,7 +15,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('password.confirm')->controller(AccountSecurityController::class)->group(function () {
         Route::get('settings/sessions', 'mine')->name('security.sessions');
-        Route::post('settings/sessions', 'revoke')->middleware('throttle:20,1')->name('security.revoke');
+        Route::post('settings/sessions', 'revoke')->middleware('throttle:20,1,revoke-session-')->name('security.revoke');
     });
 
     Route::livewire('settings/security', 'pages::settings.security')

@@ -11,7 +11,8 @@ class JobClick extends Model
 {
     use TargetsJob;
 
-    public $timestamps = false;
+    // Use the same application clock as ListingView, independent of the MySQL time zone.
+    public const UPDATED_AT = null;
 
     protected function casts(): array
     {

@@ -3,7 +3,7 @@
     <div class="board-wrap">
         <div class="grid w-full gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
             <div>
-                <a href="{{ route('home') }}"><img src="{{ asset('images/logo_white.png') }}" width="210" height="30" alt="Car Business Jobs"></a>
+                <a href="{{ route('home') }}"><img src="{{ asset('images/logo_white.png') }}" width="210" height="30" loading="lazy" decoding="async" alt="Car Business Jobs"></a>
                 <p class="mt-4 text-slate-400">© {{ now()->year }} Car Business Jobs</p>
             </div>
             <nav class="grid content-start justify-items-start gap-3" aria-label="Explore">
@@ -31,7 +31,7 @@
             </nav>
             <nav class="grid content-start justify-items-start gap-3" aria-label="Policies">
                 <strong class="text-white">Policies</strong>
-                @foreach (['privacy', 'terms', 'posting-guidelines', 'refund-policy'] as $slug)
+                @foreach (array_keys(\App\Support\PublicInformation::POLICIES) as $slug)
                     <a href="{{ route('info.'.$slug) }}">{{ config('information.'.$slug.'.title') }}</a>
                 @endforeach
             </nav>

@@ -3,7 +3,7 @@
 <title>{{ $title }} | Car Business Jobs</title>
 <meta name="description" content="{{ $description }}">
 <link rel="canonical" href="{{ $canonical }}">
-@unless ($indexable)
+@unless ($indexable && config('app.public_indexing'))
     <meta name="robots" content="noindex, follow">
 @endunless
 <meta property="og:type" content="website">

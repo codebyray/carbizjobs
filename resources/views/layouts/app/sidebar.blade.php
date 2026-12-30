@@ -90,8 +90,11 @@
                                 <flux:sidebar.item :href="route('admin.orders.index')" :current="request()->routeIs('admin.orders.*')">Upgrade orders</flux:sidebar.item>
                             </x-portal.nav-section>
                         @endcan
-                        <x-portal.nav-section label="System" icon="cog-6-tooth" :expanded="request()->routeIs('admin.platform.*', 'admin.audit.*')">
+                        <x-portal.nav-section label="System" icon="cog-6-tooth" :expanded="request()->routeIs('admin.platform.*', 'admin.audit.*', 'admin.launch')">
                             @can('settings.manage')
+                                @can('reports.view')
+                                    <flux:sidebar.item :href="route('admin.launch')" :current="request()->routeIs('admin.launch')">Launch readiness</flux:sidebar.item>
+                                @endcan
                                 <flux:sidebar.item :href="route('admin.platform.edit')" :current="request()->routeIs('admin.platform.*')">Platform settings</flux:sidebar.item>
                             @endcan
                             @can('audit.view')

@@ -108,7 +108,8 @@ test('guest access needs confirmation, the link is one time and signed, and gran
     $this->post($url)->assertRedirect($show);
     $this->get($show)->assertOk()->assertSee($this->data['body'])->assertSee('id="ticket-preview"', false)
         ->assertSee('data-preview="'.$file.'?preview=1"', false);
-    $this->get($file)->assertDownload('guest.png');
+    $this->get($file)->assertDownload('guest.png')->assertHeader('Cache-Control', 'no-store, private')
+        ->assertHeader('Referrer-Policy', 'no-referrer')->assertHeader('X-Content-Type-Options', 'nosniff');
     $this->post(route('guest.support.reply', $ticket), ['body' => 'More context'])->assertSessionHas('notice');
     expect($this->staff->inbox()->count())->toBe(2);
     $this->travel(121)->minutes();
@@ -217,4 +218,20 @@ test('guest updates link to the public conversation and keep staff notes and att
         ->assertDontSee('Internal discussion')->assertDontSee('staff.png');
     $this->get(route('guest.support.file', [$ticket, $note->id, 0]).'?preview=1')->assertNotFound();
     $this->get(route('support.show', $ticket))->assertNotFound();
+});
+
+test('an account ticket stays staff-only after deletion even if another user registers the same email', function () {
+    $this->actingAs($this->member)->post(route('support.store'), $this->data + [
+        'attachments' => [UploadedFile::fake()->image('private.png')],
+    ])->assertSessionHas('notice');
+    $ticket = SupportTicket::sole();
+    $params = [$ticket, $ticket->messages()->sole()->id, 0];
+    auth()->logout();
+    $this->member->delete();
+
+    expect($ticket->refresh()->user_id)->toBeNull()->and($ticket->guest())->toBeFalse();
+    $this->get(route('guest.support.file', $params))->assertNotFound();
+    $replacement = User::factory()->create(['email' => $this->member->email])->assignRole('candidate');
+    $this->actingAs($replacement)->get(route('support.file', $params))->assertNotFound();
+    $this->actingAs($this->staff)->get(route('admin.support.file', $params))->assertDownload('private.png');
 });

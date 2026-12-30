@@ -331,6 +331,23 @@ test('network failures reuse the original checkout key and missed completions ar
     expect(($this->access)()->plan->is_free)->toBeTrue();
 });
 
+test('a failed signed delivery is retryable and replay never grants the plan twice', function () {
+    ($this->start)();
+    ($this->complete)();
+    $this->offline = true;
+    ($this->event)('checkout.session.completed', $this->sessionData)->assertServerError();
+    $this->assertDatabaseHas('platform_signals', ['name' => 'stripe:exception', 'successful' => false]);
+    expect($this->bill->refresh()->entitled())->toBeFalse();
+    $this->assertDatabaseCount('plan_renewals', 0);
+
+    $this->offline = false;
+    ($this->event)('checkout.session.completed', $this->sessionData)->assertNoContent();
+    ($this->event)('checkout.session.completed', $this->sessionData)->assertNoContent();
+    expect($this->bill->refresh()->entitled())->toBeTrue();
+    $this->assertDatabaseCount('plan_renewals', 1);
+    expect($this->owner->notifications()->where('topic', 'subscription_billing')->count())->toBe(1);
+});
+
 test('an expired reservation is released after Stripe confirms there was no session', function () {
     $this->offline = true;
     $this->post($this->checkout, $this->data)->assertSessionHasErrors('billing');

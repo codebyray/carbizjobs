@@ -1,13 +1,14 @@
 <?php
 
 use App\Models\PlatformSetting;
+use App\Support\PublicInformation;
 
 test('public information uses shared navigation and draft policies stay out of search', function () {
     $map = $this->get(route('sitemap'))->assertOk();
     foreach (config('information') as $slug => $page) {
         $url = route('info.'.$slug);
         $response = $this->get($url)->assertOk()->assertSee($page['title'])->assertSee(route('guest.support.create'))->assertSee('board-footer');
-        if ($page['draft'] ?? false) {
+        if (PublicInformation::isDraft($slug)) {
             $response->assertSee('Draft for review')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
             $map->assertDontSee($url);
         } else {

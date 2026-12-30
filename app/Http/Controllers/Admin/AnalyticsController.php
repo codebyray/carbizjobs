@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Models\PlatformSetting;
 use App\Services\AdminDigest;
 use App\Services\ConversionAnalytics;
+use App\Services\LaunchReadiness;
 use App\Services\ListingHealthTrends;
 use App\Services\PlatformAnalytics;
 use App\Services\PlatformHealth;
@@ -47,6 +49,21 @@ final class AnalyticsController
     public function search(Request $request): View
     {
         return view('admin.search', (new SearchIntelligence($this->days($request)))->report());
+    }
+
+    public function launch(LaunchReadiness $readiness): View
+    {
+        $report = $readiness->report();
+        $controls = [];
+        if (($report['checks']['settings']['status'] ?? null) === 'passed') {
+            foreach (['candidate_registration' => 'Candidate registration', 'employer_registration' => 'Employer registration',
+                'posting' => 'Posting and renewals', 'review_jobs' => 'New listing review', 'review_renewals' => 'Renewal review',
+                'candidate_directory' => 'Candidate directory'] as $key => $label) {
+                $controls[$label] = PlatformSetting::option($key);
+            }
+        }
+
+        return view('admin.launch', $report + ['controls' => $controls]);
     }
 
     public function health(Request $request, PlatformHealth $health): View

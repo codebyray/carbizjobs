@@ -5,7 +5,7 @@
     </head>
     <body class="auth-page antialiased">
         <aside class="auth-panel">
-            <img class="auth-photo" src="{{ asset('images/automotive.webp') }}" alt="">
+            <img class="auth-photo" loading="lazy" decoding="async" src="{{ asset('images/automotive.webp') }}" alt="">
             <a href="{{ route('home') }}" class="relative">
                 <img src="{{ asset('images/logo_white.png') }}" alt="Car Business Jobs" width="250" height="36">
             </a>

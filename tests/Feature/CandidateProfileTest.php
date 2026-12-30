@@ -102,3 +102,16 @@ test('handles are stable and unique and sharing requires a complete profile and 
     $this->actingAs(User::factory()->create()->assignRole('candidate'))->put($this->edit, $this->fields)->assertSessionHasErrors('handle');
     expect(CandidateProfile::sole()->visibility)->toBe('private');
 });
+
+test('revoking indexing removes an existing page from the sitemap without hiding its directory entry', function () {
+    $this->put($this->edit, $this->fields)->assertSessionHasNoErrors();
+    $this->patch($this->share, ['revision' => 1, 'visibility' => 'public', 'discoverable' => 1, 'indexable' => 1])->assertSessionHasNoErrors();
+    $this->get(route('sitemap'))->assertSee($this->page);
+    $this->patch($this->share, ['revision' => 2, 'visibility' => 'public', 'discoverable' => 1])->assertSessionHasNoErrors();
+    auth()->logout();
+
+    $this->get($this->directory)->assertSee('Alex Rivera')->assertHeader('Cache-Control', 'no-store, private');
+    $this->get($this->page)->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+        ->assertHeader('Cache-Control', 'no-store, private')->assertHeader('Referrer-Policy', 'no-referrer');
+    $this->get(route('sitemap'))->assertDontSee($this->page);
+});

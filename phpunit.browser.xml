@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php" colors="true" failOnEmptyTestSuite="true">
+    <testsuites>
+        <testsuite name="Browser">
+            <directory>tests/Browser</directory>
+        </testsuite>
+    </testsuites>
+    <php>
+        <!-- Pest serves the app on a random loopback port. Use single-host routes. -->
+        <env name="APP_ENV" value="testing" force="true"/>
+        <env name="APP_URL" value="http://127.0.0.1" force="true"/>
+        <env name="APP_CONFIG_CACHE" value="bootstrap/cache/browser-config.php" force="true"/>
+        <env name="APP_ROUTES_CACHE" value="bootstrap/cache/browser-routes.php" force="true"/>
+        <env name="PORTAL_DOMAIN" value="(null)" force="true"/>
+        <env name="SESSION_DOMAIN" value="(null)" force="true"/>
+        <env name="SESSION_SECURE_COOKIE" value="false" force="true"/>
+        <env name="SESSION_DRIVER" value="array" force="true"/>
+        <env name="CACHE_STORE" value="array" force="true"/>
+        <env name="DB_CONNECTION" value="sqlite" force="true"/>
+        <env name="DB_DATABASE" value=":memory:" force="true"/>
+        <env name="DB_URL" value="" force="true"/>
+        <env name="BCRYPT_ROUNDS" value="4" force="true"/>
+        <env name="BROADCAST_CONNECTION" value="null" force="true"/>
+        <env name="MAIL_MAILER" value="array" force="true"/>
+        <env name="QUEUE_CONNECTION" value="sync" force="true"/>
+        <env name="STRIPE_SECRET" value="" force="true"/>
+        <env name="THEJOBSAPI_KEY" value="" force="true"/>
+        <env name="PARTNER_FEED_URL" value="" force="true"/>
+    </php>
+</phpunit>

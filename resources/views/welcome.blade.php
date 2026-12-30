@@ -9,7 +9,7 @@
             :canonical="isset($department) ? route('jobs.department', $department->slug) : route(request()->route()->getName())"
             :indexable="!request()->query() && ($hasOpenings ?? true)" />
         @if (request()->routeIs('home'))
-            <link rel="preload" href="{{ asset('images/automotive.webp') }}" as="image">
+            <link rel="preload" href="{{ asset('images/automotive.webp') }}" as="image" type="image/webp" fetchpriority="high">
         @endif
     </x-slot:head>
 

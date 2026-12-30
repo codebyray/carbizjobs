@@ -70,29 +70,29 @@ use Illuminate\Support\Facades\Route;
 $domain = config('app.portal_domain');
 
 Route::get('/robots.txt', function () use ($domain) {
-    $public = ! $domain || request()->getHost() === $domain;
+    $public = config('app.public_indexing') && (! $domain || request()->getHost() === $domain);
     $rules = $public ? "Allow: /\nDisallow: /jobs/*/out\nSitemap: ".route('sitemap') : 'Disallow: /';
 
     return response("User-agent: *\n".$rules."\n")->header('Content-Type', 'text/plain');
 })->name('robots');
 
 Route::domain($domain)->group(function () use ($domain) {
-    Route::post('/listing-impressions', ListingImpressionController::class)->middleware('throttle:60,1');
+    Route::post('/listing-impressions', ListingImpressionController::class)->middleware('throttle:60,1,impressions-');
     Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
     Route::get('/sitemaps/jobs-{page}.xml', SitemapController::class)->where('page', '[1-9][0-9]{0,6}')->name('sitemap.jobs');
     Route::get('/jobs/in/{state}/{city?}', JobDirectoryController::class)->name('jobs.place');
     Route::get('/jobs/category/{category}/{state?}', JobDirectoryController::class)->name('jobs.category');
-    Route::get('candidates', CandidateDirectoryController::class)->name('candidates.index');
-    Route::get('candidates/@{handle}', [CandidateProfileController::class, 'show'])->where('handle', '[a-z0-9-]{3,32}')->name('candidates.show');
+    Route::get('candidates', CandidateDirectoryController::class)->middleware('throttle:60,1,candidate-directory-')->name('candidates.index');
+    Route::get('candidates/@{handle}', [CandidateProfileController::class, 'show'])->where('handle', '[a-z0-9-]{3,32}')->middleware('throttle:60,1,candidate-view-')->name('candidates.show');
     Route::post('candidates/@{handle}/contact', [ContactRequestController::class, 'store'])->where('handle', '[a-z0-9-]{3,32}')
         ->middleware(['auth', 'verified', 'can:employer-portal', 'throttle:10,1,contact-send-'])->name('candidates.contact');
     Route::put('candidates/@{handle}/save', [ShortlistController::class, 'save'])->where('handle', '[a-z0-9-]{3,32}')
         ->middleware(['auth', 'verified', 'can:employer-portal', 'throttle:40,1,shortlist-save-'])->name('candidates.save');
-    Route::get('candidates/@{handle}/photo', [CandidateProfileController::class, 'photo'])->where('handle', '[a-z0-9-]{3,32}')->name('candidates.photo');
+    Route::get('candidates/@{handle}/photo', [CandidateProfileController::class, 'photo'])->where('handle', '[a-z0-9-]{3,32}')->middleware('throttle:120,1,candidate-photo-')->name('candidates.photo');
     // On single-host sites, /companies belongs to the employer account.
     Route::get($domain ? '/companies' : '/hiring-companies', CompanyDirectoryController::class)->name('companies.index');
-    foreach (config('information') as $slug => $page) {
-        Route::view('/'.$slug, 'information', ['slug' => $slug, 'page' => $page])->name('info.'.$slug);
+    foreach (array_keys(config('information')) as $slug) {
+        Route::view('/'.$slug, 'information', ['slug' => $slug])->name('info.'.$slug);
     }
     Route::view('/trust-and-safety', 'support.safety')->name('safety');
     Route::prefix('help')->name('guest.support.')->controller(SupportController::class)->group(function () {
@@ -104,14 +104,14 @@ Route::domain($domain)->group(function () use ($domain) {
         Route::get('requests/{ticket}', 'show')->name('show');
         Route::post('requests/{ticket}/rating', 'rate')->middleware('throttle:10,1,support-rating-')->name('rate');
         Route::post('requests/{ticket}/reply', 'reply')->middleware('throttle:10,1,support-reply-')->name('reply');
-        Route::get('requests/{ticket}/files/{message}/{file}', 'file')->whereNumber(['message', 'file'])->name('file');
+        Route::get('requests/{ticket}/files/{message}/{file}', 'file')->whereNumber(['message', 'file'])->middleware('throttle:60,1,support-file-')->name('file');
     });
     Route::prefix('help')->name('help.')->controller(HelpCenterController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('topics/{slug}', 'category')->where('slug', '[a-z0-9-]+')->name('category');
         Route::get('articles/{slug}', 'article')->where('slug', '[a-z0-9-]+')->name('article');
         Route::post('articles/{slug}/feedback', 'feedback')->where('slug', '[a-z0-9-]+')
-            ->middleware('throttle:20,1')->name('feedback');
+            ->middleware('throttle:20,1,article-feedback-')->name('feedback');
     });
     Route::view('/employers', 'employers')->name('employers');
     Route::get('/pricing', PricingController::class)->name('pricing');
@@ -134,8 +134,8 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('/jobs/{kind}/{id}', [JobPageController::class, 'legacy'])
         ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('jobs.show');
     Route::get('/jobs/{kind}/{id}/report', [JobReportController::class, 'form'])->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('jobs.report');
-    Route::post('/jobs/{kind}/{id}/report', [JobReportController::class, 'store'])->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->middleware('throttle:5,1')->name('jobs.report.store');
-    Route::post('/jobs/live/{slug}/out', LiveJobOutboundController::class)->middleware('throttle:30,1')->name('jobs.live.out');
+    Route::post('/jobs/{kind}/{id}/report', [JobReportController::class, 'store'])->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->middleware('throttle:5,1,job-report-')->name('jobs.report.store');
+    Route::post('/jobs/live/{slug}/out', LiveJobOutboundController::class)->middleware('throttle:30,1,live-out-')->name('jobs.live.out');
     Route::get('/jobs/{kind}/{id}/out', JobOutboundController::class)
         ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('jobs.out');
 
@@ -150,7 +150,7 @@ Route::domain($domain)->group(function () use ($domain) {
 Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     if ($domain) {
         Route::post('/listing-impressions', ListingImpressionController::class)
-            ->middleware(['auth', 'verified', 'can:candidate-portal', 'throttle:60,1']);
+            ->middleware(['auth', 'verified', 'can:candidate-portal', 'throttle:60,1,impressions-']);
         Route::get('/', fn () => to_route('dashboard'));
     }
 
@@ -164,7 +164,7 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('{ticket}', 'show')->name('show');
         Route::post('{ticket}/rating', 'rate')->middleware('throttle:10,1,support-rating-')->name('rate');
         Route::post('{ticket}/reply', 'reply')->middleware('throttle:10,1,support-reply-')->name('reply');
-        Route::get('{ticket}/files/{message}/{file}', 'file')->whereNumber(['message', 'file'])->name('file');
+        Route::get('{ticket}/files/{message}/{file}', 'file')->whereNumber(['message', 'file'])->middleware('throttle:60,1,support-file-')->name('file');
     });
 
     Route::middleware(['auth', 'verified', 'can:use-offers'])->prefix('offers')->name('offers.')
@@ -227,7 +227,7 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
 
     Route::get('dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
     Route::match(['get', 'post'], 'job-alerts/{alert}/unsubscribe', [JobAlertController::class, 'unsubscribe'])
-        ->whereNumber('alert')->middleware(['signed', 'throttle:20,1'])->name('alerts.unsubscribe');
+        ->whereNumber('alert')->middleware(['signed', 'throttle:20,1,unsubscribe-'])->name('alerts.unsubscribe');
 
     Route::middleware(['auth', 'verified', 'can:candidate-portal'])->name('candidate.')->group(function () {
         Route::prefix('contact-requests')->name('contacts.')->middleware('can:profile.own.view')->controller(ContactRequestController::class)->group(function () {
@@ -283,7 +283,7 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::get('/', 'index')->name('index');
             Route::get('track/{kind}/{id}', 'track')->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('track');
             Route::post('track/{kind}/{id}', 'store')->whereIn('kind', ['direct', 'partner'])->whereNumber('id')
-                ->middleware(['can:applications.own.create', 'throttle:30,1'])->name('store');
+                ->middleware(['can:applications.own.create', 'throttle:30,1,track-'])->name('store');
             Route::get('{id}', 'edit')->whereNumber('id')->name('edit');
             Route::patch('{id}', 'update')->whereNumber('id')->middleware('can:applications.own.update')->name('update');
             Route::delete('{id}', 'destroy')->whereNumber('id')->middleware('can:applications.own.withdraw')->name('destroy');
@@ -291,7 +291,7 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::prefix('following')->controller(EmployerFollowController::class)->middleware('can:job-alerts.own.view')->name('following.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('{company}', 'profile')->whereNumber('company')->name('profile');
-            Route::put('{company}', 'store')->whereNumber('company')->middleware(['can:job-alerts.own.create', 'throttle:30,1'])->name('store');
+            Route::put('{company}', 'store')->whereNumber('company')->middleware(['can:job-alerts.own.create', 'throttle:30,1,follow-'])->name('store');
             Route::patch('{company}', 'update')->whereNumber('company')->middleware('can:job-alerts.own.update')->name('update');
             Route::delete('{company}', 'destroy')->whereNumber('company')->middleware('can:job-alerts.own.delete')->name('destroy');
         });
@@ -300,7 +300,7 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::get('create', 'form')->middleware('can:job-alerts.own.create')->name('create');
             Route::post('preview', 'preview')->middleware(['can:job-alerts.own.create', 'throttle:60,1,alert-preview'])->name('preview');
             Route::post('{id}/test', 'testEmail')->whereNumber('id')->middleware(['can:job-alerts.own.create', 'throttle:3,10,alert-test'])->name('test');
-            Route::post('/', 'save')->middleware(['can:job-alerts.own.create', 'throttle:15,1'])->name('store');
+            Route::post('/', 'save')->middleware(['can:job-alerts.own.create', 'throttle:15,1,alert-create-'])->name('store');
             Route::get('{id}/edit', 'form')->whereNumber('id')->middleware('can:job-alerts.own.update')->name('edit');
             Route::put('{id}', 'save')->whereNumber('id')->middleware('can:job-alerts.own.update')->name('update');
             Route::patch('{id}/status', 'status')->whereNumber('id')->middleware('can:job-alerts.own.update')->name('status');
@@ -390,9 +390,9 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         });
 
         Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
-        Route::get('orders/{order:reference}', [OrderController::class, 'show'])->middleware('throttle:30,1')->name('orders.show');
-        Route::post('orders/{order:reference}/cancel', [OrderController::class, 'cancel'])->middleware('throttle:10,1')->name('orders.cancel');
-        Route::post('jobs/{listing}/upgrades/{type}', [OrderController::class, 'checkout'])->middleware('throttle:10,1')->name('orders.checkout');
+        Route::get('orders/{order:reference}', [OrderController::class, 'show'])->middleware('throttle:30,1,order-view-')->name('orders.show');
+        Route::post('orders/{order:reference}/cancel', [OrderController::class, 'cancel'])->middleware('throttle:10,1,order-cancel-')->name('orders.cancel');
+        Route::post('jobs/{listing}/upgrades/{type}', [OrderController::class, 'checkout'])->middleware('throttle:10,1,order-checkout-')->name('orders.checkout');
 
         Route::prefix('jobs')->name('listings.')->group(function () {
             Route::get('create', [ListingController::class, 'create'])->middleware('can:jobs.own.create')->name('create');
@@ -401,8 +401,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::get('{listing}/edit', [ListingController::class, 'edit'])->name('edit');
             Route::put('{listing}', [ListingController::class, 'save'])->name('update');
             Route::post('{listing}/submit', [ListingController::class, 'submit'])->name('submit');
-            Route::post('{listing}/renew', [ListingController::class, 'renew'])->middleware('throttle:10,1')->name('renew');
-            Route::post('{listing}/duplicate', [ListingController::class, 'duplicate'])->middleware('throttle:10,1')->name('duplicate');
+            Route::post('{listing}/renew', [ListingController::class, 'renew'])->middleware('throttle:10,1,job-renew-')->name('renew');
+            Route::post('{listing}/duplicate', [ListingController::class, 'duplicate'])->middleware('throttle:10,1,job-duplicate-')->name('duplicate');
             Route::post('{listing}/unpublish', [ListingController::class, 'unpublish'])->name('unpublish');
             Route::delete('{listing}', [ListingController::class, 'destroy'])->name('destroy');
         });
@@ -447,7 +447,7 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
             Route::get('{ticket}', 'show')->name('show');
             Route::post('{ticket}/reply', 'reply')->middleware('throttle:30,1,support-reply-')->name('reply');
             Route::patch('{ticket}', 'manage')->middleware('throttle:30,1,support-manage-')->name('manage');
-            Route::get('{ticket}/files/{message}/{file}', 'file')->whereNumber(['message', 'file'])->name('file');
+            Route::get('{ticket}/files/{message}/{file}', 'file')->whereNumber(['message', 'file'])->middleware('throttle:60,1,support-file-')->name('file');
         });
 
         Route::middleware('can:help.manage')->prefix('help')->name('help.')->controller(HelpController::class)->group(function () {
@@ -485,7 +485,7 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
                 Route::get('{user}/security', 'show')->whereNumber('user')->name('security');
                 Route::post('{user}/security/{action}', 'change')->whereNumber('user')
                     ->whereIn('action', ['session-revoked', 'sessions-revoked', 'two-factor-required', 'two-factor-optional'])
-                    ->middleware('throttle:20,1')->name('security.change');
+                    ->middleware('throttle:20,1,staff-security-')->name('security.change');
             });
             Route::get('{user}', [AdminUserController::class, 'show'])->whereNumber('user')->name('show');
             Route::get('{user}/roles', [RoleController::class, 'assignments'])->whereNumber('user')
@@ -494,10 +494,10 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
                 ->middleware('can:roles.manage')->name('roles.update');
             Route::post('{user}/support/{action}', [AdminUserController::class, 'support'])
                 ->whereNumber('user')->whereIn('action', ['verification', 'password-reset'])
-                ->middleware(['can:users.update', 'throttle:10,1'])->name('support');
+                ->middleware(['can:users.update', 'throttle:10,1,account-link-'])->name('support');
             Route::post('{user}/moderation/{action}', [AdminUserController::class, 'moderate'])
                 ->whereNumber('user')->whereIn('action', ['suspend', 'ban', 'reinstate', 'note'])
-                ->middleware(['can:users.moderate', 'throttle:20,1'])->name('moderate');
+                ->middleware(['can:users.moderate', 'throttle:20,1,moderate-'])->name('moderate');
         });
 
         Route::get('analytics', AdminAnalyticsController::class)->middleware('can:reports.view')->name('analytics');
@@ -505,6 +505,8 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
             ->middleware('can:reports.view')->name('analytics.weekly');
         Route::get('analytics/search', [AdminAnalyticsController::class, 'search'])
             ->middleware('can:reports.view')->name('analytics.search');
+        Route::get('launch', [AdminAnalyticsController::class, 'launch'])
+            ->middleware(['can:reports.view', 'can:settings.manage'])->name('launch');
         Route::get('analytics/health', [AdminAnalyticsController::class, 'health'])
             ->middleware(['can:reports.view', 'can:settings.manage'])->name('analytics.health');
         Route::get('analytics/conversions', [AdminAnalyticsController::class, 'conversions'])
@@ -520,7 +522,7 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
             Route::put('feeds/{slug}', [ProviderController::class, 'settings'])->name('feeds.settings');
             Route::put('feeds/{slug}/jobs/{job}', [ProviderController::class, 'visibility'])->whereNumber('job')->name('feeds.visibility');
             Route::put('feeds/{slug}/revenue', [ProviderController::class, 'revenue'])->middleware('can:subscriptions.manage')->name('feeds.revenue');
-            Route::post('feeds/{slug}', [FeedController::class, 'update'])->middleware('throttle:10,1')->name('feeds.update');
+            Route::post('feeds/{slug}', [FeedController::class, 'update'])->middleware('throttle:10,1,feed-change-')->name('feeds.update');
         });
 
         Route::middleware('can:messages.moderate')->prefix('message-reports')->name('message-reports.')

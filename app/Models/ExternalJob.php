@@ -42,7 +42,7 @@ class ExternalJob extends Model
         $query->whereNull('withdrawn_at')->whereNull('hidden_at')
             ->where('published_at', '<=', now())
             ->where('expires_at', '>', now())
-            ->whereHas('source', fn (Builder $q) => $q->available())
+            ->whereIn('external_jobs.job_source_id', JobSource::available()->select('id'))
             // A higher priority wins. Break ties by the earliest available record.
             ->whereNotExists(fn ($other) => $other->selectRaw('1')->from('external_jobs as prior')
                 ->whereColumn('prior.deduplication_key', 'external_jobs.deduplication_key')

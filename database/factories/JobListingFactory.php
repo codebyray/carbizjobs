@@ -26,6 +26,16 @@ class JobListingFactory extends Factory
         ];
     }
 
+    public function remote(): static
+    {
+        return $this->state([
+            'workplace' => 'remote',
+            'city' => null,
+            'state_code' => null,
+            'zip_code' => null,
+        ]);
+    }
+
     public function published(): static
     {
         return $this->state(['status' => ListingStatus::Published]);

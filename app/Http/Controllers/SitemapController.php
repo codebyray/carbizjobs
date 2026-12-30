@@ -7,6 +7,7 @@ use App\Models\HelpArticle;
 use App\Models\HelpCategory;
 use App\Models\JobListing;
 use App\Support\JobDirectory;
+use App\Support\PublicInformation;
 use Illuminate\Http\Response;
 
 final class SitemapController
@@ -16,6 +17,8 @@ final class SitemapController
 
     public function __invoke(?int $page = null): Response
     {
+        abort_unless(config('app.public_indexing'), 404);
+
         $query = JobListing::discoverable();
         $profiles = CandidateProfile::visibleTo(null)->where('indexable', true);
         $pages = max(1, (int) ceil(max($query->count(), $profiles->count()) / self::PER_FILE));
@@ -26,8 +29,8 @@ final class SitemapController
             abort_if($page !== null && ($pages === 1 || $page > $pages), 404);
             $urls = $page === null || $page === 1 ? [route('home'), route('jobs.index'), route('employers'), route('pricing')] : [];
             if ($page === null || $page === 1) {
-                foreach (config('information') as $slug => $info) {
-                    if (empty($info['draft'])) {
+                foreach (array_keys(config('information')) as $slug) {
+                    if (! PublicInformation::isDraft($slug)) {
                         $urls[] = route('info.'.$slug);
                     }
                 }

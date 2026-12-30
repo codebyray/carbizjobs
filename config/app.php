@@ -56,6 +56,8 @@ return [
 
     'portal_domain' => env('PORTAL_DOMAIN'),
 
+    'public_indexing' => env('PUBLIC_INDEXING_ENABLED', env('APP_ENV') !== 'staging'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

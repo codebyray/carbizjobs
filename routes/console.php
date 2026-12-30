@@ -25,6 +25,8 @@ Schedule::command('support:automate')->name('support:automate')->everyFifteenMin
 
 Schedule::call(fn () => SupportTicket::purgeUnverified())->name('support:purge-unverified')->hourly()->withoutOverlapping();
 
+Schedule::command('auth:clear-resets')->hourly()->withoutOverlapping();
+
 Schedule::call(fn () => LoginActivity::pruneHistory())->name('accounts:prune-history')->daily()->withoutOverlapping();
 
 Schedule::command('admins:weekly-digest')->name('admins:weekly-digest')->timezone('America/New_York')->weeklyOn(1, '08:00')->withoutOverlapping();

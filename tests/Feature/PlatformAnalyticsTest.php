@@ -118,7 +118,8 @@ test('registration trends exclude staff and demos and publications count approve
 
 test('partner impressions, modal and page views, clicks and saves remain separate from direct events', function () {
     $direct = ($this->direct)();
-    $partner = ($this->import)();
+    // Force an ID collision even when MySQL's two sequences have advanced independently.
+    $partner = ($this->import)(['id' => $direct->id]);
     expect($partner->id)->toBe($direct->id);
     $this->actingAs(User::factory()->create()->assignRole('candidate'));
     $this->get(route('home'))->assertOk()->assertSee('data-impression="search:'.$partner->id.':partner"', false);
@@ -169,7 +170,7 @@ test('the daily prune keeps both complete comparison periods for direct and impo
         ($this->record)($job, 'click', $cutoff);
     }
 
-    $this->artisan('schedule:run')->assertSuccessful();
+    $this->runScheduledCallbacks();
 
     foreach (['listing_events', 'external_job_events'] as $table) {
         $this->assertDatabaseCount($table, 1);

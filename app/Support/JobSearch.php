@@ -100,7 +100,7 @@ final class JobSearch
         $facets->apply($jobs, $counts);
         $jobs->select($jobs->getModel()->getTable().'.*');
         if ($location->hasDistance()) {
-            $jobs->addSelect('nearby.distance_miles');
+            $location->includeDistance($jobs);
             if ($sort === 'nearest') {
                 $jobs->orderByRaw('nearby.distance_miles IS NULL')->orderBy('nearby.distance_miles');
             }

@@ -37,7 +37,7 @@ test('only accepted participants can open an introduction and exchange encrypted
     $this->get($this->url)->assertRedirect(route('login'));
     $this->actingAs($this->owner)->get(route('employer.contacts.index'))->assertSee($this->url);
     $this->get($this->inbox)->assertOk()->assertSee('Sam Hill')->assertSee('Send the first message');
-    $this->get($this->url)->assertOk()->assertSee($this->thread->introduction)->assertDontSee($this->candidate->email)->assertHeader('Referrer-Policy', 'no-referrer');
+    $this->get($this->url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertSee($this->thread->introduction)->assertDontSee($this->candidate->email)->assertHeader('Referrer-Policy', 'no-referrer');
     $this->postJson($this->url, $this->payload + ['recipient_id' => $this->owner->id, 'sender_id' => $this->candidate->id])->assertCreated();
     $message = PrivateMessage::sole();
     expect($message->recipient_id)->toBe($this->candidate->id)
@@ -188,4 +188,13 @@ test('pagination, incremental updates and read acknowledgements stay in the sele
     $this->postJson($this->read, ['through' => $this->thread->messages()->max('id')])->assertOk();
     expect(PrivateMessage::unreadBy($this->candidate)->sole()->id)->toBe($elsewhere->id);
     $this->get($this->inbox.'?folder=unread')->assertSee('Separate thread')->assertDontSee('Reply number');
+});
+
+test('deleting a participant retires the conversation for the other participant', function () {
+    ($this->send)($this->owner, 'A private reply');
+    $this->candidate->delete();
+
+    $this->assertDatabaseMissing('private_messages', ['contact_request_id' => $this->thread->id]);
+    $this->actingAs($this->owner)->get($this->url)->assertNotFound();
+    $this->get($this->inbox)->assertOk()->assertDontSee('A private reply');
 });

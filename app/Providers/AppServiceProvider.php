@@ -3,9 +3,15 @@
 namespace App\Providers;
 
 use App\Enums\UserStatus;
+use App\Models\Department;
+use App\Models\EmploymentType;
+use App\Models\JobCategory;
+use App\Models\State;
 use App\Models\User;
+use App\Models\ZipCode;
 use App\Services\AccountSecurity;
 use App\Services\PlatformSignals;
+use App\Support\JobReferenceData;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Auth\Events\CurrentDeviceLogout;
@@ -43,6 +49,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        foreach ([Department::class, JobCategory::class, EmploymentType::class, State::class] as $model) {
+            $model::saved(fn () => DB::afterCommit(JobReferenceData::forgetFilters(...)));
+            $model::deleted(fn () => DB::afterCommit(JobReferenceData::forgetFilters(...)));
+        }
+        ZipCode::saved(fn () => DB::afterCommit(JobReferenceData::forgetAliases(...)));
+        ZipCode::deleted(fn () => DB::afterCommit(JobReferenceData::forgetAliases(...)));
 
         Auth::provider('active-users', fn ($app, $config) => (new EloquentUserProvider($app['hash'], $config['model']))
             ->withQuery(fn ($query) => $query->where('status', UserStatus::Active)));
