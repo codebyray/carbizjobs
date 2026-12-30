@@ -121,6 +121,15 @@
                         @endif
                     </div>
                     <div class="flex flex-wrap gap-2">
+                        @can('prospects.manage')
+                            @if ($entry->role === 'employer' && $entry->email)
+                                @if ($prospectIds->has($entry->email))
+                                    <a class="em-btn" href="{{ route('admin.prospects.show', $prospectIds[$entry->email]) }}">View prospect</a>
+                                @elseif ($state === 'pending')
+                                    <a class="em-btn" href="{{ route('admin.prospects.index', ['waitlist' => $entry->id]) }}">Add prospect</a>
+                                @endif
+                            @endif
+                        @endcan
                         @foreach ($actions as $action => $label)
                             @continue($action === 'resend' && ! $entry->email)
                             @php $sending = in_array($action, ['approve', 'resend']); @endphp

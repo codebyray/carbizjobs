@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 final class JobDirectory
 {
     /** Only link to collections containing this opening. */
-    public static function links(JobListing $job): array
+    public static function links(JobListing $job, bool $regional = true): array
     {
         $links = [];
         $category = $job->category;
@@ -19,7 +19,7 @@ final class JobDirectory
             $links[route('jobs.category', $category->slug)] = $category->name.' jobs';
         }
 
-        if ($job->workplace !== Workplace::Remote && $job->state) {
+        if ($regional && $job->workplace !== Workplace::Remote && $job->state) {
             $state = Str::slug($job->state->name);
             $links[route('jobs.place', $state)] = 'Jobs in '.$job->state->name;
             if ($city = Str::slug($job->city ?? '')) {
@@ -27,6 +27,11 @@ final class JobDirectory
             }
             if ($active) {
                 $links[route('jobs.category', [$category->slug, $state])] = $category->name.' jobs in '.$job->state->name;
+                $department = $category->department;
+                $links[route('jobs.department.place', [$department->slug, $state])] = $department->name.' jobs in '.$job->state->name;
+                if ($city) {
+                    $links[route('jobs.department.place', [$department->slug, $state, $city])] = $department->name.' jobs in '.$job->city.', '.$job->state_code;
+                }
             }
         }
 

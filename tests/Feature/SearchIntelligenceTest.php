@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\JobBoard;
+use App\Models\EmployerProspect;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\JobSource;
@@ -148,4 +149,33 @@ test('the daily prune retains just the two 90 day windows', function () {
     }
     $this->runScheduledCallbacks();
     expect(($this->totals)()->sole()->day)->toBe(now()->subDays(179)->toDateString());
+});
+
+test('regional opportunities pair underserved searches with current supply and authorized local prospects', function () {
+    $denver = ['city' => 'Denver', 'state_code' => 'CO', 'department' => 'Technicians'];
+    ($this->day)(['searches' => 12, 'limited' => 6] + $denver);
+    ($this->day)(['searches' => 10, 'no_results' => 8, 'state_code' => 'NY']);
+    ($this->day)(['searches' => 9, 'limited' => 9, 'department' => 'Service'] + $denver);
+    ($this->day)(['searches' => 10, 'limited' => 4, 'department' => 'Parts'] + $denver);
+    $location = ['city' => 'Denver', 'state_code' => 'CO', 'zip_code' => '80202'];
+    JobListing::factory()->published()->create($location);
+    $prospects = route('admin.prospects.index', ['state' => 'CO', 'city' => 'Denver']);
+    $landing = route('jobs.department.place', ['technicians', 'colorado', 'denver']);
+    $this->actingAs($this->admin)->get($this->url)->assertOk()
+        ->assertSee('Regional employer opportunities')->assertSee($prospects)->assertSee($landing)
+        ->assertViewHas('opportunities', fn ($rows) => $rows->pluck('area')->all() === ['New York', 'Denver, CO']
+            && $rows->pluck('live')->all() === [0, 1] && $rows->first()->landing === null);
+
+    foreach ([['CO', 'denver', 'Local Motors'], ['CO', 'Boulder', 'Elsewhere Auto'], ['NY', 'Denver', 'Wrong State Auto']] as $i => [$state, $city, $name]) {
+        EmployerProspect::create(compact('name', 'city', 'state') + ['email' => "dealer$i@example.org", 'owner_id' => $this->admin->id]);
+    }
+    $this->get($prospects)->assertOk()->assertSee('Prospects in Denver, CO')->assertSee('Local Motors')
+        ->assertDontSee('Elsewhere Auto')->assertDontSee('Wrong State Auto')
+        ->assertSee('value="Regional search demand"', false)->assertSee('value="Denver"', false);
+    $this->admin->roles()->first()->revokePermissionTo('prospects.manage');
+    $this->actingAs($this->admin->fresh())->get($this->url)->assertSee($landing)->assertDontSee('Find prospects');
+    $this->get($prospects)->assertForbidden();
+
+    JobListing::factory()->published()->count(2)->create($location);
+    $this->get($this->url)->assertViewHas('opportunities', fn ($rows) => $rows->pluck('area')->all() === ['New York']);
 });

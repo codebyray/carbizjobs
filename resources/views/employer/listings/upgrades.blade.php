@@ -17,7 +17,7 @@
                 @else
                     {{ $promotion->order->type->label() }} until {{ $promotion->ends_at->format('M j, Y · g:i A T') }}
                 @endif
-                @if ($promotion->order->credit_month) · Plan credit @endif
+                @if ($promotion->order->credit_month) · {{ $promotion->order->referral_id ? 'Referral credit' : 'Plan credit' }} @endif
             </div>
         @endforeach
         @if ($pending)
@@ -31,9 +31,11 @@
             @if (\App\Services\StripeCheckout::enabled() && ! \App\Services\StripeCheckout::live())
                 <div class="em-kicker mt-4">Stripe test mode · No real charges</div>
             @endif
+            @php($rewards = $access?->referralCredits())
             <div class="upgrade-options">
                 @foreach ($offers as [$type, $reason, $placementIssue])
                     @php($credit = $credits[$type->value] ?? null)
+                    @php($reward = $rewards?->get($type->value)?->first())
                     <div class="em-card upgrade-option upgrade-{{ $type->value }}">
                         <div class="em-row">
                             @switch($type)
@@ -49,7 +51,7 @@
                             <strong>{{ $type->label() }}</strong>
                         </div>
                         <div class="text-3xl font-bold">
-                            @if (($credit['remaining'] ?? 0) && ! $placementIssue)
+                            @if (($reward || ($credit['remaining'] ?? 0)) && ! $placementIssue)
                                 1 credit @unless ($reason)<span class="text-base font-medium">or {{ $type->price() }}</span>@endunless
                             @else
                                 {{ $type->price() }}
@@ -63,28 +65,35 @@
                             @if ($placementIssue)
                                 <small>{{ $placementIssue }}</small>
                             @else
-                                @if ($credit['remaining'] ?? 0)
+                                @if ($reward)
+                                    <small>Referral credit expires {{ $reward->expires_at->format('M j, Y · H:i') }} UTC</small>
+                                @endif
+                                @foreach (array_filter(['referral' => $reward, 'plan' => $credit['remaining'] ?? 0]) as $source => $available)
                                     <form method="POST" action="{{ route('employer.orders.redeem', [$listing, $type->value]) }}"
-                                        data-confirm="Use one {{ $type->label() }} credit from {{ $listing->employer->name }} for “{{ $listing->title }}”{{ $type->days() ? ' for '.$type->days().' days' : ' now' }}? No charge. Closing the listing won’t restore this credit.">
+                                        data-confirm="Use one {{ $type->label() }} {{ $source }} credit from {{ $listing->employer->name }} for “{{ $listing->title }}”{{ $type->days() ? ' for '.$type->days().' days' : ' now' }}? No charge. Closing the listing won’t restore this credit.">
                                         @csrf
                                         <input type="hidden" name="company" value="{{ $listing->employer_id }}">
                                         <input type="hidden" name="month" value="{{ $access->month->format('Y-m') }}">
-                                        <input type="hidden" name="number" value="{{ $credit['used'] + 1 }}">
+                                        @if ($source === 'referral')
+                                            <input type="hidden" name="referral" value="{{ $reward->id }}">
+                                        @else
+                                            <input type="hidden" name="number" value="{{ $credit['used'] + 1 }}">
+                                        @endif
                                         <input type="hidden" name="published" value="{{ $listing->published_at->timestamp }}">
                                         <input type="hidden" name="days" value="{{ $type->days() }}">
-                                        <button class="em-btn primary" aria-label="Use one {{ $type->label() }} credit">
-                                            <flux:icon.ticket class="size-4"/> Use 1 credit
+                                        <button class="em-btn primary" aria-label="Use one {{ $type->label() }} {{ $source }} credit">
+                                            <flux:icon.ticket class="size-4"/> {{ $source === 'referral' ? 'Use referral credit' : 'Use 1 credit' }}
                                         </button>
                                     </form>
-                                @endif
+                                @endforeach
                                 @if (! $reason)
                                     <form method="POST" action="{{ route('employer.orders.checkout', [$listing, $type->value]) }}">
                                         @csrf
-                                        <button @class(['em-btn', 'primary' => empty($credit['remaining'])]) aria-label="Buy {{ $type->label() }} for {{ $type->price() }}">
+                                        <button @class(['em-btn', 'primary' => ! $reward && empty($credit['remaining'])]) aria-label="Buy {{ $type->label() }} for {{ $type->price() }}">
                                             Pay {{ $type->price() }} <flux:icon.arrow-right class="size-4"/>
                                         </button>
                                     </form>
-                                @elseif (empty($credit['remaining']))
+                                @elseif (! $reward && empty($credit['remaining']))
                                     <small>{{ $reason }}</small>
                                 @endif
                             @endif

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Models\AdminAuditEvent;
 use App\Models\EarlyAccessInvitation;
 use App\Models\Employer;
+use App\Models\EmployerProspect;
 use App\Models\ExternalJob;
 use App\Models\FeatureIdea;
 use App\Models\HelpArticle;
@@ -12,6 +13,7 @@ use App\Models\HelpCategory;
 use App\Models\JobListing;
 use App\Models\JobReport;
 use App\Models\JobSource;
+use App\Models\MarketingCampaign;
 use App\Models\MessageReport;
 use App\Models\ProviderMonth;
 use App\Models\SubscriptionPlan;
@@ -76,7 +78,7 @@ final class AuditController
             FeatureIdea::class => $title,
             SupportReply::class => $title,
             SupportTicket::class => fn ($query) => $query->select('id', 'reference'),
-            SubscriptionPlan::class => $name, HelpCategory::class => $name, HelpArticle::class => $title,
+            EmployerProspect::class => $name, MarketingCampaign::class => $name, SubscriptionPlan::class => $name, HelpCategory::class => $name, HelpArticle::class => $title,
             User::class => $name, Employer::class => $name, Role::class => $name,
             JobListing::class => $title, ExternalJob::class => $title,
             EarlyAccessInvitation::class => $id, MessageReport::class => $id, JobReport::class => $id, JobSource::class => $id, ProviderMonth::class => $id,
@@ -119,7 +121,7 @@ final class AuditController
                 $targets->whereIn('action', $permitted)->where(function ($visible) use ($person, $like) {
                     $visible->whereRaw("reference LIKE ? ESCAPE '!'", [$like])
                         ->orWhereHasMorph('subject', User::class, $person)
-                        ->orWhereHasMorph('subject', [Role::class, Employer::class, HelpCategory::class, SubscriptionPlan::class], fn ($row) => $row->whereRaw("name LIKE ? ESCAPE '!'", [$like]))
+                        ->orWhereHasMorph('subject', [Role::class, Employer::class, EmployerProspect::class, HelpCategory::class, MarketingCampaign::class, SubscriptionPlan::class], fn ($row) => $row->whereRaw("name LIKE ? ESCAPE '!'", [$like]))
                         ->orWhereHasMorph('subject', [JobListing::class, ExternalJob::class, HelpArticle::class], fn ($row) => $row->whereRaw("title LIKE ? ESCAPE '!'", [$like]));
                 });
             });

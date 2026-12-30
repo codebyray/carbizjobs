@@ -45,6 +45,13 @@
             </fieldset>
             @endif
 
+            @if (($invitation?->referral_link_id || session(\App\Services\ReferralProgram::SESSION)) && \App\Models\PlatformSetting::option('referrals'))
+                <div class="grid gap-2 rounded-xl bg-sky-50 p-4 text-sm text-slate-700">
+                    <p>When you join through a referral, the sender sees totals without your name or email. An employer may earn a promotion credit after your first job goes live.</p>
+                    <label class="flex items-center gap-2"><input type="checkbox" name="skip_referral" value="1" @checked(old('skip_referral'))> Join without referral credit</label>
+                </div>
+            @endif
+
             <flux:input
                 name="name"
                 :label="__('Full name')"

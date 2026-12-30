@@ -65,6 +65,51 @@ Use **Admin → Users & access → Early access** with `users.view` and `users.u
 
 Email invitations are single-use and bound to the recipient’s email and role. Approval and resend links last seven days. Reissuing invalidates the previous link. Run the normal queue worker (`composer workers` locally) for delivery. Direct invitations and group links can last 1–30 days. Copy a group link immediately and share it privately. Anyone with the link can register for its role up to the chosen limit of 1–100 accounts. Only account creation counts toward the limit. Email verification and employer approval still apply.
 
+## Employer prospects
+
+Run `php artisan migrate`, rebuild assets and restart workers. Go to **Admin → Users & access → Employer prospects** at `/prospects`. The migration grants `prospects.manage` to the admin role. Delegate this permission only to staff who should see the entire directory and all private notes.
+
+- Add a company and work email, or start from a pending employer request in Early access. Email comparison uses lowercase addresses. Each address can appear once, is fixed after creation and must be new to the platform. Saving a prospect sends nothing.
+- Record calls, meetings, emails, social messages and private notes. Logged contact moves a new prospect to Contacted. Notes alone leave the last contact date and stage unchanged. Search by business, contact, location or source and filter by stage, staff member and follow-up date.
+- A prospect starts assigned to its creator. Schedule a date in UTC, reassign to eligible staff or clear the date to finish a follow-up. The hourly reminder task uses existing inbox and email preferences. Closing a prospect clears the reminder. Reopening does not restore the date.
+- Inviting requires both `users.view` and `users.update`. Confirm a seven-day email-bound employer invitation or approve a pending employer waitlist request. Use Early access to manage issued links, including revocation. Closing a prospect does not revoke a link. The optional Founding Employer invitation also requires `employers.view` and `subscriptions.manage` and an open program. Eligibility, review and the enrollment cap still apply.
+- A successful employer signup with the same email marks the prospect Registered and clears reminders, including for direct signups. This records registration before email verification or company approval. A candidate signup does not count. Staff with the appropriate company and subscription permissions can review the new owner’s companies and founding status.
+
+## Marketing campaigns and attribution
+
+Run `php artisan migrate` and rebuild assets. Open **Admin → Analytics → Campaigns** at `/analytics/campaigns` on the admin host. Reporting requires `reports.view`. Creating, renaming, pausing and resuming campaigns and generating links also require `settings.manage`. These changes appear in the administrator audit log.
+
+1. Give the campaign an internal name and a permanent public tag such as `spring-hiring`. Renaming leaves links intact.
+2. Choose a landing page and supply a source and medium such as `linkedin` and `social`. Optional content and term tags distinguish placements or keywords. Keep personal information out of all tags.
+3. Copy the generated link for each placement. Only exact matches for active campaigns count as campaign visits. Pausing stops new campaign visits while preserving existing attribution and working destination URLs.
+4. Compare 7, 30 or 90 UTC dates with the preceding period. The overview includes untagged traffic. Select a campaign to compare its links. Reporting begins when tracking is deployed. Earlier periods may have partial or no coverage.
+
+Each session counts once per link or source per UTC day. Internal navigation keeps the current source. A signup uses the most recent eligible non-direct visit in the session for up to 30 days, falling back to direct if that is the only entry. An email-bound waitlist request carries its eligible source across devices within the same window. Group invitations do not transfer attribution. Member referrals have separate eligibility and reward rules.
+
+Results follow the visit date. Signup rate is registrations divided by visits. First actions count employers publishing a non-sample job and candidates submitting Quick Apply at least once after signup, through report time. These figures can change as accounts take action or are deleted. They do not measure hires or revenue. Referrer categories depend on what browsers send. Known social and search hosts are grouped by service, other external sites under `other / referral`, and missing referrers under direct.
+
+## Growth analytics
+
+Run `php artisan migrate` and rebuild assets before deploying the report. Open **Admin → Analytics → Growth** at `/analytics/growth` with `reports.view`. Choose 7, 30 or 90 UTC days, including today, to compare with the preceding period.
+
+- Acquisition channels use the Campaigns visit date and attribution window. Signup rate divides attributed registrations by tracked visits. First posts and Quick Apply count each account once. Later conversions can change a previous period. A dash means there is no denominator or no record.
+- Member referrals count eligible registrations by role, rewards by award date and credit uses by order date. Referrals and acquisition channels can overlap. Do not add them together.
+- New direct jobs use the first publication timestamp, excluding renewals. New imports count stored external records on creation. Neither includes samples. Regional supply shows currently visible local jobs, including deduplicated stored imports. Demand includes city and state searches with at least ten combined searches per state. Search limits and filters also influence result counts.
+- Cost data requires `subscriptions.manage` in addition to report access. To edit it, staff also need `settings.manage`. Open **Campaigns → a campaign → Daily campaign spend**. Record one USD total per campaign and UTC date across all links. Replacing or removing an entry is audited. Zero means a known free day. Missing spend stays unknown.
+- Costs divide the recorded total by employer signups or posting employers attributed to visits on those campaign dates. Spend with no visits still counts. Untagged visits, unrecorded dates and overhead are excluded. These estimates depend on complete entries. No advertising accounts are connected.
+- The weekly administrator digest includes acquisition and referral comparisons alongside job growth and search gaps. Both weeks use conversions known through the selected Sunday. Current permissions determine whether spend and cost per signup appear. Delivery uses the existing digest schedule and notification preferences.
+
+## Referral program
+
+Run `php artisan migrate`, rebuild assets and restart workers. Verified candidates and employer owners can open **Account → Referrals** at `/referrals` on the app host. Create one stable link per candidate or approved company. The owner sees counts only. Candidates earn no credits.
+
+- Public `/refer/{code}` links preselect the same role. A visit counts once per role in the current session for up to seven days. The first eligible link wins. Prefetches and recognized crawlers are excluded. Counts measure attributed sessions, not unique people.
+- Registration and invitation restrictions still apply. A new email waitlist request keeps its link through approval and email invitation redemption on another device. A group invitation never carries a single referrer's attribution. Registration offers an opt-out and clears referral state after success.
+- An employer signup can earn the referring company one credit on the new owner's first non-sample publication, including automatic publication for approved companies. Both owners must be active and verified and both businesses approved. Matching mailboxes, business phones or business name and ZIP combinations can disqualify a referral. A blocked or capped referral cannot earn again from a renewal or another company.
+- Under **Platform settings → Referral program**, choose Highlighted, Featured or Bump, a monthly cap per referring company and a validity period. Defaults are one Highlighted credit, five rewards per UTC calendar month and 30 days to redeem. Terms apply at publication. Pausing affects new referrals. Existing registrations can still qualify and previous awards retain their terms.
+- **Plan and usage** lists available referral credits separately. From a live job, choose **Promote this job → Use referral credit**. The earliest expiring matching credit is offered. Each redemption creates one zero-dollar order and shares the normal placement safeguards. Neither monthly allowances nor subscription revenue include referral spending.
+- **Admin → Users & access → Referrals** requires `reports.view`. Filter registrations by role and outcome, including blocked, capped, available, expired and redeemed credits. Company names require `employers.view`. The report omits recipient identities and share codes.
+
 ## Founding employer program
 
 The program starts open with 50 places. **Admin → System → Platform settings → Founding employers** controls applications and the company limit. Pausing applications hides the public offer and leaves administrative enrollment available. The limit cannot fall below current membership.
@@ -424,6 +469,15 @@ Run `php artisan migrate` and rebuild assets. Verified administrators with `repo
 - Selected job categories take precedence over matching role names and known synonyms. Each search contributes to at most one category, department, state and city. ZIP codes roll up to directory cities. Ambiguous locations, multiple selections and unknown keywords may contribute only to broader groups. State rankings include cities. Statewide market rows cover state-only demand.
 - Rankings require five searches. The no-results list requires five unsuccessful searches with the same recognized role or area grouping. Markets require ten searches with at least half returning zero to two jobs. They rank by that count. Narrow filters and radius choices can also limit matches.
 - Keep the scheduler running. `search-demand:prune` retains 180 UTC dates for consecutive 90-day comparisons.
+
+### Regional growth and job directories
+
+The public footer links to [Jobs by location](/jobs/locations). Visitors can browse a state, narrow to a city and choose a department. For example, an active sales listing in Denver can appear under `/jobs/in/colorado/denver` and `/jobs/department/sales/in/colorado/denver`. The search and alert links carry the area and filters into the full board. Only live, direct, non-demo, on-site and hybrid positions count toward local supply.
+
+- Regional pages with zero jobs return 404. Smaller selections remain usable with `noindex, follow`. State, city and category-by-state pages need at least two openings to qualify for indexing. Department-by-state and department-by-city pages need three. Both rules require at least two employers or two job titles. The hub needs two populated states.
+- The sitemap applies the same rules when requested. There is no regeneration command. The site-wide indexing switch still takes precedence. Regional pages share their clean canonical URL across campaign variants and reserve JobPosting markup for individual job pages.
+- **Analytics → Search intelligence → Regional employer opportunities** compares the selected period with live direct supply. Up to eight areas or department groups appear in order of searches with 0–2 results. Each requires at least ten searches, half or more with 0–2 results, and fewer than three direct openings today. Statewide searches stay separate from city searches. General searches are compared to all local departments.
+- Staff with `prospects.manage` can open **Find prospects** to filter the directory by state and optional city. **Add prospect** prefills that location and source. No outreach is sent automatically.
 
 ### Platform health
 

@@ -2,10 +2,13 @@
 
 namespace App\Services;
 
+use App\Support\JobReferenceData;
+use App\Support\RegionalJobs;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 final class SearchIntelligence
 {
@@ -72,7 +75,8 @@ final class SearchIntelligence
                 'States' => $this->ranking('state_code'),
                 'Cities' => $this->ranking('city'),
             ],
-            'markets' => $this->markets(),
+            'markets' => $this->underserved()->limit(5)->get(),
+            'opportunities' => $this->opportunities(),
             'gaps' => $this->gaps(),
             'minimum' => self::MIN_SEARCHES, 'marketMinimum' => self::MIN_MARKET,
         ];
@@ -112,14 +116,60 @@ final class SearchIntelligence
             });
     }
 
-    private function markets(): Collection
+    private function underserved(bool $byDepartment = false): Builder
     {
         // A city search contributes to its own market. State-only searches form a separate group.
-        return $this->totals($this->start)->addSelect(['state_code', 'city'])
-            ->where('state_code', '!=', '')->groupBy('state_code', 'city')
+        $dimensions = $byDepartment ? ['state_code', 'city', 'department'] : ['state_code', 'city'];
+
+        return $this->totals($this->start)->addSelect($dimensions)
+            ->where('state_code', '!=', '')->groupBy(...$dimensions)
             ->havingRaw('sum(searches) >= ? and 2 * sum(no_results + limited) >= sum(searches)', [self::MIN_MARKET])
             ->orderByRaw('sum(no_results + limited) desc')->orderByDesc('empty_count')
-            ->orderBy('state_code')->orderBy('city')->limit(5)->get();
+            ->orderBy('state_code')->orderBy('city');
+    }
+
+    private function opportunities(): Collection
+    {
+        $demand = $this->underserved(true)->orderBy('department')->get();
+        if ($demand->isEmpty()) {
+            return collect();
+        }
+
+        $reference = JobReferenceData::filters();
+        $departments = array_flip($reference['departments']);
+        $inventory = RegionalJobs::inventory($demand->pluck('state_code')->unique()->all());
+        $opportunities = collect();
+        foreach ($demand as $row) {
+            $state = $reference['states'][$row->state_code] ?? null;
+            $department = $departments[$row->department] ?? null;
+            if (! $state || ($row->department !== '' && ! $department)) {
+                continue;
+            }
+
+            $params = ['state' => Str::slug($state)];
+            $region = $inventory[$row->state_code] ?? [];
+            if ($row->city !== '') {
+                $params['city'] = Str::slug($row->city);
+                $region = $region['cities'][$params['city']] ?? [];
+            }
+            if ($department) {
+                $params['department'] = $department;
+            }
+            $bucket = $department ? ($region['departments'][$department] ?? null) : ($region['all'] ?? null);
+            $row->live = $bucket['count'] ?? 0;
+            if ($row->live >= 3) {
+                continue;
+            }
+
+            $row->area = $row->city ? $row->city.', '.$row->state_code : $state;
+            $row->landing = $row->live ? route($department ? 'jobs.department.place' : 'jobs.place', $params) : null;
+            $opportunities->push($row);
+            if ($opportunities->count() === 8) {
+                break;
+            }
+        }
+
+        return $opportunities;
     }
 
     public function gaps(): Collection

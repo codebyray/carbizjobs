@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountSecurityController;
 use App\Http\Controllers\Admin\AnalyticsController as AdminAnalyticsController;
 use App\Http\Controllers\Admin\AuditController;
+use App\Http\Controllers\Admin\CampaignController;
 use App\Http\Controllers\Admin\CompanySubscriptionController;
 use App\Http\Controllers\Admin\FeedController;
 use App\Http\Controllers\Admin\HelpController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Admin\MessageReviewController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PlatformSettingsController;
+use App\Http\Controllers\Admin\ProspectController;
 use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SubscriptionPlanController;
@@ -61,6 +63,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PricingController;
 use App\Http\Controllers\PrivateMessageController;
 use App\Http\Controllers\RecommendationController;
+use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\SubmissionController;
@@ -84,7 +87,10 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::post('/listing-impressions', ListingImpressionController::class)->middleware('throttle:60,1,impressions-');
     Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
     Route::get('/sitemaps/jobs-{page}.xml', SitemapController::class)->where('page', '[1-9][0-9]{0,6}')->name('sitemap.jobs');
+    Route::get('/jobs/locations', [JobDirectoryController::class, 'locations'])->name('jobs.locations');
     Route::get('/jobs/in/{state}/{city?}', JobDirectoryController::class)->name('jobs.place');
+    Route::get('/jobs/department/{department}/in/{state}/{city?}', JobDirectoryController::class)
+        ->where(['department' => '[a-z0-9-]+', 'state' => '[a-z0-9-]+', 'city' => '[a-z0-9-]+'])->name('jobs.department.place');
     Route::get('/jobs/category/{category}/{state?}', JobDirectoryController::class)->name('jobs.category');
     Route::get('candidates', CandidateDirectoryController::class)->middleware('throttle:60,1,candidate-directory-')->name('candidates.index');
     Route::get('candidates/@{handle}', [CandidateProfileController::class, 'show'])->where('handle', '[a-z0-9-]{3,32}')->middleware('throttle:60,1,candidate-view-')->name('candidates.show');
@@ -102,6 +108,9 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::match(['put', 'delete'], 'feature-requests/{id}/vote', [FeatureIdeaController::class, 'vote'])
         ->whereNumber('id')->middleware(['auth', 'verified', 'throttle:40,1,feature-vote-'])->name('features.vote');
     Route::post('feedback', [SupportController::class, 'feedback'])->middleware('throttle:5,1,support-store-')->name('feedback.store');
+    Route::get('refer/{code}', [ReferralController::class, 'open'])->where('code', '[a-f0-9]{40}')
+        ->middleware(['guest', 'throttle:30,1,referral-open-'])->name('referrals.open');
+
     Route::get('early-access', [EarlyAccessController::class, 'index'])->middleware('guest')->name('early-access');
     Route::post('early-access', [EarlyAccessController::class, 'store'])->middleware(['guest', 'throttle:5,1,early-access-'])->name('early-access.store');
     Route::view('/trust-and-safety', 'support.safety')->name('safety');
@@ -236,6 +245,11 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::post('read-all', 'readAll')->name('read-all');
         Route::post('{id}/open', 'open')->whereUuid('id')->name('open');
         Route::patch('{id}', 'status')->whereUuid('id')->name('status');
+    });
+
+    Route::middleware(['auth', 'verified', 'can:share-referrals'])->controller(ReferralController::class)->group(function () {
+        Route::get('referrals', 'index')->name('referrals.index');
+        Route::post('referrals', 'store')->middleware('throttle:20,1,referral-link-')->name('referrals.store');
     });
 
     Route::get('dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
@@ -451,6 +465,18 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
                 Route::patch('{company}/{action}', 'decide')->whereNumber('company')->whereIn('action', ['approve', 'decline', 'enroll', 'revoke'])
                     ->middleware('throttle:60,1,founding-decision-')->name('decide');
             });
+        Route::get('referrals', [ReferralController::class, 'report'])->middleware('can:reports.view')->name('referrals.index');
+        Route::prefix('prospects')->name('prospects.')->middleware('can:prospects.manage')
+            ->controller(ProspectController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->name('store');
+                Route::get('{prospect}', 'show')->whereNumber('prospect')->name('show');
+                Route::patch('{prospect}', 'update')->name('update');
+                Route::post('{prospect}/activity', 'activity')->name('activity');
+                Route::patch('{prospect}/follow-up', 'followUp')->name('follow-up');
+                Route::post('{prospect}/invite', 'invite')
+                    ->middleware(['can:users.view', 'can:users.update', 'throttle:30,1,invite-create-'])->name('invite');
+            });
         Route::prefix('early-access')->name('early-access.')->middleware(['can:users.view', 'can:users.update'])->controller(InvitationController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->middleware('throttle:30,1,invite-create-')->name('store');
@@ -534,8 +560,20 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
         });
 
         Route::get('analytics', AdminAnalyticsController::class)->middleware('can:reports.view')->name('analytics');
+        Route::get('analytics/growth', [AdminAnalyticsController::class, 'growth'])
+            ->middleware('can:reports.view')->name('analytics.growth');
         Route::get('analytics/launch', [AdminAnalyticsController::class, 'launchAnalytics'])
             ->middleware('can:reports.view')->name('analytics.launch');
+        Route::prefix('analytics/campaigns')->name('analytics.campaigns')->middleware('can:reports.view')
+            ->controller(CampaignController::class)->group(function () {
+                Route::get('/', 'index');
+                Route::middleware('can:settings.manage')->group(function () {
+                    Route::post('/', 'store')->name('.store');
+                    Route::patch('{campaign}', 'update')->name('.update');
+                    Route::post('{campaign}/links', 'link')->name('.link');
+                    Route::put('{campaign}/spend', 'spend')->middleware('can:subscriptions.manage')->name('.spend');
+                });
+            });
         Route::get('analytics/weekly', [AdminAnalyticsController::class, 'weekly'])
             ->middleware('can:reports.view')->name('analytics.weekly');
         Route::get('analytics/search', [AdminAnalyticsController::class, 'search'])

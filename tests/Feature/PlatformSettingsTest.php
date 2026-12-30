@@ -18,7 +18,7 @@ beforeEach(function () {
     $this->admin = User::factory()->create()->assignRole('admin');
     $this->owner = User::factory()->create()->assignRole('employer');
     $this->url = route('admin.platform.edit');
-    $this->settings = ['revision' => 1, 'founding_limit' => 50, 'highlighted_price' => '9.75', 'featured_price' => '19', 'bump_price' => '5', 'listing_days' => 45, 'highlighted_days' => 10, 'featured_days' => 7] + array_fill_keys(array_keys(PlatformSetting::SWITCHES), 1);
+    $this->settings = ['revision' => 1, 'founding_limit' => 50, 'referral_type' => 'highlighted', 'referral_days' => 30, 'referral_limit' => 5, 'highlighted_price' => '9.75', 'featured_price' => '19', 'bump_price' => '5', 'listing_days' => 45, 'highlighted_days' => 10, 'featured_days' => 7] + array_fill_keys(array_keys(PlatformSetting::SWITCHES), 1);
 });
 
 test('only settings administrators can change allowlisted platform options and stale forms are rejected', function () {
@@ -30,6 +30,18 @@ test('only settings administrators can change allowlisted platform options and s
     expect(PlatformSetting::find(1)->options)->not->toHaveKey('stripe_secret')
         ->and(AdminAuditEvent::where('action', 'platform-settings')->count())->toBe(1);
     $this->get(route('employers'))->assertSee('45 days')->assertSee('$9.75')->assertSee('10 days');
+});
+
+test('referral rewards accept only supported promotions and bounded limits', function () {
+    $this->actingAs($this->admin)->get($this->url)->assertSee('Referral program');
+    $this->put($this->url, ['referral_limit' => 0, 'referral_days' => 366, 'referral_type' => 'cash'] + $this->settings)
+        ->assertSessionHasErrors(['referral_limit', 'referral_days', 'referral_type']);
+    $this->put($this->url, ['referrals' => 0, 'referral_limit' => 3, 'referral_days' => 45, 'referral_type' => 'featured'] + $this->settings)
+        ->assertSessionHasNoErrors();
+    expect(PlatformSetting::option('referrals'))->toBeFalse()
+        ->and(PlatformSetting::option('referral_type'))->toBe('featured')
+        ->and(PlatformSetting::option('referral_days'))->toBe(45)
+        ->and(PlatformSetting::option('referral_limit'))->toBe(3);
 });
 
 test('administrators can pause applications and change the founding cap without displacing members', function () {

@@ -43,6 +43,32 @@
                 </section>
             </div>
         </div>
+        <section class="portal-section mb-5">
+            <header class="portal-section-title">
+                <h2><flux:icon.building-office class="size-5"/> Regional employer opportunities</h2>
+            </header>
+            <p class="p-5 text-sm">Areas with fewer than three direct openings today. Each group had at least {{ $marketMinimum }} searches, with half or more finding two jobs or fewer.</p>
+            @forelse ($opportunities as $row)
+                <div class="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--line)] p-5 text-sm">
+                    <div>
+                        <strong class="text-base">{{ $row->area }} · {{ $row->department ?: 'All departments' }}</strong>
+                        <p>{{ number_format($row->empty_count + $row->few) }} of {{ number_format($row->volume) }} searches found 0–2 jobs</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-4">
+                        @if ($row->landing)
+                            <a class="em-link" href="{{ $row->landing }}">{{ $row->live }} direct {{ Str::plural('opening', $row->live) }} →</a>
+                        @else
+                            <span>No direct openings</span>
+                        @endif
+                        @can('prospects.manage')
+                            <a class="em-btn primary compact" href="{{ route('admin.prospects.index', array_filter(['state' => $row->state_code, 'city' => $row->city])) }}">Find prospects</a>
+                        @endcan
+                    </div>
+                </div>
+            @empty
+                <p class="demand-empty">No regional opportunities meet these criteria yet.</p>
+            @endforelse
+        </section>
         <div class="analytics-panels demand-pair">
             @include('admin.search-ranking', ['title' => 'Popular roles', 'icon' => 'briefcase', 'options' => ['Categories', 'Departments']])
             @include('admin.search-ranking', ['title' => 'Geographic demand', 'icon' => 'map', 'options' => ['States', 'Cities']])

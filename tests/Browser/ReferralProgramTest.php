@@ -1,0 +1,33 @@
+<?php
+
+use App\Models\Employer;
+use App\Models\ReferralLink;
+use App\Models\User;
+
+test('a candidate can create and copy a private referral link on mobile', function () {
+    $this->actingAs(User::factory()->create()->assignRole('candidate'));
+    visit('/referrals')->on()->mobile()
+        ->assertSee('Invite a job seeker')
+        ->press('Create referral link')
+        ->assertSeeIn('.portal-toast', 'Your referral link is ready')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
+        ->press('Copy link')
+        ->assertScript('document.querySelector("input[readonly]").value.includes("/refer/")')
+        ->assertNoJavaScriptErrors();
+
+    expect(ReferralLink::sole()->role)->toBe('candidate');
+});
+
+test('an employer referral leads to the right account choice without exposing the company', function () {
+    $owner = User::factory()->create()->assignRole('employer');
+    $company = Employer::factory()->active()->for($owner)->create();
+    $link = ReferralLink::issue($owner, $company);
+    visit('/refer/'.$link->code)->on()->mobile()
+        ->assertPathIs('/register')
+        ->assertRadioSelected('role', 'employer')
+        ->assertSee('Join without referral credit')
+        ->assertDontSee($owner->email)
+        ->assertDontSee($company->name)
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
+        ->assertNoJavaScriptErrors();
+});

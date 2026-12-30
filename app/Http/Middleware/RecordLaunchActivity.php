@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\MarketingAttribution;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,9 +17,8 @@ final class RecordLaunchActivity
         if ($request->isMethod('GET') && $response->isSuccessful()
             && str_starts_with((string) $response->headers->get('Content-Type'), 'text/html')
             && ! $request->expectsJson() && ! $request->prefetch() && ! $request->routeIs('admin.*', 'horizon.*')
-            && ! preg_match('/bot\b|crawler|spider|preview|slurp/i', (string) $request->userAgent())
-            && $request->user()) {
-            rescue(fn () => $this->record($request));
+            && ! preg_match('/bot\b|crawler|spider|preview|slurp|facebookexternalhit|whatsapp|meta-externalagent/i', (string) $request->userAgent())) {
+            rescue(fn () => $request->user() ? $this->record($request) : MarketingAttribution::landing($request));
         }
 
         return $response;

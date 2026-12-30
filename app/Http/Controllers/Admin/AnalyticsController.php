@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Models\PlatformSetting;
 use App\Services\AdminDigest;
 use App\Services\ConversionAnalytics;
+use App\Services\GrowthAnalytics;
 use App\Services\LaunchAnalytics;
 use App\Services\LaunchReadiness;
 use App\Services\ListingHealthTrends;
@@ -50,6 +51,13 @@ final class AnalyticsController
     public function search(Request $request): View
     {
         return view('admin.search', (new SearchIntelligence($this->days($request)))->report());
+    }
+
+    public function growth(Request $request): View
+    {
+        $analytics = new GrowthAnalytics($this->days($request));
+
+        return view('admin.growth', $analytics->report($request->user()->can('subscriptions.manage')));
     }
 
     public function launchAnalytics(Request $request): View

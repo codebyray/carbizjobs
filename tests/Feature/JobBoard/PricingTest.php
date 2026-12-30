@@ -31,8 +31,10 @@ test('public employer pricing is discoverable and compares monthly and annual te
         ->assertSee('6 monthly promotion credits')->assertSee('20 monthly promotion credits')
         ->assertSee('Do unused promotion credits roll over?')->assertSee('Checkout is in test mode')
         ->assertSee('href="'.route('register', ['role' => 'employer']).'">Post a job free', false)
-        ->assertDontSee('sk_test_fixture')->assertDontSee('whsec_fixture')->assertDontSee('<form', false);
+        ->assertDontSee('sk_test_fixture')->assertDontSee('whsec_fixture');
     $doc = HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR);
+    expect($doc->querySelectorAll('form')->length)->toBe(1)
+        ->and($doc->querySelector('#feedback-dialog form')?->getAttribute('action'))->toBe(route('feedback.store'));
     expect($doc->querySelectorAll('.pricing-card')->length)->toBe(3)
         ->and($doc->querySelectorAll('table thead th')->length)->toBe(4);
     $this->assertDatabaseCount('plan_billings', 0);

@@ -52,7 +52,8 @@ class OrderController
         $input = $request->validate([
             'company' => 'required|integer|min:1',
             'month' => 'required|date_format:Y-m',
-            'number' => 'required|integer|between:1,100000',
+            'referral' => 'sometimes|integer|min:1',
+            'number' => 'required_without:referral|integer|between:1,100000',
             'published' => 'required|integer',
             'days' => 'required|integer|min:0',
         ]);

@@ -10,6 +10,10 @@ Change compared with the previous week
 Search gap · {{ $opportunity }}
 @endif
 @endforeach
+Conversions follow visits through the reporting week’s end. Referrals count separately.
+@isset($sections['Acquisition and referrals']['signupCost'])
+Costs cover only campaign dates with recorded spend.
+@endisset
 Launch invitation and setup progress is current. Rate changes use percentage points (pp).
 @isset($sections['Upgrade revenue'])
 Net revenue is gross sales less refunds, before fees. Partner revenue is separate.

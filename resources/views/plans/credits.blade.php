@@ -1,5 +1,6 @@
 @php
     $balances = $access->promotionCredits();
+    $rewards = $access->referralCredits();
     $uses = $access->creditHistory();
     $owner = request()->routeIs('employer.plan');
     $seeJobs = auth()->user()->can($owner ? 'jobs.own.view' : 'jobs.view');
@@ -28,12 +29,19 @@
         @endforeach
     </div>
     <p class="text-sm">Resets {{ $access->month->addMonth()->format('M j, Y') }} at 00:00 UTC. Unused credits expire. Changing plans keeps this month’s usage.</p>
+    @if ($rewards->isNotEmpty())
+        <h3>Referral credits</h3>
+        @foreach ($rewards as $items)
+            <p>{{ $items->count() }} {{ $items->first()->reward_type->label() }} · Next expiry {{ $items->first()->expires_at->format('M j, Y · H:i') }} UTC</p>
+        @endforeach
+        <p class="text-sm">These are separate from your monthly allowance. Choose “Use referral credit” on a live listing.</p>
+    @endif
     @if (! \App\Models\PlatformSetting::option('paid_upgrades'))
         <p class="text-sm">Listing promotions are currently paused.</p>
     @elseif ($owner && $seeJobs && $company->status === \App\Enums\EmployerStatus::Active && auth()->user()->can(['subscription.own.update', 'jobs.own.update']))
-        @if (array_sum(array_column($balances, 'remaining')))
+        @if ($rewards->isNotEmpty() || array_sum(array_column($balances, 'remaining')))
             <div class="em-row justify-between">
-                <p class="text-sm">Open a live listing and choose “Use 1 credit” under Promote this job.</p>
+                <p class="text-sm">Open a live listing and choose a credit under Promote this job.</p>
                 <a class="em-btn compact primary" href="{{ route('dashboard', ['status' => 'live', 'q' => $company->name]) }}">View listings <flux:icon.arrow-right class="size-4"/></a>
             </div>
         @elseif (! array_sum(array_column($balances, 'limit')))

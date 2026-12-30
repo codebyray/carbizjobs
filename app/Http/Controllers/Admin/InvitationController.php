@@ -4,14 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\AdminAuditEvent;
 use App\Models\EarlyAccessInvitation;
-use App\Models\PlatformSetting;
-use App\Models\User;
-use App\Notifications\EarlyAccessInvite;
+use App\Models\EmployerProspect;
+use App\Services\InvitationDelivery;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -40,9 +38,14 @@ final class InvitationController
             }
         }
 
+        $invitations = $query->orderByRaw("case when status = 'pending' then 0 else 1 end")->latest('id')->paginate(20)->withQueryString();
+        $prospectIds = $request->user()->can('prospects.manage')
+            ? EmployerProspect::whereIn('email', $invitations->getCollection()->where('role', 'employer')->pluck('email')->filter())->pluck('id', 'email')
+            : collect();
+
         return view('admin.early-access', [
             'filters' => $filters, 'roles' => EarlyAccessInvitation::ROLES, 'statuses' => EarlyAccessInvitation::STATUSES,
-            'invitations' => $query->orderByRaw("case when status = 'pending' then 0 else 1 end")->latest('id')->paginate(20)->withQueryString(),
+            'invitations' => $invitations, 'prospectIds' => $prospectIds,
             'pending' => EarlyAccessInvitation::inStatus('pending')->count(),
             'active' => EarlyAccessInvitation::inStatus('invited')->count(),
             'expired' => EarlyAccessInvitation::inStatus('expired')->count(),
@@ -70,7 +73,7 @@ final class InvitationController
                 }
             }
 
-            $token = $this->issue($invitation, $data['days'], $data['max_uses'] ?? 1);
+            $token = InvitationDelivery::issue($request->user(), $invitation, $data['days'], $data['max_uses'] ?? 1);
             AdminAuditEvent::begin($request->user(), $invitation, $email ? 'invite-send' : 'invite-link')->finish('completed');
 
             return $email ? null : route('invitations.open', $token);
@@ -98,7 +101,7 @@ final class InvitationController
             }
 
             if ($action === 'approve' || $action === 'resend') {
-                $this->issue($record, $data['days'] ?? 7);
+                InvitationDelivery::issue($request->user(), $record, $data['days'] ?? 7);
                 $message = 'Invitation queued for delivery.';
             } else {
                 $record->close($action === 'decline' ? 'declined' : 'revoked');
@@ -113,22 +116,5 @@ final class InvitationController
         });
 
         return back()->with('notice', $message);
-    }
-
-    private function issue(EarlyAccessInvitation $invitation, int $days, int $limit = 1): string
-    {
-        if (PlatformSetting::registrationMode($invitation->role) === 'paused') {
-            throw ValidationException::withMessages(['role' => 'Registration is paused for this account type.']);
-        }
-        if ($invitation->email && User::where('email', $invitation->email)->exists()) {
-            throw ValidationException::withMessages(['email' => 'This email already has an account.']);
-        }
-
-        $token = $invitation->issue($days, $limit);
-        if ($invitation->email) {
-            Notification::route('mail', $invitation->email)->notify(new EarlyAccessInvite($invitation, $token));
-        }
-
-        return $token;
     }
 }

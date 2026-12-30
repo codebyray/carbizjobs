@@ -6,6 +6,7 @@ use App\Enums\SupportRecord;
 use App\Models\AdminAuditEvent;
 use App\Models\EarlyAccessInvitation;
 use App\Models\Employer;
+use App\Models\EmployerProspect;
 use App\Models\ExternalJob;
 use App\Models\FeatureIdea;
 use App\Models\HelpArticle;
@@ -13,6 +14,7 @@ use App\Models\HelpCategory;
 use App\Models\JobListing;
 use App\Models\JobReport;
 use App\Models\JobSource;
+use App\Models\MarketingCampaign;
 use App\Models\MessageReport;
 use App\Models\PlatformSetting;
 use App\Models\ProviderMonth;
@@ -47,6 +49,16 @@ final class AuditLog
         'Access' => [
             'role-created' => 'Role created', 'role-updated' => 'Role updated',
             'role-deleted' => 'Role deleted', 'roles-assigned' => 'Staff roles changed',
+        ],
+        'Employer prospects' => [
+            'prospect-created' => 'Prospect created', 'prospect-updated' => 'Prospect updated',
+            'prospect-contact' => 'Prospect activity recorded', 'prospect-invite' => 'Prospect invitation queued',
+            'prospect-follow-up' => 'Prospect follow-up changed',
+        ],
+        'Campaign spend' => ['campaign-spend' => 'Campaign spend changed'],
+        'Campaigns' => [
+            'campaign-created' => 'Campaign created', 'campaign-updated' => 'Campaign updated',
+            'campaign-link' => 'Campaign link generated',
         ],
         'Founding employers' => [
             'founding-approve' => 'Founding application approved', 'founding-enroll' => 'Founding employer enrolled',
@@ -99,6 +111,8 @@ final class AuditLog
 
     public const TYPES = [
         'message-report' => MessageReport::class,
+        'prospect' => EmployerProspect::class,
+        'campaign' => MarketingCampaign::class,
         'plan' => SubscriptionPlan::class,
         'platform' => PlatformSetting::class,
         'automation' => SupportAutomationSetting::class,
@@ -127,6 +141,9 @@ final class AuditLog
                 'Access' => ['roles.manage'],
                 'Founding employers' => ['subscriptions.manage', 'employers.view'],
                 'Subscription plans' => ['subscriptions.manage'],
+                'Employer prospects' => ['prospects.manage'],
+                'Campaigns' => ['reports.view', 'settings.manage'],
+                'Campaign spend' => ['reports.view', 'settings.manage', 'subscriptions.manage'],
                 'Platform settings' => ['settings.manage'],
                 'Support' => ['support.manage'],
                 'Help Center' => ['help.manage'],
@@ -171,7 +188,7 @@ final class AuditLog
         $subject = $allowed ? $event->subject : null;
         $name = $allowed ? match ($type) {
             'ticket' => $subject?->number(),
-            'user', 'company', 'category', 'plan' => $subject?->name,
+            'user', 'company', 'category', 'plan', 'campaign', 'prospect' => $subject?->name,
             'role' => $event->reference ?? $subject?->name,
             'job', 'partner-job', 'article', 'reply', 'feature' => $subject?->title,
             'feed', 'statement' => $event->reference,
@@ -196,6 +213,8 @@ final class AuditLog
         }
 
         return match (true) {
+            $event->subject instanceof EmployerProspect => route('admin.prospects.show', $event->subject_id),
+            $event->subject instanceof MarketingCampaign => route('admin.analytics.campaigns', ['campaign' => $event->subject_id]),
             $event->subject instanceof SubscriptionPlan => route('admin.plans.edit', $event->subject_id),
             str_starts_with($event->action, 'founding-') && $event->subject instanceof Employer => route('admin.founding.index', ['company' => $event->subject_id]),
             in_array($event->action, ['plan-granted', 'plan-revoked'], true) && $event->subject instanceof Employer => route('admin.plans.company', $event->subject_id),

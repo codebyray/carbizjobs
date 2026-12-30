@@ -60,13 +60,19 @@
                                 <flux:sidebar.item :href="route('admin.feeds.index')" :current="request()->routeIs('admin.feeds.*')">Partner feeds</flux:sidebar.item>
                             @endif
                         </x-portal.nav-section>
-                        <x-portal.nav-section label="Users & access" icon="users" :expanded="request()->routeIs('admin.users.*', 'admin.roles.*', 'admin.early-access.*')">
+                        <x-portal.nav-section label="Users & access" icon="users" :expanded="request()->routeIs('admin.users.*', 'admin.roles.*', 'admin.prospects.*', 'admin.early-access.*', 'admin.referrals.*')">
                             @can('users.view')
                                 <flux:sidebar.item :href="route('admin.users.index')" :current="request()->routeIs('admin.users.*')">Users</flux:sidebar.item>
+                            @endcan
+                            @can('prospects.manage')
+                                <flux:sidebar.item :href="route('admin.prospects.index')" :current="request()->routeIs('admin.prospects.*')">Employer prospects</flux:sidebar.item>
                             @endcan
                             @if ($user->can(['users.view', 'users.update']))
                                 <flux:sidebar.item :href="route('admin.early-access.index')" :current="request()->routeIs('admin.early-access.*')">Early access</flux:sidebar.item>
                             @endif
+                            @can('reports.view')
+                                <flux:sidebar.item :href="route('admin.referrals.index')" :current="request()->routeIs('admin.referrals.*')">Referrals</flux:sidebar.item>
+                            @endcan
                             @can('roles.manage')
                                 <flux:sidebar.item :href="route('admin.roles.index')" :current="request()->routeIs('admin.roles.*')">Roles &amp; permissions</flux:sidebar.item>
                             @endcan
@@ -193,6 +199,9 @@
                                     <span class="ms-1 inline-block rounded-full bg-white px-2 text-xs text-blue-800" data-unread-threads>{{ $unreadThreads }}<span class="sr-only"> unread conversations</span></span>
                                 @endif
                             </flux:sidebar.item>
+                        @endcan
+                        @can('share-referrals')
+                            <flux:sidebar.item icon="link" :href="route('referrals.index')" :current="request()->routeIs('referrals.*')">Referrals</flux:sidebar.item>
                         @endcan
                         <flux:sidebar.item icon="lifebuoy" :href="route('support.index')" :current="request()->routeIs('support.*')">My support requests</flux:sidebar.item>
                         <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')">Notifications</flux:sidebar.item>

@@ -18,6 +18,7 @@ final class PlatformSetting extends Model
         'review_renewals' => 'Review renewals before publication',
         'paid_upgrades' => 'Offer listing upgrades through checkout and plan credits',
         'candidate_directory' => 'Enable the candidate directory',
+        'referrals' => 'Accept new candidate and employer referrals',
         'founding_applications' => 'Accept applications from approved company owners',
         'enforce_plans' => 'Enforce recruiting feature access, candidate contact limits and hiring team seats',
     ];
@@ -29,6 +30,7 @@ final class PlatformSetting extends Model
             'employer_invite_only' => false,
             'enforce_plans' => false,
             'founding_limit' => 50,
+            'referral_limit' => 5, 'referral_days' => 30, 'referral_type' => 'highlighted',
             'listing_days' => JobListing::DURATION_DAYS,
             'highlighted_days' => 7, 'featured_days' => 7,
             'highlighted_cents' => config('promotions.prices.highlighted'),

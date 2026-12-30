@@ -100,7 +100,7 @@ test('weekly admin digest compares closed UTC weeks and links to the same report
     $html = (string) $mail->render();
     $text = (string) app(Markdown::class)->renderText($mail->markdown, $data);
     foreach ([$html, $text] as $body) {
-        expect($body)->toContain('Launch performance', 'Active candidates', 'Dec 14', 'Dec 20, 2026', 'Denver', 'Job alerts', '$26.75', $this->url,
+        expect($body)->toContain('Acquisition and referrals', 'Cost per employer signup', 'Launch performance', 'Active candidates', 'Dec 14', 'Dec 20, 2026', 'Denver', 'Job alerts', '$26.75', $this->url,
             route('notifications.preferences'), route('admin.companies.index', ['status' => 'pending']))
             ->not->toContain('Private report', 'Private dealership', 'Pueblo', 'Boulder', 'Aurora', $listing->apply_url);
     }
@@ -137,7 +137,7 @@ test('delivery rebuilds restricted sections after a permission change', function
     (new DeliverNotice($notice->id))->handle();
     $mail = Notification::sent($this->admin, PortalNotice::class)->sole()->toMail($this->admin);
     expect((string) $mail->render())->toContain('Companies awaiting approval')
-        ->not->toContain('Platform health', 'Upgrade revenue', 'Payments to review', 'Open job reports', '$19.00');
+        ->not->toContain('Campaign spend', 'Cost per employer signup', 'Platform health', 'Upgrade revenue', 'Payments to review', 'Open job reports', '$19.00');
 });
 
 test('digest preferences support inbox only, email only and full opt out', function () {

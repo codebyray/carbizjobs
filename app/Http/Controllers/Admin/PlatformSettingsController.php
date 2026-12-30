@@ -10,6 +10,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 final class PlatformSettingsController
@@ -25,6 +26,9 @@ final class PlatformSettingsController
     {
         $rules = [
             'revision' => 'required|integer|min:1',
+            'referral_type' => ['required', Rule::enum(PromotionType::class)],
+            'referral_limit' => 'required|integer|between:1,100',
+            'referral_days' => 'required|integer|between:1,365',
             'founding_limit' => 'required|integer|between:1,10000',
             'listing_days' => 'required|integer|between:2,365',
             'highlighted_days' => 'required|integer|min:1|lt:listing_days',
@@ -43,7 +47,8 @@ final class PlatformSettingsController
         foreach (PromotionType::cases() as $type) {
             $options[$type->value.'_cents'] = (int) round(100 * $data[$type->value.'_price']);
         }
-        foreach (['founding_limit', 'listing_days', 'highlighted_days', 'featured_days'] as $key) {
+        $options['referral_type'] = $data['referral_type'];
+        foreach (['referral_limit', 'referral_days', 'founding_limit', 'listing_days', 'highlighted_days', 'featured_days'] as $key) {
             $options[$key] = (int) $data[$key];
         }
         foreach (['contact_email', 'contact_phone'] as $key) {

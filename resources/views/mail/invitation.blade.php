@@ -3,6 +3,12 @@
 
 @if ($role === 'employer')
 Create an employer account to post automotive jobs and manage applications with your hiring team.
+
+@if ($founding ?? false)
+We’d also like to invite you to apply for the **Founding Employer program**. After your company is approved, open Companies in your dashboard to apply. Eligible employers on Free can receive a founding badge and 90 days of Pro with monthly promotion credits and no automatic billing.
+
+Places are limited. This invitation does not reserve a place or guarantee approval.
+@endif
 @else
 Create a candidate account to save automotive jobs, set up alerts and track applications.
 @endif

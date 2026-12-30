@@ -34,6 +34,7 @@ enum NoticeTopic: string
     case InquiryResponses = 'inquiry_responses';
     case Following = 'following';
     case Matches = 'matches';
+    case Prospects = 'prospect_follow_up';
     case FoundingQueue = 'founding_queue';
     case CompanyQueue = 'company_queue';
     case JobQueue = 'job_queue';
@@ -56,7 +57,7 @@ enum NoticeTopic: string
             self::Expiration => 'Listing expiration reminders',
             self::WeeklyPerformance => 'Weekly performance digest',
             self::Billing => 'Subscription payments and renewals',
-            self::Upgrades => 'Upgrade receipts, refunds and expiration',
+            self::Upgrades => 'Upgrade receipts, referral credits, refunds and expiration',
             self::ApplicationUpdates => 'Quick Apply confirmations and updates',
             self::ApplicantActivity => 'New applications, withdrawals and interview replies',
             self::FollowUp => 'Application follow-up reminders',
@@ -74,6 +75,7 @@ enum NoticeTopic: string
             self::InquiryResponses => 'Candidate responses to contact requests',
             self::Following => 'New jobs at followed employers',
             self::Matches => 'New matches for saved searches',
+            self::Prospects => 'Employer prospect follow-ups',
             self::FoundingQueue => 'Founding employer applications',
             self::CompanyQueue => 'Companies awaiting review',
             self::JobQueue => 'Jobs awaiting review',
@@ -116,6 +118,7 @@ enum NoticeTopic: string
             self::InquiryResponses, self::Upgrades => $user->can('employer-portal'),
             self::ApplicationUpdates, self::FollowUp => $user->can(['candidate-portal', 'applications.own.view']),
             self::Matches, self::Following => $user->can(['candidate-portal', 'job-alerts.own.view']),
+            self::Prospects => $user->can(['admin.access', 'prospects.manage']),
             self::FoundingQueue => $user->can(['admin.access', 'employers.view', 'subscriptions.manage']),
             self::CompanyQueue => $user->can(['admin.access', 'employers.view']),
             self::JobQueue => $user->can(['admin.access', 'employers.view', 'jobs.view', 'jobs.moderate']),

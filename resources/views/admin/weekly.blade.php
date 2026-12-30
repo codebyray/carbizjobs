@@ -20,7 +20,7 @@
         </div>
         @include('admin.analytics-tabs')
 
-        @php($icons = ['Growth' => 'arrow-trending-up', 'Launch performance' => 'chart-bar', 'Listing activity' => 'briefcase', 'Search demand' => 'magnifying-glass', 'Upgrade revenue' => 'banknotes'])
+        @php($icons = ['Growth' => 'arrow-trending-up', 'Acquisition and referrals' => 'megaphone', 'Launch performance' => 'chart-bar', 'Listing activity' => 'briefcase', 'Search demand' => 'magnifying-glass', 'Upgrade revenue' => 'banknotes'])
         <div class="weekly-grid">
             @foreach ($sections as $heading => $metrics)
                 <section class="portal-section">
@@ -44,6 +44,11 @@
                     </table>
                     @if ($heading === 'Search demand' && $opportunity)
                         <p class="weekly-note"><strong>Search gap</strong> · {{ $opportunity }}</p>
+                    @elseif ($heading === 'Acquisition and referrals')
+                        <p class="weekly-note">Conversions follow the visit date through the end of the reporting week. Referral events count separately.
+                            @isset($metrics['signupCost']) Costs cover only campaign dates with recorded spend. @endisset
+                            <a href="{{ route('admin.analytics.growth', ['days' => 7]) }}">Open growth analytics →</a>
+                        </p>
                     @elseif ($heading === 'Launch performance')
                         <p class="weekly-note">Invitation and setup progress is current. Rate changes are in percentage points.
                             <a href="{{ route('admin.analytics.launch', ['days' => 7]) }}">Open launch analytics →</a>

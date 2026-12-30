@@ -17,7 +17,7 @@ final class EarlyAccessInvitation extends Model
 
     public const INVALID = 'This invitation is no longer available. Please request a new invitation.';
 
-    protected $fillable = ['email', 'role'];
+    protected $fillable = ['email', 'role', 'referral_link_id', 'marketing_visit_id'];
 
     protected $hidden = ['token_hash'];
 

@@ -43,6 +43,21 @@
                     @elseif ($key === 'paid_upgrades')
                         <h2>Features</h2>
                     @endif
+                    @if ($key === 'referrals')
+                        <h2 id="referral-program">Referral program</h2>
+                        <label>Employer reward
+                            <select name="referral_type" required>
+                                @foreach (\App\Enums\PromotionType::cases() as $reward)
+                                    <option value="{{ $reward->value }}" @selected(old('referral_type', $options['referral_type']) === $reward->value)>1 {{ $reward->label() }} credit</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <div class="em-pair">
+                            <label>Monthly limit per company<input type="number" min="1" max="100" name="referral_limit" required value="{{ old('referral_limit', $options['referral_limit']) }}"></label>
+                            <label>Credit validity (days)<input type="number" min="1" max="365" name="referral_days" required value="{{ old('referral_days', $options['referral_days']) }}"></label>
+                        </div>
+                        <p>Terms apply at first publication. Pausing stops new referrals. Existing signups can still qualify and earned credits keep their expiry.</p>
+                    @endif
                     @if ($key === 'founding_applications')
                         <h2 id="founding-employers">Founding employers</h2>
                         <label>Maximum enrolled companies

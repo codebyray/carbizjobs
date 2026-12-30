@@ -38,8 +38,10 @@ test('the listing comparison follows checkout prices and availability without st
         'promotions.stripe_secret' => null,
     ]);
     $page = $this->get($this->url)->assertOk()->assertSee('Paid upgrades are currently unavailable')
-        ->assertSee('value="standard" checked', false)->assertSee('$9.75')->assertSee('$19')->assertSee('$5')
-        ->assertDontSee('<form', false);
+        ->assertSee('value="standard" checked', false)->assertSee('$9.75')->assertSee('$19')->assertSee('$5');
+    $doc = HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR);
+    expect($doc->querySelectorAll('form')->length)->toBe(1)
+        ->and($doc->querySelector('#feedback-dialog form')?->getAttribute('action'))->toBe(route('feedback.store'));
     foreach (PromotionType::cases() as $type) {
         $page->assertSee('name="placement" value="'.$type->value.'"', false)
             ->assertSee($type->label())->assertSee($type->description());

@@ -37,6 +37,7 @@
             <section class="portal-section">
                 <header class="portal-section-title">
                     <h2><flux:icon.envelope class="size-5"/> Invitations and registration</h2>
+                    <a href="{{ route('admin.referrals.index') }}">Referrals <flux:icon.arrow-right class="size-4"/></a>
                 </header>
                 <table aria-label="Invitation and registration rates">
                     <thead><tr><th scope="col">Step</th><th scope="col">Completed</th><th scope="col">Rate</th><th scope="col">Prior</th></tr></thead>

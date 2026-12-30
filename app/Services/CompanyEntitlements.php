@@ -9,9 +9,11 @@ use App\Models\Employer;
 use App\Models\JobOrder;
 use App\Models\PlanBilling;
 use App\Models\PlatformSetting;
+use App\Models\Referral;
 use App\Models\SubscriptionPlan;
 use Carbon\CarbonImmutable;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -48,6 +50,7 @@ final class CompanyEntitlements
         // A plan change replaces the limit, never the company's usage for this UTC month.
         // Disabling recruiting limits does not grant unlimited promotions.
         $usage = JobOrder::where('credit_employer_id', $this->company->id)
+            ->whereNull('referral_id')
             ->where('credit_month', $this->month->toDateString())
             ->groupBy('type')->selectRaw('type, max(credit_number) as spent')->toBase()->pluck('spent', 'type');
 
@@ -59,6 +62,12 @@ final class CompanyEntitlements
         }
 
         return $balances;
+    }
+
+    public function referralCredits(): Collection
+    {
+        return Referral::availableFor($this->company)->oldest('expires_at')->oldest('id')
+            ->get(['id', 'reward_type', 'expires_at'])->groupBy(fn (Referral $credit) => $credit->reward_type->value);
     }
 
     public function creditHistory(): LengthAwarePaginator

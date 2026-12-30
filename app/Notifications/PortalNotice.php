@@ -8,6 +8,7 @@ use App\Enums\NoticeTopic;
 use App\Enums\SupportAction;
 use App\Models\ContactRequest;
 use App\Models\Employer;
+use App\Models\EmployerProspect;
 use App\Models\HiringMember;
 use App\Models\Interview;
 use App\Models\JobListing;
@@ -16,6 +17,7 @@ use App\Models\JobReport;
 use App\Models\MessageReport;
 use App\Models\PipelineEntry;
 use App\Models\PlanBilling;
+use App\Models\Referral;
 use App\Models\SupportTicket;
 use App\Models\User;
 use App\Services\ApplicationNotices;
@@ -32,6 +34,14 @@ final class PortalNotice extends Notification
     {
         $parameters = $this->details['parameters'];
         $id = $parameters[0] ?? null;
+
+        if ($this->topic === NoticeTopic::Upgrades && isset($this->details['context']['referral'])) {
+            return $user->can(['employer-portal', 'company.own.view']) && ! $user->can('admin.access')
+                && Referral::whereKey($this->details['context']['referral'])
+                    ->whereHas('link', fn ($q) => $q->where('user_id', $user->id)
+                        ->whereHas('company', fn ($company) => $company->where('user_id', $user->id)->where('status', EmployerStatus::Active)))
+                    ->when($forDelivery, fn ($q) => $q->where('expires_at', '>', now())->doesntHave('order'))->exists();
+        }
 
         if (isset($this->details['context']['support_action'])) {
             $context = $this->details['context'];
@@ -75,6 +85,9 @@ final class PortalNotice extends Notification
         }
 
         return match ($this->topic) {
+            NoticeTopic::Prospects => $this->topic->allowed($user)
+                && EmployerProspect::due()->whereKey($parameters['prospect'])->where('owner_id', $user->id)
+                    ->where('reminder_version', $this->details['context']['version'])->exists(),
             NoticeTopic::Onboarding => OnboardingReminders::current($user, $this->details['context'], $forDelivery),
             NoticeTopic::Support => SupportTicket::where('reference', $id)->where('user_id', $user->id)->exists(),
             NoticeTopic::SupportQueue => SupportTicket::where('reference', $id)->whereNotNull('verified_at')->exists(),

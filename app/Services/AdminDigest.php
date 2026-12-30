@@ -77,6 +77,7 @@ final class AdminDigest
             }
         }
 
+        $sections['Acquisition and referrals'] = (new GrowthAnalytics(7, $this->week))->digest($admin->can('subscriptions.manage'));
         $sections['Launch performance'] = (new LaunchAnalytics(7, $this->week))->digest();
 
         $gap = $search->gaps()->first();

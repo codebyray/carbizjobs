@@ -21,6 +21,7 @@ final class StaffAccess
             'applications.view' => 'View tracked application counts',
         ],
         'Companies and jobs' => [
+            'prospects.manage' => 'Manage employer prospects, private notes and follow-ups',
             'employers.view' => 'View companies and submissions',
             'employers.update' => 'Approve, suspend and reinstate companies',
             'jobs.view' => 'View listing details',

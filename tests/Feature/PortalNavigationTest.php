@@ -21,6 +21,8 @@ test('portal navigation opens the current section and highlights its link', func
 })->with([
     ['admin', 'admin.companies.index', 'Job board'],
     ['admin', 'admin.roles.index', 'Users & access'],
+    ['admin', 'admin.referrals.index', 'Users & access'],
+    ['admin', 'admin.prospects.index', 'Users & access'],
     ['admin', 'admin.reports.index', 'Moderation'],
     ['admin', 'admin.help.index', 'Support'],
     ['admin', 'admin.orders.index', 'Billing'],

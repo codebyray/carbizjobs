@@ -9,6 +9,7 @@ use App\Models\Employer;
 use App\Models\JobListing;
 use App\Models\ModerationReview;
 use App\Services\BoardNotices;
+use App\Services\ReferralProgram;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -66,8 +67,11 @@ class ReviewSubmission
             $review->status = $subject->status->value;
             $review->save();
             AdminAuditEvent::review($review);
+            if ($job && $data['action'] === 'publish') {
+                ReferralProgram::published($profile, $job);
+            }
             BoardNotices::reviewed($profile, $job, $data['action']);
-        });
+        }, 3);
     }
 
     private function jobDecision(string $action, Employer $company, JobListing $job): ListingStatus

@@ -16,6 +16,7 @@ use App\Models\State;
 use App\Services\BoardNotices;
 use App\Services\CompanyEntitlements;
 use App\Services\ListingInsights;
+use App\Services\ReferralProgram;
 use App\Support\EmployerOnboarding;
 use App\Support\EmployerQuality;
 use Illuminate\Contracts\View\View;
@@ -149,10 +150,11 @@ class ListingController
 
             $job->status = ListingStatus::Published;
             $job->saveOrFail();
+            ReferralProgram::published($job->employer, $job);
             BoardNotices::reviewed($job->employer, $job, 'publish');
 
             return true;
-        });
+        }, 3);
     }
 
     public function duplicate(JobListing $listing): RedirectResponse

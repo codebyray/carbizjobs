@@ -6,9 +6,13 @@ Verified users open the bell in the top bar or visit `/notifications` on the app
 
 Visit `/notifications/preferences` to manage inbox and email independently. Both channels start enabled for applicable topics except **Platform health alerts**, which start with inbox only. Disabling a channel affects future updates and leaves existing inbox history in place. Verification and password recovery are separate.
 
-- **Employers** receive company decisions, job submissions and publication decisions, expiration reminders, upgrade receipts, partial and full refund updates, and the end of timed placements.
+- **Employers** receive company decisions, job submissions and publication decisions, expiration reminders, referral credit awards, upgrade receipts, partial and full refund updates, and the end of timed placements.
 - **Administrators** receive requests to review companies, listings, job reports and payments needing attention, plus failed provider imports. Each recipient needs the relevant review permissions. Preview imports do not create notices.
 - **Candidates** receive updates for active saved searches and employers they follow. Choose instant, daily or weekly checks for each search or employer. The matching search opens from the inbox. Pausing a search or following its confirmed unsubscribe link pauses both channels for that search. Muting both channels still advances the search window.
+
+## Employer prospect follow-ups
+
+The hourly `notifications:remind` task checks open employer prospects due today or earlier in UTC. The assigned, verified, active administrator needs `prospects.manage`. The reminder uses the **Employer prospect follow-ups** preference, includes the prospect number and links to the protected record. It contains no email address or private notes. The notification key changes when the assignment or date changes. Clearing a date, reassigning, closing or registering invalidates the old reminder before email delivery and when opening the inbox item.
 
 ## Getting started reminders
 

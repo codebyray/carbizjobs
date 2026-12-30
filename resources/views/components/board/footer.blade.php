@@ -9,6 +9,7 @@
             <nav class="grid content-start justify-items-start gap-3" aria-label="Explore">
                 <strong class="text-white">Explore</strong>
                 <a href="{{ App\Support\JobSearch::url($boardQuery) }}">Find jobs</a>
+                <a href="{{ route('jobs.locations') }}">Jobs by location</a>
                 <a href="{{ route('companies.index') }}">Companies</a>
                 @if (\App\Models\PlatformSetting::option('candidate_directory'))
                     <a href="{{ route('candidates.index') }}">Candidates</a>

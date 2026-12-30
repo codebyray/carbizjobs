@@ -5,7 +5,10 @@ namespace App\Actions\Fortify;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\EarlyAccessInvitation;
+use App\Models\EmployerProspect;
 use App\Models\User;
+use App\Services\MarketingAttribution;
+use App\Services\ReferralProgram;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -49,6 +52,13 @@ class CreateNewUser implements CreatesNewUsers
             $user->saveOrFail();
             $user->assignRole($access['role']);
             $invitation?->redeem();
+            if ($access['role'] === 'employer') {
+                EmployerProspect::registered($user);
+            }
+            MarketingAttribution::registered($user, $access['role'], $invitation);
+            if (empty($input['skip_referral'])) {
+                ReferralProgram::registered($user, $access['role'], $invitation);
+            }
 
             // A group link or open signup may supersede a waitlist request for either role.
             EarlyAccessInvitation::where('email', $email)->whereIn('status', ['pending', 'invited'])
@@ -56,7 +66,7 @@ class CreateNewUser implements CreatesNewUsers
 
             return $user;
         }, 3);
-        session()->forget(EarlyAccessInvitation::SESSION);
+        session()->forget([EarlyAccessInvitation::SESSION, ReferralProgram::SESSION, MarketingAttribution::SESSION]);
 
         return $user;
     }

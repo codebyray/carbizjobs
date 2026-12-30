@@ -21,6 +21,9 @@
                 @if ($waiting->isNotEmpty())
                     <h2 class="text-2xl font-bold">Join the waitlist</h2>
                     <p class="text-slate-600">Choose your account type. We’ll review your request and email you an invitation if approved.</p>
+                    @if (session(\App\Services\ReferralProgram::SESSION) && \App\Models\PlatformSetting::option('referrals'))
+                        <p class="text-sm">We’ll keep your referral with your waitlist request. You can opt out when you register.</p>
+                    @endif
                     <form method="POST" action="{{ route('early-access.store') }}" class="grid gap-5">
                         @csrf
                         <fieldset class="flex flex-wrap gap-3">

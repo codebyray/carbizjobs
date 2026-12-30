@@ -136,7 +136,7 @@ final class SubscriptionAnalytics
 
     private function credits(): array
     {
-        $usage = JobOrder::whereNotNull('credit_month')->whereBetween('created_at', [$this->prior, $this->end])
+        $usage = JobOrder::whereNotNull('credit_month')->whereNull('referral_id')->whereBetween('created_at', [$this->prior, $this->end])
             ->groupBy('type')->toBase()->selectRaw('type,
                 count(case when created_at >= ? then 1 end) as recent,
                 count(case when created_at < ? then 1 end) as prior,
