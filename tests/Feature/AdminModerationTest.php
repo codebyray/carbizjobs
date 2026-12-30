@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Notifications\PortalNotice;
 use Database\Seeders\JobTaxonomySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Dom\HTMLDocument;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -34,12 +35,29 @@ test('reset and account controls open dialogs with top right feedback instead of
         ->assertSee('id="confirm-ban"', false)->assertSee('id="confirm-note"', false)
         ->assertDontSee('confirm(')->assertDontSee('support-action');
     $url = route('admin.users.support', [$this->target, 'password-reset']);
+    // The feedback dialog also includes inert success and error toast templates.
+    $accountToasts = function () {
+        $response = $this->get($this->show)->assertOk()->assertDontSee('message success');
+
+        return HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR)
+            ->querySelectorAll('.employer > .portal-toast');
+    };
+
     $this->post($url)->assertRedirect($this->show);
-    $this->get($this->show)->assertSee('portal-toast')->assertSee('Dismiss notification')
-        ->assertSee('Password reset link sent')->assertDontSee('message success');
+    $success = $accountToasts();
+    expect($success->length)->toBe(1)
+        ->and($success->item(0)->getAttribute('role'))->toBe('status')
+        ->and($success->item(0)->textContent)->toContain('Password reset link sent')
+        ->and($success->item(0)->querySelector('button[aria-label="Dismiss notification"]'))->not->toBeNull();
+    expect($accountToasts()->length)->toBe(0);
+
     $this->post($url)->assertRedirect($this->show);
-    $this->get($this->show)->assertSee('Wait a minute')->assertSee('portal-toast is-error');
-    $this->get($this->show)->assertDontSee('portal-toast');
+    $error = $accountToasts();
+    expect($error->length)->toBe(1)
+        ->and($error->item(0)->getAttribute('role'))->toBe('alert')
+        ->and($error->item(0)->classList->contains('is-error'))->toBeTrue()
+        ->and($error->item(0)->textContent)->toContain('Wait a minute');
+    expect($accountToasts()->length)->toBe(0);
 });
 
 test('moderation requires separate authority and protects the acting and privileged accounts', function () {

@@ -48,6 +48,13 @@ test('admins must confirm a password reset before a link is sent', function () {
     $page->click('#account-password-reset')
         ->click('#confirm-password-reset button[type="submit"]')
         ->assertSeeIn('.portal-toast', 'Password reset link sent to the account address.')
+        ->refresh()
+        ->assertMissing('.portal-toast')
+        ->click('#account-password-reset')
+        ->click('#confirm-password-reset button[type="submit"]')
+        ->assertSeeIn('.portal-toast.is-error', 'Wait a minute')
+        ->refresh()
+        ->assertMissing('.portal-toast')
         ->assertNoJavaScriptErrors();
 
     Notification::assertSentToTimes($account, ResetPassword::class, 1);
