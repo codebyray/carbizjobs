@@ -32,7 +32,7 @@ final class CandidateDirectoryController
             ->when($workplace !== '', fn ($q) => $q->where('workplace', $workplace));
 
         return view('candidate.profile.directory', [
-            'profiles' => $profiles->matching($search)->select('id', 'user_id', 'handle', 'display_name', 'headline', 'city', 'state_code', 'skills', 'photo', 'visibility', 'availability', 'workplace')
+            'profiles' => $profiles->matching($search, CandidateProfile::approvedEmployer($request->user()))->select('id', 'user_id', 'handle', 'display_name', 'headline', 'city', 'state_code', 'skills', 'photo', 'visibility', 'availability', 'workplace')
                 ->withBookmark($request->user())->orderBy('display_name')->orderBy('id')->paginate(12)->withQueryString(),
             'states' => State::orderBy('name')->pluck('name', 'code'),
             'filters' => compact('search', 'city', 'state', 'workplace', 'availability'),

@@ -40,6 +40,21 @@
                 </div>
             </section>
         @endif
+        @can('profile.own.view')
+            <section class="portal-section col-span-full">
+                <x-portal.section-title icon="flag" title="Career development" :href="route('candidate.development.index')" action="View my plan"/>
+                <div class="development-row">
+                    @if ($nextGoal)
+                        <strong>{{ $nextGoal->title }}</strong>
+                        <p>{{ $nextGoal->milestones ? $nextGoal->done().' of '.count($nextGoal->milestones).' milestones completed' : 'Active goal' }}
+                            @if ($nextGoal->target_on) · Target {{ $nextGoal->target_on->format('M j, Y') }} @endif
+                        </p>
+                    @else
+                        <p>Set a career goal, log your training and track certification renewals.</p>
+                    @endif
+                </div>
+            </section>
+        @endcan
         @can('jobs.saved.view')
             <section class="portal-section">
                 <x-portal.section-title icon="bookmark" title="Recently saved" :href="route('candidate.saved')" action="All saved jobs"/>

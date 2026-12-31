@@ -30,10 +30,12 @@ final class CandidateController
 
         $recommendations = $user->can('jobs.view') ? new JobRecommendations($user, $facets) : null;
         $preview = $recommendations?->preview();
+        $nextGoal = $user->can('profile.own.view') ? $user->careerGoals()->whereNull('completed_on')
+            ->orderByRaw('target_on is null')->orderBy('target_on')->latest('id')->first() : null;
 
         $setup = NoticeTopic::Onboarding->allowed($user) ? CandidateOnboarding::forUser($user) : null;
 
-        return view('candidate.dashboard', compact('setup', 'recommendations', 'preview', 'user', 'saved', 'alerts', 'follows', 'followUps', 'facets'));
+        return view('candidate.dashboard', compact('setup', 'recommendations', 'preview', 'nextGoal', 'user', 'saved', 'alerts', 'follows', 'followUps', 'facets'));
     }
 
     private function savedQuery(User $user)

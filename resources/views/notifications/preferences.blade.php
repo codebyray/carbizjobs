@@ -14,7 +14,7 @@
                     <span class="text-start">Updates</span><span>Inbox</span><span>Email</span>
                 </div>
                 @foreach ($topics as $topic)
-                    <div class="grid grid-cols-[1fr_3.5rem_3.5rem] items-center gap-2 border-t border-zinc-200 p-4 dark:border-zinc-700">
+                    <div id="topic-{{ $topic->value }}" class="scroll-mt-24 grid grid-cols-[1fr_3.5rem_3.5rem] items-center gap-2 border-t border-zinc-200 p-4 dark:border-zinc-700">
                         <span>{{ $topic->label() }}
                             @if ($topic === \App\Enums\NoticeTopic::Onboarding)
                                 <small class="block mt-1">If setup is incomplete, we’ll remind you 2 and 7 days after signup. Hide the dashboard guide to stop both reminders.</small>
@@ -22,6 +22,8 @@
                                 <small class="block mt-1">After 24 hours without a reply, including requests for new times.</small>
                             @elseif ($topic === \App\Enums\NoticeTopic::RecruitingFollowUp)
                                 <small class="block mt-1">At 9 a.m. Eastern on the due date and once the next day if still open. The owner and assigned recruiter can receive these.</small>
+                            @elseif ($topic === \App\Enums\NoticeTopic::CareerDigest)
+                                <small class="block mt-1">On the first of each month, get a summary of progress, training hours and upcoming renewals. Names of goals, courses and certifications stay private.</small>
                             @elseif ($topic === \App\Enums\NoticeTopic::WeeklyPerformance)
                                 <small class="block mt-1">Mondays at 9 a.m. Eastern. Includes listing activity, new followers, upcoming expirations and tips.</small>
                             @elseif ($topic === \App\Enums\NoticeTopic::AdminDigest)

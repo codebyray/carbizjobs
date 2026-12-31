@@ -34,7 +34,7 @@ final class JobRecommendations
     public function __construct(private User $user, private JobFacets $facets)
     {
         $this->preferences = $user->recommendation_preferences ?? [];
-        $this->automotive = AutomotiveMatch::preferences($this->preferences);
+        $this->automotive = AutomotiveMatch::forCandidate($user);
         $this->area = new JobLocation($this->preferences['location'] ?? '', (string) ($this->preferences['radius'] ?? JobLocation::DEFAULT_MILES));
 
         if ($user->can('jobs.saved.view')) {

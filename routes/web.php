@@ -22,10 +22,13 @@ use App\Http\Controllers\Admin\SupportReplyController;
 use App\Http\Controllers\Admin\SupportReportController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\ApplicationController;
+use App\Http\Controllers\CandidateCertificationController;
 use App\Http\Controllers\CandidateController;
 use App\Http\Controllers\CandidateDirectoryController;
 use App\Http\Controllers\CandidateProfileController;
 use App\Http\Controllers\CandidateResumeController;
+use App\Http\Controllers\CareerDevelopmentController;
+use App\Http\Controllers\CareerPathController;
 use App\Http\Controllers\CompanyDirectoryController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\ContactRequestController;
@@ -71,10 +74,12 @@ use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\SalaryController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SkillGapController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\SubmissionController;
 use App\Http\Controllers\SubmissionUpdateController;
 use App\Http\Controllers\SupportController;
+use App\Http\Controllers\TrainingDirectoryController;
 use App\Http\Middleware\RequireStaffTwoFactor;
 use App\Models\Department;
 use App\Models\EmployerFeed;
@@ -94,6 +99,9 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::post('/listing-impressions', ListingImpressionController::class)->middleware('throttle:60,1,impressions-');
     Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
     Route::get('/sitemaps/jobs-{page}.xml', SitemapController::class)->where('page', '[1-9][0-9]{0,6}')->name('sitemap.jobs');
+    Route::get('/career-paths', CareerPathController::class)->name('careers.index');
+    Route::get('/training', TrainingDirectoryController::class)->name('training.index');
+    Route::get('/career-paths/{department}', CareerPathController::class)->where('department', '[a-z][a-z0-9-]*')->name('careers.show');
     Route::get('/salaries', SalaryController::class)->name('salaries.index');
     Route::get('/salaries/{role}/{state?}/{city?}', SalaryController::class)
         ->where(['role' => '[a-z][a-z0-9-]*', 'state' => '[a-z][a-z0-9-]*', 'city' => '[a-z0-9][a-z0-9-]*'])->name('salaries.show');
@@ -290,6 +298,20 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('saved-jobs', [CandidateController::class, 'saved'])->middleware('can:jobs.saved.view')->name('saved');
         Route::match(['put', 'delete'], 'saved-jobs/{kind}/{id}', [CandidateController::class, 'bookmark'])
             ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('bookmark');
+        Route::get('skills-gap', SkillGapController::class)->middleware('can:jobs.view')->name('skills-gap');
+        Route::prefix('career-development')->controller(CareerDevelopmentController::class)->name('development.')
+            ->middleware('can:profile.own.view')->where(['id' => '[1-9][0-9]*', 'step' => '[0-9]+'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::middleware(['can:profile.own.update', 'throttle:60,1,development-'])->group(function () {
+                    Route::post('goals', 'saveGoal')->name('goals.store');
+                    Route::put('goals/{id}', 'saveGoal')->name('goals.update');
+                    Route::patch('goals/{id}/toggle/{step?}', 'toggle')->name('goals.toggle');
+                    Route::delete('goals/{id}', 'deleteGoal')->name('goals.destroy');
+                    Route::post('training', 'saveTraining')->name('training.store');
+                    Route::put('training/{id}', 'saveTraining')->name('training.update');
+                    Route::delete('training/{id}', 'deleteTraining')->name('training.destroy');
+                });
+            });
         Route::prefix('recommendations')->controller(RecommendationController::class)->middleware('can:jobs.view')->name('recommendations.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('preferences', 'preferences')->name('preferences');
@@ -300,6 +322,16 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::match(['put', 'delete'], 'hidden/{kind}/{id}', 'dismiss')
                 ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('dismiss');
         });
+        Route::prefix('certifications')->controller(CandidateCertificationController::class)->name('certifications.')
+            ->middleware('can:profile.own.view')->where(['id' => '[1-9][0-9]*'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('{id}/file', 'file')->middleware('throttle:60,1,certification-file-')->name('file');
+                Route::middleware(['can:profile.own.update', 'throttle:20,1,certification-edit-'])->group(function () {
+                    Route::post('/', 'save')->name('store');
+                    Route::put('{id}', 'save')->name('update');
+                    Route::delete('{id}', 'destroy')->name('destroy');
+                });
+            });
         Route::prefix('resumes')->controller(CandidateResumeController::class)->name('resumes.')
             ->middleware('can:profile.own.view')->where(['id' => '[1-9][0-9]*'])->group(function () {
                 Route::get('/', 'index')->name('index');

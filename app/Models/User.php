@@ -83,6 +83,8 @@ class User extends Authenticatable implements MustVerifyEmail
             $user->profilePhotoToDelete = CandidateProfile::where('user_id', $user->id)->value('photo');
         });
         static::deleted(function (User $user) {
+            $certifications = 'certifications/'.$user->getKey();
+            DB::afterCommit(fn () => Storage::disk('local')->deleteDirectory($certifications));
             $directory = 'resumes/'.$user->getKey();
             DB::afterCommit(fn () => Storage::disk('local')->deleteDirectory($directory));
             if ($images = $user->companyImagesToDelete) {
@@ -170,6 +172,21 @@ class User extends Authenticatable implements MustVerifyEmail
     public function employerFollows(): HasMany
     {
         return $this->hasMany(JobAlert::class)->whereNotNull('employer_id');
+    }
+
+    public function careerGoals(): HasMany
+    {
+        return $this->hasMany(CareerGoal::class);
+    }
+
+    public function trainingRecords(): HasMany
+    {
+        return $this->hasMany(TrainingRecord::class);
+    }
+
+    public function certifications(): HasMany
+    {
+        return $this->hasMany(CandidateCertification::class);
     }
 
     public function resumes(): HasMany

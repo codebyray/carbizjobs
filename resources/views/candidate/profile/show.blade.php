@@ -96,6 +96,24 @@
                         @if ($profile->website)<a class="board-button" href="{{ $profile->website }}" rel="ugc nofollow noreferrer">Visit website <flux:icon.arrow-up-right class="size-4"/></a>@endif
                     </section>
                 @endif
+                @if ($certifications->isNotEmpty())
+                    <section class="rounded-2xl border border-slate-200 bg-white p-6">
+                        <h2 class="text-lg font-bold">Certifications</h2>
+                        <p class="mt-1 text-sm text-slate-600">Self-reported by the candidate</p>
+                        <ul class="mt-3 divide-y divide-slate-100">
+                            @foreach ($certifications as $certificate)
+                                <li class="flex gap-2 py-2 wrap-anywhere">
+                                    <flux:icon.academic-cap class="mt-0.5 size-5 shrink-0 text-blue-700"/>
+                                    <span>{{ $certificate->shared_label }}
+                                        @if ($preview && $certificate->visibility === 'employers')
+                                            <small class="block text-slate-500">Approved employers only</small>
+                                        @endif
+                                    </span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endif
                 @foreach (['credentials','training'] as $field)
                     @if ($profile->$field)
                         <section class="rounded-2xl border border-slate-200 bg-white p-6">

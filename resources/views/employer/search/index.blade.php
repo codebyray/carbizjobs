@@ -108,6 +108,9 @@
                                 <h3><a class="em-link" href="{{ $profile->url() }}">{{ $profile->display_name }} <flux:icon.arrow-up-right class="inline size-4"/></a></h3>
                                 <strong>{{ $profile->headline }}</strong>
                                 <p class="text-sm">{{ implode(' · ', array_filter([$profile->location(), CandidateProfile::AVAILABILITY[$profile->availability] ?? null, CandidateProfile::WORKPLACES[$profile->workplace] ?? null])) }}</p>
+                                @if ($profile->certifications->isNotEmpty())
+                                    <p class="mt-2 text-sm"><strong>Self-reported certifications</strong> · {{ Str::limit($profile->certifications->pluck('shared_label')->join(', '), 140) }}</p>
+                                @endif
                                 @foreach (SearchCandidates::FIELDS as $key => $label)
                                     @if ($profile->$key)
                                         <p class="mt-2 text-sm"><strong>{{ $label }}</strong> · {{ Str::limit($profile->$key, 140) }}</p>

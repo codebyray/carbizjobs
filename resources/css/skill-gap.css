@@ -1,0 +1,53 @@
+.employer .gap-selector {
+    display: flex; flex-wrap: wrap; gap: 16px; padding: 20px 22px; align-items: end;
+}
+.gap-selector label { flex: 1 1 230px; min-width: 0 }
+.gap-selector label:first-child { flex-grow: 2 }
+.gap-selector select { width: 100%; max-width: 100% }
+.gap-private, .gap-tags, .gap-tags span, .gap-filter, .gap-impact, .gap-opening, .gap-ideas li {
+    display: flex; align-items: center; gap: 9px;
+}
+.gap-private { color: var(--secondary); font-size: 13px; min-height: 42px }
+.gap-report, .gap-overview { display: grid; gap: 20px; min-width: 0 }
+.gap-overview { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start }
+.gap-report .gap-body { padding: 20px 22px }
+.gap-body > h3, .gap-body legend { font-size: 15px; font-weight: 700 }
+.gap-body > h3:not(:first-child), .gap-note { margin-top: 18px }
+.gap-body p, .gap-opening p { line-height: 1.55; font-size: 14px }
+.gap-body:not(.em-fields) p, .gap-opening p, .gap-note p { margin-top: 5px }
+.gap-tags, .gap-filter { flex-wrap: wrap; margin-top: 14px }
+.gap-tags span, .gap-impact {
+    background: color-mix(in srgb, var(--positive) 9%, var(--panel)); color: var(--positive);
+    border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 650;
+}
+.gap-tags svg, .gap-choices input { flex-shrink: 0 }
+.gap-ideas { margin-top: 12px }
+.gap-ideas li, .gap-choices .em-check { padding-block: 9px; border-bottom: 1px solid var(--stroke); font-size: 14px; font-weight: 600 }
+.gap-ideas small, .gap-choices small { margin-left: auto; white-space: nowrap; font-size: 13px }
+.gap-note summary { cursor: pointer; color: var(--action); font-weight: 600; font-size: 14px }
+.gap-body.em-fields { gap: 17px; grid-template-columns: minmax(0, 1fr) }
+.gap-body fieldset { min-width: 0 }
+.gap-choices { max-height: 250px; overflow-y: auto; padding-inline: 4px }
+.gap-impact { padding: 14px 16px; gap: 13px; font-size: 14px }
+.gap-impact strong { font-size: 32px }
+#gap-jobs, #gap-preview { scroll-margin-top: 90px }
+.gap-filter button { font-size: 13px; font-weight: 650; padding: 9px 13px; border-radius: 8px; color: white; background: #455b74 }
+.gap-filter button:hover { background: #304760 }
+.gap-filter button[aria-pressed=true] { background: #056ac0 }
+.gap-opening { border-top: 1px solid var(--stroke); padding: 18px 22px; justify-content: space-between; gap: 18px }
+.gap-opening .em-link { font-size: 17px; font-weight: 700 }
+.gap-opening .gap-met { color: var(--positive) }
+.gap-opening .gap-review { color: var(--warning); font-weight: 650 }
+.gap-status { display: grid; justify-items: end; gap: 10px; flex-shrink: 0 }
+@media (max-width: 990px) {
+    .gap-overview { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 700px) {
+    .employer .gap-selector { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px }
+    .employer .gap-selector, .gap-report .gap-body, .gap-opening { padding: 16px }
+    .gap-selector .em-btn.primary { width: 100% }
+    .gap-private { min-height: 0; justify-content: center }
+    .gap-opening { align-items: start; flex-direction: column; gap: 12px }
+    .gap-status { justify-items: start }
+    .gap-filter { gap: 6px }
+}

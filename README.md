@@ -571,7 +571,7 @@ Location, radius, work arrangement and up to ten categories narrow the pool. Wit
 
 ### Automotive matching
 
-Under **Recommended jobs → Job preferences**, candidates can enter experience, ASE and manufacturer credentials, brands, specialties, minimum guaranteed hours, pay structures, schedules, weekend availability and benefits. These private answers stay separate from public profiles, resumes, job alerts and applications. Clear an answer and save to stop using it. Match information appears only to the signed-in candidate, including when they open a public listing. Sharing its URL shares only the job.
+Under **Recommended jobs → Job preferences**, candidates can enter experience, ASE and manufacturer credentials, brands, specialties, minimum guaranteed hours, pay structures, schedules, weekend availability and benefits. These private answers stay separate from public profiles, resumes, job alerts and applications. Clear an answer and save to stop using it. For a [managed certification](#candidate-certifications), turn off **Use for private job matching** in the certification library. Match information appears only to the signed-in candidate, including when they open a public listing. Sharing its URL shares only the job.
 
 The dashboard and search cards show a count of matching details or **Review requirements**. Open a recommendation, job preview or listing to see the reasons. The count groups related details such as ASE credentials together. It does not predict hiring or determine eligibility. Requirements never block an application. Blank fields on either side contribute no points. Zero years is an explicit answer.
 
@@ -659,6 +659,10 @@ Only the listing owner can link an application to the pipeline and manage its re
 
 Without candidate consent the assignee can still manage a numbered card. Independently shared profiles remain subject to their own visibility settings. Reassignment, removal and withdrawal end the previous recruiter's application access. Withdrawal removes an application-only card or unlinks the application from an existing sourced card. Downloaded copies cannot be recalled.
 
+## Candidate certifications
+
+Open **Profile & resumes → Certifications** at `/certifications` on the app host. Candidates can track self-reported ASE and manufacturer credentials, use them for private job matching and choose who sees each name. Documents stay private. See [certification visibility and storage](docs/candidate-profiles.md#certifications) and [renewal reminders](docs/notifications.md#certification-renewals).
+
 ## Candidate resumes
 
 Run `php artisan migrate` and rebuild assets. Enable PHP ZIP and XMLReader for Word uploads. Set PHP and web server upload limits to allow a 5 MB file plus form data. Verified candidates can store up to five resumes at `/resumes` on the app host. The first upload becomes the default. Deleting the default promotes the most recently uploaded remaining document.
@@ -717,6 +721,38 @@ Choose **Compare** on up to three live direct or stored partner listings. Start 
 Selections last for the current session. Removing or clearing them leaves bookmarks and applications intact. The board rechecks availability when selections change and when you open the table. It keeps confidential employers anonymous and shows personal matches only to the candidate.
 
 Use **Distance from** to change the starting ZIP or city for this comparison without editing search preferences. Distances use straight-line ZIP estimates even outside the original search radius. A dash indicates missing information. Save and apply use the existing candidate permissions and application options.
+
+### Automotive career paths
+
+Open [Career paths](/career-paths) from the board, a job listing, the salary guide or the candidate sidebar. Search by department, role or credential. A link such as `/career-paths/technicians#automotive-technician` opens one role directly. Experience and training are editorial suggestions. Check the [ASE test series](https://ase.com/tests/ase-certification-test-series/) and [experience requirements](https://ase.com/tests/work-experience/) for current credential details.
+
+Edit `config/career-paths.php` to maintain the guides. Each department key matches a taxonomy slug. Keep role anchors unique across guides and use those anchors for suggested next positions. Each role maps to its own category slug unless it specifies a different `category`. Multiple positions can share a category, its job search and its national salary ranges. Inactive categories and departments drop out of guides and next steps. Only active guides and the unfiltered directory qualify for the public sitemap. No career choices are saved to a candidate account.
+
+### Training and education
+
+Open [Training & education](/training) from the public footer or candidate sidebar. The job board carries over a selected category and city or ZIP search. Career guides and skills gap reports link by job category only. A candidate’s private information is never sent to providers.
+
+- Maintain the provider catalog in `config/training.php`. Use a unique HTTPS program URL, one or more types from `TrainingDirectory::TYPES`, and job category slugs. Check the provider page before adding a campus as `[city, state code, ZIP string]`. For a locator or multi-site course, use a short `format` label instead. Rebuild cached configuration after editing.
+- City or ZIP searches default to 25 miles using the job board’s ZIP coordinates. Choose Exact for a specific city or ZIP. A state search includes remote jobs eligible in that state. Search nationwide to include online courses and provider locators. The directory is a starting list. Providers manage costs, enrollment and availability.
+- Training jobs come from live direct listings. Employer-sponsored matches either the paid training or certification reimbursement field. Apprenticeships match “apprentice” in the job title. This does not indicate a registered apprenticeship. A job that meets both criteria appears once. Sample listings follow the existing development environment rules.
+
+### Skills gap analysis
+
+Verified candidates can open **Job search → Skills gap** on the app host, select a role, or use **Check my skills** on a career path. The first active category in job preferences supplies a default role. For an example, open `/skills-gap?role=automotive-technician`. The candidate can use their location and workplace preferences or switch to all US openings for this comparison.
+
+- The analysis uses up to 50 recent visible direct jobs in the selected role’s category. It excludes hidden and tracked jobs. Local, dev and staging also support sample jobs. Partner feeds lack consistent qualification fields and are excluded.
+- Only required ASE and manufacturer credentials and minimum years affect the match count. Years and credential names come from private preferences and current certifications enabled for matching. Exact entries keep A1 distinct from A10. A blank answer leaves a requirement to review. An explicit zero-year minimum needs no experience. Openings without these fields appear separately.
+- Skills, specialties, brands and preferred credentials help surface strengths and development ideas. The candidate’s own profile skills and specialties contribute to suggestions when they have profile access. Free-text profile credentials never prove certification. Role suggestions come from the `skills` and optional `ase` entries in `config/career-paths.php`.
+- Choose credentials and a total experience level in the preview, or use **Preview requirements** on an opening to select its outstanding requirements. A job appears under **Additional** only when the scenario covers every outstanding requirement. This preview runs in the browser and does not save changes, affect eligibility or send information to employers.
+
+### Career development
+
+Verified candidates can open **Profile & resumes → Career development** at `/career-development` on the app host. Run the new database migration with `php artisan migrate`. The dashboard uses the existing profile view and update permissions. Skills gap suggestions also require job viewing access.
+
+- Track up to 30 private goals with optional deadlines and up to 12 milestones each. Check milestones off individually, then complete the goal. Reopen a completed goal to edit it. Unchanged milestone titles retain completion dates when reordered.
+- The first active goal with a valid role, ordered by target date, takes priority over job preferences. Explore other roles without changing the saved plan. Copy suggestions into an empty milestone list before saving a goal.
+- Log completed training with optional providers and hours. Entries do not award certifications or affect matching. The timeline shows dated credentials, including expired ones.
+- Goal titles, roles, milestone lists, training titles and provider names are encrypted. These records stay off public profiles and are removed with the account. The [monthly digest](docs/notifications.md#monthly-career-development-digest) is opt-in for both inbox and email.
 
 ### Automotive salary insights
 

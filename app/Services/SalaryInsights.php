@@ -66,35 +66,49 @@ final class SalaryInsights
 
     public static function markets(int $role, ?JobListing $benchmark = null): array
     {
+        return self::groupedMarkets([$role], false, $benchmark)[$role] ?? [];
+    }
+
+    // Read a whole department in one pass without calculating unused state and city medians.
+    public static function nationalRanges(array $roles): array
+    {
+        return array_map(fn ($markets) => $markets['US']['ranges'], self::groupedMarkets($roles, true));
+    }
+
+    private static function groupedMarkets(array $roles, bool $nationalOnly, ?JobListing $benchmark = null): array
+    {
         $groups = $labels = $markets = [];
         $target = $benchmark ? self::areas($benchmark) : null;
-        foreach (self::rows([$role], $benchmark) as $row) {
-            foreach (self::areas($row) as $area => $label) {
+        foreach (self::rows($roles, $benchmark) as $row) {
+            $areas = $nationalOnly ? ['US' => 'United States'] : self::areas($row);
+            foreach ($areas as $area => $label) {
                 if ($target && ! isset($target[$area])) {
                     continue;
                 }
                 $labels[$area] ??= $label;
                 // Count the same pay band only once per owner, even across locations.
-                $groups[$area][$row->pay_basis][$row->user_id][$row->pay_min_cents.'-'.$row->pay_max_cents] = [
+                $groups[$row->job_category_id][$area][$row->pay_basis][$row->user_id][$row->pay_min_cents.'-'.$row->pay_max_cents] = [
                     $row->pay_min_cents, $row->pay_max_cents, ($row->pay_min_cents + $row->pay_max_cents) / 2,
                 ];
             }
         }
 
-        foreach ($groups as $area => $bases) {
-            foreach (self::BASES as $basis => [$label, $unit]) {
-                $owners = $bases[$basis] ?? [];
-                if (count($owners) < self::MIN_OWNERS) {
-                    continue;
-                }
+        foreach ($groups as $role => $areas) {
+            foreach ($areas as $area => $bases) {
+                foreach (self::BASES as $basis => [$label, $unit]) {
+                    $owners = $bases[$basis] ?? [];
+                    if (count($owners) < self::MIN_OWNERS) {
+                        continue;
+                    }
 
-                [$low, $high, $mid] = self::medians(array_map(self::medians(...), $owners));
-                $markets[$area]['label'] = $labels[$area];
-                $markets[$area]['ranges'][$basis] = [
-                    'label' => $label, 'unit' => $unit, 'owners' => count($owners),
-                    'range' => self::usd($low).($low === $high ? '' : ' – '.self::usd($high)),
-                    'midpoint' => self::usd($mid), 'mid_cents' => $mid,
-                ];
+                    [$low, $high, $mid] = self::medians(array_map(self::medians(...), $owners));
+                    $markets[$role][$area]['label'] = $labels[$area];
+                    $markets[$role][$area]['ranges'][$basis] = [
+                        'label' => $label, 'unit' => $unit, 'owners' => count($owners),
+                        'range' => self::usd($low).($low === $high ? '' : ' – '.self::usd($high)),
+                        'midpoint' => self::usd($mid), 'mid_cents' => $mid,
+                    ];
+                }
             }
         }
 

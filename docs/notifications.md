@@ -4,11 +4,23 @@ Verified users open the bell in the top bar or visit `/notifications` on the app
 
 ## Delivery preferences
 
-Visit `/notifications/preferences` to manage inbox and email independently. Both channels start enabled for applicable topics except **Platform health alerts**, which start with inbox only. Disabling a channel affects future updates and leaves existing inbox history in place. Verification and password recovery are separate.
+Visit `/notifications/preferences` to manage inbox and email independently. Both channels start enabled for applicable topics except **Platform health alerts** (inbox only) and **Monthly career development digest** (both off). Disabling a channel affects future updates and leaves existing inbox history in place. Verification and password recovery are separate.
 
 - **Employers** receive company decisions, job submissions and publication decisions, expiration reminders, referral credit awards, upgrade receipts, partial and full refund updates, and the end of timed placements.
 - **Administrators** receive requests to review companies, listings, job reports and payments needing attention, plus failed provider imports. Each recipient needs the relevant review permissions. Preview imports do not create notices.
 - **Candidates** receive updates for active saved searches and employers they follow. Choose instant, daily or weekly checks for each search or employer. The matching search opens from the inbox. Pausing a search or following its confirmed unsubscribe link pauses both channels for that search. Muting both channels still advances the search window.
+
+## Monthly career development digest
+
+Candidates opt in to inbox or email under Notification preferences. At 9 a.m. Eastern on the first of each month, `candidates:monthly-digest` summarizes the previous UTC calendar month’s completed goals, milestones and training. It includes current active goals and certifications expiring today through 30 days from today. Only counts and hours leave the dashboard. No digest is generated for an empty period without active goals or upcoming renewals.
+
+Run `php artisan candidates:monthly-digest --dry-run` to count eligible recipients without creating notices. Reruns skip recorded months. The mail worker checks permissions, preferences, the reporting month and current activity before sending. Monthly summaries are separate from the individual certification reminders below.
+
+## Certification renewals
+
+The hourly `notifications:remind` command checks candidate certifications with expiration dates 30, 7 or 1 day away. Run `php artisan notifications:remind --dry-run` to count eligible events without sending them. The scheduler and queue worker already used for other reminders handle delivery.
+
+Candidates can change **Certification expiration reminders** independently for inbox and email. Each milestone is recorded once per credential and expiration date. The notice links to the private library and includes the date. Credential names and documents stay out of the message. Queued email checks the current date, entry, account and delivery preferences again before sending, so editing the expiration date or deleting the credential stops pending reminders for the old date.
 
 ## Listing health
 

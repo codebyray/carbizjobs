@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\EmployerStatus;
 use App\Enums\ListingStatus;
 use App\Enums\NoticeTopic;
+use App\Models\CandidateCertification;
 use App\Models\EmployerProspect;
 use App\Models\JobApplication;
 use App\Models\JobListing;
@@ -17,7 +18,7 @@ final class SendReminders extends Command
 {
     protected $signature = 'notifications:remind {--dry-run : Count eligible events without writing notifications}';
 
-    protected $description = 'Send prospect and application follow-ups and notify employers about deadlines, expired placements and billing';
+    protected $description = 'Send certification reminders, prospect and application follow-ups and notify employers about deadlines, expired placements and billing';
 
     public function handle(): int
     {
@@ -63,6 +64,7 @@ final class SendReminders extends Command
                 }
             });
 
+        $count += CandidateCertification::sendReminders($preview);
         $count += EmployerProspect::remind($preview);
         $count += JobApplication::sendReminders($preview);
         $count += BoardNotices::billingReminders($preview);

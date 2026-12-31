@@ -13,6 +13,7 @@
             <p>{{ $profile->exists ? 'Preview your saved profile and choose who can see it.' : 'Start with a private draft. You decide when to share it.' }}</p>
         </div>
         <div class="em-row">
+            <a class="em-btn" href="{{ route('candidate.certifications.index') }}"><flux:icon.academic-cap class="size-4"/> Certifications</a>
             <a class="em-btn" href="{{ route('candidate.resumes.index') }}"><flux:icon.document-text class="size-4"/> My resumes</a>
             @if ($profile->exists)
                 <a class="em-btn" href="{{ route('candidate.profile.preview') }}"><flux:icon.eye class="size-4"/> Preview profile</a>
@@ -130,6 +131,9 @@
                     </div>
                     <p>Separate skills and specialties with commas. Empty sections stay hidden.</p>
                     @foreach (CandidateProfile::SECTIONS as $key => $label)
+                        @if ($key === 'credentials')
+                            <p class="text-sm">Your shared certifications appear automatically. Use this field for other licenses. Text entered here follows profile visibility and stays visible until you edit it.</p>
+                        @endif
                         <label id="setup-{{ $key }}">{{ $label }}<textarea name="{{ $key }}" maxlength="1000" rows="2">{{ old($key, $profile->$key) }}</textarea></label>
                     @endforeach
                 </section>

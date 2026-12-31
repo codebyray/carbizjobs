@@ -30,6 +30,8 @@ enum NoticeTopic: string
     case Offers = 'job_offers';
     case Interviews = 'interviews';
     case Messages = 'private_messages';
+    case Certifications = 'certification_expiry';
+    case CareerDigest = 'career_digest';
     case Inquiries = 'employer_inquiries';
     case InquiryResponses = 'inquiry_responses';
     case Following = 'following';
@@ -71,6 +73,8 @@ enum NoticeTopic: string
             self::Offers => 'Job offers and responses',
             self::Interviews => 'Interview invitations and schedule changes',
             self::Messages => 'Private messages',
+            self::Certifications => 'Certification expiration reminders',
+            self::CareerDigest => 'Monthly career development digest',
             self::Inquiries => 'Employer contact requests',
             self::InquiryResponses => 'Candidate responses to contact requests',
             self::Following => 'New jobs at followed employers',
@@ -114,7 +118,7 @@ enum NoticeTopic: string
             self::Offers => $user->can('use-offers'),
             self::InterviewDay, self::InterviewHour, self::InterviewResponse, self::Interviews => $user->can('use-interviews'),
             self::MessageSafety, self::Messages => $user->can('use-messages'),
-            self::Inquiries => $user->can(['candidate-portal', 'profile.own.view']),
+            self::Inquiries, self::Certifications, self::CareerDigest => $user->can(['candidate-portal', 'profile.own.view']),
             self::InquiryResponses, self::Upgrades => $user->can('employer-portal'),
             self::ApplicationUpdates, self::FollowUp => $user->can(['candidate-portal', 'applications.own.view']),
             self::Matches, self::Following => $user->can(['candidate-portal', 'job-alerts.own.view']),
@@ -134,6 +138,10 @@ enum NoticeTopic: string
     {
         if (in_array($this, [self::AccountStatus, self::Security], true)) {
             return true;
+        }
+
+        if ($this === self::CareerDigest) {
+            return $user->notification_preferences[$this->value][$channel] ?? false;
         }
 
         if (in_array($this, [self::InterviewDay, self::InterviewHour, self::InterviewResponse], true)) {

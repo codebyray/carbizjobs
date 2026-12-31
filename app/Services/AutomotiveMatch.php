@@ -37,6 +37,18 @@ final class AutomotiveMatch
         return array_filter(Arr::only($data, [...self::DETAILS, ...array_keys(self::CHOICES)]), filled(...));
     }
 
+    public static function forCandidate(User $candidate): array
+    {
+        $preferences = self::preferences($candidate->recommendation_preferences ?? []);
+        if ($candidate->can('profile.own.view')) {
+            foreach ($candidate->certifications()->current()->where('use_for_matching', true)->get(['kind', 'name']) as $item) {
+                $preferences[$item->field()][] = $item->name;
+            }
+        }
+
+        return $preferences;
+    }
+
     // Only project the viewer's own comparisons. Never put the private answers in a Livewire property.
     public static function onBoard(?User $viewer, Builder ...$queries): void
     {
@@ -44,7 +56,7 @@ final class AutomotiveMatch
             return;
         }
 
-        $preferences = self::preferences($viewer->recommendation_preferences ?? []);
+        $preferences = self::forCandidate($viewer);
         if ($preferences) {
             foreach ($queries as $jobs) {
                 if ($jobs->getQuery()->columns === null) {

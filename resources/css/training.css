@@ -1,0 +1,28 @@
+.training-types, .training-program header, .training-program footer, .training-program footer :is(span, a),
+.training-job h3 { display: flex; align-items: center; gap: 8px }
+.training-types { flex-wrap: wrap; margin-bottom: 28px }
+.training-types a { font-weight: 650; font-size: 14px; padding: 10px 15px; border-radius: 9px }
+.training-types a:not(.board-clear) { background: #e5eef9; color: #144773 }
+.training-types a:not(.board-clear):hover { background: #d3e7fc }
+.training-types a[aria-current]:not(.board-clear) { color: white; background: #066cc5 }
+.training-types .board-clear { margin-left: auto }
+.training h2 { gap: 10px; margin-bottom: 16px }
+.training h2 span { font-size: 14px; background: #e5eef9; color: #095caa; border-radius: 6px; padding: 2px 9px; letter-spacing: normal }
+.training .regional-card { padding: 21px }
+.training h3 { font-size: 19px; font-weight: 700; line-height: 1.25; letter-spacing: -.02em }
+.training-job h3, .training-program footer { justify-content: space-between; color: #0566b9 }
+.training-job:hover { border-color: var(--blue) }
+#training-jobs { margin-bottom: 32px; scroll-margin-top: 20px }
+.training-program { display: flex; flex-direction: column }
+.training-program header { gap: 12px }
+.training-program h4 { font-size: 16px; font-weight: 700; margin-top: 18px }
+.training-program p { flex: 1; margin: 6px 0 18px }
+.training-program footer { flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 15px; font-weight: 700; font-size: 14px }
+.training-program footer span { color: var(--muted); font-weight: 500 }
+.training-program footer svg { flex: none }
+@media (max-width: 640px) {
+    .training-types { gap: 6px; margin-bottom: 22px }
+    .training-types a { font-size: 13px; padding: 10px }
+    .training-types .board-clear { margin-left: 0 }
+    .training h2 { font-size: 21px }
+}

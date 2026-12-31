@@ -1,5 +1,6 @@
 import './job-board';
 import './weekly-pay';
+import './skill-gap';
 import './pricing-engagement';
 import './support';
 import './contacts';

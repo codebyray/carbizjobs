@@ -52,6 +52,17 @@
                     href="{{ route('salaries.show', array_filter([$job->category->slug, $job->state ? Str::slug($job->state->name) : null])) }}">
                     <flux:icon.chart-bar class="size-4"/> {{ $job->category->name }} salary guide →
                 </a>
+                @if ($career = App\Support\CareerPaths::forCategory($job->category->slug))
+                    <a class="mt-3 flex items-center gap-2 text-sm font-semibold text-blue-700 hover:underline" href="{{ $career }}">
+                        <flux:icon.map class="size-4"/> Explore {{ $job->category->department->name }} career paths →
+                    </a>
+                    @if (auth()->user()?->can(['candidate-portal', 'jobs.view']))
+                        <a class="mt-3 flex items-center gap-2 text-sm font-semibold text-blue-700 hover:underline"
+                            href="{{ route('candidate.skills-gap', ['role' => $job->category->slug]) }}">
+                            <flux:icon.arrow-trending-up class="size-4"/> Check my skills for this job category →
+                        </a>
+                    @endif
+                @endif
             @endif
             @if ($fit)<x-job-match :fit="$fit" open/>@endif
             <div class="listing-description">

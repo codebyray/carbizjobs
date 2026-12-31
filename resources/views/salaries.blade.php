@@ -119,6 +119,11 @@
             </div>
             <aside class="grid content-start gap-5">
                 <section class="regional-card">
+                    <h2>Career paths</h2>
+                    <p>See the experience and training that could help you move into a new role.</p>
+                    <a class="regional-row" href="{{ ($role ? App\Support\CareerPaths::forCategory($role) : null) ?? route('careers.index') }}">Explore career paths <flux:icon.arrow-right class="size-4"/></a>
+                </section>
+                <section class="regional-card">
                     <h2>How we calculate pay</h2>
                     <p>We require at least {{ App\Services\SalaryInsights::MIN_OWNERS }} distinct employer accounts for the same role, location and pay type.</p>
                     <p>We use live, public full-time postings with both pay limits. We exclude confidential, sample, partner and commission-based jobs. Remote jobs count only in US totals.</p>

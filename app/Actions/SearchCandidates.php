@@ -44,7 +44,9 @@ final class SearchCandidates
 
     public function results(User $viewer, array $filters): Builder
     {
-        $profiles = self::directory($viewer)->matching($filters['q'] ?? '');
+        $approved = CandidateProfile::approvedEmployer($viewer);
+        $profiles = self::directory($viewer)->matching($filters['q'] ?? '', $approved)
+            ->with(['certifications' => fn ($certs) => $certs->shared($approved)->select('user_id', 'shared_label')]);
         foreach (['availability', 'workplace', 'state'] as $key) {
             if (isset($filters[$key])) {
                 $key === 'state'
@@ -57,6 +59,11 @@ final class SearchCandidates
             $value = $filters[$column] ?? '';
             $terms = $column === 'city' ? [$value] : explode(',', $value);
             foreach (array_filter(array_map('trim', $terms), 'strlen') as $term) {
+                if ($column === 'credentials') {
+                    $profiles->matchingCredential($term, $approved);
+
+                    continue;
+                }
                 $profiles->whereRaw("$column LIKE ? ESCAPE '!'", ['%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%']);
             }
         }

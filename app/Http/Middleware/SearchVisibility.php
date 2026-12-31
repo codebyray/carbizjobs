@@ -14,7 +14,7 @@ final class SearchVisibility
         $response = $next($request);
 
         $information = $request->routeIs('info.*') && ! PublicInformation::isDraft(substr($request->route()->getName(), 5));
-        $public = $information || $request->routeIs('home', 'help.*', 'employers', 'pricing', 'jobs.index', 'jobs.department', 'jobs.listing', 'jobs.partner', 'jobs.show', 'salaries.*', 'jobs.locations', 'jobs.department.place', 'jobs.place', 'jobs.category', 'candidates.show', 'companies.show', 'companies.index', 'sitemap', 'sitemap.jobs', 'robots');
+        $public = $information || $request->routeIs('home', 'help.*', 'employers', 'pricing', 'jobs.index', 'jobs.department', 'jobs.listing', 'jobs.partner', 'jobs.show', 'salaries.*', 'careers.*', 'training.index', 'jobs.locations', 'jobs.department.place', 'jobs.place', 'jobs.category', 'candidates.show', 'companies.show', 'companies.index', 'sitemap', 'sitemap.jobs', 'robots');
         if (! $public || ! config('app.public_indexing')) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         } elseif ($request->routeIs('jobs.partner') || ($request->routeIs('help.index') && $request->hasAny(['q', 'audience']))) {

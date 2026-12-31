@@ -123,6 +123,20 @@ final class JobLocation
             ->whereNotNull('latitude')->whereNotNull('longitude')->get()->pluck('distance_miles', 'code')->all();
     }
 
+    /** Match a fixed campus against the same origin as job results. Batch ZIP distances with distancesFor(). */
+    public function matchesCampus(string $city, string $state, string $zip, array $distances): bool
+    {
+        if ($this->hasDistance()) {
+            return isset($distances[$zip]) && $distances[$zip] <= $this->miles;
+        }
+        if ($this->zip !== null) {
+            return $zip === $this->zip;
+        }
+
+        return (! $this->state || $state === $this->state)
+            && ($this->city === null || mb_strtolower($city) === $this->city || in_array($zip, $this->aliases, true));
+    }
+
     public function apply(Builder $jobs): void
     {
         if ($this->nearby) {

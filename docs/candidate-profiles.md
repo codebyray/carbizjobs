@@ -16,6 +16,16 @@ The candidate chooses a display name and optional city and state. The public vie
 
 Photos require PHP GD with JPEG, PNG and WebP support. The app stores only a cropped, re-encoded JPEG on the private local disk. A request for the image checks current access before serving it. Changing visibility does not move or duplicate files.
 
+## Certifications
+
+Verified candidates can manage up to 40 entries under **Profile & resumes → Certifications** on the app host. Add one ASE code (such as A5) or one manufacturer credential per entry. Both dates are optional. Update the same entry after renewal. A credential stays current through its expiration date. If the date is blank, it stays current until edited or removed.
+
+**Only me** is the default. **Approved employers** shares the name with approved employers who already have profile access. **Profile audience** shows it to everyone allowed to view the profile. Directory search also requires profile discovery to be enabled. A private profile remains private. The owner preview labels employer-only entries. Credentials are self-reported. The site does not validate them with an issuer.
+
+The independent **Use for private job matching** option starts enabled. Current entries with that option contribute to job matches, comparisons and recommendations even if their profile visibility is private. Saving an equivalent certification moves it out of private job preferences. A duplicate there cannot override an expired or disabled entry. Separately written profile text stays visible according to the profile settings until the candidate changes it.
+
+Only the owner can see issue dates, expiration dates or documents. Upload one PDF, PNG or JPEG per entry, up to 5 MB and 25 megapixels for images. The app encrypts the file on the private local disk under `certifications/{user_id}`, plus its original filename and the credential name in the database. Nonprivate entries also store a searchable display label. Replacing or removing the document deletes the old file after the transaction commits. Deleting the account removes its certification directory.
+
 ## Employer shortlists
 
 A verified employer can save a visible profile from the directory or a direct link. **Candidate shortlists** at `/shortlists` on the app host belongs to that employer’s individual account. A candidate can appear in multiple lists with one private, encrypted note. Deleting a list keeps its candidates. Removing a candidate deletes the bookmark, memberships and note.

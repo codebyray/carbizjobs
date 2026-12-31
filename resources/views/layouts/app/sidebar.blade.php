@@ -132,9 +132,10 @@
                 @if ($candidate)
                     <div class="portal-nav-group">
                         <h2>Candidate</h2>
-                        <x-portal.nav-section label="Job search" icon="magnifying-glass" :expanded="request()->routeIs('dashboard', 'candidate.recommendations.*', 'candidate.saved', 'candidate.following.*', 'candidate.alerts.*')">
+                        <x-portal.nav-section label="Job search" icon="magnifying-glass" :expanded="request()->routeIs('dashboard', 'candidate.recommendations.*', 'candidate.skills-gap', 'candidate.saved', 'candidate.following.*', 'candidate.alerts.*')">
                             @can('jobs.view')
                                 <flux:sidebar.item :href="route('candidate.recommendations.index')" :current="request()->routeIs('candidate.recommendations.*')">Recommended jobs</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('candidate.skills-gap')" :current="request()->routeIs('candidate.skills-gap')">Skills gap</flux:sidebar.item>
                             @endcan
                             @can('jobs.saved.view')
                                 <flux:sidebar.item :href="route('candidate.saved')" :current="request()->routeIs('candidate.saved')">Saved jobs</flux:sidebar.item>
@@ -152,8 +153,10 @@
                             </x-portal.nav-section>
                         @endcan
                         @can('profile.own.view')
-                            <x-portal.nav-section label="Profile & resumes" icon="identification" :expanded="request()->routeIs('candidate.profile.*', 'candidate.resumes.*')">
+                            <x-portal.nav-section label="Profile & resumes" icon="identification" :expanded="request()->routeIs('candidate.profile.*', 'candidate.resumes.*', 'candidate.certifications.*', 'candidate.development.*')">
                                 <flux:sidebar.item :href="route('candidate.profile.edit')" :current="request()->routeIs('candidate.profile.*')">Professional profile</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('candidate.development.index')" :current="request()->routeIs('candidate.development.*')">Career development</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('candidate.certifications.index')" :current="request()->routeIs('candidate.certifications.*')">Certifications</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.resumes.index')" :current="request()->routeIs('candidate.resumes.*')">My resumes</flux:sidebar.item>
                             </x-portal.nav-section>
                         @endcan
@@ -222,6 +225,8 @@
             <div class="portal-board-link portal-nav-group">
                 <flux:sidebar.item icon="question-mark-circle" icon:trailing="arrow-up-right" :href="route('help.index')" :current="false">Help Center</flux:sidebar.item>
                 @if ($candidate)
+                    <flux:sidebar.item icon="map" icon:trailing="arrow-up-right" :href="route('careers.index')" :current="false">Career paths</flux:sidebar.item>
+                    <flux:sidebar.item icon="academic-cap" icon:trailing="arrow-up-right" :href="route('training.index')" :current="false">Training &amp; education</flux:sidebar.item>
                     <flux:sidebar.item icon="building-office" icon:trailing="arrow-up-right" :href="route('companies.index')" :current="false">Browse companies</flux:sidebar.item>
                 @endif
                 @if ($employer && \App\Models\PlatformSetting::option('candidate_directory'))

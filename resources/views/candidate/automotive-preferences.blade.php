@@ -21,7 +21,10 @@
     </div>
     <fieldset>
         <legend class="font-semibold">Certifications and shop experience</legend>
-        <p class="mb-3 text-sm">List certifications you hold. Separate entries with commas, up to 20 per field. Use the exact code or name from the listing.</p>
+        @can('profile.own.view')
+            <p class="mb-2 text-sm">Current entries enabled for matching in <a class="em-link" href="{{ route('candidate.certifications.index') }}">Certifications</a> are included automatically. Managed entries take precedence over duplicates here, even after expiration.</p>
+        @endcan
+        <p class="mb-3 text-sm">List any other certifications you hold. Separate entries with commas, up to 20 per field. Use the exact code or name from the listing.</p>
         <div class="em-pair">
             @foreach ([
                 'ase_certifications' => ['ASE certifications', 'A5, A6, L1'],

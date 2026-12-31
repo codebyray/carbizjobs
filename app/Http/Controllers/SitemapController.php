@@ -7,6 +7,7 @@ use App\Models\HelpArticle;
 use App\Models\HelpCategory;
 use App\Models\JobListing;
 use App\Services\SalaryInsights;
+use App\Support\CareerPaths;
 use App\Support\JobDirectory;
 use App\Support\PublicInformation;
 use App\Support\RegionalJobs;
@@ -29,8 +30,15 @@ final class SitemapController
             $urls = array_map(fn ($number) => route('sitemap.jobs', $number), range(1, $pages));
         } else {
             abort_if($page !== null && ($pages === 1 || $page > $pages), 404);
-            $urls = $page === null || $page === 1 ? [route('home'), route('jobs.index'), route('employers'), route('pricing')] : [];
+            $urls = $page === null || $page === 1 ? [route('home'), route('jobs.index'), route('employers'), route('pricing'), route('training.index')] : [];
             if ($page === null || $page === 1) {
+                $guides = CareerPaths::guides();
+                if ($guides) {
+                    $urls[] = route('careers.index');
+                    foreach (array_keys($guides) as $slug) {
+                        $urls[] = route('careers.show', $slug);
+                    }
+                }
                 if (SalaryInsights::availableRoles()->isNotEmpty()) {
                     $urls[] = route('salaries.index');
                 }

@@ -143,14 +143,19 @@ final class CandidateProfileController
 
     public function preview(Request $request): View
     {
-        return view('candidate.profile.show', ['profile' => $this->own($request), 'preview' => true]);
+        $profile = $this->own($request);
+        $certifications = $profile->certifications()->shared(true)->get(['shared_label', 'visibility']);
+
+        return view('candidate.profile.show', compact('profile', 'certifications') + ['preview' => true]);
     }
 
     public function show(Request $request, string $handle): Response
     {
         $profile = CandidateProfile::readableBy($request->user())->withBookmark($request->user())->where('handle', $handle)->firstOrFail();
 
-        $response = response()->view('candidate.profile.show', ['profile' => $profile, 'preview' => false]);
+        $certifications = $profile->certifications()->shared(CandidateProfile::approvedEmployer($request->user()))
+            ->get(['shared_label', 'visibility']);
+        $response = response()->view('candidate.profile.show', compact('profile', 'certifications') + ['preview' => false]);
         if (! $profile->canIndex()) {
             $response->header('X-Robots-Tag', 'noindex, nofollow');
         }

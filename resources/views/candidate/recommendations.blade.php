@@ -8,9 +8,12 @@
                 <p>Set preferences, save a job or follow an employer to personalize this list.</p>
             @endif
         </div>
-        <a class="em-btn primary" href="{{ route('candidate.recommendations.preferences') }}">
-            <flux:icon.adjustments-horizontal class="size-5"/> Job preferences
-        </a>
+        <div class="em-row">
+            <a class="em-btn" href="{{ route('candidate.skills-gap') }}"><flux:icon.arrow-trending-up class="size-5"/> Skills gap</a>
+            <a class="em-btn primary" href="{{ route('candidate.recommendations.preferences') }}">
+                <flux:icon.adjustments-horizontal class="size-5"/> Job preferences
+            </a>
+        </div>
     </div>
     @if ($feed->area->summary || !empty($preferences['categories']) || !empty($preferences['workplace']))
         <div class="recommendation-filters">

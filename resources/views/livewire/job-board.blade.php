@@ -94,6 +94,12 @@
                         <a class="salary-link" href="{{ $salaryRole ? route('salaries.show', array_filter([$salaryRole, $salaryState])) : route('salaries.index') }}">
                             <flux:icon.chart-bar class="size-5"/> Salary guide
                         </a>
+                        <a href="{{ App\Support\CareerPaths::forBoard($salaryRole, $departmentPage ? $department : null, $facets->options['category']) }}">
+                            <flux:icon.map class="size-5"/> Career paths
+                        </a>
+                        <a href="{{ route('training.index', ['specialty' => $salaryRole] + Arr::only($boardQuery, ['location', 'radius'])) }}">
+                            <flux:icon.academic-cap class="size-5"/> Training
+                        </a>
                         @can('jobs.saved.view')
                             <a href="{{ route('candidate.saved') }}"><flux:icon.bookmark class="size-5"/> Saved jobs</a>
                         @endcan

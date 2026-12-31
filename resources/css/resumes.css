@@ -1,4 +1,10 @@
 .resume-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(310px, 32%); gap: 22px; align-items: start }
+.certification-layout { grid-template-columns: minmax(0, 1fr) minmax(392px, 36%) }
+.certification-layout .resume-item .resume-form { background: var(--panel); border: 1px solid var(--line) }
+.certification-layout .resume-form button { white-space: normal; overflow-wrap: anywhere }
+.certification-layout input[type=date] { min-width: 0 }
+.certification-layout .portal-section-title { flex-wrap: wrap }
+#certificate-preview #preview-name { overflow-wrap: anywhere }
 .resume-layout > *, .resume-form > * { min-width: 0 }
 .resume-library .portal-section-title, .resume-layout aside .portal-section-title { border-bottom: 1px solid var(--line) }
 .resume-private, .resume-privacy h2, .resume-actions, .resume-title, .resume-info { display: flex; align-items: center; gap: 10px }

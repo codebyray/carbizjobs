@@ -3,9 +3,11 @@
 @import "./comparison.css";
 @import "./regions.css";
 @import "./salaries.css";
+@import "./career-paths.css";
 @import "./company.css";
 @import "./listing.css";
 @import "./company-directory.css";
+@import "./training.css";
 @import "./employers.css";
 @import "./hiring-tour.css";
 @import "./pricing.css";
@@ -24,6 +26,8 @@
 @import "./contacts.css";
 @import "./messages.css";
 @import "./recommendations.css";
+@import "./skill-gap.css";
+@import "./development.css";
 @import "./analytics.css";
 @import "./recruiting-analytics.css";
 @import "./platform-analytics.css";

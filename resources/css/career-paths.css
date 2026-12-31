@@ -1,0 +1,67 @@
+.career-search, .career-search label, .career-grid a, .career-role header, .career-role h3, .career-next,
+.career-next a, .career-pay, .career-pay a, .career-jumps a { display: flex; align-items: center; gap: 10px }
+.career-search {
+    max-width: 625px; background: white; padding: 7px; border-radius: 12px; color: var(--ink);
+    box-shadow: 0 8px 25px #020d221f;
+}
+.career-search label { flex: 1; min-width: 0; padding-inline: 10px }
+.career-search input { width: 100%; min-width: 0; min-height: 42px; font-size: 16px }
+.career-search svg, .career-search input::placeholder { color: var(--muted); flex: none }
+.career-directory, .career-guide { padding-block: 32px 60px; overflow-wrap: anywhere }
+.career-directory .salary-title { margin-bottom: 22px }
+.career-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px }
+.career-grid article { padding: 21px 22px 12px }
+.career-grid h3 { font-size: 19px; font-weight: 700; letter-spacing: -.025em; line-height: 1.2 }
+.career-icon {
+    display: grid; place-items: center; background: #eaf5ff; color: #056ecb;
+    border-radius: 12px; width: 44px; height: 44px; flex: none;
+}
+.career-grid article p { margin-block: 14px 16px; min-height: 4.8em }
+.career-grid li { border-top: 1px solid var(--line) }
+.career-grid li a, .career-jumps a { justify-content: space-between; font-weight: 600; min-height: 43px; padding-block: 8px }
+.career-grid li svg, .career-jumps a svg { color: #7791ad }
+.career-grid a:hover, .career-jumps a:hover { color: #0469c2 }
+.career-guide {
+    display: grid; grid-template-columns: minmax(250px, 28%) minmax(0, 1fr); align-items: start;
+    grid-template-rows: auto 1fr; gap: 20px 26px;
+}
+.career-jumps h2 { gap: 9px; margin-bottom: 10px }
+.career-jumps h2 svg, .career-advice svg { color: var(--blue); flex: none }
+.career-jumps a { border-top: 1px solid var(--line); font-size: 14px }
+.career-roles { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: 22px; min-width: 0 }
+.career-role { scroll-margin-block-start: 22px }
+.career-role:target { border-color: #238be2; box-shadow: 0 0 0 3px #0676d719 }
+.career-role header { gap: 15px }
+.career-role .career-icon { width: 52px; height: 52px }
+.career-level { display: block; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: #0567bb; text-transform: uppercase }
+.career-paths .career-role h2 { font-size: clamp(23px, 2vw, 28px); line-height: 1.2; margin-top: 3px }
+.career-role h3 { font-size: 15px; font-weight: 700; gap: 7px }
+.career-advice {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 24px; border-top: 1px solid var(--line);
+    padding-top: 20px; margin-block: 21px;
+}
+.career-pay { justify-content: space-between; padding: 16px 18px; border-radius: 12px; background: #f2f7fc; flex-wrap: wrap }
+.career-pay p { font-size: 14px; margin-top: 3px }
+.career-pay strong { font-size: 17px; color: #047453; margin-right: 3px }
+.career-next, .career-pay a:not(.board-button) { flex-wrap: wrap; font-size: 14px }
+.career-next { margin-top: 18px; gap: 8px 18px }
+.career-next a, .career-pay a:not(.board-button) { color: #0469c2; font-weight: 650; gap: 5px; padding-block: 4px }
+.career-next a:hover { text-decoration: underline; text-underline-offset: 3px }
+@media (max-width: 1040px) {
+    .career-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .career-advice { grid-template-columns: minmax(0, 1fr); gap: 17px }
+}
+@media (max-width: 800px) {
+    .career-guide { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto }
+    .career-roles { grid-column: auto; grid-row: auto }
+    .career-jumps { padding-block: 16px 8px }
+}
+@media (max-width: 660px) {
+    .career-grid { grid-template-columns: minmax(0, 1fr) }
+    .career-grid article p { min-height: 0 }
+    .career-directory, .career-guide { padding-block: 22px 36px }
+    .career-pay .board-button { width: 100% }
+    .career-next { align-items: start; flex-direction: column; gap: 4px }
+    .career-search { flex-direction: column; align-items: stretch; gap: 5px }
+    .career-search label { flex: auto }
+}

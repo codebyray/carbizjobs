@@ -6,6 +6,7 @@ use App\Enums\EmployerStatus;
 use App\Enums\ListingStatus;
 use App\Enums\NoticeTopic;
 use App\Enums\SupportAction;
+use App\Models\CandidateCertification;
 use App\Models\ContactRequest;
 use App\Models\Employer;
 use App\Models\EmployerFeed;
@@ -108,6 +109,7 @@ final class PortalNotice extends Notification
             NoticeTopic::InterviewDay, NoticeTopic::InterviewHour, NoticeTopic::InterviewResponse, NoticeTopic::RecruitingFollowUp => RecruitingReminders::current($this->topic, $user, $parameters, $this->details['context'], $forDelivery),
             NoticeTopic::Messages => ContactRequest::conversationsFor($user)->whereKey($parameters['contact'])
                 ->whereHas('messages', fn ($q) => $q->unreadBy($user)->whereKey($this->details['context']['message_id']))->exists(),
+            NoticeTopic::Certifications => CandidateCertification::reminderCurrent($user, $this->details['context'], $forDelivery),
             NoticeTopic::Inquiries => ContactRequest::receivedBy($user)->find($parameters['request'])?->canAccept() ?? false,
             NoticeTopic::InquiryResponses => ContactRequest::sentBy($user)->whereKey($parameters['request'])
                 ->where('status', $this->details['context']['status'])->exists(),

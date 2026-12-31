@@ -38,6 +38,11 @@ final class CandidateProfile extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function certifications(): HasMany
+    {
+        return $this->hasMany(CandidateCertification::class, 'user_id', 'user_id');
+    }
+
     public function contactRequests(): HasMany
     {
         return $this->hasMany(ContactRequest::class);
@@ -70,12 +75,22 @@ final class CandidateProfile extends Model
     }
 
     #[Scope]
-    protected function matching(Builder $query, string $search): void
+    protected function matchingCredential(Builder $query, string $term, bool $employer): void
+    {
+        $pattern = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+        $query->where(fn ($q) => $q->whereRaw("credentials LIKE ? ESCAPE '!'", [$pattern])
+            ->orWhereHas('certifications', fn ($certs) => $certs->shared($employer)
+                ->whereRaw("shared_label LIKE ? ESCAPE '!'", [$pattern])));
+    }
+
+    #[Scope]
+    protected function matching(Builder $query, string $search, bool $employer = false): void
     {
         // Never match hidden work history, private notes or account details.
         foreach (preg_split('/\s+/u', $search, 8, PREG_SPLIT_NO_EMPTY) as $term) {
-            $query->where(function ($q) use ($term) {
-                foreach (['display_name', 'headline', 'city', 'state_code', 'skills', 'specialties', 'target_roles', 'credentials', 'handle'] as $column) {
+            $query->where(function ($q) use ($term, $employer) {
+                $q->matchingCredential($term, $employer);
+                foreach (['display_name', 'headline', 'city', 'state_code', 'skills', 'specialties', 'target_roles', 'handle'] as $column) {
                     $value = $column === 'handle' ? ltrim($term, '@') : $term;
                     if ($value !== '') {
                         $q->orWhereRaw("$column LIKE ? ESCAPE '!'", ['%'.strtr($value, ['!' => '!!', '%' => '!%', '_' => '!_']).'%']);

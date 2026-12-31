@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CandidateCertification;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Services\AutomotiveMatch;
@@ -61,7 +62,7 @@ final class RecommendationController
         $data['use_history'] = $request->boolean('use_history');
         $saved = DB::transaction(function () use ($request, $data) {
             $user = $request->user()->newQuery()->lockForUpdate()->findOrFail($request->user()->id);
-            $user->recommendation_preferences = $data;
+            $user->recommendation_preferences = CandidateCertification::withoutManaged($data, $user->certifications()->get(['name', 'kind']));
             // JSON escaping and encryption can expand long, non-ASCII lists beyond a MySQL TEXT column.
             if (strlen($user->getAttributes()['recommendation_preferences']) > 65535) {
                 throw ValidationException::withMessages(['preferences' => 'Please shorten the lists in your automotive experience.']);
