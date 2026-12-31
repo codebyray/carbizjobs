@@ -2,6 +2,7 @@
     $title = $admin ? 'Employer feeds' : 'Job feeds';
     $example = ['id' => 'service-12', 'title' => 'Service Advisor', 'industry' => 'automotive', 'country' => 'US', 'category' => 'service-advisor',
         'employment_type' => 'full-time', 'workplace' => 'onsite', 'city' => 'Denver', 'state' => 'CO', 'zip' => '80202',
+        'experience_years' => 2, 'vehicle_brands' => 'Ford|Lincoln', 'work_schedule' => 'day', 'paid_training' => 'yes',
         'url' => 'https://careers.example.com/jobs/12', 'published_at' => now()->subDay()->toIso8601String(), 'expires_at' => now()->addWeeks(3)->toIso8601String()];
     $xml = collect($example)->map(fn ($value, $key) => "    <$key>$value</$key>")->implode("\n");
 @endphp
@@ -52,6 +53,7 @@
                     <div class="grid min-w-0 gap-3 p-5 text-sm">
                         <p>Send a complete file of up to {{ \App\Services\Feeds\EmployerSnapshot::LIMIT }} US automotive jobs every six hours. Keep each job ID stable and unique, including separate locations.</p>
                         <p>New and changed jobs follow the usual review rules. Omitting a job or marking it closed removes it from the board. An empty complete file closes all jobs from that feed.</p>
+                        @include('employer.listings.automotive-guide')
                         @foreach (['json', 'xml'] as $format)
                             <details class="min-w-0">
                                 <summary class="em-link cursor-pointer">{{ strtoupper($format) }} example</summary>

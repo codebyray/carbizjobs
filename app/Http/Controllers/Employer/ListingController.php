@@ -17,6 +17,7 @@ use App\Models\State;
 use App\Services\CompanyEntitlements;
 use App\Services\ListingInsights;
 use App\Services\ListingLocations;
+use App\Services\SalaryInsights;
 use App\Support\EmployerOnboarding;
 use App\Support\EmployerQuality;
 use App\Support\JobTemplateLibrary;
@@ -140,6 +141,7 @@ class ListingController
         $clickRate = ListingView::clickRate($listing);
 
         $quality = EmployerQuality::listing($listing);
+        $benchmark = SalaryInsights::benchmark($listing);
         $insight = ListingInsights::forJobs([$listing])[$listing->id] ?? null;
         $suggested = $insight && $active->isEmpty() && $quality->score >= 90 ? $insight->upgrade($offers) : null;
 
@@ -147,7 +149,7 @@ class ListingController
 
         $locations = ListingLocations::group($listing);
 
-        return view('employer.listings.show', compact('locations', 'guided', 'submissions', 'quality', 'insight', 'suggested', 'listing', 'offers', 'access', 'credits', 'active', 'pending', 'clickRate'));
+        return view('employer.listings.show', compact('benchmark', 'locations', 'guided', 'submissions', 'quality', 'insight', 'suggested', 'listing', 'offers', 'access', 'credits', 'active', 'pending', 'clickRate'));
     }
 
     public function submit(JobListing $listing): RedirectResponse

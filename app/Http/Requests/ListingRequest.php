@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\Workplace;
 use App\Models\PlatformSetting;
 use App\Services\ListingLocations;
+use App\Support\AutomotiveDetails;
 use App\Support\ListingFields;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -18,6 +19,11 @@ class ListingRequest extends FormRequest
         $listing = $this->route('listing');
 
         return $listing ? $this->user()->can('update', $listing) : PlatformSetting::option('posting') && $this->user()->can('jobs.own.create');
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge(AutomotiveDetails::input($this->all()));
     }
 
     public function rules(): array
@@ -40,6 +46,13 @@ class ListingRequest extends FormRequest
 
     public function listingData(): array
     {
-        return $this->fields->data($this->safe()->except(['additional_zip_codes']));
+        $data = $this->fields->data($this->safe()->except(['additional_zip_codes']));
+        $listing = $this->route('listing');
+        if ($listing?->isSample() && $listing->acceptsOnSite() && $data['link_type'] === 'onsite') {
+            // Preserve the demo URL and stored method when editing a simulated Quick Apply job.
+            unset($data['link_type'], $data['apply_url']);
+        }
+
+        return $data;
     }
 }

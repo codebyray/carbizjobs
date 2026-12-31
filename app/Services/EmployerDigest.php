@@ -25,7 +25,7 @@ final class EmployerDigest
 
     private function liveJobs(): HasManyThrough
     {
-        return $this->owner->jobListings()->withoutSamples()
+        return $this->owner->jobListings()->forHiring()
             ->where('employers.status', EmployerStatus::Active)
             ->where('job_listings.status', ListingStatus::Published)
             ->where('job_listings.published_at', '<', $this->analytics->end)

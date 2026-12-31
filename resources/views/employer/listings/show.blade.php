@@ -54,6 +54,22 @@
         @endif
         <x-board.job :job="$listing" :preview="true"/>
         @include('employer.listings.questions')
+        @if ($benchmark)
+            <section class="em-card quality-insight" aria-label="Pay benchmark">
+                <h2><flux:icon.chart-bar class="size-5"/> Pay benchmark</h2>
+                @if (isset($benchmark['range']))
+                    @php($range = $benchmark['range'])
+                    <p><strong>{{ $benchmark['place'] }} · {{ $range['label'] }}</strong> · {{ $range['owners'] }} other employer accounts</p>
+                    <p>Typical range for full-time {{ $listing->category->name }} jobs
+                        <strong>{{ $range['range'] }} {{ $range['unit'] }}</strong>.</p>
+                    <p>Your midpoint of <strong>{{ $benchmark['offer'] }}</strong> is {{ $benchmark['comparison'] }} the median midpoint of {{ $range['midpoint'] }}.</p>
+                    <p class="text-sm">We use the closest qualifying area, starting with the city, then the state and the US. All your companies are excluded.</p>
+                @else
+                    <p>{{ $benchmark['notice'] }}</p>
+                @endif
+                <a class="em-link mt-3 inline-block" href="{{ $benchmark['guide'] }}">Explore the public salary guide →</a>
+            </section>
+        @endif
         <x-employer.quality :quality="$quality" title="Listing quality"
             :edit="auth()->user()->can('update', $listing) ? route('employer.listings.edit', $listing) : null"/>
         @if ($insight)

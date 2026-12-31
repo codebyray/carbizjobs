@@ -1,4 +1,5 @@
-@if (session('notice'))
+@props(['templatesOnly' => false])
+@if (! $templatesOnly && session('notice'))
     <x-portal-toast>
         {{ session('notice') }}
         @if (session('followCompany'))

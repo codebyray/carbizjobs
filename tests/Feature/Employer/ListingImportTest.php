@@ -33,7 +33,7 @@ beforeEach(function () {
 test('the downloaded sample imports as two independent private drafts with the normal moderation workflow', function () {
     $this->actingAs($this->owner)->get(route('employer.imports.index'))->assertOk()->assertSee('Download sample CSV');
     $sample = $this->get(route('employer.imports.sample'))->assertDownload('job-listings.csv')->streamedContent();
-    $preview = ($this->upload)($sample)->assertOk()->assertSee('Import 2 drafts');
+    $preview = ($this->upload)($sample)->assertOk()->assertSee('Import 2 drafts')->assertSee('35 per week')->assertSee('A5, A6');
     $this->assertDatabaseCount('job_listings', 0);
     $this->assertDatabaseCount('listing_imports', 0);
     $confirm = route('employer.imports.store', $preview->viewData('token'));
@@ -45,6 +45,10 @@ test('the downloaded sample imports as two independent private drafts with the n
     [$shop, $remote] = $batch->listings()->orderBy('id')->get();
     expect($shop->status)->toBe(ListingStatus::Draft)->and($shop->city)->toBe('Moreno Valley')
         ->and($shop->employer_id)->toBe($this->company->id)->and($shop->published_at)->toBeNull()
+        ->and($shop->ase_certifications)->toBe(['A5', 'A6'])->and($shop->vehicle_brands)->toBe(['Ford', 'Lincoln'])
+        ->and($shop->preferred_ase_certifications)->toBe(['L1'])
+        ->and($shop->sign_on_bonus)->toBe(2000)->and($shop->relocation_assistance)->toBeFalse()
+        ->and($remote->paid_training)->toBeNull()->and($remote->experience_years)->toBeNull()
         ->and($shop->pay_max_cents)->toBe(3850)->and($shop->apply_url)->toBe('https://example.com/jobs/technician')
         ->and($remote->eligible_states)->toBe(['CA', 'AZ'])->and($remote->acceptsOnSite())->toBeTrue()
         ->and($remote->application_questions)->toBe(['Which shifts are you available to work?'])
@@ -54,6 +58,17 @@ test('the downloaded sample imports as two independent private drafts with the n
     $this->assertDatabaseCount('job_orders', 0);
     $this->post(route('employer.listings.submit', $shop))->assertSessionHasNoErrors();
     expect($shop->refresh()->status)->toBe(ListingStatus::Pending);
+});
+
+test('invalid automotive entries skip just their CSV row', function () {
+    $this->actingAs($this->owner);
+    $csv = trim($this->header).",experience_years,paid_training,vehicle_brands\n"
+        .trim($this->advisor).",0,no,Toyota|Lexus\n"
+        .trim($this->advisor).",-1,unknown,Ford||Honda\n";
+    $preview = ($this->upload)($csv)->assertOk()->assertSee('Import 1 draft')->assertSee('Toyota, Lexus')
+        ->assertSee('No experience required')->assertSee('vehicle brands')->assertSee('paid training');
+    $this->post(route('employer.imports.store', $preview->viewData('token')))->assertSessionHasNoErrors();
+    expect(JobListing::sole()->paid_training)->toBeFalse();
 });
 
 test('mixed CSV rows preserve leading zeros, escaped quotes and line breaks and only ready rows import', function () {

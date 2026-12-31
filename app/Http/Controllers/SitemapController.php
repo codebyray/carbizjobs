@@ -6,6 +6,7 @@ use App\Models\CandidateProfile;
 use App\Models\HelpArticle;
 use App\Models\HelpCategory;
 use App\Models\JobListing;
+use App\Services\SalaryInsights;
 use App\Support\JobDirectory;
 use App\Support\PublicInformation;
 use App\Support\RegionalJobs;
@@ -13,7 +14,7 @@ use Illuminate\Http\Response;
 
 final class SitemapController
 {
-    // Each listing contributes at most nine URLs including company and regional pages.
+    // Each listing contributes at most twelve URLs including company and regional pages.
     private const PER_FILE = 2500;
 
     public function __invoke(?int $page = null): Response
@@ -30,6 +31,9 @@ final class SitemapController
             abort_if($page !== null && ($pages === 1 || $page > $pages), 404);
             $urls = $page === null || $page === 1 ? [route('home'), route('jobs.index'), route('employers'), route('pricing')] : [];
             if ($page === null || $page === 1) {
+                if (SalaryInsights::availableRoles()->isNotEmpty()) {
+                    $urls[] = route('salaries.index');
+                }
                 if (RegionalJobs::states()->count() >= 2) {
                     $urls[] = route('jobs.locations');
                 }
@@ -57,6 +61,7 @@ final class SitemapController
             $jobs = $query->select(['id', 'title', 'workplace', 'city', 'state_code', 'job_category_id', 'employer_id', 'is_confidential'])
                 ->with(['state', 'category.department', 'employer:id,profile_slug'])->orderBy('id')->forPage($page ?? 1, self::PER_FILE)->get();
             array_push($urls, ...RegionalJobs::sitemap($jobs));
+            array_push($urls, ...SalaryInsights::sitemap($jobs));
             foreach ($jobs as $job) {
                 $urls[] = $job->publicUrl();
                 if (! $job->is_confidential) {

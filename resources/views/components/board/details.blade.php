@@ -12,5 +12,6 @@
     <span>{{ $workplace }}</span>
     @if($pay)<span class="job-pay">{{ $pay }}</span>@endif
 </div>
+@if ($fit ?? null)<x-job-match :fit="$fit" open/>@endif
 @include('components.board.job-content')
 @include('components.board.job-actions')

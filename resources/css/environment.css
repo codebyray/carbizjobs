@@ -1,0 +1,27 @@
+.environment-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    grid-column: 1 / -1;
+    gap: 10px;
+    min-height: 26px;
+    padding: 4px 8px;
+    background: #dff2ff;
+    color: #094e80;
+    font: 500 12px/18px "Instrument Sans", system-ui, sans-serif;
+}
+.environment-banner[data-environment="dev"] { background: #ede9fe; color: #563095 }
+.environment-banner[data-environment="staging"] { background: #fff0c7; color: #763b07 }
+.environment-banner strong { font-weight: 700 }
+.environment-banner span { border-inline-start: 1px solid currentColor; padding-inline-start: 10px; line-height: 13px }
+
+.portal .portal-topbar:has(> .environment-banner) {
+    padding-top: 26px;
+    min-height: 90px;
+}
+.portal-topbar > .environment-banner { position: absolute; inset: 0 0 auto }
+@media (width < 48rem) {
+    .portal .portal-topbar:has(> .environment-banner) { min-height: 82px }
+}
+.auth-page:has(> .environment-banner) main { min-height: calc(100svh - 26px) }
+.auth-page:has(> .environment-banner) .auth-panel { height: calc(100svh - 26px) }

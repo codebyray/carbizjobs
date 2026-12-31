@@ -20,7 +20,7 @@ final class CandidateDigest
     {
         $since = $alert->last_checked_at ?? $alert->created_at;
         // A follow starts after the current second, excluding openings already on the profile.
-        $direct = JobListing::discoverable()->with('employer');
+        $direct = JobListing::visible()->forHiring()->with('employer');
         if ($until) {
             $direct->where('published_at', $alert->employer_id ? '>' : '>=', $since)->where('published_at', '<', $until);
         }
@@ -67,7 +67,7 @@ final class CandidateDigest
                 });
             }
             foreach ($query->limit(10 - count($matches))->get() as $job) {
-                if (! $job->isSample()) {
+                if (! $job->previewOnly()) {
                     $matches[] = $job;
                 }
             }

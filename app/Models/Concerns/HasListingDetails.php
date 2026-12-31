@@ -2,6 +2,7 @@
 
 namespace App\Models\Concerns;
 
+use App\Enums\LinkType;
 use App\Enums\PayBasis;
 use App\Enums\Workplace;
 use App\Models\EmploymentType;
@@ -11,6 +12,7 @@ use App\Models\JobListing;
 use App\Models\SavedJob;
 use App\Models\State;
 use App\Models\ZipCode;
+use App\Support\DemoEnvironment;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,7 +26,8 @@ trait HasListingDetails
     protected static function bootHasListingDetails(): void
     {
         static::saving(function (self $listing): void {
-            $onSite = $listing instanceof JobListing && $listing->acceptsOnSite();
+            // A demo uses Quick Apply at runtime. Keep its reserved URL so it stays identifiable and removable.
+            $onSite = $listing instanceof JobListing && $listing->link_type === LinkType::OnSite;
             if ($onSite) {
                 $listing->apply_url = null;
             }
@@ -91,6 +94,19 @@ trait HasListingDetails
     {
         $query->whereRaw("lower(coalesce(apply_url, '')) not like '%://carbizjobs.invalid/%'")
             ->whereRaw("lower(coalesce(apply_url, '')) not like '%://carbizjobs.invalid'");
+    }
+
+    #[Scope]
+    protected function forHiring(Builder $query): void
+    {
+        if (! DemoEnvironment::enabled()) {
+            $query->withoutSamples();
+        }
+    }
+
+    public function previewOnly(): bool
+    {
+        return $this->isSample() && ! DemoEnvironment::enabled();
     }
 
     public function isSample(): bool

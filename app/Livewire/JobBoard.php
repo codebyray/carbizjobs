@@ -9,6 +9,7 @@ use App\Models\JobPromotion;
 use App\Models\JobSource;
 use App\Models\ListingView;
 use App\Models\SavedJob;
+use App\Services\AutomotiveMatch;
 use App\Services\Feeds\LiveJobSearch;
 use App\Services\RecommendationHistory;
 use App\Services\SearchDemand;
@@ -66,6 +67,27 @@ class JobBoard extends Component
 
     #[Url]
     public string $posted = '';
+
+    #[Url]
+    public string $experience = '';
+
+    #[Url]
+    public string $hours = '';
+
+    #[Url]
+    public string $certifications = '';
+
+    #[Url]
+    public string $compensation = '';
+
+    #[Url]
+    public string $schedule = '';
+
+    #[Url]
+    public string $weekends = '';
+
+    #[Url]
+    public string $benefits = '';
 
     #[Url]
     public string $sort = 'newest';
@@ -225,6 +247,8 @@ class JobBoard extends Component
             $direct->withExists(['submissions as has_applied' => fn ($q) => $q->where('user_id', auth()->id())]);
         }
 
+        AutomotiveMatch::onBoard(auth()->user(), $direct, $partners);
+
         // Start with active purchases and exclude only the IDs displayed on the rail.
         $placements = JobPromotion::active(PromotionType::Featured)
             ->join('job_orders', 'job_orders.id', '=', 'job_promotions.job_order_id')
@@ -261,7 +285,7 @@ class JobBoard extends Component
         }
 
         return view('livewire.job-board', [
-            'liveProviders' => JobSource::liveProviders(),
+            'liveProviders' => array_filter($facets->advanced()) ? [] : JobSource::liveProviders(),
             'boardQuery' => $this->boardQuery(),
             'area' => $location,
             'distances' => JobLocation::DISTANCES,

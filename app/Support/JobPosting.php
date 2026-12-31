@@ -20,6 +20,10 @@ final class JobPosting
 
         $description = collect([$job->summary, $job->description, $job->pay_notes])
             ->filter()->map(fn ($part) => '<p>'.nl2br(e($part), false).'</p>')->implode('');
+        foreach (AutomotiveDetails::facts($job) as $label => $value) {
+            $description .= '<p>'.e($label).' — '.e($value).'</p>';
+        }
+
         $data = [
             '@context' => 'https://schema.org',
             '@type' => 'JobPosting',

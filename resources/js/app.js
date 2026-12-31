@@ -1,4 +1,5 @@
 import './job-board';
+import './weekly-pay';
 import './pricing-engagement';
 import './support';
 import './contacts';

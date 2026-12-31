@@ -232,6 +232,7 @@
         </flux:sidebar>
 
         <flux:header class="portal-topbar sticky top-0 z-10! gap-2" data-test="portal-topbar">
+            <x-environment-banner/>
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" aria-label="Open navigation" />
             <div class="portal-context">
                 <span class="portal-page truncate font-semibold" data-test="portal-page">{{ $pageName }}</span>

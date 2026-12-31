@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\LinkType;
 use App\Models\ApplicationSubmission;
 use App\Models\CandidateResume;
 use App\Models\ContactRequest;
@@ -250,11 +249,12 @@ final class SubmissionController
 
     private function opening(User $user, int $id, bool $lock = false): JobListing
     {
-        $job = JobListing::discoverable()->where('link_type', LinkType::OnSite)
+        $job = JobListing::visible()->forHiring()
             ->whereHas('employer.user', fn ($owner) => $owner->activePortalMember('employer',
                 'employer.dashboard.view', 'jobs.own.view', 'applications.own.view'))
             ->with('employer')->when($lock, fn ($query) => $query->lockForUpdate())->findOrFail($id);
 
+        abort_unless($job->acceptsOnSite(), 404);
         abort_if($job->employer->user_id === $user->id || ContactRequest::receivedBy($user)
             ->where('sender_id', $job->employer->user_id)->where('status', 'blocked')->exists(), 403);
 

@@ -19,7 +19,7 @@ final class MaintainListings extends Command
         $dry = $this->option('dry-run');
         $expired = JobListing::where('auto_renew', true)->where('status', ListingStatus::Published)
             ->where('expires_at', '<=', now());
-        $stale = ListingMaintenance::needingConfirmation(JobListing::discoverable())->whereNull('stale_reminded_at');
+        $stale = ListingMaintenance::needingConfirmation(JobListing::visible()->forHiring())->whereNull('stale_reminded_at');
         $links = JobListing::discoverable()->whereNotNull('apply_url')
             ->where(fn ($q) => $q->whereNull('link_checked_at')->orWhere('link_checked_at', '<=', now()->subDay()))
             ->orderBy('link_checked_at')->orderBy('id')->limit(100)->pluck('id');

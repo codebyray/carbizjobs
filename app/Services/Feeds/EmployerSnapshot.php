@@ -3,7 +3,9 @@
 namespace App\Services\Feeds;
 
 use App\Models\EmployerFeed;
+use App\Support\AutomotiveDetails;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 // Transport and mapping are separate from reconciliation so an ATS adapter can
@@ -59,7 +61,14 @@ final class EmployerSnapshot
                     throw new FeedException('Check the title, description and application method.');
                 }
 
+                $details = Validator::make(AutomotiveDetails::input($row, '|'), AutomotiveDetails::rules());
+                if ($details->fails()) {
+                    throw new FeedException('Invalid feed field: '.$details->errors()->keys()[0].'.');
+                }
+
                 $open[$id] = [
+                    // A full snapshot clears optional details removed by the employer.
+                    ...array_replace(array_fill_keys(AutomotiveDetails::FIELDS, null), $details->validated()),
                     ...Arr::except($data, ['external_id', 'source_url', 'company_name', 'published_at', 'expires_at']),
                     'description' => trim(strip_tags($row['description'] ?? '')) ?: null,
                     'link_type' => $row['link_type'] ?? 'apply',

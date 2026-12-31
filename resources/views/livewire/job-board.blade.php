@@ -47,6 +47,7 @@
                             <x-board.select :field="$field" :label="$label" :facets="$facets" :sidebar="$allJobs"/>
                         @endforeach
                     </div>
+                    <x-board.advanced-filters :facets="$facets"/>
                     @if (!$allJobs)
                         <x-board.sort :area="$area"/>
                     @else
@@ -86,6 +87,13 @@
                                 <flux:icon.bell class="size-5"/> Get alerts for this search
                             </a>
                         @endif
+                        @php
+                            $salaryRole = array_key_first($facets->selected['category']);
+                            $salaryState = count($facets->selected['states']) === 1 ? Str::slug(Arr::first($facets->selected['states'])) : null;
+                        @endphp
+                        <a class="salary-link" href="{{ $salaryRole ? route('salaries.show', array_filter([$salaryRole, $salaryState])) : route('salaries.index') }}">
+                            <flux:icon.chart-bar class="size-5"/> Salary guide
+                        </a>
                         @can('jobs.saved.view')
                             <a href="{{ route('candidate.saved') }}"><flux:icon.bookmark class="size-5"/> Saved jobs</a>
                         @endcan
@@ -156,7 +164,7 @@
                         <flux:icon.magnifying-glass class="size-9"/>
                         <h2>{{ $filtered ? 'No jobs match your search' : 'No openings just yet' }}</h2>
                         @if ($filtered)
-                            <p>Try a different job title or a wider location.</p>
+                            <p>{{ array_filter($facets->advanced()) ? 'Try removing a filter. Jobs with missing details won’t match that requirement.' : 'Try a different job title or a wider location.' }}</p>
                             <button class="board-clear" wire:click="clearFilters">Clear search and filters</button>
                         @else
                             <p>Hiring for your team? Post your first opening for free.</p>

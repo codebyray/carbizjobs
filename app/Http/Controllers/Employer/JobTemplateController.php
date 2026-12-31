@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employer;
 use App\Models\JobListing;
 use App\Models\JobTemplate;
 use App\Models\PlatformSetting;
+use App\Support\AutomotiveDetails;
 use App\Support\JobTemplateLibrary;
 use App\Support\ListingFields;
 use Illuminate\Contracts\View\View;
@@ -68,6 +69,7 @@ class JobTemplateController
         $record = $template === null ? $templates->make() : $templates->findOrFail($template);
         $unique = Rule::unique('job_templates')->where('user_id', $request->user()->id)->ignore($record->id);
         $duplicate = 'You already have a template with this name.';
+        $request->merge(AutomotiveDetails::input($request->all()));
         $fields = $request->validate([
             'name' => ['required', 'string', 'max:100', $unique],
             ...(new ListingFields)->roleRules(),

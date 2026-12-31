@@ -30,7 +30,9 @@ final class EmployerQuality
                 $job->pay_basis && max($job->pay_min_cents, $job->pay_max_cents) > 0),
             'description' => self::text('Job description', 20, 'Describe duties, shift hours and qualifications in at least 40 words.', 'job-description', $job->description, 40),
             'summary' => self::text('Summary', 10, 'Use at least 8 words to explain the role and what makes it appealing.', 'job-summary', $job->summary, 8),
-            'benefits' => self::check('Benefits', 10, 'List benefits specific to this role, such as paid training or a tool allowance.', 'job-benefits', filled($job->benefits)),
+            'benefits' => self::check('Benefits', 10, 'List benefits specific to this role, such as paid training or a tool allowance.', 'job-benefits', filled($job->benefits)
+                || $job->paid_training || $job->certification_reimbursement || $job->relocation_assistance
+                || $job->tool_allowance || $job->uniform_allowance || $job->sign_on_bonus),
         ]);
     }
 

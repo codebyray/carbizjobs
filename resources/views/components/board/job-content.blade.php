@@ -1,4 +1,7 @@
 @if($job->summary)<p>{{ $job->summary }}</p>@endif
+@if ($kind === 'direct')
+    <x-board.automotive-details :job="$job"/>
+@endif
 @if($job->description)<p class="whitespace-pre-line">{{ $job->description }}</p>@endif
 @if ($kind === 'direct' && filled($job->benefits))
     <div class="mt-4">

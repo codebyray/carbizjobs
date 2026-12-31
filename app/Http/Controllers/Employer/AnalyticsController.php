@@ -36,7 +36,7 @@ final class AnalyticsController
             ->withCount('followers')->orderBy('name')->get();
         $company = isset($input['company']) ? $companies->find($input['company']) ?? abort(404) : null;
         $listing = isset($input['listing']) ? $owner->jobListings()
-            ->when($week, fn ($q) => $q->withoutSamples()->where('employers.status', EmployerStatus::Active))
+            ->when($week, fn ($q) => $q->forHiring()->where('employers.status', EmployerStatus::Active))
             ->when($company, fn ($q) => $q->where('job_listings.employer_id', $company->id))
             ->where('job_listings.id', $input['listing'])->firstOrFail() : null;
         $scope = $company ?? ($listing ? $companies->find($listing->employer_id) : null);

@@ -50,7 +50,12 @@ final class ApplicationController
 
         Gate::authorize('applications.own.create');
 
-        return view('candidate.application', ['application' => new JobApplication, 'job' => $job, 'kind' => $kind]);
+        $application = new JobApplication;
+        if ($job instanceof ExternalJob && $job->isSample() && ! $job->previewOnly() && $request->boolean('simulate')) {
+            $application->status = ApplicationStatus::Applied;
+        }
+
+        return view('candidate.application', compact('application', 'job', 'kind'));
     }
 
     public function store(Request $request, string $kind, int $id): RedirectResponse

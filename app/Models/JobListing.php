@@ -11,6 +11,8 @@ use App\Enums\UserStatus;
 use App\Enums\Workplace;
 use App\Models\Concerns\HasListingDetails;
 use App\Rules\PublicWebLink;
+use App\Support\AutomotiveDetails;
+use App\Support\DemoEnvironment;
 use App\Support\JobIdentity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -30,7 +32,7 @@ use Illuminate\Validation\ValidationException;
     'title', 'summary', 'description', 'job_category_id', 'employment_type_id',
     'city', 'state_code', 'zip_code', 'eligible_states', 'workplace',
     'apply_url', 'link_type', 'application_questions', 'pay_min_cents', 'pay_max_cents', 'pay_basis',
-    'pay_notes', 'benefits', 'is_confidential',
+    'pay_notes', 'benefits', 'is_confidential', ...AutomotiveDetails::FIELDS,
 ])]
 class JobListing extends Model
 {
@@ -51,6 +53,7 @@ class JobListing extends Model
     protected function casts(): array
     {
         return [
+            ...AutomotiveDetails::casts(),
             'workplace' => Workplace::class,
             'eligible_states' => 'array',
             'link_type' => LinkType::class,
@@ -95,7 +98,7 @@ class JobListing extends Model
 
     public function acceptsOnSite(): bool
     {
-        return $this->link_type === LinkType::OnSite;
+        return $this->isSample() ? DemoEnvironment::enabled() : $this->link_type === LinkType::OnSite;
     }
 
     // Bind the form to what the candidate reviewed, including confidential recipients.

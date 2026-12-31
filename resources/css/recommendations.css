@@ -13,11 +13,12 @@
 }
 .recommended-job + .recommended-job { border-top: 1px solid var(--stroke) }
 .recommendation-summary { display: flex; align-items: flex-start; gap: 14px }
+.match-summary { display: grid; gap: 8px; justify-items: start; min-width: 0; margin-left: 58px }
+.match-summary .fit-details { margin: 0; width: 100%; min-width: 0 }
 .match-reasons {
     display: flex;
     gap: 7px;
     align-items: flex-start;
-    margin-left: 58px;
     font-size: 13px;
     font-weight: 600;
     color: var(--positive);
@@ -41,5 +42,5 @@
 @media (max-width: 760px) {
     .recommended-job { grid-template-columns: minmax(0, 1fr); padding: 16px }
     .recommended-job > .em-row { grid-area: auto; margin-top: 4px }
-    .match-reasons { margin-left: 0 }
+    .match-summary { margin-left: 0 }
 }

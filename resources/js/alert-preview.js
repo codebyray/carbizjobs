@@ -20,7 +20,7 @@ document.addEventListener('alpine:init', () => {
             const request = new AbortController();
             this.pending = request;
             this.retry = false;
-            const body = new FormData(this.$root);
+            const body = new URLSearchParams(new FormData(this.$root));
             for (const key of ['_method', 'name', 'frequency', 'delivery_time', 'timezone']) body.delete(key);
 
             try {

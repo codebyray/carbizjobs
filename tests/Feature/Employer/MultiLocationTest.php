@@ -41,6 +41,7 @@ beforeEach(function () {
 
 test('multiple cities create linked private drafts with independent submission, search metadata and applications', function () {
     $response = $this->post($this->store, $this->fields + [
+        'vehicle_brands' => 'Ford, Lincoln', 'experience_years' => 2, 'work_schedule' => 'day',
         'additional_zip_codes' => ['02108', '90210'], 'location_group_id' => 'forged',
         'status' => 'published', 'city' => 'Fake', 'is_confidential' => 1,
     ])->assertSessionHasNoErrors();
@@ -55,6 +56,7 @@ test('multiple cities create linked private drafts with independent submission, 
         ->and($boston->zip_code)->toBe('02108')->and($boston->city)->toBe('Boston')
         ->and($boston->state_code)->toBe('MA')->and($boston->pay_min_cents)->toBe(2125)
         ->and($boston->application_questions)->toBe($this->fields['application_questions'])
+        ->and($third->vehicle_brands)->toBe(['Ford', 'Lincoln'])->and($boston->experience_years)->toBe(2)
         ->and($third->is_confidential)->toBeTrue()->and($third->benefits)->toBe('Paid training')
         ->and(JobListing::visible()->count())->toBe(0);
     $this->get(route('employer.listings.show', $primary))->assertOk()
@@ -64,6 +66,9 @@ test('multiple cities create linked private drafts with independent submission, 
     expect($boston->refresh()->status)->toBe(ListingStatus::Pending)
         ->and($primary->refresh()->status)->toBe(ListingStatus::Draft);
     $boston->forceFill(['status' => ListingStatus::Published])->save();
+    $this->get($boston->publicUrl())->assertOk()->assertSee('At least 2 years')->assertSee('Day shift')->assertSee('Ford, Lincoln');
+    $this->get(route('jobs.index'))->assertOk()->assertSee('Ford, Lincoln');
+    expect(JobPosting::forListing($boston)['description'])->toContain('Ford, Lincoln');
     expect(JobPosting::forListing($boston)['jobLocation']['address']['postalCode'])->toBe('02108')
         ->and($boston->publicUrl())->toContain('service-advisor-boston-ma')
         ->and(JobListing::visible()->sole()->id)->toBe($boston->id);

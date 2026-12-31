@@ -35,7 +35,7 @@ final class EmployerAnalytics
     {
         $jobs = $this->owner->jobListings();
         if ($this->week) {
-            $jobs->withoutSamples()->where('employers.status', EmployerStatus::Active);
+            $jobs->forHiring()->where('employers.status', EmployerStatus::Active);
         }
         if ($this->company) {
             $jobs->where('job_listings.employer_id', $this->company);

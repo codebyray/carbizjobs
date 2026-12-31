@@ -55,6 +55,7 @@ use App\Http\Controllers\InterviewController;
 use App\Http\Controllers\InterviewManagementController;
 use App\Http\Controllers\InterviewScorecardController;
 use App\Http\Controllers\JobAlertController;
+use App\Http\Controllers\JobComparisonController;
 use App\Http\Controllers\JobDirectoryController;
 use App\Http\Controllers\JobOfferController;
 use App\Http\Controllers\JobOutboundController;
@@ -68,6 +69,7 @@ use App\Http\Controllers\PricingController;
 use App\Http\Controllers\PrivateMessageController;
 use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\ReferralController;
+use App\Http\Controllers\SalaryController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\SubmissionController;
@@ -92,6 +94,9 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::post('/listing-impressions', ListingImpressionController::class)->middleware('throttle:60,1,impressions-');
     Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
     Route::get('/sitemaps/jobs-{page}.xml', SitemapController::class)->where('page', '[1-9][0-9]{0,6}')->name('sitemap.jobs');
+    Route::get('/salaries', SalaryController::class)->name('salaries.index');
+    Route::get('/salaries/{role}/{state?}/{city?}', SalaryController::class)
+        ->where(['role' => '[a-z][a-z0-9-]*', 'state' => '[a-z][a-z0-9-]*', 'city' => '[a-z0-9][a-z0-9-]*'])->name('salaries.show');
     Route::get('/jobs/locations', [JobDirectoryController::class, 'locations'])->name('jobs.locations');
     Route::get('/jobs/in/{state}/{city?}', JobDirectoryController::class)->name('jobs.place');
     Route::get('/jobs/department/{department}/in/{state}/{city?}', JobDirectoryController::class)
@@ -143,6 +148,9 @@ Route::domain($domain)->group(function () use ($domain) {
         ->middleware('throttle:20,1,pricing-')->name('pricing.engagement');
     Route::view('/', 'welcome')->name('home');
     Route::view('/jobs', 'welcome')->name('jobs.index');
+    Route::get('/jobs/compare', [JobComparisonController::class, 'show'])->name('jobs.compare');
+    Route::post('/jobs/compare', [JobComparisonController::class, 'update'])->middleware('throttle:60,1,compare-')->name('jobs.compare.update');
+    Route::post('/jobs/compare/location', [JobComparisonController::class, 'location'])->middleware('throttle:30,1,compare-location-')->name('jobs.compare.location');
     Route::get('/jobs/department/{department}', function (string $department) {
         $active = Department::where('is_active', true)->whereSlug($department)->firstOrFail();
 
@@ -263,7 +271,7 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     Route::match(['get', 'post'], 'job-alerts/{alert}/unsubscribe', [JobAlertController::class, 'unsubscribe'])
         ->whereNumber('alert')->middleware(['signed', 'throttle:20,1,unsubscribe-'])->name('alerts.unsubscribe');
 
-    Route::middleware(['auth', 'verified', 'can:candidate-portal'])->name('candidate.')->group(function () {
+    Route::middleware(['auth', 'verified', 'can:candidate-portal'])->name('candidate.')->group(function () use ($domain) {
         Route::prefix('contact-requests')->name('contacts.')->middleware('can:profile.own.view')->controller(ContactRequestController::class)->group(function () {
             Route::get('/', 'received')->name('index');
             Route::patch('{id}', 'respond')->whereNumber('id')->middleware(['can:profile.own.update', 'throttle:30,1,contact-review-'])->name('respond');
@@ -275,6 +283,10 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::put('/', 'save')->middleware(['can:profile.own.update', 'throttle:20,1,profile-save-'])->name('save');
             Route::patch('visibility', 'visibility')->middleware('can:profile.own.update')->name('visibility');
         });
+        if ($domain) {
+            // Same-origin requests from the candidate portal share the board's session.
+            Route::post('jobs/compare', [JobComparisonController::class, 'update'])->middleware(['can:jobs.view', 'throttle:60,1,compare-'])->name('compare.update');
+        }
         Route::get('saved-jobs', [CandidateController::class, 'saved'])->middleware('can:jobs.saved.view')->name('saved');
         Route::match(['put', 'delete'], 'saved-jobs/{kind}/{id}', [CandidateController::class, 'bookmark'])
             ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('bookmark');

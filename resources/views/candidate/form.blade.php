@@ -56,6 +56,11 @@
                     </details>
                 @endforeach
             </section>
+            <details class="em-card alert-advanced" @if (array_filter($facets->advanced()) || session()->hasOldInput()) open @endif>
+                <summary>Advanced filters</summary>
+                <p>Only jobs with matching details qualify. Leave these fields blank to include jobs with missing information.</p>
+                <x-board.advanced-fields :facets="$facets" alert/>
+            </details>
             <section class="em-card em-fields">
                 <div class="em-row">
                     <flux:icon.bell class="size-5 text-[var(--action)]"/>
@@ -70,7 +75,7 @@
                 <flux:icon.magnifying-glass class="size-5"/>
                 <div class="em-main">
                     <strong role="status" x-text="status">Current matches</strong>
-                    <p>Only new matches trigger alerts. Sample listings and live searches are excluded.</p>
+                    <p>Only new matches trigger alerts. {{ \App\Support\DemoEnvironment::enabled() ? 'Direct sample jobs are included for testing. Live searches are excluded.' : 'Sample listings and live searches are excluded.' }}</p>
                 </div>
                 <button type="button" class="em-btn compact" x-show="retry" x-cloak @click="preview()">Retry preview</button>
             </div>

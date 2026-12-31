@@ -1,5 +1,5 @@
 @if ($listing->isSample())
-    <span class="em-badge draft">Sample</span>
+    <span class="em-badge draft">{{ $listing->acceptsOnSite() ? 'Sample · Quick Apply' : 'Sample' }}</span>
 @elseif ($listing->acceptsOnSite())
     <span class="em-badge published">Quick Apply</span>
 @elseif ($listing->link_checked_at)

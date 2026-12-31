@@ -12,7 +12,7 @@ final class ListingImpressionController
     public function __invoke(Request $request): Response
     {
         $data = $request->validate([
-            'source' => ['required', 'string', Rule::in(['search', 'company', 'directory', 'related', 'recommendations', 'saved'])],
+            'source' => ['required', 'string', Rule::in(['search', 'company', 'directory', 'related', 'recommendations', 'saved', 'comparison'])],
             'kind' => ['sometimes', Rule::in(['direct', 'partner'])],
             'ids' => ['required', 'array', 'list', 'max:30'],
             'ids.*' => ['integer', 'min:1', 'distinct'],
@@ -22,7 +22,7 @@ final class ListingImpressionController
         }
 
         $partner = ($data['kind'] ?? 'direct') === 'partner';
-        abort_if($partner && ! in_array($data['source'], ['search', 'recommendations', 'saved'], true), 422);
+        abort_if($partner && ! in_array($data['source'], ['search', 'recommendations', 'saved', 'comparison'], true), 422);
         ListingEvents::impressions($request, $data['ids'], $data['source'], $partner);
 
         return response()->noContent();

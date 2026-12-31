@@ -18,6 +18,7 @@ final class ListingEvents
         'directory' => 'Employer directory',
         'alerts' => 'Email alerts',
         'saved' => 'Saved jobs & tracker',
+        'comparison' => 'Job comparison',
         'related' => 'Related jobs',
         'direct' => 'Direct or unknown',
         'legacy' => 'Earlier activity',

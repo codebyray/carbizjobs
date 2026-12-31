@@ -18,6 +18,9 @@
                 @endif
                 <small>Saved {{ $item->created_at->format('M j, Y') }}</small>
             </div>
+            @if ($job && ! ($compact ?? false) && auth()->user()->can('jobs.view'))
+                <x-board.compare-button :job="$job" :kind="$kind" class="em-btn"/>
+            @endif
             @if ($job && ! ($compact ?? false) && auth()->user()->can('applications.own.view'))
                 <a class="em-btn" href="{{ route('candidate.applications.track', [$kind, $id]) }}">
                     <flux:icon.clipboard-document-list class="size-4"/> Track application

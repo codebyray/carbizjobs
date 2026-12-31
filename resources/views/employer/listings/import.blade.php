@@ -76,6 +76,7 @@
                         <p>Add a summary, description and benefits. Set is_confidential to yes to hide the company name and logo. Check the text and links for identifying details.</p>
                     </div>
                 </details>
+                @include('employer.listings.automotive-guide')
                 <p>We skip duplicates by title and location. You’ll review each draft before submitting it.</p>
             </div>
         </section>

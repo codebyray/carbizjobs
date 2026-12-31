@@ -20,7 +20,7 @@ class Job extends Component
         $direct = $job instanceof JobListing;
         $company = $direct ? $job->publicCompanyName() : $job->company_name;
         $logo = $direct && $job->publicLogoPath() ? $job->employer->logoUrl() : null;
-        $demo = $job->isSample();
+        $demo = $job->previewOnly();
         $location = $job->workplace === Workplace::Remote
             ? 'Remote · '.implode(', ', $job->eligible_states ?: ['U.S.'])
             : implode(', ', array_filter([$job->city, $job->state_code]));
@@ -30,6 +30,7 @@ class Job extends Component
             $this->preview => 'components.employer.preview',
             default => 'components.board.job',
         }, [
+            'fit' => $this->preview ? null : $job->automotive_match ?? null,
             'company' => $company,
             'companyUrl' => $direct && ! $job->is_confidential && ! $this->preview ? $job->employer->publicUrl() : null,
             'initials' => Str::of($company)->explode(' ')->take(2)->map(fn ($word) => Str::substr($word, 0, 1))->implode(''),

@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 final class JobSearch
 {
-    public const FILTERS = ['department', 'category', 'type', 'states', 'workplace', 'posted', 'pay'];
+    public const FILTERS = ['department', 'category', 'type', 'states', 'workplace', 'posted', 'pay', ...AutomotiveFilters::FIELDS];
 
     public static function boardRoute(array $filters): string
     {
@@ -89,6 +89,14 @@ final class JobSearch
                     ->orWhere('state_code', strtoupper($term))
                     ->orWhereHas('category', fn ($q) => $q->whereRaw("name LIKE ? ESCAPE '!'", [$like]));
                 if ($query->getModel() instanceof JobListing) {
+                    // Search the public details too, even when a credential or brand only appears in a list.
+                    foreach (AutomotiveDetails::LISTS as $column) {
+                        $query->orWhereRaw("lower($column) LIKE lower(?) ESCAPE '!'", [$like]);
+                    }
+                    if (strtolower($term) === 'ase') {
+                        $query->orWhereJsonLength('ase_certifications', '>', 0)
+                            ->orWhereJsonLength('preferred_ase_certifications', '>', 0);
+                    }
                     $query->orWhere(fn ($q) => $q->where('is_confidential', false)
                         ->whereHas('employer', fn ($q) => $q->whereRaw("name LIKE ? ESCAPE '!'", [$like])));
                 } else {

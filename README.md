@@ -268,7 +268,7 @@ The first publication ends onboarding, including for confidential listings. The 
 
 ## Free employer posting
 
-The free **Job templates** library at `/job-templates` on the app host is private to each verified employer with posting access. Start from a blank template, customize an automotive starter, or select **Save as template** on an eligible listing preview. **Use template** fills the new job form without creating a database draft. Check the title, category, employment type, summary, description, benefits and confidentiality setting. Select a company and enter the location, pay and application details for each opening. Saving or deleting a template leaves existing jobs unchanged.
+The free **Job templates** library at `/job-templates` on the app host is private to each verified employer with posting access. Start from a blank template, customize an automotive starter, or select **Save as template** on an eligible listing preview. **Use template** fills the new job form without creating a database draft. Check the title, category, employment type, summary, description, benefits, automotive details, pay basis and confidentiality setting. Select a company and enter the location, pay range and application details for each opening. Saving or deleting a template leaves existing jobs unchanged.
 
 Starter copy and optional benefit suggestions live in `config/job-templates.php`, keyed by job category slug. Starters require an active category, department and Full Time employment type. Benefits are only added when selected. Regular posting, review and publication rules still apply.
 
@@ -280,6 +280,14 @@ Run `php artisan storage:link` once on each local installation to serve uploaded
 - Provide a public application or job details URL. The confidential option hides the name and logo on the board. Review the text and destination link for identifying details.
 - Save and preview a draft. The preview opens the destination without recording a click. Submit for review at no charge. The 30-day term starts on publication.
 - Use `/dashboard` to filter by status, see outbound clicks, withdraw a pending job, or close a published job. Editing a rejected, expired or closed job returns it to draft. Resubmit it for review.
+
+### Automotive job details
+
+Expand **Automotive details** in the job or template editor. All fields are optional. Separate ASE certifications, manufacturer certifications, vehicle brands and specialties with commas. List each credential once, as required or preferred. Both types are searchable by keyword. The required certification filter checks only requirements. Enter zero years for roles open to beginners. Choose a shift and weekend expectations, enter guaranteed weekly hours and use **Pay** to add a flat rate or another compensation basis. Use whole dollars for annual tool and uniform allowances and a one-time sign-on bonus. Select yes or no for paid training, certification reimbursement and relocation assistance. A blank answer stays off the listing.
+
+Details appear in previews, public listings and the job description in structured data. Templates can save the pay basis, allowances and incentives. Each opening still needs its own wage range. Location drafts get independent copies. Existing listings keep their original details. Newly seeded demo technician roles include examples.
+
+The CSV download includes a technician example. Use the [automotive fields and values](docs/employer-feeds.md#automotive-fields) for CSV and employer feeds. CSV uses pipes within lists. Older files work unchanged.
 
 ### Post one role in several cities
 
@@ -559,7 +567,25 @@ Run `php artisan migrate` and `npm run build`. On the app host, open **Upgrade o
 
 Run `php artisan migrate`. Verified candidates can open **Recommended jobs** at `/recommendations` on the app host. The dashboard previews three openings. The full list shows up to 12 direct jobs followed by up to eight stored partner jobs. Both use public board visibility and duplicate rules. Recommendations make no provider requests and send no notifications.
 
-Location, radius, work arrangement and up to ten categories narrow the pool. Within each source group, named employers the candidate follows earn eight points. Matching any of the three most recently updated active job alerts earns four points. Matching an opted-in search earns four more. Sharing a category or ZIP with a visible job among the last 30 bookmarks earns three or two points respectively. Each reason counts once. Ties favor newer jobs. Without explicit filters, candidates with activity see only matching jobs. New candidates start with the latest openings.
+Location, radius, work arrangement and up to ten categories narrow the pool. Within each source group, named employers the candidate follows earn eight points. Matching any of the three most recently updated active job alerts earns four points. Matching an opted-in search earns four more. Sharing a category or ZIP with a visible job among the last 30 bookmarks earns three or two points respectively. Each reason counts once. Ties favor newer jobs. Without location, category or workplace filters, a personalized recommendation needs at least one positive signal. New candidates start with the latest openings.
+
+### Automotive matching
+
+Under **Recommended jobs → Job preferences**, candidates can enter experience, ASE and manufacturer credentials, brands, specialties, minimum guaranteed hours, pay structures, schedules, weekend availability and benefits. These private answers stay separate from public profiles, resumes, job alerts and applications. Clear an answer and save to stop using it. Match information appears only to the signed-in candidate, including when they open a public listing. Sharing its URL shares only the job.
+
+The dashboard and search cards show a count of matching details or **Review requirements**. Open a recommendation, job preview or listing to see the reasons. The count groups related details such as ASE credentials together. It does not predict hiring or determine eligibility. Requirements never block an application. Blank fields on either side contribute no points. Zero years is an explicit answer.
+
+| Comparison | Ranking effect |
+| --- | --- |
+| All listed required ASE credentials or all required manufacturer credentials | +5 for each group met, −5 if the candidate supplied that group and any required credential is absent |
+| Minimum experience | +3 when met, −4 when below the minimum |
+| Preferred ASE or manufacturer credentials, brands and specialties | +3 per group with at least one match |
+| Pay structure, shift, weekend pattern and guaranteed weekly hours | +2 per matching group |
+| Selected benefits or incentives | +1 for each confirmed benefit |
+
+Matching uses whole entries and ignores case for codes. `ASE A5` and `A5` are equivalent. A preferred credential never lowers a score. Stored partner listings can contribute pay structure when available. Public results retain their sort order and promotions. Only the candidate recommendation feed uses these points.
+
+For a local check, enter two years of experience, Ford, ASE A5 and day shift. Open the Denver **Automotive Technician** sample and confirm A6 appears under requirements to review. Add A6 to the saved preferences and reopen the listing to see both credentials matched.
 
 Saved, tracked and hidden jobs are excluded. **Not interested** hides a job for that candidate only. Undo it immediately or restore all hidden jobs in **Job preferences**. Search history is off by default. Opting in keeps the last three distinct submitted searches from the dashboard or public board. Clearing history or disabling it deletes the stored searches. Preferences and searches are encrypted with the application key. Tracking notes and labels are never used.
 
@@ -661,31 +687,72 @@ Verified candidates can bookmark public direct and imported listings and revisit
 
 Run `php artisan migrate` and configure the mail transport and public, app and admin URLs. Keep Horizon and the Laravel scheduler running. The scheduler checks for due alerts every minute. Use `php artisan jobs:alerts --dry-run` to count due alerts without queueing messages. The normal `jobs:alerts` command queues due checks and can send real mail. Use a local mail catcher during development.
 
-Instant alerts group new matches at the next minute check. Imports become eligible after they reach the board. Daily and weekly alerts accept a preferred local time in a US time zone. The first daily check uses the next occurrence of that time, and weekly checks begin on the same weekday next week. Leaving the time blank keeps automatic delivery one day or one week after creation. Changing the search or resuming resets the window. Only new matches trigger a notification. When email is enabled, the digest includes up to ten listings, direct jobs first. The full search opens on the board. Alerts use stored results from The Jobs API and USAJOBS without requesting fresh data. Live searches and demo listings are excluded. Enable `PARTNER_FEED_ALERTS=true` only for an approved feed that allows email distribution. Each signed unsubscribe link opens a confirmation page and pauses one alert.
+Instant alerts group new matches at the next minute check. Imports become eligible after they reach the board. Daily and weekly alerts accept a preferred local time in a US time zone. The first daily check uses the next occurrence of that time, and weekly checks begin on the same weekday next week. Leaving the time blank keeps automatic delivery one day or one week after creation. Changing the search or resuming resets the window. Only new matches trigger a notification. When email is enabled, the digest includes up to ten listings, direct jobs first. The full search opens on the board. Alerts use stored results from The Jobs API and USAJOBS without requesting fresh data. Live searches are excluded. Test environments also include direct sample jobs. Enable `PARTNER_FEED_ALERTS=true` only for an approved feed that allows email distribution. Each signed unsubscribe link opens a confirmation page and pauses one alert.
 
 Email verification, password resets and job alerts share the header, footer and mobile styles under `resources/views/vendor/mail/html`. Message content lives under `resources/views/mail`. Run `php artisan test --filter=JobAlertTest` and `php artisan test --filter=CandidateTest` to exercise rendering and delivery rules without sending mail. View alert activity under **Admin → Analytics → Job alerts**. See [notification operations](docs/notifications.md) for attribution limits.
 
-## Public board and local preview
+## Public board and test environments
 
-The homepage uses checkbox menus with draft selections. Apply commits the choices and Cancel discards them. Find jobs opens the full `/jobs` sidebar with the same search. Each active department has its own full board, such as `/jobs/department/sales`. Extra filters stay in the query string. Searches across multiple departments use `/jobs`. Multiple choices within a group match any selected value. Different groups narrow the results together. Counts include featured, direct and eligible partner jobs once, and exclude the options selected within the group being counted.
+The homepage uses checkbox menus with draft selections. Apply commits the choices and Cancel discards them. Find jobs opens the full `/jobs` sidebar with the same search. Each active department has its own full board, such as `/jobs/department/sales`. Extra filters stay in the query string. Searches across multiple departments use `/jobs`. Within a department, employment type, workplace or state filter, any selected option can match. Different groups narrow the results together. Counts include featured, direct and eligible partner jobs once, and exclude the options selected within the group being counted.
 
-Search terms match across job titles, summaries, descriptions, cities, state codes, categories and public employer names. Use the pay filter to find jobs with numeric pay or a minimum starting rate in the selected unit. Hourly and annual amounts are kept separate. URLs preserve search and filter choices, for example `/jobs?department=service,technicians&states=CA,CO`.
+Search terms match across job titles, summaries, descriptions, cities, state codes, categories and public employer names. Direct jobs also match required and preferred certifications, vehicle brands and specialties. Use the pay filter to find jobs with numeric pay or a minimum starting rate in the selected unit. Hourly and annual amounts are kept separate. URLs preserve search and filter choices, for example `/jobs?department=service,technicians&states=CA,CO`.
 
 ZIP codes and unambiguous cities use a 25-mile radius by default. Distance is straight-line between ZIP coordinates, using the mean ZIP position for a city. Nearest sorts by distance within each listing section before pagination. Jobs with a matching city and no ZIP follow the measured results. Choose Exact for the entered ZIP or city. Add a state to disambiguate cities. State searches include eligible remote jobs. The board rechecks visibility before recording a click and redirecting to the employer or provider.
 
-After seeding reference data and roles, opt in to sample data locally with these commands.
+### Advanced job filters
+
+Choose **More filters** on the homepage or jobs board. Apply updates the results and shareable URL. Reset clears the advanced selections when you apply, leaving the basic search intact. Use **Get alerts for this search** to carry the same criteria into the alert editor, live preview and subsequent deliveries.
+
+- Experience caps the years required. Selecting zero requires an explicit entry-level listing. Guaranteed weekly hours sets a minimum.
+- Jobs must list every selected certification type and benefit. Search for a specific credential such as A6 in the keyword field.
+- Each of pay structure, work schedule and weekend availability accepts any selected option within that group. A minimum hourly pay filter still excludes flat-rate jobs.
+- A missing detail cannot satisfy a selected requirement. Imported partner jobs can match a supplied pay structure. Live partner searches do not support these advanced criteria.
+
+On an existing local demo board, run `php artisan jobs:demo --details-only` to fill blank examples without refreshing dates, promotions or applications. Try `/jobs?experience=0&benefits=paid_training`, `/jobs?certifications=ase&hours=35` or `/jobs?weekends=none&benefits=sign_on_bonus`.
+
+### Comparing jobs
+
+Choose **Compare** on up to three live direct or stored partner listings. Start from results, a job preview or a listing page. Candidates can also choose from saved jobs and recommendations. Open **Compare jobs** in the selection bar to view `/jobs/compare`. On small screens swipe across the table. **Show differences only** hides matching details.
+
+Selections last for the current session. Removing or clearing them leaves bookmarks and applications intact. The board rechecks availability when selections change and when you open the table. It keeps confidential employers anonymous and shows personal matches only to the candidate.
+
+Use **Distance from** to change the starting ZIP or city for this comparison without editing search preferences. Distances use straight-line ZIP estimates even outside the original search radius. A dash indicates missing information. Save and apply use the existing candidate permissions and application options.
+
+### Automotive salary insights
+
+Open [Salary guide](/salaries) from the public footer or search results. Selecting a role and one state in search carries both into the guide. Visit `/salaries/automotive-technician` for a national role, append `/california` for a state and `/moreno-valley` for a qualifying city. The weekly calculator uses the rates and hours entered in the browser. It does not send or save them.
+
+- Each role, area and pay basis requires five distinct employer owner accounts. The same threshold controls public amounts, city pages and sitemap inclusion. Sparse role and state pages stay out of the index. Insufficient data never triggers an automatic substitution of US figures on local pages.
+- Current full-time direct listings must have a positive minimum and a maximum at least as large. Use equal values for fixed pay. Confidential, sample, partner, commission and base-plus-commission jobs are excluded. Remote jobs count nationally only.
+- Each owner contributes one set of medians across their distinct ranges. The guide shows the median low, high and midpoint across those owners. Hourly, flat-rate and annual pay stay separate. No conversion to annual earnings is assumed.
+- The employer listing preview excludes every company under the listing owner’s account. It compares the listing midpoint against the nearest qualifying city, state or national group for that role and pay basis. Public guides include all eligible owners, so figures may differ.
+- Ranges reflect live postings. An empty local database or a board containing only demo jobs will show the calculator and an explanation. Use the isolated fixtures in `tests/Feature/JobBoard/SalaryInsightsTest.php` and `tests/Browser/SalaryGuideTest.php` to exercise populated guides.
+
+### Testing applications and recruiting
+
+Set `APP_ENV` to `local`, `dev` or `staging` on an isolated test installation. These three values enable sample hiring and a small environment banner on the public site, authentication pages and both portals. Production and unknown environments show no banner and block sample applications. Automated tests retain their normal preview behavior unless they explicitly test one of the three environments.
+
+Use separate test databases, storage, queues and a mail catcher. The banner identifies the environment. Real outbound listings, notifications and configured integrations continue to work. Use fictional applicant information, test resumes and Stripe test keys. Refresh cached configuration and restart Horizon after changing environments.
+
+After seeding reference data and roles, run the following commands once on a new test installation. Existing samples and credentials work without reseeding.
 
 ```sh
 php artisan users:demo
 php artisan jobs:demo
 ```
 
-Open `storage/app/private/demo-logins.txt` for three verified accounts with generated passwords. Keep this file private. The preview employer owns 13 direct jobs including five featured and one highlighted. Four fictional partner jobs follow them. Sample application links are disabled. Running `jobs:demo` again refreshes the listings.
+Open `storage/app/private/demo-logins.txt` for three verified accounts with generated passwords. Keep this file private. The preview employer owns 13 direct jobs including five featured and one highlighted. Four fictional partner jobs follow them. Running `jobs:demo` again refreshes the listings. Refreshing preserves existing application history and the one-submission-per-candidate rule.
 
-Remove the examples in this order. Stop after the first command to retain the test accounts.
+1. Sign in as the candidate and open a direct sample on the board. Choose **Quick Apply**, add fictional experience or a test resume, review the consent options and submit. Use a different opening for each test scenario.
+2. Sign in as the employer in a separate browser profile. Open **Applicants**, review the application and choose **Add to pipeline**. Try an interview invitation, candidate reply, scheduling, feedback, offer and hiring. Normal ownership, plan limits, permissions, candidate consent and moderation checks still apply.
+3. For a second team member, run `php artisan users:demo --recruiter`. The separate employer login is saved in `storage/app/private/demo-recruiter.txt`. Invite `recruiter@carbizjobs.invalid` through **Hiring teams**, accept the invitation from that account, then assign a pipeline card. The recruiter can read an assigned application only if the candidate opted in.
+4. Direct samples participate in test alerts, employer reports and listing maintenance. They remain excluded from public indexing, outbound link checks and live payment processing. A fictional partner job opens a simulated application in the private tracker. Saving it never submits data to a partner or creates a direct application.
+
+To remove sample listings, use the first command below. The other commands remove the corresponding demo accounts. Only run these on disposable data. Deleting jobs can remove related recruiting records and deleting accounts can remove resumes and applications.
 
 ```sh
 php artisan jobs:demo --remove
+php artisan users:demo --recruiter --remove
 php artisan users:demo --remove
 ```
 

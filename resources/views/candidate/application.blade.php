@@ -28,6 +28,9 @@
             <fieldset class="em-card em-fields" @disabled(! $editable)>
                 <div>
                     <h2>Application details</h2>
+                    @if ($kind === 'partner' && $job?->isSample() && ! $job->previewOnly())
+                        <p class="mt-2 text-sm">Sample partner job. Save a simulated application in your tracker. No information goes to an outside employer.</p>
+                    @endif
                     <p class="mt-2 text-sm">Updates are private. Changing your status here won’t submit or withdraw an application.</p>
                 </div>
                 <div class="em-pair">

@@ -32,7 +32,7 @@ final class ListingHealthController
             ->when($input['import'] ?? null, fn ($q, $batch) => $q->where('listing_import_id', $batch))
             ->when($input['q'] ?? null, fn ($q, $term) => $q->where(fn ($q) => $q->whereLike('title', "%$term%")
                 ->orWhereLike('city', "%$term%")->orWhereLike('state_code', "%$term%")));
-        $live = (clone $base)->discoverable();
+        $live = (clone $base)->visible()->forHiring();
         $queries = [
             'broken' => (clone $live)->where('link_health', 'broken'),
             'stale' => ListingMaintenance::needingConfirmation(clone $live),

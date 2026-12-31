@@ -4,6 +4,7 @@
         @include('partials.head', ['useAppearance' => false])
     </head>
     <body class="auth-page antialiased">
+        <x-environment-banner/>
         <aside class="auth-panel">
             <img class="auth-photo" loading="lazy" decoding="async" src="{{ asset('images/automotive.webp') }}" alt="">
             <a href="{{ route('home') }}" class="relative">

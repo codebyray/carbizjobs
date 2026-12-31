@@ -6,6 +6,7 @@ use App\Enums\Workplace;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\ListingView;
+use App\Services\AutomotiveMatch;
 use App\Support\JobDirectory;
 use App\Support\JobPosting;
 use Illuminate\Contracts\View\View;
@@ -32,6 +33,7 @@ final class JobPageController
         if ($direct && $request->user()?->can(['candidate-portal', 'applications.own.view'])) {
             $query->withExists(['submissions as has_applied' => fn ($q) => $q->where('user_id', $request->user()->id)]);
         }
+        AutomotiveMatch::onBoard($request->user(), $query);
         $job = $query->with('employmentType')->findOrFail($id);
         if ($slug !== $job->publicSlug() || (string) $request->route('id') !== (string) $id) {
             return redirect()->to($job->publicUrl(), 301);

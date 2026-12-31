@@ -1,5 +1,6 @@
 @php
     $title = $listing->exists ? 'Edit job' : 'Post a job';
+    $method = old('link_type', $listing->acceptsOnSite() ? 'onsite' : $listing->link_type->value);
     $quality = App\Support\EmployerQuality::listing($listing);
     $selectedCompany = old('employer_id', $listing->employer_id ?? request()->integer('company'));
     $selectedStates = (array) old('eligible_states', session()->hasOldInput() ? [] : $listing->eligible_states);
@@ -92,14 +93,7 @@
                 @if ($guided)
                     <p class="setup-tip">A pay range helps candidates find the job using pay filters. Choose the pay basis before entering dollar amounts. You can skip this step.</p>
                 @endif
-                <label>Pay basis
-                    <select name="pay_basis">
-                        <option value="">Select a pay basis</option>
-                        @foreach (\App\Enums\PayBasis::cases() as $basis)
-                            <option value="{{ $basis->value }}" @selected(old('pay_basis', $listing->pay_basis?->value) === $basis->value)>{{ ucfirst(str_replace('_', ' ', $basis->value)) }}</option>
-                        @endforeach
-                    </select>
-                </label>
+                @include('employer.listings.pay-basis')
                 <div class="em-pair">
                     @foreach (['minimum' => $listing->pay_min_cents, 'maximum' => $listing->pay_max_cents] as $name => $cents)
                         <label>{{ ucfirst($name) }} ($)<input type="number" min="0" step="0.01" max="9999999.99" name="{{ $name }}" value="{{ old($name, $cents === null ? '' : $cents / 100) }}"></label>
@@ -107,7 +101,7 @@
                 </div>
                 <label>Pay notes<input name="pay_notes" maxlength="255" placeholder="Bonuses, commissions or incentives" value="{{ old('pay_notes', $listing->pay_notes) }}"></label>
             </section>
-            <section id="destination" class="em-card em-fields" x-data="{ method: @js(old('link_type', $listing->link_type->value)) }">
+            <section id="destination" class="em-card em-fields" x-data="{ method: @js($method) }">
                 <h2>How should candidates apply?</h2>
                 @if ($guided)
                     <p class="setup-tip">Choose Quick Apply to receive applications in your dashboard, or send candidates to the exact posting on your careers site. Saving a draft won’t publish the job.</p>
@@ -115,8 +109,8 @@
                 <label>Application method
                     <select name="link_type" required x-model="method">
                         <option value="apply">External application form</option>
-                        <option value="details" @selected(old('link_type', $listing->link_type->value) === 'details')>External job details page</option>
-                        <option value="onsite" @selected(old('link_type', $listing->link_type->value) === 'onsite')>Accept applications on Car Business Jobs (Quick Apply)</option>
+                        <option value="details" @selected($method === 'details')>External job details page</option>
+                        <option value="onsite" @selected($method === 'onsite')>Accept applications on Car Business Jobs (Quick Apply)</option>
                     </select>
                 </label>
                 <fieldset x-cloak x-show="method === 'onsite'" :disabled="method !== 'onsite'" class="apply-prompts">
@@ -131,7 +125,7 @@
                         </label>
                     @endfor
                 </fieldset>
-                <label x-show="method !== 'onsite'">Web address<input type="url" name="apply_url" :disabled="method === 'onsite'" :required="method !== 'onsite'" maxlength="4096" placeholder="https://example.com/careers/technician" value="{{ old('apply_url', $listing->apply_url) }}">
+                <label x-show="method !== 'onsite'">Web address<input type="url" name="apply_url" :disabled="method === 'onsite'" :required="method !== 'onsite'" maxlength="4096" placeholder="https://example.com/careers/technician" value="{{ old('apply_url', $listing->isSample() ? '' : $listing->apply_url) }}">
                     <small>Use a public link to this specific job. It opens in a new tab.</small>
                 </label>
             </section>

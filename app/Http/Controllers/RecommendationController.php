@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\ExternalJob;
 use App\Models\JobListing;
+use App\Services\AutomotiveMatch;
 use App\Services\JobRecommendations;
 use App\Services\RecommendationHistory;
+use App\Support\AutomotiveDetails;
 use App\Support\JobFacets;
 use App\Support\JobLocation;
 use App\Support\JobSearch;
@@ -14,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 final class RecommendationController
 {
@@ -44,7 +47,9 @@ final class RecommendationController
     public function update(Request $request): RedirectResponse
     {
         $facets = new JobFacets([]);
+        $request->merge(AutomotiveDetails::input($request->only(AutomotiveMatch::DETAILS)));
         $data = $request->validate([
+            ...AutomotiveMatch::rules(),
             'location' => ['nullable', 'string', 'max:100'],
             'radius' => ['nullable', 'integer', Rule::in(JobLocation::DISTANCES)],
             'categories' => ['sometimes', 'array', 'list', 'max:10'],
@@ -54,14 +59,21 @@ final class RecommendationController
         ]);
 
         $data['use_history'] = $request->boolean('use_history');
-        DB::transaction(function () use ($request, $data) {
+        $saved = DB::transaction(function () use ($request, $data) {
             $user = $request->user()->newQuery()->lockForUpdate()->findOrFail($request->user()->id);
             $user->recommendation_preferences = $data;
+            // JSON escaping and encryption can expand long, non-ASCII lists beyond a MySQL TEXT column.
+            if (strlen($user->getAttributes()['recommendation_preferences']) > 65535) {
+                throw ValidationException::withMessages(['preferences' => 'Please shorten the lists in your automotive experience.']);
+            }
             if (! $data['use_history']) {
                 $user->recommendation_searches = null;
             }
             $user->save();
+
+            return $user;
         });
+        $request->user()->setRawAttributes($saved->getAttributes(), sync: true);
 
         return to_route('candidate.recommendations.index')->with('notice', 'Recommendation preferences saved.');
     }

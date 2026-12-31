@@ -25,6 +25,8 @@ final class JobLocation
 
     private ?Builder $nearby = null;
 
+    private ?Builder $distances = null;
+
     private ?array $nearbyCodes = null;
 
     private ?Builder $places = null;
@@ -108,6 +110,17 @@ final class JobLocation
     public function hasDistance(): bool
     {
         return $this->nearby !== null;
+    }
+
+    // A comparison uses the same origin as search, without limiting the selected jobs to a radius.
+    public function distancesFor(array $zips): array
+    {
+        if (! $this->distances || ! $zips) {
+            return [];
+        }
+
+        return (clone $this->distances)->whereIn('code', $zips)
+            ->whereNotNull('latitude')->whereNotNull('longitude')->get()->pluck('distance_miles', 'code')->all();
     }
 
     public function apply(Builder $jobs): void
@@ -215,11 +228,13 @@ final class JobLocation
         $cosLat = cos(deg2rad($lat));
         $width = rad2deg(asin(sin($angle) / $cosLat));
 
-        return ZipCode::select('code')->selectRaw(
+        $this->distances = ZipCode::select('code')->selectRaw(
             '? * ASIN(SQRT(POWER(SIN(RADIANS(latitude - ?) / 2), 2)
                 + ? * COS(RADIANS(latitude)) * POWER(SIN(RADIANS(longitude - ?) / 2), 2))) AS distance_miles',
             [2 * self::EARTH_MILES, $lat, $cosLat, $lng]
-        )->whereBetween('latitude', [$lat - $delta, $lat + $delta])
+        );
+
+        return (clone $this->distances)->whereBetween('latitude', [$lat - $delta, $lat + $delta])
             ->whereBetween('longitude', [$lng - $width, $lng + $width]);
     }
 }

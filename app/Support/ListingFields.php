@@ -65,6 +65,8 @@ final class ListingFields
             'summary' => ['nullable', 'string', 'max:500'],
             'description' => ['nullable', 'string', 'max:15000'],
             'benefits' => ['nullable', 'string', 'max:1500'],
+            'pay_basis' => ['nullable', Rule::enum(PayBasis::class)],
+            ...AutomotiveDetails::rules(),
             'is_confidential' => ['sometimes', 'boolean'],
         ];
     }

@@ -29,7 +29,7 @@ final class SendReminders extends Command
                 ->whereHas('employer', fn ($q) => $q->where('status', EmployerStatus::Active))
                 ->where('expires_at', '>', $now->addDays($days - 1))->where('expires_at', '<=', $now->addDays($days))
                 ->with('employer.user')->eachById(function (JobListing $job) use ($days, $title, $preview, &$count) {
-                    if ($job->isSample()) {
+                    if ($job->previewOnly()) {
                         return;
                     }
                     $message = $job->title.($days ? ' closes on '.$job->expires_at->format('M j, Y · g:i A T').'.' : ' is no longer on the board. Still hiring? Renew for another '.JobListing::termDays().' days free.');
@@ -54,7 +54,7 @@ final class SendReminders extends Command
                 ->whereNull('cancelled_at')->whereNotNull('paid_at'))
             ->with(['order.user', 'order.jobListing'])->eachById(function (JobPromotion $promo) use ($preview, &$count) {
                 $order = $promo->order;
-                if (! $order->jobListing || $order->jobListing->isSample()) {
+                if (! $order->jobListing || $order->jobListing->previewOnly()) {
                     return;
                 }
                 if ($preview || NoticeCenter::send($order->user, NoticeTopic::Upgrades, 'Paid placement ended',

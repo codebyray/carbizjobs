@@ -24,6 +24,7 @@
                 @if ($job->source->isAffiliate()) <span class="paid-label">Sponsored</span> @endif
             @endif
         </div>
+        @if ($fit)<x-job-match :fit="$fit" compact/>@endif
     </div>
     <div class="job-place"><flux:icon.map-pin/> <span>{{ $location }}
         @if ($job->distance_miles !== null)
@@ -35,7 +36,10 @@
         @if ($job->workplace === \App\Enums\Workplace::Hybrid) <span>Hybrid</span> @endif
         @if ($pay) <span class="job-pay">{{ $pay }}</span> @endif
     </div>
-    <time datetime="{{ $job->published_at->toAtomString() }}" title="{{ $job->published_at->format('M j, Y') }}">{{ $posted }}</time>
+    <div class="job-quick-actions">
+        <time datetime="{{ $job->published_at->toAtomString() }}" title="{{ $job->published_at->format('M j, Y') }}">{{ $posted }}</time>
+        <x-board.compare-button :job="$job" :kind="$kind"/>
+    </div>
     @if (isset($job->is_saved) && auth()->user()->can($job->is_saved ? 'jobs.saved.delete' : 'jobs.saved.create'))
         <button type="button" class="job-save" aria-pressed="{{ $job->is_saved ? 'true' : 'false' }}"
             aria-label="{{ $saveLabel }} · {{ $job->title }}"
@@ -63,6 +67,7 @@
                         <flux:icon.clipboard-document-list class="size-4"/> Track application
                     </a>
                 @endif
+                <x-board.compare-button :job="$job" :kind="$kind" class="job-action"/>
                 <x-board.report-link :job="$job" :kind="$kind"/>
             </div>
         </div>

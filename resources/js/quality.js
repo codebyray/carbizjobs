@@ -33,6 +33,9 @@ document.addEventListener('alpine:init', () => {
                             && Array.from(additional).every(input => /^\d{5}$/.test(input.value)));
                     case 'pay':
                         return !!value('pay_basis') && Math.max(Number(value('minimum')), Number(value('maximum'))) > 0;
+                    case 'benefits':
+                        return !!value(key) || ['paid_training', 'certification_reimbursement', 'relocation_assistance'].some(name => value(name) === '1')
+                            || ['tool_allowance', 'uniform_allowance', 'sign_on_bonus'].some(name => Number(value(name)) > 0);
                     case 'logo':
                     case 'cover':
                         return !!value(key) || (check.done && !fields.namedItem('remove_' + key)?.checked);

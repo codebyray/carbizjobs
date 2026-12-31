@@ -17,7 +17,7 @@
                 <div class="min-w-0">
                     <h3 class="font-bold">{{ $template->name }}</h3>
                     <p class="text-sm">{{ $template->title }} · Updated {{ $template->updated_at->diffForHumans() }}</p>
-                    @if ($template->summary || $template->description || $template->benefits)
+                    @if ($template->summary || $template->description || $template->benefits || \App\Support\AutomotiveDetails::facts($template))
                         <details class="mt-2 max-w-prose text-sm">
                             <summary class="em-link cursor-pointer">Preview details</summary>
                             @if ($template->summary)
@@ -26,6 +26,7 @@
                             @if ($template->description)
                                 <p class="mt-3 whitespace-pre-line">{{ $template->description }}</p>
                             @endif
+                            <x-board.automotive-details :job="$template"/>
                             @if ($template->benefits)
                                 <p class="mt-3 whitespace-pre-line"><strong>Benefits</strong><br>{{ $template->benefits }}</p>
                             @endif

@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 @import "./board.css";
+@import "./comparison.css";
 @import "./regions.css";
+@import "./salaries.css";
 @import "./company.css";
 @import "./listing.css";
 @import "./company-directory.css";
@@ -41,6 +43,7 @@
 @import "./controls.css";
 @import "./feedback.css";
 @import "./theme.css";
+@import "./environment.css";
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

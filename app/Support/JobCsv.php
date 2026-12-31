@@ -15,6 +15,7 @@ final class JobCsv
     public const OPTIONAL = [
         'zip_code', 'apply_url', 'summary', 'description', 'benefits', 'eligible_states',
         'pay_basis', 'minimum', 'maximum', 'pay_notes', 'is_confidential', 'application_questions',
+        ...AutomotiveDetails::FIELDS,
     ];
 
     public static function sample(): StreamedResponse
@@ -23,10 +24,12 @@ final class JobCsv
             [...self::REQUIRED, ...self::OPTIONAL],
             ['Automotive Technician', 'Automotive Technician', 'Full Time', 'onsite', 'apply', '92555',
                 'https://example.com/jobs/technician', 'Inspect and repair vehicles in our service department.',
-                'Diagnose concerns, complete repairs and document results.', 'Paid training', '', 'hourly', '25', '38.50', '', 'no', ''],
+                'Diagnose concerns, complete repairs and document results.', 'Paid training', '', 'flat_rate', '25', '38.50', '', 'no', '',
+                'A5|A6', '', 'Ford|Lincoln', 'Brakes|Diagnostics', 'L1', '', '2', '35', 'day', 'rotating',
+                '600', '250', '2000', 'yes', 'yes', 'no'],
             ['BDC Representative', 'Business Development', 'Part Time', 'remote', 'quick_apply', '', '',
                 'Schedule customer appointments and follow up on inquiries.', '', '', 'CA|AZ', 'hourly', '22', '26', '', 'no',
-                'Which shifts are you available to work?'],
+                'Which shifts are you available to work?', ...array_fill(0, count(AutomotiveDetails::FIELDS), '')],
         ]);
     }
 

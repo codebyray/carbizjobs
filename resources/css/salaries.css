@@ -1,0 +1,39 @@
+.salary-search {
+    display: grid; grid-template-columns: 1.2fr 1fr auto; gap: 14px; align-items: end;
+    max-width: 770px; padding: 16px; background: white; color: var(--ink); border-radius: 15px;
+}
+.salary-search label, .salary-plans label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; min-width: 0 }
+.salary-search select { width: 100% }
+.salary-title, .salary-calc h2, .salary-ranges dl div { display: flex; align-items: center; gap: 9px; flex-wrap: wrap }
+.salary-title { justify-content: space-between; margin-bottom: 15px }
+.salary-title a, .salary-national { color: #0469c2; font-weight: 650; font-size: 15px }
+.salary-national { display: inline-block; margin-top: 15px }
+.salary-ranges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 14px }
+.salary-ranges article { padding: 18px }
+.salary-ranges h3, .salary-plans legend { font-size: 17px; font-weight: 700 }
+.salary-ranges article > strong, .salary-plans output {
+    display: block; margin-top: 12px; color: #087051; font-size: 23px; font-weight: 700; letter-spacing: -.03em;
+}
+.salary-ranges dl { border-top: 1px solid var(--line); margin-top: 15px; padding-top: 8px }
+.salary-ranges dl div { justify-content: space-between; margin-top: 6px }
+.salary-ranges dd { font-weight: 650 }
+.salary-ranges article > span, .salary-ranges dt, .salary-plans small { color: var(--muted); font-size: 14px }
+.salary-calc svg { color: var(--blue) }
+.salary-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-block: 20px 14px }
+.salary-plans fieldset { min-width: 0; padding: 16px; border-radius: 12px; background: #f1f6fc }
+.salary-plans legend { float: left; width: 100%; margin-bottom: 12px }
+.salary-plans label { clear: both; margin-top: 10px }
+.salary-plans input {
+    width: 100%; min-width: 0; height: 44px; font-size: 16px; border-radius: 9px;
+    font-weight: 500; border: 1px solid var(--line); background: white; padding-inline: 10px;
+}
+.salary-plans input:focus { outline: 2px solid var(--blue) }
+.salaries .salary-result { color: var(--ink); font-weight: 650 }
+.salaries time { display: block; margin-top: 14px }
+@media (max-width: 650px) {
+    .salary-search { grid-template-columns: minmax(0, 1fr); gap: 10px }
+    .salary-plans { gap: 8px }
+    .salary-plans fieldset { padding: 10px }
+    .salary-plans label { font-size: 13px }
+    .salary-plans output { font-size: 19px }
+}

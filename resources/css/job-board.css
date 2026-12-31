@@ -1,6 +1,7 @@
 /* The search pages use Flux icons, shared forms and toasts, without the portal UI kit. */
 @import 'tailwindcss' source(none);
 @import './board.css';
+@import './comparison.css';
 @import './company.css';
 @import './listing.css';
 @import './employer.css';
@@ -8,6 +9,7 @@
 @import './controls.css';
 @import './feedback.css';
 @import './theme.css';
+@import "./environment.css";
 
 @source '../views/welcome.blade.php';
 @source '../views/livewire/job-board.blade.php';

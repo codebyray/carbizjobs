@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 final class JobFacets
 {
-    public const MULTI = ['department', 'type', 'workplace', 'states'];
+    public const MULTI = ['department', 'type', 'workplace', 'states', ...AutomotiveFilters::MULTI];
 
     public const PAY = [
         'listed' => 'Pay disclosed',
@@ -52,6 +52,7 @@ final class JobFacets
             'states' => $data['states'],
             'category' => $data['categories'],
             'pay' => self::PAY,
+            ...AutomotiveFilters::options(),
             'posted' => [1 => 'Last 24 hours', 7 => 'Last 7 days', 30 => 'Last 30 days'],
         ];
 
@@ -81,6 +82,11 @@ final class JobFacets
         }
     }
 
+    public function advanced(): array
+    {
+        return array_intersect_key($this->selected, array_flip(AutomotiveFilters::FIELDS));
+    }
+
     public function apply(Builder $jobs, bool $counts = true): void
     {
         $filters = $this->selected;
@@ -99,7 +105,9 @@ final class JobFacets
             }
         }
 
-        // Count each source once before narrowing the multiple-choice groups.
+        AutomotiveFilters::apply($jobs, $this->advanced());
+
+        // Count each source once before narrowing groups with alternative counts.
         if ($counts) {
             $this->countOptions(clone $jobs);
         }

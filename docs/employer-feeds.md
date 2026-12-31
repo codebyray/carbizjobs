@@ -17,6 +17,26 @@ Use the [partner JSON and XML examples](partner-feeds.md#example-response) or ex
 - Optional fields include `summary`, `description` (up to 15,000 bytes), `pay_basis`, `pay_min_cents`, `pay_max_cents` and `link_type` (`apply` or `details`). Applications go to the employer's website. Use the regular job form for Quick Apply.
 - Remove a closed job from the snapshot or include a row such as `{"id":"service-12","status":"closed"}`. Include explicit closures in the count. Future or expired positions are excluded. **An explicit complete snapshot with zero rows closes all published and pending jobs managed by this feed.** Return an error if a full export cannot be produced.
 
+## Automotive fields
+
+These optional keys are shared by employer feeds and the CSV importer. Send each key directly on the job record. Use an array of strings in JSON or separate items with `|` in XML and CSV. Each list accepts up to 20 distinct items with at most 80 characters each. Avoid commas, pipes, markup and control characters within an item.
+
+| Field | Values |
+| --- | --- |
+| `ase_certifications`, `manufacturer_certifications` | Required credentials, for example `A5|A6` or `Ford Senior Master` |
+| `preferred_ase_certifications`, `preferred_manufacturer_certifications` | Optional credentials. Keep each credential in just one list per certification type. |
+| `vehicle_brands`, `specialties` | For example `Ford|Lincoln` and `Diesel|Diagnostics` |
+| `experience_years` | Minimum whole years from 0 to 60. Zero means no experience required. |
+| `guaranteed_hours` | Whole hours guaranteed per week from 1 to 168 |
+| `work_schedule` | `day`, `evening`, `night`, `rotating`, `flexible` or `four_tens` |
+| `weekends` | `none`, `occasional`, `rotating`, `saturday`, `sunday` or `required` |
+| `tool_allowance`, `uniform_allowance`, `sign_on_bonus` | Whole US dollars from 1 to 9,999,999. Allowances are annual and the bonus is one-time. |
+| `paid_training`, `certification_reimbursement`, `relocation_assistance` | JSON booleans or `yes` and `no`. Omit unknown values. |
+
+Use `pay_basis` of `flat_rate` for flat-rate pay. The wage fields in feeds remain in cents. CSV wage columns use dollars. Incentives are separate from wages.
+
+For example, use `"vehicle_brands": ["Ford", "Lincoln"]` in JSON or `<vehicle_brands>Ford|Lincoln</vehicle_brands>` in XML. Omitting a previously supplied field clears it on the next successful full sync. An invalid automotive field rejects the snapshot and preserves current listings. In a CSV, only the affected row is skipped.
+
 ## Review and maintenance
 
 Imported openings appear on the employer dashboard as direct listings. New and changed jobs follow **Review new submissions before publication**. When review is required, a changed job leaves the board until approved, ending any active paid placement. A correction to a rejected job always returns to staff. Unchanged jobs keep their status. Turning posting off blocks new jobs and updates while still allowing closures.

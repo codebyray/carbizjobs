@@ -14,6 +14,7 @@
     @livewireStyles
 </head>
 <body class="board antialiased">
+    <x-environment-banner/>
     {{-- The Livewire board renders this same header with its current search filters. --}}
     @unless ($livewireBoard)
         {{ $skipLink ?? '' }}
@@ -23,6 +24,9 @@
     @unless ($livewireBoard)
         <x-board.footer/>
     @endunless
+    @if ($livewireBoard || request()->routeIs('jobs.listing', 'jobs.partner'))
+        <x-board.compare-tray/>
+    @endif
     <x-board.feedback/>
     <x-board.toasts/>
     @livewireScripts

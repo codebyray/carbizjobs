@@ -22,12 +22,20 @@
             @endunless
         </div>
     </div>
-    <div class="match-reasons">
-        <flux:icon.sparkles class="size-4 shrink-0"/>
-        {{ implode(' · ', array_slice($job->match_reasons, 0, $compact ? 1 : 3)) }}
+    <div class="match-summary">
+        @if ($job->automotive_match)
+            <x-job-match :fit="$job->automotive_match" :compact="$compact"/>
+        @endif
+        @if ($job->match_reasons && (! $compact || ! $job->automotive_match))
+            <div class="match-reasons">
+                <flux:icon.sparkles class="size-4 shrink-0"/>
+                {{ implode(' · ', array_slice($job->match_reasons, 0, $compact ? 1 : 3)) }}
+            </div>
+        @endif
     </div>
     @unless ($compact)
         <div class="em-row">
+            <x-board.compare-button :job="$job" :kind="$target[0]" class="em-btn"/>
             @if (auth()->user()->can(['jobs.saved.view', 'jobs.saved.create']))
                 <form method="POST" action="{{ route('candidate.bookmark', $target) }}">
                     @csrf @method('PUT')

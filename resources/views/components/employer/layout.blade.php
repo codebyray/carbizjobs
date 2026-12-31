@@ -11,6 +11,10 @@
             </div>
         @endif
         {{ $slot }}
+        @if (request()->routeIs('candidate.saved', 'candidate.recommendations.index') && auth()->user()->can(['candidate-portal', 'jobs.view']))
+            <x-board.compare-tray/>
+            <x-board.toasts templates-only/>
+        @endif
         @if (request()->routeIs('referrals.*', 'employer.feeds.*', 'admin.employer-feeds.*', 'employer.imports.*', 'employer.templates.*', 'candidate.alerts.index', 'messages.*', 'interviews.*', 'offers.*', 'candidate.contacts.*', 'employer.contacts.*', 'employer.pipeline.*', 'employer.applicants.*', 'employer.teams.*', 'employer.shortlists.*', 'employer.search.*', 'candidate.profile.*', 'candidate.submissions.*', 'candidate.resumes.*', 'employer.listings.health', 'employer.listings.show', 'employer.companies.index', 'employer.plan') || (request()->routeIs('admin.*') && ! request()->routeIs('admin.users.show', 'admin.users.index', 'admin.users.security')))
             <x-admin.confirm-action>
                 @if (request()->routeIs('admin.founding.index'))

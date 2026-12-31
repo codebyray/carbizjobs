@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Employer;
 use App\Models\JobListing;
+use App\Support\AutomotiveDetails;
 use App\Support\JobIdentity;
 use App\Support\ListingFields;
 use Illuminate\Support\Facades\Validator;
@@ -128,7 +129,7 @@ final class ListingImportReview
         $row['application_questions'] = filled($row['application_questions'] ?? null)
             ? array_map('trim', explode('|', $row['application_questions'], JobListing::MAX_QUESTIONS + 1)) : [];
 
-        return $row;
+        return array_replace($row, AutomotiveDetails::input($row, '|'));
     }
 
     public function report(): array

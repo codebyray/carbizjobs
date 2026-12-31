@@ -42,13 +42,13 @@ final class BulkListings
             return [];
         }
         $status = $job->effectiveStatus();
-        $live = $status === ListingStatus::Published && $job->employer->status === EmployerStatus::Active && ! $job->isSample();
+        $live = $status === ListingStatus::Published && $job->employer->status === EmployerStatus::Active && ! $job->previewOnly();
         $manage = $owner->can('jobs.own.update');
         $direct = ! $job->employer_feed_id;
 
         return array_keys(array_filter([
             'submit' => $owner->can('submit', $job),
-            'renew' => ! $job->isSample() && $owner->can('renew', $job),
+            'renew' => ! $job->previewOnly() && $owner->can('renew', $job),
             'confirm' => $direct && $live && $manage,
             'enable' => $direct && $live && $manage && ! $job->auto_renew && $owner->can('jobs.own.submit')
                 && PlatformSetting::option('posting') && $job->link_health !== 'broken',

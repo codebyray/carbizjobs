@@ -15,15 +15,17 @@ use App\Models\JobOrder;
 use App\Models\JobSource;
 use App\Models\User;
 use App\Models\ZipCode;
+use App\Support\AutomotiveDetails;
+use App\Support\DemoEnvironment;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class DemoJobs extends Command
 {
-    protected $signature = 'jobs:demo {--remove : Remove only the local preview data} {--profiles-only : Fill missing example company details without refreshing jobs}';
+    protected $signature = 'jobs:demo {--remove : Remove only the sample job data} {--details-only : Add automotive details to blank demo jobs without refreshing them} {--profiles-only : Fill missing example company details without refreshing jobs}';
 
-    protected $description = 'Load or remove the local job board examples';
+    protected $description = 'Load or remove the sample job board listings';
 
     public const OWNER = 'preview@carbizjobs.invalid';
 
@@ -50,12 +52,45 @@ class DemoJobs extends Command
         ['Title Clerk', 'Southbank Motors', '37201', 'title-registration', 20, 27, 'external'],
     ];
 
+    private const DETAILS = [
+        'automotive-technician' => [
+            'ase_certifications' => ['A5', 'A6'], 'experience_years' => 2, 'guaranteed_hours' => 35,
+            'vehicle_brands' => ['Ford', 'Lincoln'], 'specialties' => ['Brakes', 'Electrical diagnostics'],
+            'work_schedule' => 'day', 'weekends' => 'rotating', 'tool_allowance' => 600,
+            'paid_training' => true, 'certification_reimbursement' => true, 'sign_on_bonus' => 2000,
+        ],
+        'service-advisor' => [
+            'experience_years' => 1, 'work_schedule' => 'day', 'weekends' => 'saturday',
+            'manufacturer_certifications' => ['Toyota Certified Service Advisor'], 'vehicle_brands' => ['Toyota'],
+            'relocation_assistance' => true, 'paid_training' => true,
+        ],
+        'body-repair' => [
+            'experience_years' => 3, 'guaranteed_hours' => 40, 'work_schedule' => 'four_tens',
+            'weekends' => 'none', 'specialties' => ['Collision repair', 'Refinishing'],
+            'tool_allowance' => 800, 'sign_on_bonus' => 3000, 'relocation_assistance' => true,
+        ],
+        'detailing' => [
+            'experience_years' => 0, 'guaranteed_hours' => 20, 'work_schedule' => 'evening',
+            'weekends' => 'occasional', 'uniform_allowance' => 150, 'paid_training' => true,
+        ],
+        'customer-relations' => [
+            'experience_years' => 0, 'work_schedule' => 'flexible', 'weekends' => 'none', 'paid_training' => true,
+        ],
+    ];
+
     public function handle(): int
     {
-        if (! app()->environment(['local', 'testing'])) {
-            $this->error('Demo jobs are only available locally and in tests.');
+        if (! DemoEnvironment::enabled() && ! app()->environment('testing')) {
+            $this->error('Demo jobs are only available in local, dev, staging and tests.');
 
             return self::FAILURE;
+        }
+
+        if ($this->option('details-only')) {
+            $count = DB::transaction(fn () => $this->fillDetails());
+            $this->info("Added automotive details to $count sample listings.");
+
+            return self::SUCCESS;
         }
 
         DB::transaction(function (): void {
@@ -69,9 +104,30 @@ class DemoJobs extends Command
             }
         });
 
-        $this->info($this->option('remove') ? 'Removed local examples.' : 'Loaded local examples.');
+        $this->info($this->option('remove') ? 'Removed sample listings.' : 'Loaded sample listings.');
 
         return self::SUCCESS;
+    }
+
+    private function fillDetails(): int
+    {
+        $count = 0;
+        foreach (self::JOBS as [$title, $company, , $category, , , $placement]) {
+            if ($placement === 'external' || ! isset(self::DETAILS[$category])) {
+                continue;
+            }
+            $key = 'cbj-example-'.Str::slug($company.' '.$title);
+            $job = JobListing::whereSlug($key)->where('apply_url', 'https://carbizjobs.invalid/'.$key)
+                ->where('title', $title)->whereHas('employer.user', fn ($user) => $user->whereEmail(self::OWNER))
+                ->whereNull(AutomotiveDetails::FIELDS)->lockForUpdate()->first();
+            if ($job) {
+                $job->timestamps = false;
+                $job->fill(self::DETAILS[$category])->saveQuietly();
+                $count++;
+            }
+        }
+
+        return $count;
     }
 
     private function seedSamples(): void
@@ -126,6 +182,9 @@ class DemoJobs extends Command
                 'logo_path' => is_file(public_path('images/demo/'.$slug.'.svg')) ? 'demo/'.$slug.'.svg' : null,
             ]));
             $job = $employer->jobListings()->whereSlug($key)->first() ?? new JobListing;
+            if (! $job->exists) {
+                $job->fill(self::DETAILS[$category] ?? []);
+            }
             $employer->jobListings()->save($job->forceFill($attributes + ['slug' => $key, 'status' => ListingStatus::Published]));
 
             if ($placement !== 'standard') {

@@ -1,3 +1,4 @@
+import './job-comparison';
 import './impressions';
 import './job-report';
 import './feedback';
@@ -59,6 +60,34 @@ document.addEventListener('alpine:init', () => {
         apply() {
             this.$wire.$set(field, this.draft.join(','));
             if (!inline) this.close();
+        },
+    }));
+
+    Alpine.data('advancedFilters', () => ({
+        openFilters() {
+            this.setFields(false);
+            this.$refs.advanced.showModal();
+            this.$refs.advanced.querySelector('.advanced-body').scrollTop = 0;
+        },
+        setFields(clear) {
+            for (const input of this.$refs.options.querySelectorAll('[name]')) {
+                const field = input.name.replace('[]', '');
+                const value = clear ? '' : this.$wire[field];
+                if (input.type === 'checkbox') input.checked = value.split(',').includes(input.value);
+                else input.value = value;
+            }
+        },
+        applyFilters() {
+            const data = new FormData(this.$refs.options);
+            const names = new Set(Array.from(this.$refs.options.querySelectorAll('[name]'), input => input.name));
+            // Stage the whole dialog so one request updates results, counts and pagination together.
+            for (const name of names) {
+                const field = name.replace('[]', '');
+                const value = data.getAll(name).join(',');
+                if (value !== this.$wire[field]) this.$wire.$set(field, value, false);
+            }
+            this.$refs.advanced.close();
+            this.$wire.$commit();
         },
     }));
 
@@ -130,7 +159,8 @@ function showBoardToast({message, error = false, copyUrl}) {
 
     // An open modal makes the rest of the document inert, including fixed elements.
     const dialog = document.querySelector('.pipeline-dialog[open]') ?? document.querySelector('.report-dialog[open]') ?? document.querySelector('.board-dialog[open]');
-    document.querySelector('.board .portal-toast')?.remove();
+    document.querySelector('body > .portal-toast')?.remove();
+    dialog?.querySelector('.portal-toast')?.remove();
     (dialog ?? document.body).append(toast);
 }
 

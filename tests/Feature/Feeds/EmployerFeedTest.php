@@ -145,18 +145,43 @@ test('invalid snapshots preserve listings, notify once per incident, recover and
         ->and($this->feed->runs()->count())->toBe(7);
 });
 
+test('JSON automotive changes follow review and a failed snapshot leaves every field intact', function () {
+    $row = $this->row + [
+        'ase_certifications' => ['A5', 'A6'], 'preferred_manufacturer_certifications' => ['Ford Master'],
+        'vehicle_brands' => ['Ford', 'Lincoln'], 'guaranteed_hours' => 35,
+        'sign_on_bonus' => 2000, 'paid_training' => false, 'experience_years' => 0, 'work_schedule' => 'night',
+    ];
+    $full = ($this->snapshot)([$row]);
+    Http::fakeSequence()->push($full)->push($full)
+        ->push(($this->snapshot)([['guaranteed_hours' => true] + $row]))
+        ->push(($this->snapshot)([['experience_years' => 3] + $this->row]));
+    expect(($this->sync)()->added)->toBe(1);
+    $job = JobListing::sole();
+    expect($job->ase_certifications)->toBe(['A5', 'A6'])->and($job->experience_years)->toBe(0)
+        ->and($job->preferred_manufacturer_certifications)->toBe(['Ford Master'])
+        ->and($job->paid_training)->toBeFalse()->and(($this->sync)()->unchanged)->toBe(1);
+    $job->forceFill(['status' => ListingStatus::Published])->save();
+    expect(($this->sync)()->error)->toContain('guaranteed_hours')
+        ->and($job->refresh()->sign_on_bonus)->toBe(2000)->and($job->status)->toBe(ListingStatus::Published);
+    expect(($this->sync)()->changed)->toBe(1)->and($job->refresh()->experience_years)->toBe(3)
+        ->and($job->paid_training)->toBeNull()->and($job->vehicle_brands)->toBeNull()
+        ->and($job->preferred_manufacturer_certifications)->toBeNull()
+        ->and($job->sign_on_bonus)->toBeNull()->and($job->status)->toBe(ListingStatus::Pending);
+});
+
 test('xml jobs are parsed, scoped to one company and deduplicated against manual jobs', function () {
     $this->feed->forceFill(['format' => 'xml'])->save();
     $xml = '<jobs complete="true" count="1"><job>';
     foreach ($this->row as $key => $value) {
         $xml .= "<$key>".htmlspecialchars($value)."</$key>";
     }
-    $xml .= '</job></jobs>';
+    $xml .= '<specialties>Diagnostics|Brakes</specialties><paid_training>yes</paid_training><weekends>none</weekends></job></jobs>';
     Http::fakeSequence()->push($xml)->push($xml)->push('<jobs complete="true" count="0">invalid</jobs>');
     $manual = JobListing::factory()->for($this->company)->create(['title' => $this->row['title']]);
     expect(($this->sync)()->skipped)->toBe(1);
     $manual->delete();
     expect(($this->sync)()->added)->toBe(1)->and(($this->sync)()->error)->not->toBeNull();
+    expect(JobListing::sole()->specialties)->toBe(['Diagnostics', 'Brakes'])->and(JobListing::sole()->paid_training)->toBeTrue();
     $this->actingAs($this->admin)->post(route('admin.employer-feeds.review', $this->feed),
         ['decision' => 'revoke', 'revision' => 1, 'notes' => 'Source changed'])->assertSessionHasNoErrors();
     expect(JobListing::sole()->status)->toBe(ListingStatus::Archived)->and(($this->sync)())->toBeNull();

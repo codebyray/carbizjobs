@@ -47,6 +47,13 @@
                     </div>
                 @endif
             </dl>
+            @if ($kind === 'direct' && $job->category?->is_active && $job->category->department?->is_active)
+                <a class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:underline"
+                    href="{{ route('salaries.show', array_filter([$job->category->slug, $job->state ? Str::slug($job->state->name) : null])) }}">
+                    <flux:icon.chart-bar class="size-4"/> {{ $job->category->name }} salary guide →
+                </a>
+            @endif
+            @if ($fit)<x-job-match :fit="$fit" open/>@endif
             <div class="listing-description">
                 @include('components.board.job-content')
                 @if (! $job->summary && ! $job->description && $kind === 'direct')
@@ -85,6 +92,7 @@
                     <flux:icon.clipboard-document-list class="size-4"/> Track application
                 </a>
             @endif
+            <x-board.compare-button :job="$job" :kind="$kind" class="job-action"/>
             <div class="listing-share">
                 <a class="job-action" href="{{ $job->publicUrl() }}" data-copy-job><flux:icon.link class="size-4"/> Copy link</a>
                 @if (isset($job->is_saved))

@@ -84,6 +84,15 @@ test('benefits are validated and copied with the role and cannot expose the conf
     expect(EmployerQuality::listing($job)->score)->toBe(50);
 });
 
+test('structured incentives count toward benefits only when offered', function () {
+    $job = new JobListing(['paid_training' => false, 'experience_years' => 0]);
+    expect(EmployerQuality::listing($job)->missing)->toHaveKey('benefits');
+    $job->paid_training = true;
+    expect(EmployerQuality::listing($job)->missing)->not->toHaveKey('benefits');
+    $job->fill(['paid_training' => null, 'tool_allowance' => 500]);
+    expect(EmployerQuality::listing($job)->missing)->not->toHaveKey('benefits');
+});
+
 test('profile completeness measures public details independently of the job', function () {
     $this->get(route('employer.companies.index'))->assertOk()->assertSee('Profile 20% complete');
     $this->get(route('employer.companies.edit', $this->company))->assertOk()->assertSee('Profile completeness');

@@ -28,7 +28,7 @@ final class ListingMaintenance
 
     public static function stale(JobListing $job): bool
     {
-        return ! $job->employer_feed_id && ! $job->isSample() && $job->effectiveStatus() === ListingStatus::Published
+        return ! $job->employer_feed_id && ! $job->previewOnly() && $job->effectiveStatus() === ListingStatus::Published
             && $job->employer->status === EmployerStatus::Active
             && ($job->confirmed_open_at ?? $job->published_at)?->lte(now()->subDays(self::REMIND_DAYS));
     }
@@ -36,7 +36,7 @@ final class ListingMaintenance
     public static function remind(JobListing $listing): bool
     {
         return DB::transaction(function () use ($listing) {
-            $job = JobListing::discoverable()->whereNull('stale_reminded_at')->lockForUpdate()->find($listing->id);
+            $job = JobListing::visible()->forHiring()->whereNull('stale_reminded_at')->lockForUpdate()->find($listing->id);
             if (! $job || ! self::stale($job)) {
                 return false;
             }
@@ -82,7 +82,7 @@ final class ListingMaintenance
             $job->setRelation('employer', $company);
             $owner = $company->user;
             $reason = match (true) {
-                $job->isSample(), $company->status !== EmployerStatus::Active, ! $owner?->hasVerifiedEmail(),
+                $job->previewOnly(), $company->status !== EmployerStatus::Active, ! $owner?->hasVerifiedEmail(),
                 ! $owner->can('employer-portal'), ! $owner->can('renew', $job) => 'Posting is unavailable for this listing.',
                 $job->expires_at->lt(now()->subDay()) => 'The previous term ended over a day ago.',
                 ! $job->confirmed_open_at?->gt(now()->subDays(self::CONFIRM_DAYS)) => 'Please confirm you are still hiring.',

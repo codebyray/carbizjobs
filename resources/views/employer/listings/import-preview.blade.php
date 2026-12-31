@@ -47,6 +47,7 @@
                             <summary class="em-link cursor-pointer">Review details</summary>
                             <p>{{ $result['category'] }} · {{ $result['type'] }}</p>
                             <p>{{ ucfirst($job->workplace->value) }} · {{ $job->apply_url ?? 'Accept applications on Car Business Jobs' }}</p>
+                            <x-board.automotive-details :job="$job"/>
                             @foreach ([$job->summary, $job->description, $job->benefits, ...($job->application_questions ?? [])] as $detail)
                                 @if (filled($detail)) <p class="whitespace-pre-line">{{ $detail }}</p> @endif
                             @endforeach

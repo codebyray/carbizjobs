@@ -82,6 +82,60 @@ test('a template is an independent snapshot with no destination, pay, company or
     $this->assertDatabaseCount('job_orders', 0);
 });
 
+test('automotive details survive the template round trip and distinguish omitted details from zero and no', function () {
+    $company = Employer::factory()->active()->for($this->owner)->create();
+    $details = [
+        'ase_certifications' => 'A5, A6', 'manufacturer_certifications' => 'Ford Senior Master',
+        'preferred_ase_certifications' => 'L1', 'preferred_manufacturer_certifications' => 'Toyota Master',
+        'vehicle_brands' => 'Ford, Lincoln', 'specialties' => 'Diagnostics, Electrical',
+        'experience_years' => '0', 'guaranteed_hours' => '35', 'pay_basis' => 'flat_rate',
+        'work_schedule' => 'four_tens', 'weekends' => 'none',
+        'tool_allowance' => '500', 'uniform_allowance' => '175', 'sign_on_bonus' => '2500',
+        'paid_training' => '1', 'certification_reimbursement' => '0', 'relocation_assistance' => null,
+    ];
+    $this->actingAs($this->owner)->post(route('employer.templates.store'), $this->fields + $details)
+        ->assertSessionHasNoErrors();
+    $template = JobTemplate::sole();
+    expect($template->ase_certifications)->toBe(['A5', 'A6'])->and($template->paid_training)->toBeTrue()
+        ->and($template->certification_reimbursement)->toBeFalse()->and($template->relocation_assistance)->toBeNull();
+    $this->get(route('employer.templates.index'))->assertSee('Four 10-hour days')->assertSee('$2,500');
+    $this->get(route('employer.listings.create', ['template' => $template->id]))->assertOk()
+        ->assertSee('Toyota Master')->assertSee('Ford, Lincoln')->assertSee('value="flat_rate" selected', false);
+    $input = $this->fields + $details + [
+        'employer_id' => $company->id, 'workplace' => 'onsite', 'zip_code' => '92555', 'link_type' => 'onsite',
+        'minimum' => '32', 'maximum' => '44',
+    ];
+    $this->post(route('employer.listings.store'), $input)->assertSessionHasNoErrors();
+    $job = JobListing::sole();
+    expect($job->only(JobTemplate::FIELDS))->toBe($template->only(JobTemplate::FIELDS));
+    $this->get(route('employer.templates.create', ['listing' => $job->id]))->assertSee('A5, A6')->assertSee('Ford Senior Master');
+    $this->get(route('employer.listings.show', $job))->assertSee('35 per week')->assertSee('No experience required')
+        ->assertSee('No weekends')->assertSee('$175 per year')->assertSee('Certification reimbursement')
+        ->assertDontSee('Relocation assistance');
+    $this->put(route('employer.listings.update', $job), ['vehicle_brands' => '', 'sign_on_bonus' => '', 'paid_training' => '0'] + $input)
+        ->assertSessionHasNoErrors();
+    expect($job->refresh()->vehicle_brands)->toBeNull()->and($job->sign_on_bonus)->toBeNull()
+        ->and($job->paid_training)->toBeFalse()->and($template->refresh()->sign_on_bonus)->toBe(2500);
+});
+
+test('job and template validation reject malformed automotive details without saving', function () {
+    $company = Employer::factory()->active()->for($this->owner)->create();
+    $invalid = [
+        'preferred_ase_certifications' => 'ASE A6', 'ase_certifications' => 'A6, a6', 'manufacturer_certifications' => [['invalid']],
+        'vehicle_brands' => range(1, 21), 'specialties' => '<script>bad</script>', 'experience_years' => -1,
+        'guaranteed_hours' => 169, 'work_schedule' => 'bad', 'weekends' => 'bad', 'paid_training' => 'maybe',
+        'tool_allowance' => 0, 'uniform_allowance' => '100.75', 'sign_on_bonus' => '1e9',
+    ];
+    $this->actingAs($this->owner)->post(route('employer.templates.store'), $this->fields + $invalid)
+        ->assertSessionHasErrors(array_keys($invalid));
+    $this->get(route('employer.templates.create'))->assertOk()->assertDontSee('<script>bad</script>', false);
+    $this->post(route('employer.listings.store'), $this->fields + $invalid + [
+        'employer_id' => $company->id, 'workplace' => 'remote', 'link_type' => 'onsite',
+    ])->assertSessionHasErrors(array_keys($invalid));
+    $this->assertDatabaseCount('job_templates', 0);
+    $this->assertDatabaseCount('job_listings', 0);
+});
+
 test('other employers cannot access templates or use someone else’s listing as a source', function () {
     $template = $this->owner->jobTemplates()->create($this->fields);
     $source = JobListing::factory()->for(Employer::factory()->active()->for($this->owner))->create();

@@ -15,6 +15,9 @@
                 <p>{{ $job->publicCompanyName() }} · {{ $job->workplace === \App\Enums\Workplace::Remote ? 'Remote' : $job->city.', '.$job->state_code }}</p>
             </div>
         </div>
+        @if ($job->isSample())
+            <p class="message">Sample job. This application goes to the test employer’s inbox. Use fictional information and a test resume.</p>
+        @endif
         <form method="POST" action="{{ route('candidate.submissions.store', $job->id) }}"
               @submit="if (!reviewing) { $event.preventDefault(); reviewing = true; $nextTick(() => $refs.review.focus()) }">
             @csrf

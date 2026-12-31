@@ -48,3 +48,4 @@
         </div>
     @endif
 </div>
+@include('employer.listings.automotive-fields')

@@ -1,0 +1,94 @@
+@php
+    use App\Support\AutomotiveDetails;
+
+    $templateEditor = $listing instanceof \App\Models\JobTemplate;
+    $fields = [...AutomotiveDetails::FIELDS, ...($templateEditor ? ['pay_basis'] : [])];
+    $expanded = $errors->hasAny($fields) || collect($fields)->contains(fn ($field) => filled(old($field, $listing->$field)));
+    $value = static function ($field) use ($listing) {
+        $input = old($field, $listing->$field);
+        if (is_array($input)) {
+            return implode(', ', array_filter($input, 'is_string'));
+        }
+
+        return is_bool($input) ? (int) $input : $input;
+    };
+@endphp
+<details class="min-w-0 rounded-xl border border-[var(--line)]" id="automotive-details" @if ($expanded) open @endif>
+    <summary class="cursor-pointer rounded-xl bg-[var(--soft)] p-4 font-semibold text-[var(--blue)]">
+        Automotive details <span class="text-sm font-normal">(optional)</span>
+        <small class="font-normal">Certifications, specialties, shifts, guaranteed hours and incentives</small>
+    </summary>
+    <div class="grid min-w-0 gap-5 p-4">
+        <fieldset class="grid gap-4">
+            <legend class="mb-2 font-bold">Qualifications and shop work</legend>
+            <p class="text-sm">Separate multiple entries with commas. Enter up to 20 per field. Use preferred for credentials you welcome but don’t require.</p>
+            <div class="em-pair">
+                @foreach ([
+                    'ase_certifications' => ['Required ASE certifications', 'A5, A6, L1'],
+                    'manufacturer_certifications' => ['Required manufacturer certifications', 'Ford Senior Master'],
+                    'preferred_ase_certifications' => ['Preferred ASE certifications', 'A8, L3'],
+                    'preferred_manufacturer_certifications' => ['Preferred manufacturer certifications', 'Toyota Master Technician'],
+                    'vehicle_brands' => ['Vehicle brands', 'Ford, Lincoln'],
+                    'specialties' => ['Specialties', 'Diagnostics, EV service'],
+                ] as $field => [$label, $example])
+                    <label>{{ $label }}
+                        <input name="{{ $field }}" value="{{ $value($field) }}" placeholder="{{ $example }}" maxlength="1638">
+                        @error($field) <small role="alert" class="text-[var(--danger)]">{{ $message }}</small> @enderror
+                    </label>
+                @endforeach
+            </div>
+        </fieldset>
+        <fieldset class="grid gap-4">
+            <legend class="mb-3 font-bold">Experience and schedule</legend>
+            <div class="em-pair">
+                <label>Minimum experience (years)
+                    <input type="number" name="experience_years" min="0" max="60" value="{{ $value('experience_years') }}" placeholder="e.g. 2">
+                    <small>Enter 0 if no experience is required.</small>
+                    @error('experience_years') <small role="alert" class="text-[var(--danger)]">{{ $message }}</small> @enderror
+                </label>
+                <label>Guaranteed hours per week
+                    <input type="number" name="guaranteed_hours" min="1" max="168" value="{{ $value('guaranteed_hours') }}" placeholder="e.g. 35">
+                    @error('guaranteed_hours') <small role="alert" class="text-[var(--danger)]">{{ $message }}</small> @enderror
+                </label>
+                @foreach (['work_schedule' => ['Work schedule', AutomotiveDetails::SCHEDULES], 'weekends' => ['Weekend requirements', AutomotiveDetails::WEEKENDS]] as $field => [$label, $options])
+                    <label>{{ $label }}
+                        <select name="{{ $field }}">
+                            <option value="">Not specified</option>
+                            @foreach ($options as $code => $option)
+                                <option value="{{ $code }}" @selected($value($field) === $code)>{{ $option }}</option>
+                            @endforeach
+                        </select>
+                        @error($field) <small role="alert" class="text-[var(--danger)]">{{ $message }}</small> @enderror
+                    </label>
+                @endforeach
+            </div>
+            @if ($templateEditor)
+                @include('employer.listings.pay-basis')
+            @else
+                <small>Choose flat rate or another pay basis in the Pay section.</small>
+            @endif
+        </fieldset>
+        <fieldset>
+            <legend class="mb-2 font-bold">Incentives and training</legend>
+            <p class="mb-3 text-sm">Enter whole dollars. Leave unavailable or undecided amounts blank.</p>
+            <div class="em-pair">
+                @foreach (['tool_allowance' => 'Annual tool allowance ($)', 'uniform_allowance' => 'Annual uniform allowance ($)', 'sign_on_bonus' => 'Sign-on bonus ($)'] as $field => $label)
+                    <label>{{ $label }}
+                        <input name="{{ $field }}" type="number" min="1" max="9999999" value="{{ $value($field) }}">
+                        @error($field) <small role="alert" class="text-[var(--danger)]">{{ $message }}</small> @enderror
+                    </label>
+                @endforeach
+                @foreach (AutomotiveDetails::FLAGS as $field)
+                    <label>{{ ucfirst(str_replace('_', ' ', $field)) }}
+                        <select name="{{ $field }}">
+                            <option value="">Not specified</option>
+                            <option value="1" @selected((string) $value($field) === '1')>Yes</option>
+                            <option value="0" @selected((string) $value($field) === '0')>No</option>
+                        </select>
+                        @error($field) <small role="alert" class="text-[var(--danger)]">{{ $message }}</small> @enderror
+                    </label>
+                @endforeach
+            </div>
+        </fieldset>
+    </div>
+</details>

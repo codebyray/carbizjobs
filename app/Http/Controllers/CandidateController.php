@@ -57,6 +57,9 @@ final class CandidateController
         SavedJob::setForCandidate($kind, $id, $save);
 
         $redirect = back();
+        if ($request->input('return_to') === 'comparison') {
+            return to_route('jobs.compare')->with('notice', SavedJob::notice($save));
+        }
         if ($request->input('return_to') === 'listing') {
             $query = $kind === 'direct' ? JobListing::visible() : ExternalJob::visible();
             $redirect = redirect()->to($query->findOrFail($id)->publicUrl());

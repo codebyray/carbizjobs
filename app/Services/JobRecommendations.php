@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\User;
+use App\Support\AutomotiveDetails;
 use App\Support\JobFacets;
 use App\Support\JobLocation;
 use App\Support\JobSearch;
@@ -15,6 +16,8 @@ use Illuminate\Support\Facades\DB;
 final class JobRecommendations
 {
     private array $preferences;
+
+    private array $automotive;
 
     private array $categories = [];
 
@@ -31,6 +34,7 @@ final class JobRecommendations
     public function __construct(private User $user, private JobFacets $facets)
     {
         $this->preferences = $user->recommendation_preferences ?? [];
+        $this->automotive = AutomotiveMatch::preferences($this->preferences);
         $this->area = new JobLocation($this->preferences['location'] ?? '', (string) ($this->preferences['radius'] ?? JobLocation::DEFAULT_MILES));
 
         if ($user->can('jobs.saved.view')) {
@@ -52,7 +56,7 @@ final class JobRecommendations
             $this->addSearches('Matches a recent search', $user->recommendation_searches ?? []);
         }
 
-        $this->personalized = $this->hasFilters() || $this->follows || $this->categories || $this->zips || $this->searches;
+        $this->personalized = $this->hasFilters() || $this->automotive || $this->follows || $this->categories || $this->zips || $this->searches;
     }
 
     private function hasFilters(): bool
@@ -105,7 +109,7 @@ final class JobRecommendations
         $jobs->select([
             "$table.id", 'title', 'city', 'state_code', 'workplace', 'eligible_states',
             'employment_type_id', 'published_at', 'pay_min_cents', 'pay_max_cents', 'pay_basis', 'pay_notes',
-            ...($direct ? ['employer_id', 'is_confidential'] : ['company_name', 'job_source_id']),
+            ...($direct ? ['employer_id', 'is_confidential', ...($this->automotive ? AutomotiveDetails::FIELDS : [])] : ['company_name', 'job_source_id']),
         ]);
         foreach (['saved_jobs', 'job_applications', 'dismissed_jobs'] as $excluded) {
             $jobs->whereNotIn("$table.id", DB::table($excluded)->select($key)
@@ -153,13 +157,15 @@ final class JobRecommendations
             $signal('Same ZIP as a saved job', 2, "zip_code IN ($parameters)", $this->zips);
         }
 
-        if ($reasons) {
+        $scores = [...AutomotiveMatch::selectScores($jobs, $this->automotive), ...array_keys($reasons)];
+        if ($scores) {
             // Rank the full eligible set before limiting results. The inner query applies visibility and soft deletes.
-            $score = implode(' + ', array_keys($reasons));
+            $score = implode(' + ', $scores);
             $jobs = $model->newQueryWithoutScopes()->fromSub($jobs->toBase(), $table)->select("$table.*")
                 ->selectRaw("($score) as relevance")->orderByDesc('relevance');
             if (! $this->hasFilters()) {
-                $jobs->whereRaw("($score) > 0");
+                // Keep a genuine match visible even when a requirement needs review.
+                $jobs->whereAny($scores, '>', 0);
             }
         } elseif ($this->personalized && ! $this->hasFilters()) {
             // Employer follows alone cannot match third-party company names.
@@ -175,7 +181,15 @@ final class JobRecommendations
                     $labels[] = $reason;
                 }
             }
-            $job->match_reasons = $labels ?: [$this->personalized ? 'Matches your preferences' : 'Latest opening'];
+            $job->automotive_match = AutomotiveMatch::explain($job, $this->automotive);
+            if (! $labels && ! $job->automotive_match) {
+                $labels[] = match (true) {
+                    ! $this->personalized => 'Latest opening',
+                    (bool) $this->automotive => 'Matches your job filters',
+                    default => 'Matches your preferences',
+                };
+            }
+            $job->match_reasons = $labels;
         }
 
         return $results;

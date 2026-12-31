@@ -5,7 +5,7 @@
         <div class="em-heading">
             <div>
                 <h1>{{ $title }}</h1>
-                <p>Save the details you reuse. Choose a company, location, pay and application method for each new job.</p>
+                <p>Save the details you reuse. Choose a company, location, pay range and application method for each new job.</p>
             </div>
         </div>
         <form method="POST" action="{{ $template->exists ? route('employer.templates.update', $template) : route('employer.templates.store') }}">

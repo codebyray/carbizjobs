@@ -4,7 +4,7 @@
         <div class="em-heading">
             <div>
                 <h1>Job preferences</h1>
-                <p>Choose which jobs can appear in your recommendations. Your job alerts won’t change.</p>
+                <p>Location, work arrangement and categories narrow your list. Automotive details help rank it. Your job alerts won’t change.</p>
             </div>
         </div>
         <form method="POST" action="{{ route('candidate.recommendations.update') }}">
@@ -50,6 +50,7 @@
                     </div>
                 </fieldset>
             </section>
+            @include('candidate.automotive-preferences')
             <section class="em-card em-fields">
                 <h2>Recent searches</h2>
                 <label class="em-check">
