@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\SupportRecord;
 use App\Models\AdminAuditEvent;
+use App\Models\CertificationReview;
 use App\Models\EarlyAccessInvitation;
 use App\Models\Employer;
 use App\Models\EmployerFeed;
@@ -97,6 +98,14 @@ final class AuditLog
             'message-restored' => 'Sending restored',
         ],
         'Reports' => ['report-resolved' => 'Report resolved', 'report-dismissed' => 'Report dismissed'],
+        'Certification reviews' => [
+            'credential-inspect' => 'Certification request opened',
+            'credential-preview' => 'Certification document previewed',
+            'credential-history' => 'Certification review history opened',
+            'credential-approved' => 'Certification document approved',
+            'credential-declined' => 'Certification review declined',
+            'credential-needs_info' => 'More certification information requested',
+        ],
         'Partner feeds' => [
             'employer-feed-approve' => 'Employer feed approved', 'employer-feed-reject' => 'Employer feed rejected',
             'employer-feed-revoke' => 'Employer feed revoked',
@@ -113,6 +122,7 @@ final class AuditLog
     ];
 
     public const TYPES = [
+        'certification-review' => CertificationReview::class,
         'message-report' => MessageReport::class,
         'prospect' => EmployerProspect::class,
         'campaign' => MarketingCampaign::class,
@@ -153,6 +163,7 @@ final class AuditLog
                 'Help Center' => ['help.manage'],
                 'Companies' => ['employers.view'],
                 'Job listings' => ['employers.view', 'jobs.view', 'jobs.moderate'],
+                'Certification reviews' => ['certifications.review'],
                 'Messaging' => ['messages.moderate'],
                 'Reports' => ['reports.view', 'jobs.moderate'],
                 'Partner feeds' => ['settings.manage', 'jobs.moderate'],
@@ -235,6 +246,7 @@ final class AuditLog
             $event->subject instanceof Role => route('admin.roles.show', $event->subject_id),
             $event->subject instanceof Employer => route('admin.companies.show', $event->subject_id),
             $event->subject instanceof JobListing => route('admin.listings.show', $event->subject_id),
+            $event->subject instanceof CertificationReview => route('admin.certification-reviews.index', ['review' => $event->subject_id]),
             $event->subject instanceof MessageReport => route('admin.message-reports.index', ['report' => $event->subject_id]),
             $event->subject instanceof JobReport => route('admin.reports.index', ['report' => $event->subject_id]),
             default => null,

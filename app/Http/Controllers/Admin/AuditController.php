@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\AdminAuditEvent;
+use App\Models\CertificationReview;
 use App\Models\EarlyAccessInvitation;
 use App\Models\Employer;
 use App\Models\EmployerFeed;
@@ -76,6 +77,7 @@ final class AuditController
         $title = fn ($query) => $query->select('id', 'title');
         $id = fn ($query) => $query->select('id');
         $subject->constrain([
+            CertificationReview::class => $id,
             FeatureIdea::class => $title,
             SupportReply::class => $title,
             SupportTicket::class => fn ($query) => $query->select('id', 'reference'),

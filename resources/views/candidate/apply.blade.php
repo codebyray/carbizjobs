@@ -100,6 +100,7 @@
             @endif
             <div x-cloak x-show="reviewing" class="em-card em-fields">
                 <p>You can apply once to this listing. Your professional profile, saved jobs and private tracker notes are not included.</p>
+                <p>Readers who can see your shared certification badges can also see them alongside this application. You can hide badges at any time in Certifications.</p>
                 <label class="em-row em-check">
                     <input type="checkbox" name="share_with_recruiter" value="1" :disabled="!reviewing">
                     <span>Allow the employer’s assigned recruiter to read this application and download any attached resume (optional). Only the current assignee gets access.</span>

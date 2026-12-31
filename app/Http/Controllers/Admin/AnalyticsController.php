@@ -14,6 +14,7 @@ use App\Services\PlatformHealth;
 use App\Services\RevenueAnalytics;
 use App\Services\SearchIntelligence;
 use App\Services\SubscriptionAnalytics;
+use App\Services\VerificationAnalytics;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -51,6 +52,11 @@ final class AnalyticsController
     public function search(Request $request): View
     {
         return view('admin.search', (new SearchIntelligence($this->days($request)))->report());
+    }
+
+    public function verification(Request $request): View
+    {
+        return view('admin.verification', (new VerificationAnalytics($this->days($request)))->report());
     }
 
     public function growth(Request $request): View

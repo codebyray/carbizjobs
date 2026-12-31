@@ -7,6 +7,7 @@ use App\Models\PlatformSetting;
 use App\Models\SavedCandidate;
 use App\Models\User;
 use App\Services\CompanyEntitlements;
+use App\Services\VerificationEngagement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -32,7 +33,8 @@ final class BulkShortlist
             throw ValidationException::withMessages(['operation' => 'Choose a valid shortlist action.']);
         }
 
-        $changed = DB::transaction(function () use ($request, $data, $fromSearch, $operation) {
+        [$changed, $created] = DB::transaction(function () use ($request, $data, $fromSearch, $operation) {
+            $created = [];
             $viewer = User::lockForUpdate()->findOrFail($request->user()->id);
             $company = $viewer->employers()->where('status', EmployerStatus::Active)->lockForUpdate()->findOrFail($data['company']);
             $access = new CompanyEntitlements($company);
@@ -45,6 +47,7 @@ final class BulkShortlist
                 $profiles = SearchCandidates::directory($viewer)->whereKey($ids)->orderBy('id')->lockForUpdate()->pluck('id');
                 abort_unless($profiles->count() === count($ids), 404);
                 $entries = $profiles->map(fn ($id) => $viewer->savedCandidates()->firstOrCreate(['candidate_profile_id' => $id]));
+                $created = $entries->where('wasRecentlyCreated', true)->pluck('candidate_profile_id')->all();
             } else {
                 $entries = SavedCandidate::accessibleTo($viewer)->whereKey($ids)->orderBy('id')->lockForUpdate()->get();
                 abort_unless($entries->count() === count($ids), 404);
@@ -55,7 +58,7 @@ final class BulkShortlist
                 }
             }
             if (! $list) {
-                return $entries->where('wasRecentlyCreated', true)->count();
+                return [count($created), $created];
             }
 
             $keys = $entries->pluck('id')->all();
@@ -67,8 +70,12 @@ final class BulkShortlist
             }
             $viewer->savedCandidates()->whereKey($changed)->increment('revision');
 
-            return count($changed);
+            return [count($changed), $created];
         }, 3);
+
+        if ($created) {
+            VerificationEngagement::interaction($request->user(), 'save', $created);
+        }
 
         if (! $changed) {
             return 'No changes needed. Your selections are already up to date.';

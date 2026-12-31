@@ -2,6 +2,8 @@
 
 A U.S. automotive job board built with Laravel 13, Livewire 4, Flux, Tailwind CSS 4 and Fortify. The public board lists featured jobs first, then other direct listings and separately attributed partner listings. Accounts include email verification, settings and permission-based dashboards.
 
+See the [development roadmap](docs/roadmap.md) for the current phase and upcoming work.
+
 ## Local development
 
 Use PHP 8.5 with PCNTL and POSIX, Composer 2, Redis, Node.js 22.12+ and npm. Enable PDO MySQL and PDO SQLite for tests.
@@ -669,7 +671,13 @@ Without candidate consent the assignee can still manage a numbered card. Indepen
 
 ## Candidate certifications
 
-Open **Profile & resumes → Certifications** at `/certifications` on the app host. Candidates can track self-reported ASE and manufacturer credentials, use them for private job matching and choose who sees each name. Documents stay private. See [certification visibility and storage](docs/candidate-profiles.md#certifications) and [renewal reminders](docs/notifications.md#certification-renewals).
+Open **Profile & resumes → Certifications** at `/certifications` on the app host. Candidates can track self-reported ASE and manufacturer credentials, use them for private job matching and choose who sees each name. Saving a file never submits it for review. Candidates can select **Request review** for a current ASE entry with a saved document, consent to staff inspection and withdraw a pending request. Once approved, use **Show badge** to share a [Document reviewed badge](docs/candidate-profiles.md#credential-badges-and-employer-search) with the selected audience. Badges start hidden. See [certification visibility and storage](docs/candidate-profiles.md#certifications) and [renewal reminders](docs/notifications.md#certification-renewals).
+
+Use **Submit renewal** to replace ASE proof and request a new review. Candidates can correct and resubmit evidence, appeal an unchanged decline once and open **Review history**. See [expiration, renewals and appeals](docs/candidate-profiles.md#expiration-renewals-and-appeals).
+
+Staff with `certifications.review` and admin access use **Moderation → Certification reviews**. See the [administrator review queue](docs/candidate-profiles.md#administrator-review-queue) for consent checks, decision history and audit logging.
+
+Open **Analytics → Verification** on the admin host for [verification analytics](docs/candidate-profiles.md#verification-analytics). Staff with `reports.view` can compare review volume, decisions, turnaround, participation and employer engagement. Run `php artisan migrate` before deploying. Employer activity measurement starts with the migration.
 
 ## Candidate resumes
 

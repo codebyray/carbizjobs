@@ -29,6 +29,7 @@ final class StaffAccess
             'jobs.publish' => 'Publish approved jobs',
         ],
         'Operations' => [
+            'certifications.review' => 'Inspect consented ASE documents and decide review requests',
             'messages.moderate' => 'Review reported messages and close unsafe conversations',
             'support.manage' => 'Manage support tickets, attachments and private notes',
             'help.manage' => 'Manage Help Center categories and publish articles',

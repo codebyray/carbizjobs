@@ -51,6 +51,7 @@
                         <p x-show="audience === 'private'">Only you can preview your profile.</p>
                         <p x-show="audience === 'employers'" x-cloak>Only signed-in employers with an approved company can access your link.</p>
                         <p x-show="audience === 'public'" x-cloak>Anyone with the link can view and share your profile.</p>
+                        <small x-show="audience !== 'private'" x-cloak>Shared certification names and badges follow this audience. Employer-only entries stay restricted to approved employers.</small>
                         <label class="em-check" x-show="audience !== 'private'" x-cloak>
                             <input type="checkbox" name="discoverable" x-ref="discovery" value="1" @checked($profile->discoverable) :disabled="audience === 'private'">
                             List me in the candidate directory for this audience

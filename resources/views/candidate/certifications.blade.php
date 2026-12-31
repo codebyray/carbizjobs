@@ -31,6 +31,8 @@
                 @forelse ($certifications as $item)
                     @php
                         $expired = $item->expired();
+                        $review = $item->latestReview;
+                        $pending = $review?->status === 'pending';
                         $due = ! $expired && $item->expires_on?->lte(today()->addDays(30));
                         $editing = $errors->any() && ! $errors->has('revision') && old('editing') === (string) $item->id
                             && old('revision') === (string) $item->revision;
@@ -69,19 +71,28 @@
                                 </button>
                                 <a class="em-btn compact" href="{{ $url }}" download><flux:icon.arrow-down-tray class="size-4"/> Download</a>
                             @endif
+                            @if ($review)
+                                <form method="POST" action="{{ route('candidate.certifications.history', $item) }}" data-inspect-review="certificate-history">
+                                    @csrf
+                                    <button class="em-btn compact" aria-haspopup="dialog"><flux:icon.clock class="size-4"/> Review history</button>
+                                </form>
+                            @endif
                             @if ($canEdit)
                                 <button type="button" class="em-btn compact primary" @click="editing = !editing"
                                     :aria-expanded="editing" aria-controls="edit-certification-{{ $item->id }}">
-                                    <flux:icon.pencil-square class="size-4"/> {{ $expired || $due ? 'Edit or renew' : 'Edit' }}
+                                    <flux:icon.pencil-square class="size-4"/> {{ $review && ! $review->superseded_at && in_array($review->status, ['declined', 'needs_info']) ? 'Correct details' : 'Edit' }}
                                 </button>
                                 <form method="POST" action="{{ route('candidate.certifications.destroy', $item) }}"
-                                    data-confirm="Permanently delete {{ $item->label() }} and its private document?">
+                                    data-confirm="Permanently delete {{ $item->label() }}, its private document and any review requests?">
                                     @csrf @method('DELETE')
                                     <input type="hidden" name="revision" value="{{ $item->revision }}">
                                     <button class="em-btn compact danger"><flux:icon.trash class="size-4"/> Delete</button>
                                 </form>
                             @endif
                         </div>
+                        @if ($review || ($item->kind === 'ase' && $canEdit))
+                            @include('candidate.certification-review')
+                        @endif
                         @if ($canEdit)
                             <div x-cloak x-show="editing" id="edit-certification-{{ $item->id }}">
                                 @include('candidate.certification-form', ['current' => $item, 'retry' => $editing])
@@ -99,24 +110,28 @@
             <section class="em-card resume-privacy">
                 <h2><flux:icon.bell class="size-5"/> Renewal reminders</h2>
                 <p>Add an expiration date for reminders 30 days, 7 days and 1 day before it expires. Choose email or inbox in <a class="em-link" href="{{ route('notifications.preferences') }}">notification preferences</a>.</p>
-                <p>Certifications stay current through the expiration date. Renew by editing the same entry. Check the visibility and document before saving.</p>
+                <p>Certifications stay current through the expiration date. The next day, sharing and matching stop and you’ll receive an expiration notice if reminders are on.</p>
+                <p>Use Edit to update a self-reported entry. For a new ASE review, choose Submit renewal and upload your renewed document.</p>
             </section>
         </div>
         <aside>
             @if ($canEdit && $room)
                 <section id="certification-add" class="em-card scroll-mt-24">
                     <header class="portal-section-title"><h2><flux:icon.plus class="size-5"/> Add certification</h2></header>
-                    @include('candidate.certification-form', ['current' => null, 'retry' => $errors->any() && ! old('editing')])
+                    @include('candidate.certification-form', ['current' => null, 'retry' => $errors->any() && ! old('editing') && ! old('revision')])
                 </section>
             @elseif ($canEdit)
                 <p class="em-card em-fields">Your library is full. Edit or remove a certification to make room.</p>
             @endif
             <section class="em-card resume-privacy">
                 <h2><flux:icon.lock-closed class="size-5"/> What others can see</h2>
-                <p>Only the certification name can appear on a shared profile. Documents and dates stay private. Certifications are self-reported.</p>
+                <p>Choose who can see each certification name. After approval, you can share a review badge with that audience. Documents, dates and reviewer comments stay private.</p>
+                <p>Saving a document never submits it. For current ASE credentials, you can give review staff permission to inspect one document at a time.</p>
                 <p>Profile visibility still applies. Any text you typed separately on your professional profile stays there until you edit it.</p>
             </section>
         </aside>
     </div>
+    <dialog class="account-dialog" id="certificate-history" aria-labelledby="certificate-history-title"></dialog>
+    <template id="board-error-toast"><x-portal-toast :error="true"><span data-toast-text></span></x-portal-toast></template>
     @include('support.preview', ['previewId' => 'certificate-preview', 'previewTitle' => 'Private certification document'])
 </x-employer.layout>

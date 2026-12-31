@@ -10,6 +10,7 @@ use App\Models\PlatformSetting;
 use App\Models\SavedCandidate;
 use App\Models\User;
 use App\Services\RecruitingTools;
+use App\Services\VerificationEngagement;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -50,13 +51,15 @@ final class ShortlistController
             $entries->doesntHave('shortlists');
         }
 
+        $approved = CandidateProfile::approvedEmployer($viewer);
         $candidates = $entries->whereHas('profile', fn ($profiles) => $profiles
             ->when(str_starts_with($filters['q'] ?? '', '@'),
                 fn ($q) => $q->where('handle', Str::lower(substr($filters['q'], 1))),
-                fn ($q) => $q->matching($filters['q'] ?? ''))
+                fn ($q) => $q->matching($filters['q'] ?? '', $approved))
             ->when($filters['availability'] ?? null, fn ($q, $value) => $q->where('availability', $value))
             ->when($filters['workplace'] ?? null, fn ($q, $value) => $q->where('workplace', $value)))
-            ->with(['shortlists:id,name', 'profile:id,handle,display_name,headline,city,state_code,availability,workplace,skills,photo'])
+            ->with(['shortlists:id,name', 'profile' => fn ($q) => $q->withBadges($approved)
+                ->select('id', 'user_id', 'handle', 'display_name', 'headline', 'city', 'state_code', 'availability', 'workplace', 'skills', 'photo')])
             ->orderBy('id', ($filters['sort'] ?? null) === 'oldest' ? 'asc' : 'desc')
             ->paginate(12)->appends($filters);
 
@@ -80,6 +83,9 @@ final class ShortlistController
         }
         $profile = $profiles->where('handle', $handle)->firstOrFail();
         $entry = $viewer->savedCandidates()->firstOrCreate(['candidate_profile_id' => $profile->id]);
+        if ($entry->wasRecentlyCreated) {
+            VerificationEngagement::interaction($viewer, 'save', [$profile->id]);
+        }
         $message = $entry->wasRecentlyCreated ? 'Candidate saved to your shortlists.' : 'Candidate already saved.';
 
         if ($request->expectsJson()) {

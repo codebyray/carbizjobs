@@ -34,12 +34,19 @@ final class PlatformAnalytics
         $this->prior = $this->start->subDays($days);
     }
 
-    public function period(bool $includeAlerts = false): array
+    public function dates(): array
     {
         $dates = [];
         for ($day = $this->prior; $day < $this->end; $day = $day->addDay()) {
             $dates[$day->toDateString()] = $day->format('M j');
         }
+
+        return $dates;
+    }
+
+    public function period(bool $includeAlerts = false): array
+    {
+        $dates = $this->dates();
 
         return [
             'days' => $this->days, 'start' => $this->start, 'end' => $this->end->subDay(),
@@ -120,7 +127,7 @@ final class PlatformAnalytics
         ]);
     }
 
-    private function compare(array $dates, array $sources): array
+    public function compare(array $dates, array $sources): array
     {
         $metrics = [];
         foreach ($sources as $key => [$label, $icon, $values]) {

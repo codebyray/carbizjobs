@@ -99,12 +99,19 @@
                 @if ($certifications->isNotEmpty())
                     <section class="rounded-2xl border border-slate-200 bg-white p-6">
                         <h2 class="text-lg font-bold">Certifications</h2>
-                        <p class="mt-1 text-sm text-slate-600">Self-reported by the candidate</p>
+                        @if ($certifications->contains('document_reviewed', true))
+                            <p class="mt-1 text-sm text-slate-600">Car Business Jobs staff compared marked entries with a submitted document. We do not check directly with ASE.</p>
+                        @endif
                         <ul class="mt-3 divide-y divide-slate-100">
                             @foreach ($certifications as $certificate)
                                 <li class="flex gap-2 py-2 wrap-anywhere">
                                     <flux:icon.academic-cap class="mt-0.5 size-5 shrink-0 text-blue-700"/>
-                                    <span>{{ $certificate->shared_label }}
+                                    <span>
+                                        @if ($certificate->document_reviewed)
+                                            <x-credential-badge :label="$certificate->shared_label"/>
+                                        @else
+                                            {{ $certificate->shared_label }} <small class="text-slate-500">· Self-reported</small>
+                                        @endif
                                         @if ($preview && $certificate->visibility === 'employers')
                                             <small class="block text-slate-500">Approved employers only</small>
                                         @endif

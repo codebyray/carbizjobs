@@ -20,6 +20,7 @@
                     @if ($inbox)
                         <p>{{ $entry->job_title }} · {{ $entry->listing->employer->name }} · Job #{{ $entry->job_listing_id }}</p>
                     @endif
+                    <x-credential-badges :certificates="$badges->get($entry->user_id)"/>
                     <small>Submitted {{ $entry->created_at->format('M j, Y') }}{{ isset($applicant['resume']) ? ' · Resume attached' : '' }}</small>
                 </div>
                 @if ($inbox)

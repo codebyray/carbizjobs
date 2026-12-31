@@ -30,6 +30,8 @@ enum NoticeTopic: string
     case Offers = 'job_offers';
     case Interviews = 'interviews';
     case Messages = 'private_messages';
+    case CertificationQueue = 'certification_queue';
+    case CertificationDecision = 'certification_decision';
     case Certifications = 'certification_expiry';
     case CareerDigest = 'career_digest';
     case Inquiries = 'employer_inquiries';
@@ -73,6 +75,8 @@ enum NoticeTopic: string
             self::Offers => 'Job offers and responses',
             self::Interviews => 'Interview invitations and schedule changes',
             self::Messages => 'Private messages',
+            self::CertificationQueue => 'Certification review queue',
+            self::CertificationDecision => 'Certification review decisions',
             self::Certifications => 'Certification expiration reminders',
             self::CareerDigest => 'Monthly career development digest',
             self::Inquiries => 'Employer contact requests',
@@ -118,7 +122,8 @@ enum NoticeTopic: string
             self::Offers => $user->can('use-offers'),
             self::InterviewDay, self::InterviewHour, self::InterviewResponse, self::Interviews => $user->can('use-interviews'),
             self::MessageSafety, self::Messages => $user->can('use-messages'),
-            self::Inquiries, self::Certifications, self::CareerDigest => $user->can(['candidate-portal', 'profile.own.view']),
+            self::CertificationQueue => $user->can(['admin.access', 'certifications.review']),
+            self::Inquiries, self::CertificationDecision, self::Certifications, self::CareerDigest => $user->can(['candidate-portal', 'profile.own.view']),
             self::InquiryResponses, self::Upgrades => $user->can('employer-portal'),
             self::ApplicationUpdates, self::FollowUp => $user->can(['candidate-portal', 'applications.own.view']),
             self::Matches, self::Following => $user->can(['candidate-portal', 'job-alerts.own.view']),

@@ -88,7 +88,10 @@
                                 <flux:sidebar.item :href="route('admin.roles.index')" :current="request()->routeIs('admin.roles.*')">Roles &amp; permissions</flux:sidebar.item>
                             @endcan
                         </x-portal.nav-section>
-                        <x-portal.nav-section label="Moderation" icon="shield-check" :expanded="request()->routeIs('admin.reports.*', 'admin.message-reports.*')">
+                        <x-portal.nav-section label="Moderation" icon="shield-check" :expanded="request()->routeIs('admin.reports.*', 'admin.message-reports.*', 'admin.certification-reviews.*')">
+                            @can('certifications.review')
+                                <flux:sidebar.item :href="route('admin.certification-reviews.index')" :current="request()->routeIs('admin.certification-reviews.*')">Certification reviews</flux:sidebar.item>
+                            @endcan
                             @if ($user->can(['reports.view', 'jobs.moderate']))
                                 <flux:sidebar.item :href="route('admin.reports.index')" :current="request()->routeIs('admin.reports.*')">Reported jobs</flux:sidebar.item>
                             @endif

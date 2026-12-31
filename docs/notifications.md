@@ -16,11 +16,15 @@ Candidates opt in to inbox or email under Notification preferences. At 9 a.m. Ea
 
 Run `php artisan candidates:monthly-digest --dry-run` to count eligible recipients without creating notices. Reruns skip recorded months. The mail worker checks permissions, preferences, the reporting month and current activity before sending. Monthly summaries are separate from the individual certification reminders below.
 
+## Certification review notifications
+
+**Certification review queue** alerts eligible staff to new requests, excluding the submitting candidate. **Certification review decisions** tells a candidate to open the private certification library. Both topics support independent inbox and mail preferences. Notifications exclude names, documents, credential codes and decision notes. Queued delivery rechecks permissions and skips closed staff requests or superseded candidate outcomes.
+
 ## Certification renewals
 
-The hourly `notifications:remind` command checks candidate certifications with expiration dates 30, 7 or 1 day away. Run `php artisan notifications:remind --dry-run` to count eligible events without sending them. The scheduler and queue worker already used for other reminders handle delivery.
+The hourly `notifications:remind` command checks candidate certifications with expiration dates 30, 7 or 1 day away. It sends one expiration notice the day after the last valid date. For approved ASE entries, the reminder explains when the badge ends and how to submit updated proof. The command also closes expired pending requests and clears expired badge visibility even for muted accounts. Run `php artisan notifications:remind --dry-run` to count eligible events without sending them. The scheduler and queue worker already used for other reminders handle delivery.
 
-Candidates can change **Certification expiration reminders** independently for inbox and email. Each milestone is recorded once per credential and expiration date. The notice links to the private library and includes the date. Credential names and documents stay out of the message. Queued email checks the current date, entry, account and delivery preferences again before sending, so editing the expiration date or deleting the credential stops pending reminders for the old date.
+Candidates can change **Certification expiration reminders** independently for inbox and email. Each milestone is recorded once per credential and expiration date. The notice links to the private library and includes the date. Credential names and documents stay out of the message. Queued email checks the current date, entry, account and delivery preferences again before sending, so editing the expiration date or deleting the credential stops pending reminders for the old date. Badge reminders also check that the approval is still current. Dry runs leave review and badge state unchanged.
 
 ## Listing health
 

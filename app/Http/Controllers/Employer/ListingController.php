@@ -9,6 +9,7 @@ use App\Enums\ListingStatus;
 use App\Enums\PromotionType;
 use App\Enums\Workplace;
 use App\Http\Requests\ListingRequest;
+use App\Models\CandidateCertification;
 use App\Models\JobListing;
 use App\Models\JobTemplate;
 use App\Models\ListingView;
@@ -149,7 +150,9 @@ class ListingController
 
         $locations = ListingLocations::group($listing);
 
-        return view('employer.listings.show', compact('benchmark', 'locations', 'guided', 'submissions', 'quality', 'insight', 'suggested', 'listing', 'offers', 'access', 'credits', 'active', 'pending', 'clickRate'));
+        $badges = $submissions ? CandidateCertification::forApplicants(auth()->user(), $submissions->pluck('user_id')) : collect();
+
+        return view('employer.listings.show', compact('badges', 'benchmark', 'locations', 'guided', 'submissions', 'quality', 'insight', 'suggested', 'listing', 'offers', 'access', 'credits', 'active', 'pending', 'clickRate'));
     }
 
     public function submit(JobListing $listing): RedirectResponse

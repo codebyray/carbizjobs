@@ -75,6 +75,19 @@ final class CandidateProfile extends Model
     }
 
     #[Scope]
+    protected function withBadges(Builder $query, bool $employer): void
+    {
+        $query->with(['certifications' => fn ($certs) => $certs->badges($employer)->select('user_id', 'shared_label')]);
+    }
+
+    #[Scope]
+    protected function withReviewedCredential(Builder $query, bool $employer, ?string $code = null): void
+    {
+        $query->whereHas('certifications', fn ($certs) => $certs->badges($employer)
+            ->when($code !== null, fn ($q) => $q->where('shared_label', 'ASE '.$code)));
+    }
+
+    #[Scope]
     protected function matchingCredential(Builder $query, string $term, bool $employer): void
     {
         $pattern = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';

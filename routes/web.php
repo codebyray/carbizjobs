@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountSecurityController;
 use App\Http\Controllers\Admin\AnalyticsController as AdminAnalyticsController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\CampaignController;
+use App\Http\Controllers\Admin\CertificationReviewController;
 use App\Http\Controllers\Admin\CompanySubscriptionController;
 use App\Http\Controllers\Admin\FeedController;
 use App\Http\Controllers\Admin\HelpController;
@@ -321,9 +322,15 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::prefix('certifications')->controller(CandidateCertificationController::class)->name('certifications.')
             ->middleware('can:profile.own.view')->where(['id' => '[1-9][0-9]*'])->group(function () {
                 Route::get('/', 'index')->name('index');
+                Route::post('{id}/history', 'history')->middleware('throttle:60,1,certification-history-')->name('history');
                 Route::get('{id}/file', 'file')->middleware('throttle:60,1,certification-file-')->name('file');
                 Route::middleware(['can:profile.own.update', 'throttle:20,1,certification-edit-'])->group(function () {
                     Route::post('/', 'save')->name('store');
+                    Route::post('{id}/renew', 'renew')->name('renew');
+                    Route::post('{id}/reviews/{review}/appeal', 'requestReview')->whereNumber('review')->name('appeal');
+                    Route::post('{id}/reviews', 'requestReview')->name('reviews.store');
+                    Route::patch('{id}/reviews/{review}/badge', 'badge')->whereNumber('review')->name('badge');
+                    Route::delete('{id}/reviews/{review}', 'withdrawReview')->whereNumber('review')->name('reviews.destroy');
                     Route::put('{id}', 'save')->name('update');
                     Route::delete('{id}', 'destroy')->name('destroy');
                 });
@@ -635,6 +642,8 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
         });
 
         Route::get('analytics', AdminAnalyticsController::class)->middleware('can:reports.view')->name('analytics');
+        Route::get('analytics/verification', [AdminAnalyticsController::class, 'verification'])
+            ->middleware('can:reports.view')->name('analytics.verification');
         Route::get('analytics/growth', [AdminAnalyticsController::class, 'growth'])
             ->middleware('can:reports.view')->name('analytics.growth');
         Route::get('analytics/launch', [AdminAnalyticsController::class, 'launchAnalytics'])
@@ -677,6 +686,15 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
             Route::post('feeds/{slug}', [FeedController::class, 'update'])->middleware('throttle:10,1,feed-change-')->name('feeds.update');
         });
 
+        Route::middleware(['can:certifications.review', 'throttle:60,1,certification-review-'])
+            ->prefix('certification-reviews')->name('certification-reviews.')->controller(CertificationReviewController::class)
+            ->where(['review' => '[1-9][0-9]*'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('{review}/inspect', 'inspect')->name('inspect');
+                Route::get('{review}/document', 'document')->name('document');
+                Route::post('{review}/history', 'history')->name('history');
+                Route::patch('{review}', 'decide')->name('decide');
+            });
         Route::middleware('can:messages.moderate')->prefix('message-reports')->name('message-reports.')
             ->controller(MessageReviewController::class)->where(['report' => '[0-9]+'])->group(function () {
                 Route::get('/', 'index')->name('index');

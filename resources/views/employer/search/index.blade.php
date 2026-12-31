@@ -67,6 +67,12 @@
                         <input type="search" name="{{ $key }}" maxlength="100" value="{{ $filters[$key] ?? '' }}"
                                placeholder="{{ ['skills'=>'Diagnostics, electrical', 'specialties'=>'Diesel', 'credentials'=>'ASE', 'target_roles'=>'Service advisor'][$key] }}">
                     </label>
+                    @if ($key === 'credentials')
+                        <div>
+                            <label class="em-check"><input type="checkbox" name="reviewed" value="1" @checked($filters['reviewed'] ?? false)> Document reviewed only</label>
+                            <small>Enter exact ASE codes above (A5, L1), or leave blank for any reviewed ASE document.</small>
+                        </div>
+                    @endif
                 @endforeach
                 @foreach (['availability' => ['Availability', CandidateProfile::AVAILABILITY], 'workplace' => ['Work preference', CandidateProfile::WORKPLACES], 'updated' => ['Profile updated', [7=>'Last 7 days', 30=>'Last 30 days', 90=>'Last 90 days']]] as $key => [$label, $options])
                     <label>{{ $label }}
@@ -108,8 +114,10 @@
                                 <h3><a class="em-link" href="{{ $profile->url() }}">{{ $profile->display_name }} <flux:icon.arrow-up-right class="inline size-4"/></a></h3>
                                 <strong>{{ $profile->headline }}</strong>
                                 <p class="text-sm">{{ implode(' · ', array_filter([$profile->location(), CandidateProfile::AVAILABILITY[$profile->availability] ?? null, CandidateProfile::WORKPLACES[$profile->workplace] ?? null])) }}</p>
-                                @if ($profile->certifications->isNotEmpty())
-                                    <p class="mt-2 text-sm"><strong>Self-reported certifications</strong> · {{ Str::limit($profile->certifications->pluck('shared_label')->join(', '), 140) }}</p>
+                                <x-credential-badges :certificates="$profile->certifications->where('document_reviewed', true)"/>
+                                @php($reported = $profile->certifications->where('document_reviewed', false))
+                                @if ($reported->isNotEmpty())
+                                    <p class="mt-2 text-sm"><strong>Self-reported certifications</strong> · {{ Str::limit($reported->pluck('shared_label')->join(', '), 140) }}</p>
                                 @endif
                                 @foreach (SearchCandidates::FIELDS as $key => $label)
                                     @if ($profile->$key)

@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Models\CandidateProfile;
 use App\Models\User;
+use App\Support\AutomotiveDetails;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -26,6 +27,7 @@ final class SearchCandidates
             'availability' => ['nullable', Rule::in(array_keys(CandidateProfile::AVAILABILITY))],
             'workplace' => ['nullable', Rule::in(array_keys(CandidateProfile::WORKPLACES))],
             'updated' => 'nullable|integer|in:7,30,90',
+            'reviewed' => 'nullable|boolean',
             'contactable' => 'nullable|boolean',
             'unsaved' => 'nullable|boolean',
             'sort' => 'nullable|in:updated,name',
@@ -46,7 +48,16 @@ final class SearchCandidates
     {
         $approved = CandidateProfile::approvedEmployer($viewer);
         $profiles = self::directory($viewer)->matching($filters['q'] ?? '', $approved)
-            ->with(['certifications' => fn ($certs) => $certs->shared($approved)->select('user_id', 'shared_label')]);
+            ->with(['certifications' => fn ($certs) => $certs->forDisplay($approved)]);
+        if ($filters['reviewed'] ?? false) {
+            // Each requested code must carry its own badge. Profile text cannot satisfy this filter.
+            $codes = array_filter(array_map('trim', explode(',', $filters['credentials'] ?? '')), 'strlen');
+            foreach ($codes ?: ['ASE'] as $term) {
+                $code = strtoupper(AutomotiveDetails::key('ase_certifications', $term));
+                $profiles->withReviewedCredential($approved, $code === 'ASE' ? null : $code);
+            }
+            unset($filters['credentials']);
+        }
         foreach (['availability', 'workplace', 'state'] as $key) {
             if (isset($filters[$key])) {
                 $key === 'state'

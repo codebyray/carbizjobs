@@ -4,6 +4,7 @@
         $value = $retry ? old($key) : $initial;
         return is_string($value) ? $value : '';
     };
+    $reviewPending = $current?->latestReview?->status === 'pending';
     $kind = $field('kind', $current?->kind ?? 'ase');
     $name = $field('name', $current?->name);
     $visibility = $field('visibility', $current?->visibility ?? 'private');
@@ -11,7 +12,7 @@
 <form action="{{ $current ? route('candidate.certifications.update', $current) : route('candidate.certifications.store') }}"
     method="POST" enctype="multipart/form-data" class="em-fields resume-form"
     x-data="{ kind: @js($kind), entry: @js($name), visibility: @js($visibility), selected: '' }"
-    :data-confirm="entry + ' — ' + (visibility === 'private' ? 'Only you can see this certification.' : visibility === 'employers' ? 'Approved employers with profile access can see this name while current.' : 'Everyone with profile access can see this name while current.') + ' Any matching job preference will move here. Your document stays private.'">
+    :data-confirm="entry + ' — ' + (visibility === 'private' ? 'Only you can see this certification.' : visibility === 'employers' ? 'Approved employers with profile access can see this name while current.' : 'Everyone with profile access can see this name while current.') + ' Any matching job preference will move here. {{ $reviewPending ? 'Changing the code, type, dates or document closes your pending review.' : 'Your document stays private unless you request a review.' }}'">
     @csrf
     @if ($current)
         @method('PUT')
@@ -29,6 +30,11 @@
                 @endforeach
             </div>
         </div>
+    @endif
+    @if ($current?->latestReview?->reviewed_at && ! $current->latestReview->superseded_at)
+        <p class="text-sm">Changing the credential or its document means the previous decision will no longer apply. Save your changes, then submit a new request with fresh consent. @if ($current->latestReview->badge_visible) Changing the audience hides your badge until you choose to show it again. @endif</p>
+    @elseif ($reviewPending)
+        <p class="text-sm">Changing the code, type, dates or document closes your pending request. You can change visibility or job matching without interrupting the review.</p>
     @endif
     <label>Certification type
         <select name="kind" required x-model="kind">

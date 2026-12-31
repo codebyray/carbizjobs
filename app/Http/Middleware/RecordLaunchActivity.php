@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\MarketingAttribution;
+use App\Services\VerificationEngagement;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,9 @@ final class RecordLaunchActivity
             && ! $request->expectsJson() && ! $request->prefetch() && ! $request->routeIs('admin.*', 'horizon.*')
             && ! preg_match('/bot\b|crawler|spider|preview|slurp|facebookexternalhit|whatsapp|meta-externalagent/i', (string) $request->userAgent())) {
             rescue(fn () => $request->user() ? $this->record($request) : MarketingAttribution::landing($request));
+            if ($request->user() && $response instanceof \Illuminate\Http\Response) {
+                rescue(fn () => VerificationEngagement::visit($request, $response));
+            }
         }
 
         return $response;

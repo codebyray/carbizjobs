@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\ContactCandidate;
 use App\Models\CandidateProfile;
 use App\Models\ContactRequest;
+use App\Services\VerificationEngagement;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,7 @@ final class ContactRequestController
             'introduction' => ['required', 'string', 'min:20', 'max:1500', 'not_regex:~(?:https?://|www\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|co|io|biz|us|info|jobs|me|ly|app)\b|[\w.+-]+@[\w.-]+\.\w+|(?:\d[ .()+-]*){10})~iu'],
         ], ['introduction.not_regex' => 'Leave out links, phone numbers and email addresses. Attach an active listing instead.']);
         $contact = $action->send($request->user(), $handle, $data);
+        VerificationEngagement::interaction($request->user(), 'contact', [$contact->candidate_profile_id]);
         $url = route('employer.contacts.index', ['request' => $contact->id]);
         $message = 'Contact request sent.';
 

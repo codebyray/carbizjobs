@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Employer;
 
 use App\Enums\HiringStage;
 use App\Models\ApplicationSubmission;
+use App\Models\CandidateCertification;
 use App\Models\CandidateProfile;
 use App\Models\HiringMember;
 use App\Models\JobListing;
@@ -93,7 +94,9 @@ final class ApplicantController
             ->get(['id', 'job_listing_id', 'candidate_id', 'status', 'expires_at', 'hired_at'])
             ->keyBy(fn ($offer) => $offer->job_listing_id.'-'.$offer->candidate_id);
 
-        return view('employer.applicants', compact('offers', 'submissions', 'jobs', 'filters', 'recruiters', 'contactable'));
+        $badges = CandidateCertification::forApplicants($viewer, $submissions->pluck('user_id'));
+
+        return view('employer.applicants', compact('badges', 'offers', 'submissions', 'jobs', 'filters', 'recruiters', 'contactable'));
     }
 
     public function pipeline(Request $request, int $id): RedirectResponse

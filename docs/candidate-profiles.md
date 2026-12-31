@@ -20,11 +20,66 @@ Photos require PHP GD with JPEG, PNG and WebP support. The app stores only a cro
 
 Verified candidates can manage up to 40 entries under **Profile & resumes → Certifications** on the app host. Add one ASE code (such as A5) or one manufacturer credential per entry. Both dates are optional. Update the same entry after renewal. A credential stays current through its expiration date. If the date is blank, it stays current until edited or removed.
 
-**Only me** is the default. **Approved employers** shares the name with approved employers who already have profile access. **Profile audience** shows it to everyone allowed to view the profile. Directory search also requires profile discovery to be enabled. A private profile remains private. The owner preview labels employer-only entries. Credentials are self-reported. The site does not validate them with an issuer.
+**Only me** is the default. **Approved employers** shares the name with approved employers who already have profile access. **Profile audience** shows it to everyone allowed to view the profile. Directory search also requires profile discovery to be enabled. A private profile remains private. The owner preview labels employer-only entries. Credentials appear as self-reported unless the candidate shares a document review badge.
 
 The independent **Use for private job matching** option starts enabled. Current entries with that option contribute to job matches, comparisons and recommendations even if their profile visibility is private. Saving an equivalent certification moves it out of private job preferences. A duplicate there cannot override an expired or disabled entry. Separately written profile text stays visible according to the profile settings until the candidate changes it.
 
-Only the owner can see issue dates, expiration dates or documents. Upload one PDF, PNG or JPEG per entry, up to 5 MB and 25 megapixels for images. The app encrypts the file on the private local disk under `certifications/{user_id}`, plus its original filename and the credential name in the database. Nonprivate entries also store a searchable display label. Replacing or removing the document deletes the old file after the transaction commits. Deleting the account removes its certification directory.
+The certification library and its preview and download routes are owner-only. Employers and public visitors cannot see dates or documents. Upload one PDF, PNG or JPEG per entry, up to 5 MB and 25 megapixels for images. The app encrypts the file on the private local disk under `certifications/{user_id}`, plus its original filename and the credential name in the database. Nonprivate entries also store a searchable display label. Replacing or removing the document deletes the old file after the transaction commits. Deleting the account removes its certification directory.
+
+### ASE document review requests
+
+From **Profile & resumes → Certifications**, open a current ASE credential. Use **Add document** or **Edit** to upload and save proof first. Preview the saved file, then select **Request review**, check the code, dates and filename, and explicitly consent. The checkbox starts unchecked. Manufacturer credentials and expired entries are ineligible. An expiration date is optional.
+
+- Saving an entry using **Edit**, sharing a profile or enabling job matching never submits a request. The consent applies to one saved entry and file. The review record includes the submitted revision, consent version, timestamp and an evidence digest. No second file is stored.
+- **Pending review** shows the submission date. **Withdraw request** ends consent and retains the private file. A new request needs fresh consent. Edits to the code, type, dates or document close the old request. Matching and profile audience changes preserve it.
+- An expired credential is no longer eligible for inspection. Deleting a certification or account removes its review records. The original file follows the existing private document cleanup process.
+- Decision messages appear in the candidate’s library. An approval shows **Document reviewed**. A decline or request for information includes a message from the reviewer. Correct the details or replace the document, save and submit a new request. The previous decision remains in staff history.
+
+### Administrator review queue
+
+Open **Moderation → Certification reviews** at `/certification-reviews` on the admin host. The migration grants `certifications.review` to the built-in admin role. Custom reviewers need both `admin.access` and `certifications.review`. Normal staff two-factor requirements apply. Reviewers cannot inspect or decide their own requests.
+
+The default queue shows the oldest pending requests first. Filter by outcome or find a request by number. **Review** opens a private preview of the submitted PDF or image with the candidate’s name, ASE code and dates. Compare the evidence with those details. **Approve** records a manual document review. **Request info** and **Decline** require a message to the candidate. Keep identification numbers out of the message and the optional internal note.
+
+The server rechecks account eligibility, current consent, expiration and the exact evidence on inspection, preview and decision. The deciding reviewer must have previewed that request. A withdrawal, change to the evidence or another reviewer’s decision stops further access. A withdrawn document already viewed cannot be recalled.
+
+**History** shows previous requests for the same certification, including decisions and encrypted reviewer notes. It does not reopen documents. The administrator audit log records who inspected, previewed, opened history or made a decision, along with the request ID and status changes. It excludes the file, credential details and notes.
+
+### Credential badges and employer search
+
+**Document reviewed** means Car Business Jobs staff compared the submitted document with the saved ASE details. **Issuer verified** is reserved for direct confirmation by an issuer. Manual review never awards that label.
+
+1. After approval, open **Certifications** and choose **Edit** if the certification is still set to **Only me**. Select **Approved employers** or **Profile audience** and save.
+2. Select **Show badge** and confirm who can see it. Each approval starts hidden. The profile must also be visible to the viewer. A public profile can show a **Profile audience** badge to anyone, including search engines when indexing is enabled.
+3. Choose **Hide badge** to keep sharing the name without the badge. Changing the certification audience resets badge sharing. Changing the credential, dates or document requires a new review. A badge stops appearing after the expiration date.
+
+Badges appear on the profile, directory cards, shortlists and alongside existing and future Quick Apply submissions. Employers see only the shared label and review indicator. Readers need their own access to both the application and the credential. Assigning a recruiter alone does not grant access. The application snapshot stays unchanged. Hiding the profile suppresses all badges until the profile becomes visible again. Directory discovery applies only to search results.
+
+Approved employers can filter the directory by **Has a reviewed ASE document**. In advanced candidate search, select **Document reviewed only** and enter up to five comma-separated ASE codes under **Licenses and certifications**. All codes must have visible badges. A5 and A50 are distinct. Leave the field blank to match any badge. Free-text claims never qualify. Saved searches check current visibility every time they run.
+
+### Expiration, renewals and appeals
+
+A certification stays current through its expiration date. After that day, profile display, matching, badge access and document review stop immediately. The hourly reminder command clears badge sharing and closes expired pending requests even when the owner has muted notifications. Completed decisions stay in the private history.
+
+- **Submit renewal** lets a candidate replace a renewed ASE document and request review together. It is available for approved or expired ASE entries and near expiration for previously submitted entries. The new expiration must be later than today and the old date. Enter the new issue date if known. Confirm consent for the new file. Withdraw a current pending request before renewing. The previous proof is deleted after the update succeeds. The existing audience and matching settings apply to the renewed entry immediately. A new badge starts hidden.
+- **Edit** updates a self-reported credential without requesting staff access. For a decline or a request for more information, choose **Correct details**, change the credential or replace the proof and save. Select **Resubmit for review** and give fresh consent. Changing sharing or matching alone does not count as a correction.
+- **Appeal decision** asks staff to reconsider the latest decline once, using the same current credential and document. Include a reason and confirm consent again. Withdrawing an appeal ends document access and leaves the decline in place. After withdrawal or an unsuccessful appeal, update the evidence before submitting again. You cannot appeal an appeal.
+- **Review history** lists previous requests, appeal text, dates and reviewer feedback for that entry. Candidates never see staff notes or reviewer identities. A prior decision cannot reopen a private document.
+
+Staff can filter the queue by request type and outcome. Each follow-up links to the previous request. For an appeal, compare the candidate’s explanation with the previous feedback and preview the evidence again. A different reviewer is recommended when available. An authorized original reviewer can still decide the appeal. Standard decision, audit and notification rules apply. Appeal reasons are encrypted and excluded from notifications and the audit log.
+
+### Verification analytics
+
+Open **Analytics → Verification** at `/analytics/verification` on the admin host. This aggregate report requires `admin.access` and `reports.view`. Reviewers with reporting permission can open it from **Certification reviews**. Access to individual requests and documents still requires `certifications.review` and the normal review checks.
+
+Choose 7, 30 or 90 days, including today in UTC. Select **Requests** or **Decisions** to compare daily totals against the preceding period.
+
+- Each initial request, renewal, resubmission and appeal counts once on its consent date. Review participants count distinct submitting candidates. A later withdrawal still counts toward intake.
+- Decisions count on the staff response date. Turnaround averages elapsed time from each submission to its response, including requests for more information. Approval and decline percentages divide by approvals plus declines. A dash indicates an unavailable measure or an empty denominator.
+- The queue and participation panel show current conditions regardless of the date range. Eligible candidates have active, verified candidate accounts with profile access and at least one unexpired ASE entry with a document. Participation counts those with a pending request or decision on a current entry. Sharing counts candidates displaying at least one badge to approved employers.
+- The report uses retained records. Replacing evidence or letting a badge expire preserves past decisions. Deleting a certification or account removes the associated review history.
+- Employer activity counts distinct approved employer accounts separately for each action in each period. Actions include applying the reviewed filter in either directory search, viewing a profile showing a reviewed badge, newly saving such a profile individually or in bulk, and successfully sending a contact request to a candidate displaying a badge. These actions can overlap. They do not demonstrate that the badge prompted the action.
+- Tracking begins at migration time. Affected periods show a coverage notice. Staff and demo employer accounts are excluded. The activity table keeps only the employer account ID, action and UTC day for 180 days. It stores no candidate references or search terms.
 
 ## Employer shortlists
 

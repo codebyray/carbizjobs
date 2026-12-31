@@ -25,17 +25,22 @@ final class CandidateDirectoryController
         $availability = $input('availability');
         $escape = fn ($value) => '%'.strtr($value, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
 
+        $approved = CandidateProfile::approvedEmployer($request->user());
+        $reviewed = $approved && $request->boolean('reviewed');
         $profiles = CandidateProfile::visibleTo($request->user())->where('discoverable', true)
+            ->withBadges($approved)
+            ->when($reviewed, fn ($q) => $q->withReviewedCredential($approved))
             ->when($state !== '', fn ($q) => $q->where('state_code', $state))
             ->when($city !== '', fn ($q) => $q->whereRaw("city LIKE ? ESCAPE '!'", [$escape($city)]))
             ->when($availability !== '', fn ($q) => $q->where('availability', $availability))
             ->when($workplace !== '', fn ($q) => $q->where('workplace', $workplace));
 
         return view('candidate.profile.directory', [
-            'profiles' => $profiles->matching($search, CandidateProfile::approvedEmployer($request->user()))->select('id', 'user_id', 'handle', 'display_name', 'headline', 'city', 'state_code', 'skills', 'photo', 'visibility', 'availability', 'workplace')
+            'profiles' => $profiles->matching($search, $approved)->select('id', 'user_id', 'handle', 'display_name', 'headline', 'city', 'state_code', 'skills', 'photo', 'visibility', 'availability', 'workplace')
                 ->withBookmark($request->user())->orderBy('display_name')->orderBy('id')->paginate(12)->withQueryString(),
             'states' => State::orderBy('name')->pluck('name', 'code'),
-            'filters' => compact('search', 'city', 'state', 'workplace', 'availability'),
+            'approved' => $approved,
+            'filters' => compact('reviewed', 'search', 'city', 'state', 'workplace', 'availability'),
         ]);
     }
 }

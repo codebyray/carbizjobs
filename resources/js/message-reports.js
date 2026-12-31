@@ -53,10 +53,10 @@ document.addEventListener('click', event => {
 // The queue never embeds private content. Each inspection is authorized and audited.
 document.addEventListener('submit', async event => {
     const form = event.target;
-    if (!form.matches('[data-inspect-report]')) return;
+    if (!form.matches('[data-inspect-report], [data-inspect-review]')) return;
     event.preventDefault();
     const button = form.querySelector('button');
-    const dialog = document.getElementById('message-review');
+    const dialog = document.getElementById(form.dataset.inspectReview || 'message-review');
     if (button.disabled || dialog.open) return;
     button.disabled = true;
     try {
@@ -71,11 +71,20 @@ document.addEventListener('submit', async event => {
         dialog.onclick = event => {
             if (event.target.closest('[data-cancel]')) dialog.close();
             const decision = event.target.closest('[data-decision]');
-            if (decision) decision.form.dataset.confirm = decision.dataset.decision;
+            if (decision) {
+                decision.form.dataset.confirm = decision.dataset.decision;
+                const feedback = decision.form.elements.namedItem('feedback');
+                if (feedback) feedback.required = decision.value !== 'approved';
+            }
         };
         dialog.showModal();
     } catch {
-        window.dispatchEvent(new CustomEvent('board-toast', {detail: {error: true, message: 'Couldn’t open this report. Refresh and try again.'}}));
+        const message = form.dataset.inspectReview === 'certificate-history'
+            ? 'Could not open your review history. Refresh Certifications and try again.'
+            : form.dataset.inspectReview
+            ? 'This request is unavailable. Refresh the review queue and check the current status.'
+            : 'Couldn’t open this report. Refresh and try again.';
+        window.dispatchEvent(new CustomEvent('board-toast', {detail: {error: true, message}}));
     } finally {
         button.disabled = false;
     }

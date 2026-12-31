@@ -4,6 +4,34 @@
 .certification-layout .resume-form button { white-space: normal; overflow-wrap: anywhere }
 .certification-layout input[type=date] { min-width: 0 }
 .certification-layout .portal-section-title { flex-wrap: wrap }
+.cert-review {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 14px 16px; margin-top: 16px; border-radius: 12px; background: var(--soft); font-size: 14px;
+}
+.cert-review > div { flex: 1 1 180px }
+.cert-review small { display: block; color: var(--muted); font-size: 13px; margin-top: 4px }
+.cert-review .account-dialog .em-check { display: flex; align-items: flex-start; line-height: 1.5 }
+.cert-review .em-check input { margin-top: 2px }
+.cert-review .account-dialog button:disabled { cursor: not-allowed }
+.cert-review .account-dialog :is(input[type=file], input[type=date]) { min-width: 0; max-width: 100% }
+.cert-review .account-dialog .em-pair > label { min-width: 0 }
+.review-tools, .employer .review-lookup { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; min-width: 0 }
+.review-tools { justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid var(--line); background: var(--soft) }
+.review-lookup label { min-width: 0 }
+.review-lookup .em-link { padding-block: 10px }
+.portal #credential-dialog:has(.credential-inspection) { width: min(1140px, calc(100vw - 28px)) }
+.credential-inspection { display: grid; grid-template-columns: minmax(0, 1fr) minmax(390px, 42%) }
+.credential-evidence { background: var(--subtle); padding: 12px; min-width: 0 }
+.credential-evidence iframe { width: 100%; height: 100%; min-height: 440px; border: 0 }
+.credential-evidence img { width: 100%; height: auto; margin: auto }
+.credential-inspection form { min-width: 0 }
+.credential-inspection footer { gap: 8px }
+.credential-inspection .em-btn { padding-inline: 12px }
+@media (max-width: 850px) {
+    .credential-inspection { grid-template-columns: minmax(0, 1fr) }
+    .credential-evidence iframe { min-height: 55dvh }
+    .credential-inspection .em-btn { width: 100% }
+}
 #certificate-preview #preview-name { overflow-wrap: anywhere }
 .resume-layout > *, .resume-form > * { min-width: 0 }
 .resume-library .portal-section-title, .resume-layout aside .portal-section-title { border-bottom: 1px solid var(--line) }
@@ -40,6 +68,7 @@
     .resume-layout { grid-template-columns: minmax(0, 1fr); gap: 0 }
 }
 @media (max-width: 540px) {
+    .cert-review > :is(form, button), .cert-review > form .em-btn { width: 100% }
     .resume-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
     .resume-actions .em-btn.compact { width: 100%; min-height: 40px; padding-inline: 6px }
     .resume-actions > :last-child:nth-child(odd) { grid-column: 1 / -1 }

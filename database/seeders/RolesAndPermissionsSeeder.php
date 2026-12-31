@@ -29,6 +29,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'employers.update',
             'employers.delete',
 
+            'certifications.review',
             'candidates.view',
             'candidates.update',
             'candidates.delete',

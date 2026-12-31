@@ -7,6 +7,7 @@ use App\Enums\ListingStatus;
 use App\Enums\NoticeTopic;
 use App\Enums\SupportAction;
 use App\Models\CandidateCertification;
+use App\Models\CertificationReview;
 use App\Models\ContactRequest;
 use App\Models\Employer;
 use App\Models\EmployerFeed;
@@ -109,6 +110,11 @@ final class PortalNotice extends Notification
             NoticeTopic::InterviewDay, NoticeTopic::InterviewHour, NoticeTopic::InterviewResponse, NoticeTopic::RecruitingFollowUp => RecruitingReminders::current($this->topic, $user, $parameters, $this->details['context'], $forDelivery),
             NoticeTopic::Messages => ContactRequest::conversationsFor($user)->whereKey($parameters['contact'])
                 ->whereHas('messages', fn ($q) => $q->unreadBy($user)->whereKey($this->details['context']['message_id']))->exists(),
+            NoticeTopic::CertificationQueue => $this->topic->allowed($user) && CertificationReview::visibleToReviewer($user)->awaitingReview()
+                ->whereKey($parameters['review'])->exists(),
+            NoticeTopic::CertificationDecision => $this->topic->allowed($user) && $user->certifications()
+                ->whereHas('latestReview', fn ($review) => $review->whereKey($this->details['context']['review'])
+                    ->whereNotNull('reviewed_at')->whereNull('superseded_at'))->exists(),
             NoticeTopic::Certifications => CandidateCertification::reminderCurrent($user, $this->details['context'], $forDelivery),
             NoticeTopic::Inquiries => ContactRequest::receivedBy($user)->find($parameters['request'])?->canAccept() ?? false,
             NoticeTopic::InquiryResponses => ContactRequest::sentBy($user)->whereKey($parameters['request'])

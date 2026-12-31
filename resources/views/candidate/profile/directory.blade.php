@@ -46,6 +46,12 @@
                 <h2 class="text-2xl font-bold">{{ number_format($profiles->total()) }} {{ Str::plural('candidate', $profiles->total()) }}</h2>
                 <div class="flex flex-wrap items-center gap-3">
                     @if (array_filter($filters))<a class="font-semibold text-blue-700" href="{{ route('candidates.index') }}">Clear filters</a>@endif
+                    @if ($approved)
+                        <label class="flex items-center gap-2 text-sm font-semibold">
+                            <input type="checkbox" form="candidate-search" name="reviewed" value="1"
+                                @checked($filters['reviewed']) onchange="this.form.requestSubmit()"> Has a reviewed ASE document
+                        </label>
+                    @endif
                     <select name="workplace" form="candidate-search" aria-label="Work preference" onchange="this.form.requestSubmit()">
                         <option value="">Any work preference</option>
                         @foreach (CandidateProfile::WORKPLACES as $key => $text)
@@ -69,6 +75,7 @@
                             </div>
                         </header>
                         <p class="font-semibold">{{ $profile->headline }}</p>
+                        <x-credential-badges :certificates="$profile->certifications"/>
                         <div class="flex flex-wrap gap-2">
                             @foreach (array_slice($profile->tags('skills'),0,4) as $skill)
                                 <span class="rounded-md bg-sky-50 px-2 py-1 text-sm text-sky-800">{{ Str::limit($skill,40) }}</span>
