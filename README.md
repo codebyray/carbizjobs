@@ -6,7 +6,7 @@ See the [development roadmap](docs/roadmap.md) for the current phase and upcomin
 
 ## Local development
 
-Use PHP 8.5 with PhpRedis (`ext-redis`), PCNTL and POSIX, Composer 2, Redis, Node.js 22.12+ and npm. Enable PDO MySQL and PDO SQLite for tests.
+Use PHP 8.5 with PhpRedis (`ext-redis`), PCNTL and POSIX, Composer 2.11.3 or later in the 2.x series, Redis, Node.js 24.x (see `.nvmrc`) and npm 11.19.1 or later. Enable PDO MySQL and PDO SQLite for tests.
 
 With **Laravel Herd**, run the following from this project directory to select PHP 8.5 for this site and check the active version.
 
@@ -45,6 +45,15 @@ composer dev
 Setup installs locked dependencies, copies the example environment if needed, generates an application key, migrates and seeds the database, and builds assets. The example uses MySQL and Redis. Create the database and replace the example credentials first. For a lightweight database setup, use SQLite with a local database file and remove DB_DATABASE. Keep QUEUE_CONNECTION=redis for Horizon. For Herd, set APP_URL to the site’s exact HTTPS address. The project version files select Node 24 and PHP 8.5.
 
 For an **existing installation**, preserve the application key and local environment. Use composer install, npm ci, php artisan migrate and npm run build. Ensure the Redis extension is enabled for both web and CLI PHP. Set `REDIS_CLIENT=phpredis`, clear cached configuration and restart the background processes after switching clients.
+
+### Dependency security
+
+Use `composer install` and `npm ci` for normal setup and deployment. Both use the reviewed lockfiles. The [Composer cooldown](https://getcomposer.org/doc/06-config.md#cooldown) and [npm minimum release age](https://docs.npmjs.com/cli/v11/using-npm/config/#min-release-age) give new releases seven days before selection.
+
+- npm saves exact direct versions, enforces engine requirements and skips install scripts. Explicit commands such as `npm run build` still work. To change a direct dependency, install the specific version you reviewed.
+- Composer blocks releases flagged by security advisories, malware reports or abandonment. Only the Pest plugin is enabled. Laravel's project scripts still run during a normal install.
+- Prefer targeted updates such as `composer update vendor/package`. A full update can downgrade recent packages or fail while the only safe versions are still in cooldown.
+- For an urgent security patch, verify the release first. Limit any exception to that update with `composer update vendor/package --no-cooldown` or `npm install package-name@x.y.z --min-release-age-exclude=package-name`. Review the lockfile diff and run the [checks](#checks) before merging.
 
 ## Installable portal
 
@@ -177,7 +186,7 @@ php artisan db:seed --class=RolesAndPermissionsSeeder
 
 ## Security and privacy checks
 
-Review [access, file handling and retention](docs/security-and-privacy.md) before launch and when adding new routes or uploads. Run `composer audit --locked`, `npm audit` and the [test suites](#checks) after dependency changes.
+Review [access, file handling and retention](docs/security-and-privacy.md) before launch and when adding new routes or uploads. Run the [lockfile audits and test suites](#checks) after dependency changes.
 
 ## User management
 
@@ -867,11 +876,12 @@ The main host serves the board. The app subdomain serves sign-in, registration, 
 Start MySQL and Redis locally. Create a disposable MySQL database named `carbizjobs_testing_db` once and give the test user permission to create and drop tables there. **Laravel recreates its tables on each suite run.** Keep all development data in a separate database. The tests use the local ports and credentials from the environment. You can use a separate `.env.testing` for test credentials.
 
 ```sh
-composer validate --strict
+composer validate --strict --no-plugins --no-scripts
+composer audit --locked --no-plugins --no-scripts
+npm audit --package-lock-only
+composer check-platform-reqs
 npm run build
 composer test
-composer audit --locked
-npm audit
 ```
 
 The `composer test` command runs Pint and the unit and feature suites on PHP 8.5. The default [test configuration](phpunit.xml) points to MySQL and Redis on `127.0.0.1`. Feature tests cover the public, app and admin subdomains. GitHub Actions provisions both services and runs the browser suite on pushes and pull requests.

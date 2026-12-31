@@ -10,6 +10,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.5",
+        "composer": "^2.11.3",
         "ext-redis": "*",
         "ext-xmlreader": "*",
         "ext-zip": "*",
@@ -58,7 +59,7 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -c \"#93c5fd,#c4b5fd,#67e8f9,#22d3ee,#fb7185,#fdba74\" \"\\\"$PHP_BINARY\\\" artisan serve\" \"\\\"$PHP_BINARY\\\" artisan horizon\" \"\\\"$PHP_BINARY\\\" artisan schedule:work\" \"\\\"$PHP_BINARY\\\" artisan reverb:start\" \"\\\"$PHP_BINARY\\\" artisan pail --timeout=0\" \"npm run dev\" --names=server,horizon,scheduler,reverb,logs,vite --kill-others"
+            "npx --no-install concurrently -c \"#93c5fd,#c4b5fd,#67e8f9,#22d3ee,#fb7185,#fdba74\" \"\\\"$PHP_BINARY\\\" artisan serve\" \"\\\"$PHP_BINARY\\\" artisan horizon\" \"\\\"$PHP_BINARY\\\" artisan schedule:work\" \"\\\"$PHP_BINARY\\\" artisan reverb:start\" \"\\\"$PHP_BINARY\\\" artisan pail --timeout=0\" \"npm run dev\" --names=server,horizon,scheduler,reverb,logs,vite --kill-others"
         ],
         "workers": [
             "Composer\\Config::disableProcessTimeout",
@@ -132,7 +133,31 @@
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true,
-            "php-http/discovery": true
+            "php-http/discovery": false,
+            "*": false
+        },
+        "secure-http": true,
+        "platform-check": true,
+        "policy": {
+            "advisories": {
+                "block": true,
+                "audit": "fail"
+            },
+            "abandoned": {
+                "block": true,
+                "audit": "fail"
+            },
+            "malware": {
+                "block": true,
+                "block-scope": "all",
+                "audit": "fail"
+            },
+            "cooldown": {
+                "period": "7 days"
+            },
+            "ignore-unreachable": [
+                "install"
+            ]
         }
     },
     "minimum-stability": "stable",

@@ -5,6 +5,9 @@ on: [push, pull_request]
 permissions:
   contents: read
 
+env:
+  NPM_VERSION: '11.19.1'
+
 jobs:
   dependencies:
     runs-on: ubuntu-latest
@@ -19,11 +22,14 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version-file: '.nvmrc'
-      - run: composer audit --locked
-      - run: npm audit
+      - run: npm install --global "npm@$NPM_VERSION" --ignore-scripts --no-audit --no-fund
+      - run: composer validate --strict --no-plugins --no-scripts
+      - run: composer audit --locked --no-plugins --no-scripts
+      - run: npm audit --package-lock-only
         if: '!cancelled()'
 
   ci:
+    needs: dependencies
     # The locked Playwright version supports Chromium on Ubuntu 24.04.
     runs-on: ubuntu-24.04
     env:
@@ -64,10 +70,11 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
+      - run: npm install --global "npm@$NPM_VERSION" --ignore-scripts --no-audit --no-fund
 
       - run: cp .env.example .env
-      - run: composer validate --strict
       - run: composer install --no-interaction --prefer-dist --optimize-autoloader
+      - run: composer check-platform-reqs
       - run: php artisan key:generate
       - run: npm ci
       - run: npm run build
