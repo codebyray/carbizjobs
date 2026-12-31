@@ -4,6 +4,8 @@ namespace App\Support;
 
 use App\Models\Department;
 use App\Models\EmploymentType;
+use App\Models\ExternalJob;
+use App\Models\JobListing;
 use App\Models\State;
 use App\Models\ZipCode;
 use Illuminate\Support\Facades\Cache;
@@ -11,6 +13,8 @@ use Illuminate\Support\Facades\Cache;
 final class JobReferenceData
 {
     private const FILTERS = 'jobs:filters:v1';
+
+    private const NAVIGATION_COUNTS = 'jobs:navigation-counts:v1';
 
     private const ALIASES = 'jobs:zip-aliases:v1';
 
@@ -40,6 +44,28 @@ final class JobReferenceData
         });
     }
 
+    /** @return array{departments: array<string, int>, total: int} */
+    public static function navigationCounts(): array
+    {
+        // Cache only public inventory. The board's visible scopes already exclude duplicates.
+        return Cache::remember(self::NAVIGATION_COUNTS, 60, function () {
+            $categories = self::filters()['departmentByCategory'];
+            $direct = JobListing::visible()->toBase()->selectRaw('job_category_id, count(*) as openings')->groupBy('job_category_id');
+            $partners = ExternalJob::visible()->toBase()->selectRaw('job_category_id, count(*) as openings')->groupBy('job_category_id');
+            $departments = [];
+            $total = 0;
+
+            foreach ($direct->unionAll($partners)->get() as $group) {
+                $total += $group->openings;
+                if ($slug = $categories[$group->job_category_id] ?? null) {
+                    $departments[$slug] = ($departments[$slug] ?? 0) + $group->openings;
+                }
+            }
+
+            return compact('departments', 'total');
+        });
+    }
+
     public static function aliases(): array
     {
         return Cache::remember(self::ALIASES, 3600, function () {
@@ -57,6 +83,7 @@ final class JobReferenceData
     public static function forgetFilters(): void
     {
         Cache::forget(self::FILTERS);
+        Cache::forget(self::NAVIGATION_COUNTS);
     }
 
     public static function forgetAliases(): void

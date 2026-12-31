@@ -81,7 +81,6 @@ use App\Http\Controllers\SubmissionUpdateController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TrainingDirectoryController;
 use App\Http\Middleware\RequireStaffTwoFactor;
-use App\Models\Department;
 use App\Models\EmployerFeed;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
@@ -109,7 +108,10 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('/jobs/in/{state}/{city?}', JobDirectoryController::class)->name('jobs.place');
     Route::get('/jobs/department/{department}/in/{state}/{city?}', JobDirectoryController::class)
         ->where(['department' => '[a-z0-9-]+', 'state' => '[a-z0-9-]+', 'city' => '[a-z0-9-]+'])->name('jobs.department.place');
-    Route::get('/jobs/category/{category}/{state?}', JobDirectoryController::class)->name('jobs.category');
+    Route::get('/jobs/category/{category}', JobDirectoryController::class)->name('jobs.category');
+    Route::get('/jobs/category/{category}/in/{state}/{city?}', JobDirectoryController::class)
+        ->where(['category' => '[a-z0-9-]+', 'state' => '[a-z0-9-]+', 'city' => '[a-z0-9-]+'])->name('jobs.category.place');
+    Route::get('/jobs/category/{category}/{state}', JobDirectoryController::class)->name('jobs.category.legacy');
     Route::get('candidates', CandidateDirectoryController::class)->middleware('throttle:60,1,candidate-directory-')->name('candidates.index');
     Route::get('candidates/@{handle}', [CandidateProfileController::class, 'show'])->where('handle', '[a-z0-9-]{3,32}')->middleware('throttle:60,1,candidate-view-')->name('candidates.show');
     Route::post('candidates/@{handle}/contact', [ContactRequestController::class, 'store'])->where('handle', '[a-z0-9-]{3,32}')
@@ -154,19 +156,13 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('/pricing', PricingController::class)->name('pricing');
     Route::post('/pricing/engagement', [PricingController::class, 'engagement'])
         ->middleware('throttle:20,1,pricing-')->name('pricing.engagement');
-    Route::view('/', 'welcome')->name('home');
-    Route::view('/jobs', 'welcome')->name('jobs.index');
+    Route::get('/', JobDirectoryController::class)->name('home');
+    Route::get('/jobs', JobDirectoryController::class)->name('jobs.index');
     Route::get('/jobs/compare', [JobComparisonController::class, 'show'])->name('jobs.compare');
     Route::post('/jobs/compare', [JobComparisonController::class, 'update'])->middleware('throttle:60,1,compare-')->name('jobs.compare.update');
     Route::post('/jobs/compare/location', [JobComparisonController::class, 'location'])->middleware('throttle:30,1,compare-location-')->name('jobs.compare.location');
-    Route::get('/jobs/department/{department}', function (string $department) {
-        $active = Department::where('is_active', true)->whereSlug($department)->firstOrFail();
-
-        return view('welcome', [
-            'department' => $active,
-            'hasOpenings' => $active->jobListings()->discoverable()->exists(),
-        ]);
-    })->where('department', '[a-z0-9-]+')->name('jobs.department');
+    Route::get('/jobs/department/{department}', JobDirectoryController::class)
+        ->where('department', '[a-z0-9-]+')->name('jobs.department');
     Route::get('/jobs/{slug}-{id}', [JobPageController::class, 'show'])
         ->where('slug', '[a-z0-9-]+')->whereNumber('id')->name('jobs.listing');
     Route::get('/jobs/partner/{slug}-{id}', [JobPageController::class, 'show'])

@@ -77,8 +77,8 @@ try {
         }
     }
 
-    foreach (['board.example/up', 'board.example/', 'board.example/jobs', 'board.example/pricing',
-        'board.example/help', 'board.example/privacy', 'board.example/sitemap.xml', 'board.example/robots.txt',
+    foreach (['board.example/up', 'board.example/', 'board.example/jobs', 'board.example/jobs/category/sales-management', 'board.example/pricing',
+        'board.example/jobs/locations', 'board.example/help', 'board.example/privacy', 'board.example/sitemap.xml', 'board.example/robots.txt',
         'app.board.example/login', 'admin.board.example/launch'] as $page) {
         $run([__DIR__.'/smoke.php', $page]);
     }

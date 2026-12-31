@@ -24,6 +24,27 @@ test('mobile visitors can drill down from the location directory to a local depa
         ->assertNoJavaScriptErrors();
 });
 
+test('mobile visitors can narrow a category by city and take those filters to the full board', function () {
+    State::insert(['code' => 'CA', 'name' => 'California']);
+    ZipCode::insert(['code' => '92555', 'state_code' => 'CA', 'city' => 'Moreno Valley', 'aliases' => '[]', 'latitude' => 33.91, 'longitude' => -117.18]);
+    JobListing::factory()->published()->create(['title' => 'Local shop technician']);
+    JobListing::factory()->published()->create(['title' => 'Other sales opening', 'job_category_id' => JobCategory::whereSlug('vehicle-sales')->sole()->id]);
+
+    visit('/jobs/in/california')->on()->mobile()
+        ->click('aside a[href$="/jobs/category/automotive-technician/in/california"]')
+        ->assertSee('Automotive Technician jobs in California')
+        ->click('aside a[href$="/jobs/category/automotive-technician/in/california/moreno-valley"]')
+        ->assertSee('Automotive Technician jobs in Moreno Valley, CA')
+        ->assertSee('Local shop technician')->assertDontSee('Other sales opening')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
+        ->click('Search all sources')
+        ->assertPathIs('/jobs/category/automotive-technician')
+        ->assertQueryStringHas('location', 'Moreno Valley, CA')
+        ->assertQueryStringHas('radius', '0')
+        ->assertSee('Local shop technician')->assertDontSee('Other sales opening')
+        ->assertNoJavaScriptErrors();
+});
+
 test('visitors can broaden a city search without losing the department or location', function () {
     State::insert(['code' => 'CO', 'name' => 'Colorado']);
     ZipCode::insert(['code' => '80202', 'state_code' => 'CO', 'city' => 'Denver', 'aliases' => '[]', 'latitude' => 39.75, 'longitude' => -104.99]);

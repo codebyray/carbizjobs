@@ -1,7 +1,7 @@
 <x-board.layout>
     <x-slot:head>
         <x-board.meta :title="$title" :canonical="$canonical" :indexable="$indexable"
-            :description="$heading.'. Compare current openings posted directly by automotive employers, including pay, workplace and employment type.'" />
+            :description="$title.'. Compare current openings posted directly by automotive employers, including pay, workplace and employment type.'" />
         @if ($indexable && config('app.public_indexing'))
             <script type="application/ld+json">{!! Illuminate\Support\Js::encode(['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $breadcrumbs]) !!}</script>
         @endif
@@ -31,7 +31,7 @@
                 @foreach ($jobs as $job)
                     <article class="regional-card" data-impression="search:{{ $job->id }}">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <h2><a href="{{ $job->publicUrl('search') }}">{{ $job->title }}</a></h2>
+                            <h2><a href="{{ $job->publicUrl() }}">{{ $job->title }}</a></h2>
                             <time datetime="{{ $job->published_at->toDateString() }}">{{ $job->published_at->format('M j') }}</time>
                         </div>
                         <p>{{ $job->publicCompanyName() }} · {{ $job->workplace === App\Enums\Workplace::Remote ? 'Remote · '.implode(', ', $job->eligible_states ?: ['US']) : $job->city.', '.$job->state_code }}</p>

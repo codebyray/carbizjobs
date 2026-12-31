@@ -109,6 +109,10 @@ test('saving records only successful additions and preserves historical activity
 test('unknown attribution is discarded and public board links stay canonical', function () {
     $this->get($this->job->publicUrl(), ['Referer' => route('jobs.index', ['q' => 'private-search'])])
         ->assertOk()->assertSee($this->out.'?via=search');
+    $this->get($this->job->publicUrl(), ['Referer' => route('jobs.category', 'automotive-technician')])
+        ->assertOk()->assertSee($this->out.'?via=search');
+    $this->get($this->job->publicUrl(), ['Referer' => route('jobs.place', ['california', 'moreno-valley'])])
+        ->assertOk()->assertSee($this->out.'?via=search');
     $this->get($this->out.'?via=private-search')->assertRedirect();
     $this->assertDatabaseHas('listing_events', ['event' => 'click', 'source' => 'direct']);
     $this->assertDatabaseHas('listing_events', ['event' => 'view', 'source' => 'search']);

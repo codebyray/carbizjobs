@@ -96,7 +96,10 @@ Use `$job->publicUrl()` for candidate links, shares and emails. Old numeric URLs
 | `/jobs/partner/service-advisor-denver-co-123` | Readable link with attribution, noindex and no structured posting. |
 | `/jobs/in/colorado`, `/jobs/in/colorado/denver` | Physical jobs in the state or city. Remote openings appear in the appropriate category and board searches. |
 | `/jobs/department/sales` | The full board filtered to Sales. The clean department URL is canonical. Only active departments with discoverable direct openings are included in the sitemap. Extra filters, empty departments and partner-only results use noindex. |
-| `/jobs/category/service-advisor`, `/jobs/category/service-advisor/colorado` | Active categories with visible direct openings. Empty collections return 404. |
+| `/jobs/category/service-advisor` | Full interactive board with direct and imported jobs. Active categories remain usable when empty. Only unfiltered pages with discoverable direct openings qualify for indexing and the sitemap. Valid `/jobs?category=...` and `/?category=...` links redirect permanently, keeping additional filters. |
+| `/jobs/department/service/in/colorado/denver` | State and city department pages require three local direct jobs and at least two employers or titles to qualify for indexing. |
+| `/jobs/category/service-advisor/in/colorado`, `/jobs/category/service-advisor/in/colorado/denver` | State and city category pages require two local direct jobs and at least two employers or titles for indexing. Check that the old `/jobs/category/service-advisor/colorado` redirects once with HTTP 301 to the populated state page and preserves campaign parameters. |
+| `/jobs/in/colorado/denver?page=2` | Verify the canonical and Open Graph URLs include the page number. Campaign variants should use noindex and the clean canonical. Empty regions and out-of-range pages return 404. |
 | `/companies` | Directory of approved companies hiring now. Check combined searches, business types, sorting and the separate employer account route. The single-host directory uses `/hiring-companies`. |
 | `/companies/summit-motor-group` | Approved employer profiles appear while a named opening is live. Check that confidential jobs are omitted from both the list and count. |
 | `/jobs?q=technician` | Filter results use noindex with the base board as canonical. |

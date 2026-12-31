@@ -64,7 +64,7 @@ test('preview is read only and complete snapshots create, refresh, withdraw and 
     expect($job->summary)->toBe('Join the team')->and($job->source_url)->toBe($this->record['url'])
         ->and($job->category->slug)->toBe('service-advisor')->and($job->deduplication_key)->not->toBeNull();
     $out = route('jobs.out', ['partner', $job->id]);
-    $this->get(route('home', ['location' => '92555', 'category' => 'service-advisor']))
+    $this->followingRedirects()->get(route('home', ['location' => '92555', 'category' => 'service-advisor']))
         ->assertOk()->assertSee('via Motor Careers')->assertSee('$24')->assertSee('View job details');
     $this->get($out)->assertRedirect($job->apply_url);
     $this->artisan('jobs:sync')->assertSuccessful();

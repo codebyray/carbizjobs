@@ -21,7 +21,8 @@ test('visitors find a credential and follow possible moves across departments on
         ->assertPathIs('/career-paths/service')
         ->assertScript('location.hash === "#service-management"')
         ->click('#service-management .career-pay .board-button')
-        ->assertQueryStringHas('category', 'service-management')
+        ->assertPathIs('/jobs/category/service-management')
+        ->assertSeeIn('.all-heading h1', 'Service Management jobs')
         ->assertNoJavaScriptErrors();
 });
 

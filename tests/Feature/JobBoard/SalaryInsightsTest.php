@@ -39,7 +39,7 @@ test('public role, state and city pages publish separate medians and link to fil
     $this->get($job->publicUrl())->assertOk()->assertSee($this->state);
     $this->get($this->hub)->assertOk()->assertSee($this->role)->assertHeaderMissing('X-Robots-Tag');
     $this->get($this->hub.'?role=automotive-technician&state=')->assertRedirect($this->role);
-    $this->get(route('jobs.index', ['category' => 'automotive-technician', 'states' => 'CA']))->assertSee($this->state);
+    $this->get(route('jobs.category', ['category' => 'automotive-technician', 'states' => 'CA']))->assertSee($this->state);
     $this->get($this->hub.'?role=automotive-technician&state=california')->assertRedirect($this->state);
     $this->get($this->role)->assertOk()->assertSee('$75,000')->assertSee('per year')->assertSee($this->state);
     $this->get($this->state)->assertOk()->assertSee('$30.25 – $40.25')->assertSee('$35.25')
@@ -47,7 +47,7 @@ test('public role, state and city pages publish separate medians and link to fil
         ->assertDontSee($job->employer->name)->assertDontSee('$95')
         ->assertViewHas('ranges', fn ($ranges) => $ranges['hourly']['owners'] === 5);
     $this->get($this->city)->assertOk()->assertSee('Automotive Technician pay in Moreno Valley, CA')
-        ->assertSee('category=automotive-technician')->assertSee('states=CA')->assertSee('radius=0')
+        ->assertSee(route('jobs.category', 'automotive-technician').'?type=full-time')->assertSee('states=CA')->assertSee('radius=0')
         ->assertSee('href="'.$this->city.'"', false)->assertHeaderMissing('X-Robots-Tag');
     $this->get($this->city.'?extra=1')->assertHeader('X-Robots-Tag', 'noindex, follow');
     $this->get(route('sitemap'))->assertOk()->assertSee('<loc>'.$this->hub.'</loc>', false)->assertSee($this->city);

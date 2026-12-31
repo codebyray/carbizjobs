@@ -36,7 +36,10 @@ class JobBoard extends Component
     public bool $allJobs = false;
 
     #[Locked]
-    public bool $departmentPage = false;
+    public ?string $landingFilter = null;
+
+    #[Locked]
+    public array $breadcrumbs = [];
 
     #[Url(as: 'q')]
     public string $keywords = '';
@@ -92,13 +95,17 @@ class JobBoard extends Component
     #[Url]
     public string $sort = 'newest';
 
-    public function mount(?string $departmentSlug = null): void
+    public function mount(?string $departmentSlug = null, ?string $categorySlug = null, array $breadcrumbs = []): void
     {
-        $this->measureSearch = request()->routeIs('home', 'jobs.index', 'jobs.department')
+        $this->measureSearch = request()->routeIs('home', 'jobs.index', 'jobs.department', 'jobs.category')
             && ! request()->hasAny(['directPage', 'partnerPage']);
 
-        if ($departmentSlug !== null) {
-            $this->departmentPage = true;
+        $this->breadcrumbs = $breadcrumbs;
+        if ($categorySlug !== null) {
+            $this->landingFilter = 'category';
+            $this->category = $categorySlug;
+        } elseif ($departmentSlug !== null) {
+            $this->landingFilter = 'department';
             $this->department = $departmentSlug;
         }
     }
@@ -111,20 +118,24 @@ class JobBoard extends Component
         if (! str_starts_with($name, 'paginators.')) {
             $this->resetListingPages();
         }
-        if ($name === 'department') {
-            $this->syncDepartment();
-        }
+        $this->syncLandingPage($name);
     }
 
-    private function syncDepartment(): void
+    private function syncLandingPage(?string $field = null): void
     {
-        if (! $this->allJobs) {
+        $changesPath = match ($field) {
+            'category' => true,
+            'department' => $this->allJobs && $this->landingFilter !== 'category',
+            null => $this->landingFilter !== null,
+            default => false,
+        };
+        if (! $changesPath) {
             return;
         }
 
         // A change of landing page needs a new heading, canonical URL and search metadata.
         $filters = $this->boardQuery();
-        if ($this->departmentPage || JobSearch::boardRoute($filters) === 'jobs.department') {
+        if ($this->landingFilter || JobSearch::boardRoute($filters) !== 'jobs.index') {
             $this->measureSearch = false;
             $this->redirect(JobSearch::url($filters));
         }
@@ -186,16 +197,14 @@ class JobBoard extends Component
             $this->reset($field);
         }
         $this->resetListingPages();
-        if ($field === 'department') {
-            $this->syncDepartment();
-        }
+        $this->syncLandingPage($field);
     }
 
     public function clearFilters(): void
     {
         $this->reset('keywords', 'location', 'radius', 'sort', ...JobSearch::FILTERS);
         $this->resetListingPages();
-        $this->syncDepartment();
+        $this->syncLandingPage();
     }
 
     #[Renderless]

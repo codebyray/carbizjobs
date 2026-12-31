@@ -519,10 +519,18 @@ Run `php artisan migrate` and rebuild assets. Verified administrators with `repo
 
 ### Regional growth and job directories
 
-The public footer links to [Jobs by location](/jobs/locations). Visitors can browse a state, narrow to a city and choose a department. For example, an active sales listing in Denver can appear under `/jobs/in/colorado/denver` and `/jobs/department/sales/in/colorado/denver`. The search and alert links carry the area and filters into the full board. Only live, direct, non-demo, on-site and hybrid positions count toward local supply.
+The public footer links to [Jobs by location](/jobs/locations). Visitors can browse a state, narrow to a city and choose a department or job category. Only live, direct, non-demo, on-site and hybrid positions count toward local supply.
 
-- Regional pages with zero jobs return 404. Smaller selections remain usable with `noindex, follow`. State, city and category-by-state pages need at least two openings to qualify for indexing. Department-by-state and department-by-city pages need three. Both rules require at least two employers or two job titles. The hub needs two populated states.
-- The sitemap applies the same rules when requested. There is no regeneration command. The site-wide indexing switch still takes precedence. Regional pages share their clean canonical URL across campaign variants and reserve JobPosting markup for individual job pages.
+| Directory | State | City |
+| --- | --- | --- |
+| All jobs | `/jobs/in/colorado` | `/jobs/in/colorado/denver` |
+| Department | `/jobs/department/sales/in/colorado` | `/jobs/department/sales/in/colorado/denver` |
+| Category | `/jobs/category/sales-management/in/colorado` | `/jobs/category/sales-management/in/colorado/denver` |
+
+Valid legacy category links such as `/jobs/category/sales-management/colorado` redirect permanently to the matching state page with the query string preserved. **Search all sources** and **Get job alerts** carry the selected area and role into the full search system. Interactive searches keep location and radius in the query string because they can also match imports and remote work.
+
+- Regional pages with zero jobs return 404. Smaller selections remain usable with `noindex, follow`. State, city and regional category pages need at least two openings to qualify for indexing. Department-by-state and department-by-city pages need three. Both rules require at least two employers or two job titles. The hub needs two populated states.
+- The sitemap applies the same rules when requested. There is no regeneration command. The site-wide indexing switch still takes precedence. Regional pages share their clean canonical URL across campaign variants and reserve JobPosting markup for individual job pages. Each page after the first has its own canonical URL with `?page=N`. Other query parameters make a page non-indexable.
 - **Analytics → Search intelligence → Regional employer opportunities** compares the selected period with live direct supply. Up to eight areas or department groups appear in order of searches with 0–2 results. Each requires at least ten searches, half or more with 0–2 results, and fewer than three direct openings today. Statewide searches stay separate from city searches. General searches are compared to all local departments.
 - Staff with `prospects.manage` can open **Find prospects** to filter the directory by state and optional city. **Add prospect** prefills that location and source. No outreach is sent automatically.
 

@@ -29,7 +29,7 @@ final class MarketingAttribution
     public static function landing(Request $request): void
     {
         if (! $request->routeIs(...array_keys(CampaignLink::DESTINATIONS))
-            && ! $request->routeIs('jobs.place', 'jobs.category', 'jobs.department.place', 'jobs.department', 'jobs.listing', 'jobs.partner', 'companies.show', 'register', 'help.index', 'help.article', 'info.*')) {
+            && ! $request->routeIs('jobs.locations', 'jobs.place', 'jobs.category', 'jobs.category.place', 'jobs.department.place', 'jobs.department', 'jobs.listing', 'jobs.partner', 'companies.show', 'register', 'help.index', 'help.article', 'info.*')) {
             return;
         }
 

@@ -1,12 +1,17 @@
 <?php
 
+use App\Models\ExternalJob;
+use App\Models\JobCategory;
 use App\Models\JobListing;
+use App\Models\JobSource;
 use App\Models\State;
 use App\Models\User;
 use App\Models\ZipCode;
+use App\Support\JobReferenceData;
 use Database\Seeders\JobTaxonomySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Dom\HTMLDocument;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 test('public pages share the board navigation and highlight the current section', function () {
@@ -43,6 +48,41 @@ test('public pages share the board navigation and highlight the current section'
         }
         expect($header->querySelector('.department-menu a[href="'.route('jobs.department', 'sales').'"]'))->not->toBeNull();
     }
+});
+
+test('department badges count visible openings across sources independently of the current search', function () {
+    $this->seed(JobTaxonomySeeder::class);
+    State::insert(['name' => 'California', 'code' => 'CA']);
+    ZipCode::insert(['code' => '92555', 'state_code' => 'CA', 'city' => 'Moreno Valley', 'aliases' => '[]']);
+    $job = JobListing::factory()->published()->create();
+    JobListing::factory()->create();
+    JobListing::factory()->published()->create(['published_at' => now()->subDays(35)]);
+    $source = JobSource::factory()->create(['is_enabled' => true]);
+    $partner = ExternalJob::factory()->for($source, 'source');
+    $partner->create(['deduplication_key' => $job->deduplication_key]);
+    $partner->create(['hidden_at' => now()]);
+    $partner->create();
+    $partner->create(['job_category_id' => JobCategory::whereSlug('sales-management')->sole()->id]);
+
+    foreach ([route('jobs.index'), route('jobs.category', 'sales-management'), route('companies.index')] as $url) {
+        Livewire::flushState();
+        $page = HTMLDocument::createFromString($this->get($url)->assertOk()->getContent(), LIBXML_NOERROR);
+        $menu = $page->querySelector('.department-menu');
+        expect($menu->querySelector('a[href$="/sales"] .department-count')->textContent)->toBe('1 job')
+            ->and($menu->querySelector('a[href$="/technicians"] .department-count')->textContent)->toBe('2 jobs')
+            ->and($menu->querySelector('a.is-empty[href$="/parts"] .department-count')->textContent)->toBe('0 jobs')
+            ->and($menu->querySelector('.department-all')->getAttribute('href'))->toBe(route('jobs.index'))
+            ->and($menu->querySelector('.department-all .department-count')->textContent)->toBe('3');
+    }
+
+    DB::enableQueryLog();
+    expect(JobReferenceData::navigationCounts()['total'])->toBe(3);
+    expect(DB::getQueryLog())->toBeEmpty();
+    DB::disableQueryLog();
+
+    $source->forceFill(['is_enabled' => false])->save();
+    $this->travelWithRedisCache(61);
+    expect(JobReferenceData::navigationCounts()['total'])->toBe(1);
 });
 
 test('the same account and posting shortcuts appear on employer and company pages', function (string $role) {

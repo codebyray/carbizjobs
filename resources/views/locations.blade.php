@@ -1,13 +1,13 @@
 <x-board.layout>
     <x-slot:head>
         <x-board.meta title="Automotive jobs by location" :canonical="$canonical" :indexable="$indexable"
-            description="Explore current automotive jobs by state, city and department. Find openings posted directly by dealerships, repair shops and other US employers."/>
+            description="Explore current automotive jobs by state, city, department and role. Find openings posted directly by dealerships, repair shops and other US employers."/>
     </x-slot:head>
     <main class="regional">
         <section class="board-hero" style="--hero-image: url('{{ asset('images/automotive.webp') }}')">
             <div class="board-wrap">
                 <h1>Automotive jobs by location</h1>
-                <p>Choose a state to explore on-site and hybrid jobs by city and department.</p>
+                <p>Choose a state to explore on-site and hybrid jobs by city, department and role.</p>
                 <a href="{{ route('jobs.index') }}" class="board-button">Find all jobs <flux:icon.arrow-right class="size-4"/></a>
             </div>
         </section>

@@ -25,6 +25,8 @@ test('visitors can narrow a career path to a school and reset the directory on m
 
 test('the job board carries the specialty and area into training without the job keyword', function () {
     visit('/jobs?category=diesel-technician&location=Denver&radius=0&q=foreman')
+        ->assertPathIs('/jobs/category/diesel-technician')
+        ->assertQueryStringHas('q', 'foreman')
         ->click('.board-candidate a[href*="/training"]')
         ->assertPathIs('/training')
         ->assertQueryStringHas('location', 'Denver')

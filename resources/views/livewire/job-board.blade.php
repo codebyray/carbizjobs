@@ -1,6 +1,5 @@
 <div x-data="{ showFilters: false }">
     <a href="#results" class="sr-only focus:not-sr-only">Skip to jobs</a>
-    <x-board.header :departments="$facets->options['department']" :board-query="$boardQuery"/>
 
     @php
         $total = $featured->count() + $direct->total() + $partners->total();
@@ -10,6 +9,9 @@
             $labels = ['states' => 'States'] + $labels;
         }
     @endphp
+
+    <x-board.header :departments="$facets->options['department']" :board-query="$boardQuery"
+        :counts="$filtered ? null : ['departments' => $facets->counts['department'], 'total' => $total]"/>
 
     <main>
         @unless ($allJobs)
@@ -21,8 +23,20 @@
                 </div>
             </section>
         @else
+            @if ($breadcrumbs)
+                <nav class="board-wrap board-breadcrumbs" aria-label="Breadcrumb">
+                    @foreach ($breadcrumbs as $crumb)
+                        @if ($loop->last)
+                            <span aria-current="page">{{ $crumb['name'] }}</span>
+                        @else
+                            <a href="{{ $crumb['item'] }}">{{ $crumb['name'] }}</a>
+                            <flux:icon.chevron-right class="size-3"/>
+                        @endif
+                    @endforeach
+                </nav>
+            @endif
             <div class="board-wrap all-heading">
-                <h1>{{ $departmentPage ? ($facets->options['department'][$department] ?? 'All').' jobs' : 'All jobs' }} <span class="job-count">{{ number_format($total) }}</span></h1>
+                <h1>{{ $landingFilter ? Arr::first($facets->selected[$landingFilter]) : 'All' }} jobs <span class="job-count">{{ number_format($total) }}</span></h1>
                 <button type="button" class="mobile-filters" @click="showFilters = !showFilters" :aria-expanded="showFilters">
                     <flux:icon.adjustments-horizontal class="size-4"/> Filters
                 </button>
@@ -94,7 +108,7 @@
                         <a class="salary-link" href="{{ $salaryRole ? route('salaries.show', array_filter([$salaryRole, $salaryState])) : route('salaries.index') }}">
                             <flux:icon.chart-bar class="size-5"/> Salary guide
                         </a>
-                        <a href="{{ App\Support\CareerPaths::forBoard($salaryRole, $departmentPage ? $department : null, $facets->options['category']) }}">
+                        <a href="{{ App\Support\CareerPaths::forBoard($salaryRole, $landingFilter === 'department' ? $department : null, $facets->options['category']) }}">
                             <flux:icon.map class="size-5"/> Career paths
                         </a>
                         <a href="{{ route('training.index', ['specialty' => $salaryRole] + Arr::only($boardQuery, ['location', 'radius'])) }}">
@@ -138,7 +152,7 @@
                                     <x-board.job :job="$job" wire:key="{{ $kind }}-{{ $job->id }}" />
                                 @endforeach
                             </div>
-                            {{ $listings->links(data: ['scrollTo' => '#'.$kind]) }}
+                            {{ $listings->onEachSide(1)->links(data: ['scrollTo' => '#'.$kind]) }}
                         </section>
                     @endif
                 @endforeach

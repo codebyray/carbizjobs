@@ -146,7 +146,8 @@ test('only opted-in submissions influence results and search history is private,
     foreach (['earliest', 'tires', 'detail', 'tires'] as $term) {
         $this->post($search, ['q' => $term])->assertRedirect(route('jobs.index', ['q' => $term]));
     }
-    Livewire::test(JobBoard::class)->set('keywords', 'Transmission')->set('location', '92555')->set('category', 'automotive-technician')->call('search');
+    Livewire::test(JobBoard::class, ['allJobs' => true, 'categorySlug' => 'automotive-technician'])
+        ->set('keywords', 'Transmission')->set('location', '92555')->call('search');
     $user = $this->candidate->fresh();
     expect(array_column($user->recommendation_searches, 'q'))->toBe(['Transmission', 'tires', 'detail']);
     expect($user->toArray())->not->toHaveKeys(['recommendation_preferences', 'recommendation_searches']);

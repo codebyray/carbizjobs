@@ -34,7 +34,7 @@ test('each active department has a guide with real job categories and valid next
             $roles[$key] = $role;
             $page->assertSee('id="'.$key.'"', false)->assertSee($role['experience'])->assertSee($role['training'])
                 ->assertSee(route('salaries.show', $role['category']->slug))
-                ->assertSee(route('jobs.index', ['category' => $role['category']->slug]));
+                ->assertSee(route('jobs.category', $role['category']->slug));
         }
     }
     expect(array_diff(JobCategory::pluck('slug')->all(), array_keys($roles)))->toBeEmpty();
@@ -63,7 +63,7 @@ test('career navigation stays public, links to the right category and respects d
     $target = $this->technicians.'#automotive-technician';
     $this->get(route('jobs.department', 'technicians'))->assertOk()->assertSee($this->technicians);
     $this->get($job->publicUrl())->assertOk()->assertSee($target);
-    $this->get(route('jobs.index', ['category' => 'automotive-technician']))->assertOk()->assertSee($target);
+    $this->get(route('jobs.category', 'automotive-technician'))->assertOk()->assertSee($target);
     $this->get(route('salaries.show', 'automotive-technician'))->assertOk()->assertSee($target);
     $this->get($this->technicians)->assertSee('ASE A5')->assertSee(route('careers.show', 'service').'#service-advisor')
         ->assertDontSee('My certifications');

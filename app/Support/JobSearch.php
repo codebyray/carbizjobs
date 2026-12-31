@@ -14,6 +14,11 @@ final class JobSearch
 
     public static function boardRoute(array $filters): string
     {
+        $category = $filters['category'] ?? null;
+        if (is_string($category) && $category !== '' && isset(JobReferenceData::filters()['categories'][$category])) {
+            return 'jobs.category';
+        }
+
         $slug = $filters['department'] ?? '';
 
         return is_string($slug) && preg_match('/^[a-z0-9-]+$/D', $slug) ? 'jobs.department' : 'jobs.index';

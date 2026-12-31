@@ -58,7 +58,7 @@
 #distance-note { font-size: 13px; color: var(--muted); margin: 10px 0 17px }
 #distance-note strong { color: var(--button-danger) }
 .compare-scroll {
-    overflow: auto; max-height: 78dvh; border: 1px solid var(--line); border-radius: 16px;
+    overflow: auto; max-height: min(78dvh, 100dvh - var(--nav-compact) - 32px); border: 1px solid var(--line); border-radius: 16px;
     background: white; box-shadow: 0 4px 14px #0c1e3606; isolation: isolate;
 }
 .compare-scroll table {

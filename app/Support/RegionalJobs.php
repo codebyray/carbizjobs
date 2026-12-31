@@ -43,22 +43,24 @@ final class RegionalJobs
         foreach ($groups as $group) {
             $code = $group->state_code;
             $slug = Str::slug($group->city ?? '');
-            $active = $group->category_active && $group->department_active;
-            self::add($regions[$code]['all'], $group);
-            if ($active) {
-                self::add($regions[$code]['departments'][$group->department], $group, $group->team);
-                self::add($regions[$code]['categories'][$group->category], $group, $group->role);
-            }
+            self::addRegion($regions[$code], $group);
             if ($slug !== '') {
                 $regions[$code]['cities'][$slug]['names'][$group->city] = $group->city;
-                self::add($regions[$code]['cities'][$slug]['all'], $group, $group->city);
-                if ($active) {
-                    self::add($regions[$code]['cities'][$slug]['departments'][$group->department], $group, $group->team);
-                }
+                self::addRegion($regions[$code]['cities'][$slug], $group, $group->city);
             }
         }
 
         return $regions;
+    }
+
+    private static function addRegion(?array &$region, object $group, ?string $city = null): void
+    {
+        self::add($region['all'], $group, $city);
+        if ($group->category_active && $group->department_active) {
+            self::add($region['departments'][$group->department], $group, $group->team);
+            self::add($region['categories'][$group->category], $group, $group->role);
+            $region['categories'][$group->category]['department'] = $group->department;
+        }
     }
 
     private static function add(?array &$bucket, object $group, ?string $label = null): void
@@ -87,11 +89,6 @@ final class RegionalJobs
         $urls = [];
         foreach (self::inventory($states->keys()->all()) as $code => $state) {
             $slug = Str::slug($states[$code]->name);
-            foreach ($state['categories'] ?? [] as $category => $bucket) {
-                if (isset($ids[$bucket['first']]) && self::qualifies($bucket)) {
-                    $urls[] = route('jobs.category', [$category, $slug]);
-                }
-            }
             foreach (['' => $state] + ($state['cities'] ?? []) as $city => $region) {
                 $params = ['state' => $slug];
                 if ($city !== '') {
@@ -99,6 +96,11 @@ final class RegionalJobs
                 }
                 if (isset($ids[$region['all']['first']]) && self::qualifies($region['all'])) {
                     $urls[] = route('jobs.place', $params);
+                }
+                foreach ($region['categories'] ?? [] as $category => $bucket) {
+                    if (isset($ids[$bucket['first']]) && self::qualifies($bucket)) {
+                        $urls[] = route('jobs.category.place', ['category' => $category] + $params);
+                    }
                 }
                 foreach ($region['departments'] ?? [] as $department => $bucket) {
                     if (isset($ids[$bucket['first']]) && self::qualifies($bucket, true)) {

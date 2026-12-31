@@ -26,10 +26,11 @@ final class JobDirectory
                 $links[route('jobs.place', [$state, $city])] = 'Jobs in '.$job->city.', '.$job->state_code;
             }
             if ($active) {
-                $links[route('jobs.category', [$category->slug, $state])] = $category->name.' jobs in '.$job->state->name;
+                $links[route('jobs.category.place', [$category->slug, $state])] = $category->name.' jobs in '.$job->state->name;
                 $department = $category->department;
                 $links[route('jobs.department.place', [$department->slug, $state])] = $department->name.' jobs in '.$job->state->name;
                 if ($city) {
+                    $links[route('jobs.category.place', [$category->slug, $state, $city])] = $category->name.' jobs in '.$job->city.', '.$job->state_code;
                     $links[route('jobs.department.place', [$department->slug, $state, $city])] = $department->name.' jobs in '.$job->city.', '.$job->state_code;
                 }
             }

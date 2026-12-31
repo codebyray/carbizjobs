@@ -31,7 +31,7 @@ final class ListingEvents
             // Only use the board path. Never store the referrer or search terms.
             $referrer = parse_url((string) $request->headers->get('referer'));
             if (($referrer['host'] ?? null) === $request->getHost() && (in_array($referrer['path'] ?? '/', ['/', '/jobs'], true)
-                || str_starts_with($referrer['path'] ?? '', '/jobs/department/'))) {
+                || Str::startsWith($referrer['path'] ?? '', ['/jobs/in/', '/jobs/department/', '/jobs/category/']))) {
                 return 'search';
             }
         }

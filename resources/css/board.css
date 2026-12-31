@@ -23,24 +23,59 @@
 .board :is(button, select) { cursor: pointer }
 .board :focus-visible { outline: 3px solid #399fee; outline-offset: 3px }
 .board-wrap { width: min(1160px, 90%); margin: 0 auto }
-.board-header { position: relative; z-index: 5; background: white }
+html:has(> body.board) {
+    --nav-height: 78px;
+    --nav-compact: 64px;
+    scroll-padding-top: calc(var(--nav-compact) + 8px);
+}
+/* Keep the first heading's margin inside main when the header compacts. */
+:where(.board-header + main) { display: flow-root }
+.board-header {
+    position: sticky; top: 0; z-index: 50; background: white;
+    height: var(--nav-height); flex: none;
+}
+.board-header.is-compact {
+    height: var(--nav-compact);
+    /* Reserve the difference so changing height never shifts the results. */
+    margin-bottom: calc(var(--nav-height) - var(--nav-compact));
+    box-shadow: 0 3px 16px #0715291a, 0 1px 0 #0715290d;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .board-header { transition: height .16s, margin-bottom .16s, box-shadow .16s }
+}
 .board-nav, .board-nav nav, .board-nav button, .board-actions, .board-button, .board-footer .board-wrap,
 .board-filters .board-wrap, .filter-options, .board-sort, .job-place, .job-meta, .section-head,
 .board h2, .rail-buttons, .board-search, .board-search label {
     display: flex; align-items: center;
 }
-.board-nav { height: 78px; justify-content: space-between; font-weight: 600; gap: 24px }
+.board-nav { height: 100%; justify-content: space-between; font-weight: 600; gap: 24px }
 .board-brand { width: 248px; flex-shrink: 0 }
 .board-nav nav { gap: clamp(16px, 1.9vw, 28px); height: 100% }
 .board-nav nav > [aria-current] { display: grid; align-items: center; color: #076fc7; height: 100%; border-bottom: 3px solid #148bef; padding-top: 3px }
 .board-nav button { gap: 7px }
 .department-menu {
     position: absolute; z-index: 3; top: calc(100% + 16px); left: 50%; transform: translateX(-50%);
-    background: white; display: grid; grid-template-columns: 1fr 1fr; padding: 10px; width: 480px;
+    background: white; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px;
+    padding: 10px; width: 568px; max-height: calc(100dvh - 116px); overflow-y: auto; overscroll-behavior: contain;
     border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 35px #071c3821;
 }
-.department-menu a { font-size: 14px; border-radius: 7px; padding: 10px 14px }
-.department-menu a:hover { background: #edf6ff }
+.department-menu a {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 14px; border-radius: 7px; min-height: 44px; padding: 8px 12px;
+}
+.department-menu a:is(:hover, :focus-visible) { background: #edf6ff }
+.department-count {
+    flex: none; min-width: 30px; padding: 2px 8px; border-radius: 7px; text-align: center;
+    background: #e7f3ff; color: #0563af; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.department-menu .is-empty { color: var(--muted) }
+.department-menu .is-empty .department-count { color: var(--muted); background: #f1f4f8 }
+.department-menu .department-all {
+    grid-column: 1 / -1; margin-top: 5px; padding-top: 12px; border-top: 1px solid var(--line);
+    color: #0563af; font-weight: 700;
+}
+.department-all > span:first-child { display: inline-flex; align-items: center; gap: 7px }
+.department-all .department-count { background: #086fc7; color: white }
 .board-nav :is(a, button):not(.board-button):hover { color: var(--blue) }
 .board-actions { gap: 25px }
 .board .board-button {
@@ -169,7 +204,8 @@ html:has(.advanced-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
     font-weight: 600; field-sizing: content;
 }
 .board-clear { color: var(--blue); font-size: 14px; font-weight: 600 }
-.board-results { padding-block: 31px 72px; min-height: 380px; min-width: 0; scroll-margin-top: 70px }
+.board-results { padding-block: 31px 72px; min-height: 380px; min-width: 0; scroll-margin-top: 8px }
+.job-section nav[role="navigation"] > div { flex-wrap: wrap; gap: 10px }
 .search-summary { margin-bottom: 24px; color: var(--muted); overflow-wrap: anywhere; display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
 .search-summary strong { color: var(--ink); font-weight: 600; margin-right: 6px }
 .search-summary .board-clear { margin-left: 5px }
@@ -305,12 +341,13 @@ html:has(.report-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
     .board-nav .board-button { padding-inline: 14px }
 }
 @media (max-width: 990px) {
-    .board-nav { height: 70px; font-size: 15px }
+    html:has(> body.board) { --nav-height: 70px; --nav-compact: 60px }
+    .board-nav { font-size: 15px }
     .board-nav nav { display: none }
-    .board-nav nav.is-open { display: grid; gap: 18px; padding: 20px 5%; background: white; position: absolute; inset: 100% 0 auto; height: auto; border-top: 1px solid var(--line); box-shadow: 0 14px 22px #07152922; max-height: 80dvh; overflow-y: auto }
+    .board-nav nav.is-open { display: grid; gap: 18px; padding: 20px 5%; background: white; position: absolute; inset: 100% 0 auto; height: auto; border-top: 1px solid var(--line); box-shadow: 0 14px 22px #07152922; max-height: calc(100dvh - var(--nav-height) - 30px); overflow-y: auto; overscroll-behavior: contain }
     .board-nav nav > [aria-current] { border: 0 }
     .board-nav .mobile-only { display: block }
-    .department-menu { position: static; transform: none; width: 100%; box-shadow: none; margin-top: 12px }
+    .department-menu { position: static; transform: none; width: 100%; max-height: none; overflow: visible; box-shadow: none; margin-top: 12px }
     .board-hero { background-size: 100% 100%, auto 100%; background-position: center, left 12vw center }
     .board-filters .board-wrap { gap: 12px }
     .board-search label { padding: 0 9px; gap: 8px }
@@ -325,7 +362,8 @@ html:has(.report-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
     .board-brand { width: min(46vw,216px) }
     .board-actions { gap: 13px; font-size: 14px }
     .board-actions .board-button { display: none }
-    .board-nav { height: 64px }
+    html:has(> body.board) { --nav-height: 64px; --nav-compact: 56px }
+    .department-menu { grid-template-columns: minmax(0, 1fr); padding: 6px }
     .board-hero { padding-block: 36px 28px; background-image: linear-gradient(90deg, #071529e6 0%, #071529b3 40%, #07152940 100%), linear-gradient(0deg,#071529 30%,#0715298c 55%,transparent 76%),var(--hero-image); background-size: 100% 100%,100% 100%,auto 66%; background-position: center,center,55% top }
     .board h1 { font-size: clamp(38px,8.6vw,50px); line-height: 1.08 }
     .board-hero p { margin-block: 14px 20px; font-size: 15px; max-width: 320px }
@@ -362,6 +400,10 @@ html:has(.report-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
     .board * { transition: none }
 }
 .board .mobile-filters { display: none }
+.board-breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding-top: 22px; color: var(--muted); font-size: 14px }
+.board-breadcrumbs a { color: #0563af; font-weight: 600 }
+.board-breadcrumbs a:hover { text-decoration: underline }
+.board-breadcrumbs + .all-heading { margin-top: 10px }
 .all-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 15px; margin-block: 32px 24px }
 .board .all-heading h1 { font-size: 34px; display: flex; align-items: center; gap: 12px }
 .all-layout { display: grid; grid-template-columns: 270px minmax(0,1fr); gap: 30px; align-items: start; padding-bottom: 48px }
@@ -416,6 +458,7 @@ html:has(.report-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
     .board-filters .filter-trigger { font-size: 13px; gap: 3px; width: 100%; justify-content: space-between }
     .board-filters .filter-trigger b { margin-left: auto }
     .board-hero .location-list { top: 100%; left: -8px; width: calc(90vw - 2px); max-width: 90vw }
+    .board-breadcrumbs + .all-heading h1 { flex-basis: 100% }
     .all-heading .board-sort { font-size: 13px }
     .sidebar-search label.search-radius::before { display: none }
 }

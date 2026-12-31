@@ -5,15 +5,65 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Notification;
 
 test('mobile visitors can expand the department menu and reach a filtered job board', function () {
-    visit('/')->on()->mobile()
+    $page = visit('/')->on()->mobile()
         ->assertScript('getComputedStyle(document.querySelector(".board-hero")).backgroundImage.includes("automotive.webp")')
         ->assertScript('document.querySelector(".board-header .mobile-only svg").getBoundingClientRect().width <= 32')
         ->assertVisible('button[aria-label="Toggle navigation"]')
+        ->assertAttribute('button[aria-label="Toggle navigation"]', 'aria-expanded', 'false');
+    $page->script('window.scrollTo(0, 180)');
+    $page->assertScript('window.scrollY > 48 && document.querySelector(".board-header").getBoundingClientRect().top === 0')
+        ->assertVisible('.board-header.is-compact')
         ->click('button[aria-label="Toggle navigation"]')
         ->assertVisible('nav[aria-label="Main"]')
         ->click('.board-header nav button')
+        ->assertSeeIn('.department-all .department-count', '0')
+        ->assertScript('document.querySelector("#public-navigation").scrollWidth <= document.querySelector("#public-navigation").clientWidth')
         ->click('.department-menu a[href$="/jobs/department/sales"]')
         ->assertPathIs('/jobs/department/sales')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
+        ->assertNoJavaScriptErrors();
+});
+
+test('desktop visitors can use the compact public header and return to the full board', function () {
+    $page = visit('/jobs/department/sales')->assertAttribute('[aria-controls="department-menu"]', 'aria-expanded', 'false');
+    $heading = $page->script('document.querySelector(".all-heading").getBoundingClientRect().top');
+    $page->script('window.scrollTo(0, 300)');
+    $page->assertScript('window.scrollY > 48 && document.querySelector(".board-header").getBoundingClientRect().top === 0')
+        ->assertScript('document.querySelector(".board-header").offsetHeight === parseInt(getComputedStyle(document.documentElement).getPropertyValue("--nav-compact"))')
+        ->assertScript('Math.abs(document.querySelector(".all-heading").getBoundingClientRect().top + window.scrollY - '.$heading.') < 1')
+        ->click('[aria-controls="department-menu"]')
+        ->assertVisible('.department-all')
+        ->click('.department-all')
+        ->assertPathIs('/jobs')
+        ->assertNoJavaScriptErrors();
+});
+
+test('selecting a category on the board updates the path and preserves other filters when cleared', function () {
+    visit('/jobs?type=full-time')
+        ->click('[aria-controls="choices-category"]')
+        ->fill('#choices-category input[type=search]', 'Sales Management')
+        ->click('#choices-category label[data-code="sales-management"]')
+        ->click('#choices-category .board-button')
+        ->assertPathIs('/jobs/category/sales-management')
+        ->assertQueryStringMissing('category')
+        ->assertQueryStringHas('type', 'full-time')
+        ->assertSeeIn('.all-heading h1', 'Sales Management jobs')
+        ->assertSeeIn('.board-breadcrumbs', 'Sales Management')
+        ->click('button[aria-label="Remove Sales Management"]')
+        ->assertPathIs('/jobs')
+        ->assertQueryStringHas('type', 'full-time')
+        ->assertQueryStringMissing('category')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a mobile homepage category selection opens the same interactive category board', function () {
+    visit('/')->on()->mobile()
+        ->click('[aria-controls="choices-category"]')
+        ->click('#choices-category label[data-code="automotive-technician"]')
+        ->click('#choices-category .board-button')
+        ->assertPathIs('/jobs/category/automotive-technician')
+        ->assertQueryStringMissing('category')
+        ->assertSeeIn('.all-heading h1', 'Automotive Technician jobs')
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
         ->assertNoJavaScriptErrors();
 });

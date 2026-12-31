@@ -8,12 +8,17 @@ use Illuminate\View\Component;
 
 class Header extends Component
 {
-    public function __construct(private ?array $departments = null, public array $boardQuery = []) {}
+    public function __construct(
+        private ?array $departments = null,
+        public array $boardQuery = [],
+        private ?array $counts = null,
+    ) {}
 
     public function render(): View
     {
         return view('components.board.header', [
             'departments' => $this->departments ?? JobReferenceData::filters()['departments'],
+            'counts' => $this->counts ?? JobReferenceData::navigationCounts(),
             'section' => match (true) {
                 request()->routeIs('candidates.*', 'candidate.profile.preview') => 'candidates',
                 request()->routeIs('companies.*', 'employer.companies.preview') => 'companies',

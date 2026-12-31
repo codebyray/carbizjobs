@@ -61,6 +61,21 @@ test('instant checks use minute boundaries, include new imports and deduplicate 
     expect($this->candidate->inbox()->count())->toBe(1);
 });
 
+test('category alerts open the interactive category path in email and the inbox', function () {
+    $this->post($this->store, ['category' => 'automotive-technician', 'workplace' => 'remote'] + $this->input)
+        ->assertSessionHasNoErrors();
+    $alert = JobAlert::sole();
+    $this->travel(5)->seconds();
+    JobListing::factory()->published()->remote()->create();
+    $this->travel(25)->seconds();
+    (new SendJobAlert($alert->id))->handle();
+
+    $url = route('jobs.category', 'automotive-technician').'?workplace=remote';
+    $email = Notification::sent($this->candidate, JobAlertMatches::class)->sole()->toMail($this->candidate);
+    expect($email->viewData['searchUrl'])->toBe($url);
+    $this->post(route('notifications.open', $this->candidate->inbox()->sole()->id))->assertRedirect($url);
+});
+
 test('idle instant alerts stay off the queue and a later import wakes saved searches only', function () {
     $job = JobListing::factory()->published()->create($this->remote);
     $url = route('candidate.following.store', $job->employer);

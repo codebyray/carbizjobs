@@ -60,6 +60,19 @@ test('sidebar changes use department paths and retain additional filters only wh
         ->set('location', 'Denver')->call('clearFilters')->assertRedirect(route('jobs.index'));
 });
 
+test('switching and clearing categories keeps the remaining board filters', function () {
+    $category = route('jobs.category', 'sales-management');
+    Livewire::test(JobBoard::class, ['allJobs' => true])
+        ->set('pay', 'listed')->set('category', 'sales-management')->assertRedirect($category.'?pay=listed');
+    Livewire::test(JobBoard::class, ['allJobs' => true, 'categorySlug' => 'vehicle-sales'])
+        ->set('category', 'sales-management')->assertRedirect($category);
+    Livewire::test(JobBoard::class, ['allJobs' => true, 'categorySlug' => 'sales-management'])
+        ->set('department', 'sales')->assertNoRedirect()->set('states', 'CA')->assertNoRedirect()
+        ->call('removeFilter', 'category', 'sales-management')->assertRedirect(route('jobs.department', 'sales').'?states=CA');
+    Livewire::test(JobBoard::class, ['allJobs' => true, 'categorySlug' => 'sales-management'])
+        ->set('pay', 'listed')->call('clearFilters')->assertRedirect(route('jobs.index'));
+});
+
 test('counts respect other filters and removing a selection preserves the rest', function () {
     $this->artisan('jobs:demo')->assertSuccessful();
     Livewire::test(JobBoard::class)
@@ -102,9 +115,12 @@ test('keyword tokens match across public fields and pay thresholds use the liste
         ->set('keywords', '%')->call('search')->assertSee('No jobs match')
         ->call('clearFilters')->set('pay', 'hourly-30')->assertSee('3 jobs found')
         ->assertSee('Lone Star Fleet')->assertDontSee('Northline Motors')
-        ->set('category', 'diesel-technician')->assertSee('1 job found')
+        ->set('category', 'diesel-technician')->assertRedirect(route('jobs.category', 'diesel-technician').'?pay=hourly-30');
+    Livewire::test(JobBoard::class, ['allJobs' => true, 'categorySlug' => 'diesel-technician'])
+        ->set('pay', 'hourly-30')->assertSee('1 job found')
         ->set('pay', 'hourly-40')->assertSee('No jobs match')
-        ->call('clearFilters')->set('pay', 'annual-100000')->assertSee('2 jobs found')
+        ->call('clearFilters')->assertRedirect(route('jobs.index'));
+    Livewire::test(JobBoard::class)->set('pay', 'annual-100000')->assertSee('2 jobs found')
         ->assertSee('Canyon Auto Group')->assertDontSee('Blue Ridge Motors');
 });
 

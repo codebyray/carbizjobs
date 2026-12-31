@@ -4,6 +4,7 @@ use App\Enums\EmployerStatus;
 use App\Livewire\JobBoard;
 use App\Models\Department;
 use App\Models\ExternalJob;
+use App\Models\JobCategory;
 use App\Models\JobListing;
 use App\Models\JobSource;
 use App\Models\State;
@@ -112,15 +113,24 @@ test('only populated public directories are linked and every sitemap entry resol
     $xml = simplexml_load_string($map->getContent());
     $urls = array_map(fn ($node) => (string) $node->loc, iterator_to_array($xml->url, false));
     $careerUrls = [route('careers.index'), ...Department::pluck('slug')->map(fn ($slug) => route('careers.show', $slug))];
-    expect($urls)->toHaveCount(18 + count($careerUrls))->toContain(route('training.index'))->toContain(...$careerUrls)
+    expect($urls)->toHaveCount(19 + count($careerUrls))->toContain(route('training.index'))->toContain(...$careerUrls)
         ->toContain(route('pricing'), route('info.about'), route('info.contact'), route('info.accessibility'), route('jobs.department', 'technicians'), route('employers'), route('companies.index'), $job->employer->publicUrl(), $second->employer->publicUrl(),
             route('jobs.place', ['california', 'moreno-valley']),
-            route('jobs.category', ['automotive-technician', 'california']));
+            route('jobs.category.place', ['automotive-technician', 'california', 'moreno-valley']),
+            route('jobs.category.place', ['automotive-technician', 'california']));
     $this->get(route('jobs.department', 'technicians'))->assertOk()->assertSee('Second technician')
         ->assertDontSee('noindex, follow')->assertHeaderMissing('X-Robots-Tag');
     foreach ($urls as $url) {
         $this->get($url)->assertOk()->assertSee('rel="canonical" href="'.$url.'"', false);
     }
+    $city = route('jobs.category.place', ['automotive-technician', 'california', 'moreno-valley']);
+    $trail = ($this->schema)($this->get($city));
+    expect($trail['@type'])->toBe('BreadcrumbList')
+        ->and(array_column($trail['itemListElement'], 'position'))->toBe([1, 2, 3, 4])
+        ->and(array_column($trail['itemListElement'], 'item'))->toBe([
+            route('jobs.index'), route('jobs.category', 'automotive-technician'),
+            route('jobs.category.place', ['automotive-technician', 'california']), $city,
+        ]);
     $this->get(route('jobs.place', 'california'))->assertSee('Second technician')->assertDontSee('JobPosting');
     $this->get(route('jobs.place', 'new-york'))->assertNotFound();
     $this->get(route('jobs.place', ['california', 'riverside']))->assertNotFound();
@@ -129,6 +139,52 @@ test('only populated public directories are linked and every sitemap entry resol
     $job->category->forceFill(['is_active' => false])->save();
     $this->get(route('jobs.category', 'automotive-technician'))->assertNotFound();
     $this->get(route('sitemap'))->assertDontSee('/jobs/category/');
+});
+
+test('national categories show direct and partner jobs with canonical breadcrumbs and indexing limited to direct inventory', function () {
+    $category = JobCategory::whereSlug('sales-management')->sole();
+    $url = route('jobs.category', $category->slug);
+    $mapEntry = '<loc>'.$url.'</loc>';
+    $this->get($url)->assertOk()->assertSee('No jobs match')->assertSee('Get alerts for this search')
+        ->assertHeader('X-Robots-Tag', 'noindex, follow')->assertDontSee('BreadcrumbList');
+    $this->get(route('jobs.category', 'missing-role'))->assertNotFound();
+
+    $source = JobSource::factory()->create(['is_enabled' => true]);
+    ExternalJob::factory()->for($source, 'source')->create(['job_category_id' => $category->id, 'title' => 'Partner sales lead']);
+    $this->get($url)->assertOk()->assertSee('Sales Management jobs in the automotive industry')
+        ->assertSee('rel="canonical" href="'.$url.'"', false)->assertSee('Partner sales lead')
+        ->assertSee('1 job found')->assertSee('noindex, follow')->assertDontSee('BreadcrumbList')
+        ->assertDontSee($this->opening->publicUrl());
+    $this->get(route('sitemap'))->assertDontSee($mapEntry, false);
+
+    $direct = JobListing::factory()->published()->remote()->create(['title' => 'National sales lead', 'job_category_id' => $category->id]);
+    $page = $this->get($url)->assertOk()->assertHeaderMissing('X-Robots-Tag')->assertDontSee('name="robots"', false)
+        ->assertSee('2 jobs found')->assertSeeInOrder(['National sales lead', 'Partner sales lead'])
+        ->assertSee('aria-label="Breadcrumb"', false)->assertSee('Remove Sales Management')->assertDontSee('JobPosting');
+    $schema = ($this->schema)($page);
+    expect($schema['@type'])->toBe('BreadcrumbList')
+        ->and(array_column($schema['itemListElement'], 'item'))->toBe([route('jobs.index'), route('jobs.department', 'sales'), $url]);
+    $this->get(route('sitemap'))->assertSee($mapEntry, false);
+    $this->get($url.'?workplace=remote')->assertOk()->assertSee('1 job found')->assertSee($direct->publicUrl())
+        ->assertDontSee('Partner sales lead')->assertHeader('X-Robots-Tag', 'noindex, follow')
+        ->assertSee('rel="canonical" href="'.$url.'"', false)->assertDontSee('BreadcrumbList');
+    $direct->update(['apply_url' => 'https://carbizjobs.invalid/sample']);
+    $this->get($url)->assertOk()->assertSee('noindex, follow');
+    $this->get(route('sitemap'))->assertDontSee($mapEntry, false);
+    $category->department->forceFill(['is_active' => false])->save();
+    $this->get($url)->assertNotFound();
+});
+
+test('category redirects preserve search filters and never override the category in the path', function () {
+    $url = route('jobs.category', 'sales-management');
+    $this->get('/?category=sales-management')->assertStatus(301)->assertRedirect($url);
+    $this->get('/jobs?category=sales-management')->assertStatus(301)->assertRedirect($url);
+    $filters = '?q=sales%20lead&radius=0&location=Denver&type=full-time&sort=oldest&utm_source=test';
+    $this->get('/jobs'.$filters.'&category=sales-management')->assertStatus(301)->assertRedirect($url.$filters);
+    $this->get('/jobs/department/sales?category=sales-management')->assertStatus(301)->assertRedirect($url.'?department=sales');
+    $this->get($url.'?category=parts-counter&pay=listed')->assertStatus(301)->assertRedirect($url.'?pay=listed');
+    $this->get(route('jobs.category.place', ['automotive-technician', 'california']))->assertOk()
+        ->assertSee(route('jobs.category', 'automotive-technician').'?location=California');
 });
 
 test('large sitemaps split into reachable pages with stable boundaries', function () {

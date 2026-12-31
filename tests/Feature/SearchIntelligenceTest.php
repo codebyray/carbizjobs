@@ -88,7 +88,7 @@ test('only validated topics and unambiguous directory locations reach the counte
     ]);
     $this->get(route('jobs.department', 'sales'))->assertOk();
     $this->assertDatabaseHas('search_daily_totals', ['department' => 'Sales', 'category' => '']);
-    $this->get(route('home', ['category' => 'service-advisor', 'states' => 'CO', 'q' => 'technician']))->assertOk();
+    $this->followingRedirects()->get(route('home', ['category' => 'service-advisor', 'states' => 'CO', 'q' => 'technician']))->assertOk();
     $this->assertDatabaseHas('search_daily_totals', ['category' => 'Service Advisor', 'department' => 'Service', 'state_code' => 'CO']);
     $this->get(route('jobs.index', ['location' => '123 private street, XX', 'category' => 'invented']))->assertOk();
     $this->get(route('jobs.index', ['location' => 'Springfield']))->assertOk();
