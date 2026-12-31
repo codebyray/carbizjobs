@@ -15,7 +15,7 @@ Verified users open the bell in the top bar or visit `/notifications` on the app
 
 ## Delivery preferences
 
-Visit `/notifications/preferences` to manage inbox and email independently. Both channels start enabled for applicable topics except **Platform health alerts** (inbox only) and **Monthly career development digest** (both off). Disabling a channel affects future updates and leaves existing inbox history in place. Verification and password recovery are separate.
+Visit `/notifications/preferences` to manage inbox and email independently. Both channels start enabled for applicable topics except **Platform health alerts** (inbox only) and the opt-in **Monthly career development digest** and **Quick Apply reminders** (both channels off). Disabling a channel affects future updates and leaves existing inbox history in place. Verification and password recovery are separate.
 
 - **Employers** receive company decisions, job submissions and publication decisions, expiration reminders, referral credit awards, upgrade receipts, partial and full refund updates, and the end of timed placements.
 - **Administrators** receive requests to review companies, listings, job reports and payments needing attention, plus failed provider imports. Each recipient needs the relevant review permissions. Preview imports do not create notices.
@@ -137,6 +137,16 @@ Scorecard requests and submissions use **Interview invitations and schedule chan
 
 The scheduler rechecks each record under a lock. Muted windows are processed once. Delivery checks the current date or appointment, permissions, visibility and email preferences again. Notices omit candidate names, private notes, meeting links, phone numbers and addresses. Appointment reminders include the time in the interview’s time zone.
 
+## Quick Apply reminders
+
+Under **Action center → Reminder preferences**, each employer can opt into three topics. Inbox and email start off independently. With inbox enabled, the first two topics are also available under **Set up this device**. The checks never change an application, contact the candidate or send a rejection.
+
+- **Overdue Quick Apply reviews and responses** runs daily at 9 a.m. Eastern. Owners normally receive review reminders. An active assigned recruiter takes over that reminder only if the application is shared with them. The owner retains the response deadline, including for unread applications. Use **My recruiting deadlines** to change the default two days for review and five for response. Both clocks start at submission. If both deadlines have passed for the same person, only the response reminder is created. A candidate’s answer to an information request starts a new response clock.
+- **Recruiter delays at companies I own** alerts the owner once per outstanding shared assignment, after 24 hours have elapsed since both assignment and the recruiter's review target. The daily check uses the recruiter’s personal deadline even if they have opted out. An escalation and the owner’s own response reminder can both be due.
+- **Weekly outstanding applications** runs Mondays at 8:30 a.m. Eastern. It counts each accessible application once by the next action due, includes the overdue total and links to the action center. It excludes separate pipeline follow-ups. There is no empty summary.
+
+The scheduler uses the existing notification queue. Repeating a check skips notices already created for the same recipient, topic and milestone, assignment or Eastern calendar week. Enabling a topic can include older outstanding applications on the next run. Notices omit names, contact information and message text. Delivery rechecks permissions, preferences and current tasks. Weekly email recalculates counts and skips empty or past weeks. Inbox summaries retain their original counts.
+
 ## Job offers
 
 **Job offers and responses** controls inbox and email notices. The candidate receives notices when the owner sends, revises or withdraws an offer. Accepting or declining alerts the owner. Each notice links to the private version and omits the names, position and terms. The delivery worker rechecks access and skips mail for replaced versions or changed states, including expired offers. Expiration uses the selected deadline time zone and requires no scheduled task.
@@ -155,6 +165,8 @@ Apply migrations, set `QUEUE_CONNECTION=redis` and configure the mail transport.
 | `php artisan admins:weekly-digest` | Prepare missing administrator digests after a missed run. The unique recipient and week key prevents duplicates. |
 | `php artisan employers:weekly-digest --dry-run` | Count eligible employers still missing a digest for the previous complete week. No messages are created. |
 | `php artisan employers:weekly-digest` | Prepare missing notices after a missed Monday run. The unique employer and week key prevents duplicates. |
+| `php artisan recruiting:remind-applicants` | Daily at 9 a.m. Eastern. Check reviews, responses and owner escalations. Add `--dry-run` to count eligible new notices without sending. |
+| `php artisan recruiting:remind-applicants --weekly` | Mondays at 8:30 a.m. Eastern. Summarize outstanding applications. Also supports `--dry-run`. |
 | `php artisan recruiting:remind --dry-run` | Count unprocessed reminder windows before access and preference checks. One record can have multiple recipients. |
 | `php artisan recruiting:remind` | Every five minutes. Process interview reminders, unanswered invitations and employer follow-ups. |
 | `php artisan onboarding:remind --dry-run` | Count eligible recipients before deduplication without creating notices. |

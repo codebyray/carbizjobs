@@ -32,12 +32,10 @@
             <x-portal.metric icon="clipboard-document-list" tone="purple" label="All listings" :value="$counts->sum()" :href="route('dashboard')"/>
         </div>
     @endif
-    @if ($due)
-        <a class="em-card listing-line" href="{{ route('employer.pipeline.index', ['view'=>'list','follow'=>'due']) }}">
-            <flux:icon.calendar-days class="size-5"/>
-            <span class="em-main"><strong>{{ $due }} recruiting {{ Str::plural('follow-up', $due) }} due</strong></span>
-            <span class="em-link">Review →</span>
-        </a>
+    @if ($actionCenter !== null)
+        <div data-live-list="action-preview">
+            @include('employer.actions.list', $actionCenter)
+        </div>
     @endif
     @if (! $setup || $counts->sum())
         <section class="em-card em-list" aria-label="Your jobs">

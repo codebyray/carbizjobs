@@ -25,6 +25,12 @@
                                 <small class="block mt-1">After 24 hours without a reply, including requests for new times.</small>
                             @elseif ($topic === \App\Enums\NoticeTopic::RecruitingFollowUp)
                                 <small class="block mt-1">At 9 a.m. Eastern on the due date and once the next day if still open. The owner and assigned recruiter can receive these.</small>
+                            @elseif ($topic === \App\Enums\NoticeTopic::ApplicantReminder)
+                                <small class="block mt-1">Checked daily at 9 a.m. Eastern. Get one reminder per overdue review or response based on <a class="em-link" href="{{ route('employer.actions.index') }}">your deadlines</a>. We never automatically reject or contact candidates.</small>
+                            @elseif ($topic === \App\Enums\NoticeTopic::RecruitingEscalation)
+                                <small class="block mt-1">Get one alert when a shared application is still unreviewed 24 hours after the recruiter’s deadline or assignment, whichever came later.</small>
+                            @elseif ($topic === \App\Enums\NoticeTopic::RecruitingDigest)
+                                <small class="block mt-1">Mondays at 8:30 a.m. Eastern, when you have Quick Apply reviews, responses, interviews to schedule or hiring decisions pending.</small>
                             @elseif ($topic === \App\Enums\NoticeTopic::CareerDigest)
                                 <small class="block mt-1">On the first of each month, get a summary of progress, training hours and upcoming renewals. Names of goals, courses and certifications stay private.</small>
                             @elseif ($topic === \App\Enums\NoticeTopic::WeeklyPerformance)

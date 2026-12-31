@@ -4,6 +4,8 @@ namespace App\Enums;
 
 enum ApplicationTemplate: string
 {
+    case Consideration = 'consideration';
+    case Question = 'question';
     case Phone = 'phone';
     case Video = 'video';
     case InPerson = 'in_person';
@@ -12,6 +14,8 @@ enum ApplicationTemplate: string
     public function label(): string
     {
         return match ($this) {
+            self::Consideration => 'Still under consideration',
+            self::Question => 'Request more information',
             self::Phone => 'Phone interview',
             self::Video => 'Video interview',
             self::InPerson => 'In-person interview',
@@ -21,6 +25,12 @@ enum ApplicationTemplate: string
 
     public function message(): string
     {
+        if ($this === self::Consideration) {
+            return 'Hi {name}, thank you for applying for {job}. Your application is still under consideration. We’ll follow up when we have an update.';
+        }
+        if ($this === self::Question) {
+            return 'Hi {name}, could you tell us more about your experience related to {job}? Please reply here on your application.';
+        }
         if ($this === self::Rejection) {
             return 'Thank you for your time and interest in this role. We’ve decided to move forward with other candidates. We wish you the best in your job search.';
         }

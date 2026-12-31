@@ -86,7 +86,7 @@ document.addEventListener('alpine:init', () => {
             }
             this.fetching = true;
             try {
-                const headers = {Accept: 'application/json'};
+                const headers = {Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest'};
                 const portal = document.querySelector('[data-live-portal]');
                 if (portal) headers['X-Portal-Channel'] = portal.dataset.channel;
                 const response = await fetch(this.$root.dataset.url + '?after=' + this.last, {headers, signal: AbortSignal.timeout(10000)});

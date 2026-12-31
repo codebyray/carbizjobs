@@ -4,6 +4,9 @@
         $hasOffer = in_array($jobOffer?->state(), ['pending', 'accepted', 'hired'], true);
     @endphp
     <strong>Candidate updates</strong>
+    @if ($entry->owner_id === auth()->id() && $entry->communications->isNotEmpty())
+        @include('employer.communications.history', ['history' => $entry->communications])
+    @endif
     @if ($entry->invited_at && ! $entry->hired_at)
         <p>{{ $entry->invitation->label() }} invitation sent {{ $entry->invited_at->format('M j, Y') }}.
             @if ($entry->replied_at)
@@ -54,30 +57,9 @@
         @elseif ($entry->latestInterview?->active_until->isFuture())
             <p>Cancel the active interview before sending a final decision.</p>
         @else
-            @php($templates = $entry->invited_at ? [\App\Enums\ApplicationTemplate::Rejection] : \App\Enums\ApplicationTemplate::cases())
-            <form class="em-fields" method="POST" action="{{ route('employer.applicants.update', $entry) }}"
-                  x-data="{ choice: '' }" data-confirm="Send this update to {{ $applicant['name'] }} for {{ $entry->job_title }}? This marks the application reviewed and can’t be undone.">
-                @csrf
-                <input type="hidden" name="status" value="{{ $entry->status() }}">
-                <label>Message template
-                    <select name="template" required x-model="choice">
-                        <option value="">Choose an update</option>
-                        @foreach ($templates as $template)
-                            <option value="{{ $template->value }}">{{ $template->label() }}</option>
-                        @endforeach
-                    </select>
-                </label>
-                <button class="em-btn compact primary" :disabled="!choice" :class="{ danger: choice === 'rejection' }">
-                    <flux:icon.paper-airplane class="size-4"/>
-                    <span x-text="choice === 'rejection' ? 'Send rejection' : (choice ? 'Send invitation' : 'Send update')">Send update</span>
-                </button>
-                @foreach ($templates as $template)
-                    <p class="application-message" x-cloak x-show="choice === '{{ $template->value }}'">
-                        <strong>{{ $template->label() }} · Candidate preview</strong>
-                        {{ $template->message() }}
-                    </p>
-                @endforeach
-            </form>
+            <a class="em-btn primary" href="{{ route('employer.applicants.compose', ['applications' => [$entry->id]]) }}">
+                <flux:icon.envelope class="size-4"/> {{ $entry->invited_at && ! $entry->latestInterview?->canRecord() ? 'Send decision' : 'Write update' }}
+            </a>
             <p>Updates appear on the candidate’s application. Pipeline stages and notes stay private.</p>
         @endif
     @else

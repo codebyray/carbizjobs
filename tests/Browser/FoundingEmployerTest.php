@@ -1,9 +1,11 @@
 <?php
 
+use App\Enums\NoticeTopic;
 use App\Models\AdminAuditEvent;
 use App\Models\Employer;
 use App\Models\FoundingEmployer;
 use App\Models\User;
+use App\Services\NoticeCenter;
 
 beforeEach(function () {
     $this->owner = User::factory()->create()->assignRole('employer');
@@ -12,12 +14,18 @@ beforeEach(function () {
 
 test('a company owner can review and submit a founding application on a phone', function () {
     $this->actingAs($this->owner);
-    visit(route('employer.companies.index', absolute: false))->on()->mobile()
+    $page = visit(route('employer.companies.index', absolute: false))->on()->mobile()
         ->assertSee('90 days of Pro')
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
         ->press('Apply for founding membership')
-        ->assertSeeIn('dialog[open]', 'Sunrise Motors')
+        ->assertSeeIn('dialog[open]', 'Sunrise Motors');
+
+    // Exercise the real background fetch while the confirmation dialog is open.
+    NoticeCenter::send($this->owner, NoticeTopic::Companies, 'Company updated', 'Review your company.', 'employer.companies.index');
+    $page->script('window.dispatchEvent(new Event("portal-inbox-sync"))');
+    $page->assertSeeIn('[data-live-count]', '1')
         ->click('dialog[open] footer button.primary')
+        ->assertPathIs(route('employer.companies.index', absolute: false))
         ->assertSeeIn('.portal-toast', 'Application submitted')
         ->assertSee('application under review')
         ->assertNoJavaScriptErrors();

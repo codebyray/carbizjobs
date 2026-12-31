@@ -3,6 +3,7 @@
 namespace App\Enums;
 
 use App\Models\User;
+use App\Services\EmployerActions;
 
 enum NoticeTopic: string
 {
@@ -26,6 +27,9 @@ enum NoticeTopic: string
     case InterviewHour = 'interview_hour';
     case InterviewResponse = 'interview_response';
     case HiringTeam = 'hiring_team';
+    case ApplicantReminder = 'applicant_reminder';
+    case RecruitingEscalation = 'recruiting_escalation';
+    case RecruitingDigest = 'recruiting_digest';
     case RecruitingFollowUp = 'recruiting_follow_up';
     case Offers = 'job_offers';
     case Interviews = 'interviews';
@@ -63,7 +67,7 @@ enum NoticeTopic: string
             self::Billing => 'Subscription payments and renewals',
             self::Upgrades => 'Upgrade receipts, referral credits, refunds and expiration',
             self::ApplicationUpdates => 'Quick Apply confirmations and updates',
-            self::ApplicantActivity => 'New applications, withdrawals and interview replies',
+            self::ApplicantActivity => 'New applications, withdrawals and candidate replies',
             self::FollowUp => 'Application follow-up reminders',
             self::MessageReports => 'Private message review queue',
             self::MessageSafety => 'Message report decisions and sending limits',
@@ -71,6 +75,9 @@ enum NoticeTopic: string
             self::InterviewHour => 'Interview reminders · 1 hour before',
             self::InterviewResponse => 'Unanswered interview invitations',
             self::HiringTeam => 'Hiring team invitations and assignments',
+            self::ApplicantReminder => 'Overdue Quick Apply reviews and responses',
+            self::RecruitingEscalation => 'Recruiter delays at companies I own',
+            self::RecruitingDigest => 'Weekly outstanding applications',
             self::RecruitingFollowUp => 'Recruiting follow-ups',
             self::Offers => 'Job offers and responses',
             self::Interviews => 'Interview invitations and schedule changes',
@@ -118,6 +125,7 @@ enum NoticeTopic: string
             self::Companies => $user->can(['employer-portal', 'company.own.view']),
             self::Listings, self::Expiration, self::WeeklyPerformance => $user->can(['employer-portal', 'jobs.own.view']),
             self::MessageReports => $user->can(['admin.access', 'messages.moderate']),
+            self::ApplicantReminder, self::RecruitingEscalation, self::RecruitingDigest => EmployerActions::allowed($user),
             self::ApplicantActivity, self::HiringTeam, self::RecruitingFollowUp => $user->can(['employer-portal', 'jobs.own.view', 'applications.own.view']),
             self::Offers => $user->can('use-offers'),
             self::InterviewDay, self::InterviewHour, self::InterviewResponse, self::Interviews => $user->can('use-interviews'),
@@ -145,7 +153,7 @@ enum NoticeTopic: string
             return true;
         }
 
-        if ($this === self::CareerDigest) {
+        if (in_array($this, [self::CareerDigest, self::ApplicantReminder, self::RecruitingEscalation, self::RecruitingDigest], true)) {
             return $user->notification_preferences[$this->value][$channel] ?? false;
         }
 

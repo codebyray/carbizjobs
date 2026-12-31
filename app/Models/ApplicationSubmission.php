@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 final class ApplicationSubmission extends Model
@@ -37,6 +38,16 @@ final class ApplicationSubmission extends Model
     public function listing(): BelongsTo
     {
         return $this->belongsTo(JobListing::class, 'job_listing_id');
+    }
+
+    public function communications(): HasMany
+    {
+        return $this->hasMany(ApplicationCommunication::class);
+    }
+
+    public function latestCommunication(): HasOne
+    {
+        return $this->hasOne(ApplicationCommunication::class)->latestOfMany();
     }
 
     public function latestInterview(): HasOne

@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\ListingStatus;
 use App\Enums\NoticeTopic;
 use App\Models\JobListing;
-use App\Models\PipelineEntry;
+use App\Services\EmployerActions;
 use App\Services\ListingInsights;
 use App\Support\EmployerOnboarding;
 use Illuminate\Contracts\View\View;
@@ -79,9 +79,9 @@ class DashboardController
 
         $insights = ListingInsights::forJobs($listings->items());
 
-        $due = $request->user()->can('applications.own.view')
-            ? PipelineEntry::forTeam($request->user())->whereDate('follow_up_on', '<=', now(PipelineEntry::TIMEZONE)->toDateString())->count()
-            : 0;
+        $actionCenter = EmployerActions::allowed($request->user())
+            ? app(EmployerActions::class)->queue($request->user(), preview: true)
+            : null;
 
         $setup = ! $filter && ! $live && $search === '' && $listings->onFirstPage()
             ? EmployerOnboarding::dashboard($request->user())
@@ -92,6 +92,6 @@ class DashboardController
             $setup = null;
         }
 
-        return view('employer.dashboard', compact('setup', 'restoreGuide', 'due', 'insights', 'title', 'listings', 'counts', 'liveCount', 'filter', 'live', 'search'));
+        return view('employer.dashboard', compact('setup', 'restoreGuide', 'actionCenter', 'insights', 'title', 'listings', 'counts', 'liveCount', 'filter', 'live', 'search'));
     }
 }

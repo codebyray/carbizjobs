@@ -17,5 +17,5 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [SearchVisibility::class, CheckAccountVersion::class, RecordLaunchActivity::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['appeal_reason', 'subscription']);
+        $exceptions->dontFlash(['appeal_reason', 'subscription', 'communication_body', 'next_steps', 'expected_response_on', 'candidate_answer', 'communication_preview']);
     })->create();

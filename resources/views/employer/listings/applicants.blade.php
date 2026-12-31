@@ -1,5 +1,6 @@
 @php($inbox = $inbox ?? false)
-<section class="em-card submission-panel" id="applicants" aria-labelledby="applicants-title">
+@php($bulk = $inbox && !isset($filters['application']) && count($selectable) > 0)
+<section class="em-card submission-panel" id="applicants" aria-labelledby="applicants-title" x-data="{ selected: [] }">
     <header>
         <h2 id="applicants-title"><flux:icon.inbox class="size-5"/> Applications</h2>
         <div class="em-row">
@@ -11,12 +12,31 @@
             @endunless
         </div>
     </header>
+    @if ($bulk)
+        <form class="application-bulk em-row" method="GET" action="{{ route('employer.applicants.compose') }}" id="selected-applications">
+            <label class="em-check">
+                <input type="checkbox" :checked="selected.length === {{ count($selectable) }}"
+                    @change="selected = $event.target.checked ? @js(array_map('strval', $selectable)) : []"/>
+                Select eligible on this page
+            </label>
+            <button class="em-btn primary compact" :disabled="!selected.length" disabled>
+                <flux:icon.envelope class="size-4"/> Write to selected <span x-text="selected.length">0</span>
+            </button>
+        </form>
+    @endif
     @forelse ($submissions as $entry)
         @php($applicant = $entry->applicant)
         <details @if ($inbox && isset($filters['application'])) open @endif>
             <summary>
+                @if ($bulk && in_array($entry->id, $selectable, true))
+                    <input type="checkbox" form="selected-applications" name="applications[]" value="{{ $entry->id }}"
+                        aria-label="Select {{ $applicant['name'] }} for {{ $entry->job_title }}" x-model="selected" @click.stop/>
+                @endif
                 <div class="em-main">
                     <strong>{{ $applicant['name'] }}</strong>
+                    @if ($inbox && $entry->owner_id === auth()->id() && !$entry->rejected_at && !$entry->hired_at && !$entry->invited_at && ($last = $entry->communications->first()))
+                        <small class="em-link">{{ $last->status() }}</small>
+                    @endif
                     @if ($inbox)
                         <p>{{ $entry->job_title }} · {{ $entry->listing->employer->name }} · Job #{{ $entry->job_listing_id }}</p>
                     @endif

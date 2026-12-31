@@ -128,6 +128,9 @@ test('revisions preserve old terms, invalidate stale decisions and suppress supe
     $this->patchJson(route('offers.show', $second), ['action' => 'decline'])->assertRedirect();
     $this->actingAs($this->owner)->patchJson(route('offers.show', $second), ['action' => 'withdraw'])->assertJsonValidationErrors('offer');
     expect($second->refresh()->state())->toBe('declined');
+    $this->actingAs($this->candidate)->get($this->receipt)->assertOk()
+        ->assertSeeInOrder(['Offer declined', 'Revised job offer', 'Job offer received'])
+        ->assertDontSee('$37.50')->assertDontSee('$40.00')->assertDontSee('tool allowance');
 });
 
 test('confidential offers require explicit disclosure, an unchanged preview and a single send', function () {

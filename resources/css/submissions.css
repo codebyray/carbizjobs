@@ -1,3 +1,31 @@
+.application-next { border-top: 3px solid var(--action) }
+.application-next .submission-body, .application-timeline > li > div { min-width: 0; overflow-wrap: anywhere }
+.application-estimate { background: var(--soft); border-radius: 10px; padding: 14px; display: flex; align-items: start; gap: 10px }
+.application-estimate svg { margin-top: 2px; flex: none; color: var(--blue) }
+.application-estimate p { font-size: 14px; color: var(--muted); margin-top: 2px }
+.application-timeline { margin-top: 12px }
+.submission-panel .application-timeline li {
+    position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr);
+    align-items: start; gap: 14px; padding-bottom: 24px;
+}
+.application-timeline li:not(:last-child)::before {
+    content: ""; position: absolute; top: 34px; bottom: 0; left: 16px; width: 2px; background: var(--line);
+}
+.submission-panel .application-timeline li:last-child { padding-bottom: 0 }
+.timeline-marker { display: grid; place-items: center; height: 34px; border-radius: 50%; color: var(--blue); background: var(--soft) }
+.application-timeline li:first-child .timeline-marker { background: var(--color-accent); color: var(--color-accent-foreground) }
+.timeline-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; justify-content: space-between }
+.timeline-meta strong { color: var(--blue); font-size: 13px }
+.application-timeline h3 { margin-top: 4px; font-weight: 700; font-size: 17px }
+.application-timeline p { margin-top: 6px; line-height: 1.6; color: var(--muted) }
+.application-timeline form.em-fields { padding: 14px 0 0 }
+
+.application-bulk { justify-content: space-between; background: var(--soft); padding: 14px 22px }
+.application-bulk label { font-size: 14px; font-weight: 600; cursor: pointer }
+.submission-panel :is(summary, .application-bulk) input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--action); flex: none }
+.application-message time { display: block; margin-top: 4px }
+.application-template summary { cursor: pointer; padding: 18px 22px; font-weight: 650 }
+.application-template[open] summary { border-bottom: 1px solid var(--line) }
 .submission-panel { overflow: hidden; scroll-margin-top: 90px }
 .submission-panel > header, .submission-row, .submission-panel summary, .submission-panel li {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;

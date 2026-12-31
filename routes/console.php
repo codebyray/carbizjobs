@@ -36,6 +36,10 @@ Schedule::command('admins:weekly-digest')->name('admins:weekly-digest')->timezon
 Schedule::command('employers:weekly-digest')->name('employers:weekly-digest')->timezone('America/New_York')->weeklyOn(1, '09:00')->withoutOverlapping();
 Schedule::command('candidates:monthly-digest')->name('candidates:monthly-digest')->timezone('America/New_York')->monthlyOn(1, '09:00')->withoutOverlapping();
 
+Schedule::command('recruiting:remind-applicants')->name('recruiting:daily-applicants')
+    ->dailyAt('09:00')->timezone('America/New_York')->withoutOverlapping(30);
+Schedule::command('recruiting:remind-applicants --weekly')->name('recruiting:weekly-applicants')
+    ->weeklyOn(1, '08:30')->timezone('America/New_York')->withoutOverlapping(30);
 Schedule::command('recruiting:remind')->name('recruiting:remind')->everyFiveMinutes()->withoutOverlapping(10);
 
 Schedule::command('onboarding:remind')->name('onboarding:remind')->timezone('UTC')->dailyAt('15:00')->withoutOverlapping(30);

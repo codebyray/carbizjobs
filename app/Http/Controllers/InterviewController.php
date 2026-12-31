@@ -9,6 +9,7 @@ use App\Models\Interview;
 use App\Models\PipelineEntry;
 use App\Models\User;
 use App\Rules\PublicWebLink;
+use App\Services\ApplicationTimeline;
 use App\Services\InterviewCalendar;
 use App\Services\InterviewManagement;
 use App\Services\InterviewTimes;
@@ -211,6 +212,7 @@ final class InterviewController
         $meeting->location = $data['location'];
         $this->offer($meeting, $owner, $data['slots']);
         $meeting->saveOrFail();
+        ApplicationTimeline::recordInterview($meeting, 'propose');
         InterviewManagement::notifyChange($meeting, $candidate, 'New interview invitation');
 
         return $meeting;
@@ -288,6 +290,7 @@ final class InterviewController
             $meeting->response_reminded_at = null;
             $meeting->revision++;
             $meeting->saveOrFail();
+            ApplicationTimeline::recordInterview($meeting, $action);
             InterviewManagement::notifyChange($meeting, $employer ? $candidate : $owner, $title);
             if ($action === 'confirm') {
                 InterviewManagement::notifyInterviewer($meeting);

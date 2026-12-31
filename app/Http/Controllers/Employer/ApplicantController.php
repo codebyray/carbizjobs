@@ -84,6 +84,8 @@ final class ApplicantController
             ->paginate(12)->appends($filters);
         $contactable = ApplicationSubmission::contactable()->where('owner_id', $viewer->id)
             ->whereKey($submissions->getCollection()->modelKeys())->pluck('id');
+        $owned = $submissions->getCollection()->where('owner_id', $viewer->id);
+        $owned->load(['communications' => fn ($q) => $q->latest('id')]);
         $companyIds = $submissions->getCollection()->pluck('listing.employer_id')->unique();
         $recruiters = HiringMember::recruiters()->where('owner_id', $viewer->id)
             ->whereIn('employer_id', $companyIds)->with('user:id,name')->get()->groupBy('employer_id');
@@ -94,9 +96,17 @@ final class ApplicantController
             ->get(['id', 'job_listing_id', 'candidate_id', 'status', 'expires_at', 'hired_at'])
             ->keyBy(fn ($offer) => $offer->job_listing_id.'-'.$offer->candidate_id);
 
+        $selectable = $owned->filter(function ($entry) use ($offers, $contactable, $viewer) {
+            $offer = $offers->get($entry->job_listing_id.'-'.$entry->user_id);
+
+            return $viewer->can('applications.own.update') && $contactable->contains($entry->id)
+                && ! $entry->hired_at && ! $entry->rejected_at && ! $entry->latestInterview?->active_until->isFuture()
+                && ! in_array($offer?->state(), ['pending', 'accepted', 'hired'], true);
+        })->modelKeys();
+
         $badges = CandidateCertification::forApplicants($viewer, $submissions->pluck('user_id'));
 
-        return view('employer.applicants', compact('badges', 'offers', 'submissions', 'jobs', 'filters', 'recruiters', 'contactable'));
+        return view('employer.applicants', compact('selectable', 'badges', 'offers', 'submissions', 'jobs', 'filters', 'recruiters', 'contactable'));
     }
 
     public function pipeline(Request $request, int $id): RedirectResponse

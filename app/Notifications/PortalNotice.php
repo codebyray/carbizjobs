@@ -23,6 +23,7 @@ use App\Models\PlanBilling;
 use App\Models\Referral;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Services\ApplicantReminders;
 use App\Services\ApplicationNotices;
 use App\Services\ListingMaintenance;
 use App\Services\OnboardingReminders;
@@ -107,6 +108,10 @@ final class PortalNotice extends Notification
             NoticeTopic::HiringTeam => isset($parameters['entry'])
                 ? PipelineEntry::forTeam($user, true)->whereKey($parameters['entry'])->where('assigned_to', $user->id)->exists()
                 : HiringMember::availableTo($user)->pending()->whereKey($this->details['context']['invitation'])->exists(),
+            NoticeTopic::ApplicantReminder, NoticeTopic::RecruitingEscalation => app(ApplicantReminders::class)->current(
+                $user, $this->topic, $parameters['application'], $this->details['context']['event']
+            ),
+            NoticeTopic::RecruitingDigest => $this->topic->allowed($user),
             NoticeTopic::InterviewDay, NoticeTopic::InterviewHour, NoticeTopic::InterviewResponse, NoticeTopic::RecruitingFollowUp => RecruitingReminders::current($this->topic, $user, $parameters, $this->details['context'], $forDelivery),
             NoticeTopic::Messages => ContactRequest::conversationsFor($user)->whereKey($parameters['contact'])
                 ->whereHas('messages', fn ($q) => $q->unreadBy($user)->whereKey($this->details['context']['message_id']))->exists(),

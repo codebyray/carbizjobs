@@ -17,7 +17,7 @@ final class SubmissionUpdateController
     public function send(Request $request, int $id): RedirectResponse
     {
         $input = $request->validate([
-            'template' => ['required', Rule::enum(ApplicationTemplate::class)],
+            'template' => ['required', Rule::enum(ApplicationTemplate::class)->except([ApplicationTemplate::Question, ApplicationTemplate::Consideration])],
             'status' => 'required|string|max:40',
         ]);
         $template = ApplicationTemplate::from($input['template']);

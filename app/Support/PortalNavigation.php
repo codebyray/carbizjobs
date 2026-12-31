@@ -34,6 +34,7 @@ final class PortalNavigation
             'home' => ['dashboard', 'Home', 'home'],
             'saved' => $candidate && $user->can('jobs.saved.view') ? ['candidate.saved', 'Saved', 'bookmark'] : null,
             'applied' => $applied ? ['candidate.submissions.index', 'Applied', 'clipboard-document-check'] : null,
+            'actions' => $recruiting && $user->can('applications.own.update') ? ['employer.actions.index', 'Action center', 'clipboard-document-check'] : null,
             'applicants' => $recruiting ? ['employer.applicants.index', 'Applicants', 'inbox'] : null,
             'pipeline' => $recruiting ? ['employer.pipeline.index', 'Pipeline', 'view-columns'] : null,
             'messages' => $user->can('use-messages') ? ['messages.index', 'Messages', 'chat-bubble-left-right'] : null,

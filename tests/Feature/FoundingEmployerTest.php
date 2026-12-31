@@ -2,6 +2,7 @@
 
 use App\Enums\EmployerStatus;
 use App\Enums\NoticeTopic;
+use App\Events\PortalChanged;
 use App\Models\AdminAuditEvent;
 use App\Models\CompanySubscription;
 use App\Models\Employer;
@@ -38,6 +39,16 @@ beforeEach(function () {
         $settings->save();
         request()->attributes->remove(PlatformSetting::class);
     };
+});
+
+test('founding submissions return to the companies page even with a live refresh as the previous URL', function () {
+    $live = route('live.state', PortalChanged::channel($this->owner));
+    $companies = route('employer.companies.index', ['page' => 2]);
+    $this->actingAs($this->owner)->from($live)->post($this->apply, ['page' => 2])
+        ->assertRedirect($companies)->assertSessionHas('notice', 'Application submitted for review.');
+    $this->from($live)->post($this->apply, ['page' => 2])
+        ->assertRedirect($companies)->assertSessionHasErrors('company');
+    expect(FoundingEmployer::sole()->status)->toBe('pending');
 });
 
 test('owners apply once and approval grants 90 days of Pro with standard credits, notices and permanent recognition', function () {

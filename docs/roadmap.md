@@ -31,3 +31,17 @@ The installable app uses the candidate and employer portal. Public job discovery
 | 32.5 | Complete | [Connection status, app updates and cross-device checks](../README.md#connection-status-and-app-updates) |
 
 Keep private documents, messages and application data out of offline caches.
+
+## Phase 33 · Employer responsiveness and candidate experience
+
+Measure employer responses through Quick Apply. External applications, private notes and pipeline stages cannot establish that an applicant received a response.
+
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 33.1 | Complete | [Employer action center](../README.md#employer-action-center), prioritized reviews, responses, follow-ups, scheduling and decisions with personal deadlines |
+| 33.2 | Complete | [Application communication](../README.md#application-communication), reusable templates, requests for information, status updates, personalized rejections and confirmed bulk communication with previews |
+| 33.3 | Complete | [Opt-in Quick Apply reminders](notifications.md#quick-apply-reminders), owner escalation and weekly summaries. No automatic rejections |
+| 33.4 | Complete | [Candidate application timeline](../README.md#candidate-application-timeline) with shared next steps, response estimates, interviews and decisions. Private recruiting activity stays separate |
+| 33.5 | Complete | [Employer responsiveness](../README.md#employer-responsiveness), Quick Apply review and response times, response rates, unanswered application trends and administrator oversight |
+
+Consider public response indicators only once there is enough reliable data.

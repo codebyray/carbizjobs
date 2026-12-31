@@ -658,6 +658,57 @@ Quick Apply lets employers ask up to three job-related questions on each on-site
 
 A candidate can apply once per listing, even after withdrawal or renewal. Duplicate the listing for a new round of applications. The owner can mark an application reviewed from the listing. Candidates see their submission, review and withdrawal dates at `/submitted-applications`. Withdrawal removes employer access without erasing the candidate’s receipt. Private tracking and messaging remain independent. Back up submissions before a rollback and restore external destinations on all on-site listings, including soft-deleted ones.
 
+### Employer action center
+
+Run `php artisan migrate` and `npm run build`. On the app host, open **Recruiting → Action center** at `/action-center`. The employer dashboard previews the three earliest deadlines. Use the full list to filter by task and open the relevant application, pipeline card, interview or offer. The portal refreshes the queue through its existing authenticated live updates.
+
+**My recruiting deadlines** sets personal targets from 1 to 30 days. Changes apply to open tasks immediately and leave other team members’ settings alone.
+
+| Task | Default | Starts |
+| --- | --- | --- |
+| Review a Quick Apply submission | 2 days | Submission |
+| Respond after review | 5 days | Original submission, including time spent waiting for review |
+| Offer interview times | 2 days | Candidate interest, a request for new times or expiry of an unanswered proposal |
+| Record attendance or decide next steps | 3 days | End of the latest interview |
+| Complete hiring or review an offer outcome | 3 days | Offer acceptance, withdrawal or expiry |
+| Pipeline follow-up | Scheduled date | Appears on that date and becomes overdue at midnight Eastern the next day |
+
+Owners handle candidate responses, interviews and decisions. Assigned recruiters can review an application only with the candidate’s consent. A private pipeline task can still appear with an applicant number. A review, private note or stage change does not count as a response. An outstanding invitation or offer waits for the candidate. Deadlines never contact or reject candidates automatically.
+
+Open **Action center → Reminder preferences** to opt into [Quick Apply reminders](docs/notifications.md#quick-apply-reminders). Choose overdue reviews and responses, owner escalations and the Monday summary independently for inbox and email. Daily reminders and escalations also support device opt-in after enabling the corresponding inbox switch.
+
+### Application communication
+
+Open **Recruiting → Applicants** as the listing owner. Use **Write update** on one application or select up to 12 eligible applications from the current page. Each candidate gets a separate message on their own receipt. Only the listing owner can read the conversation, even if the applicant shares their resume with a recruiter.
+
+1. Choose a built-in message or save a private one under **Response templates**. Use `{name}`, `{job}` and `{company}` for the candidate’s submitted name, title and company as shown on their receipt. Editing or deleting a template leaves sent messages unchanged.
+2. Customize the text, then choose **Preview messages**. Check each recipient and the final wording. The preview expires in 15 minutes. Confirm to send the batch together. If a recipient withdraws or becomes ineligible, the entire batch stops.
+3. **Still under consideration** counts as a response. **Request more information** allows one private answer from **Submitted applications**. Until the candidate replies, the owner can still send a final rejection. A reply returns the task to the action center and starts a new response deadline.
+4. Interview invitations use the existing scheduling workflow. A rejection closes the application permanently. Pending or accepted offers and active interviews must be handled in their own screens.
+
+Run `php artisan migrate` and `npm run build` when upgrading. Sent messages, answers and saved template bodies use application-key encryption. Notifications link back to the application without copying custom text. Keep the application key and the database backed up together using separate access controls.
+
+### Candidate application timeline
+
+Open **Submitted applications** and select a Quick Apply submission. The top panel shows the current action or outcome. The timeline lists application milestones, shared messages, replies, interview scheduling changes, visible offer versions and decisions, newest first. External applications remain in the private tracker.
+
+Under **Applicants → Write update**, the owner can add optional next steps and an expected response date to an update. Everyone in a bulk preview receives the same instructions and date. The date is an estimate in Eastern time. A missed date never changes the application status. The owner's action center targets stay private. After a scheduled interview has ended, the owner can send **Still under consideration** with a new estimate. A new round moves the previous guidance into history.
+
+Run `php artisan migrate` and `npm run build`. The migration starts recording shared Quick Apply scheduling changes. For older interviews the timeline uses existing round records where available. No prior reschedules are inferred. Employer guidance text is encrypted. Private stages, notes, reminders, scorecards, attendance and meeting locations are excluded.
+
+### Employer responsiveness
+
+Open **Analytics → Responsiveness** or use the shortcut in **Action center**. Owners can filter Quick Apply submissions by active company and position. The report defaults to 30 days and also offers 7 and 90 days. Each period includes today in UTC and compares with the previous period of the same length.
+
+- Average review time measures submission to the recorded review for reviewed applications.
+- Median first response time measures submission to the first employer update, request for information, interview invitation, application-linked offer or hiring decision. It measures when the employer acted. Delivery and read receipts are not tracked here.
+- Response rate divides answered applications by eligible submissions received in the period. Each period uses its own cutoff. Applications withdrawn before a response are excluded from these three metrics. A dash means no qualifying observations.
+- **Waiting now** includes older submissions. The daily chart shows the balance still awaiting a first response at the end of each UTC day, with a live balance for today. The first response or withdrawal ends the wait. The other chart tabs count submissions and first responses on their respective event dates.
+
+Under **Admin → Analytics → Responsiveness**, staff with `reports.view` can see platform totals. Comparing named companies or inspecting one company also requires `employers.view`. Companies with the most applicants waiting at least seven days appear first. Reports exclude deleted listings and companies, submissions from previous owners and external applications. Sample listings follow the existing demo environment rules.
+
+Reports use timestamps and grouping IDs. Reviews alone, private recruiting notes, stage changes and reminders do not count as responses. No applicant details or message text appear in the report. These metrics are private.
+
 ### Application updates and conversion
 
 The existing scheduler runs `notifications:deliver` every minute. Keep its queue worker running. Candidates can choose email and inbox delivery for Quick Apply confirmations, reviews, interview invitations and decisions in **Notifications → Preferences**. Employers have separate preferences for new applications, withdrawals and replies. Messages link to a private receipt or inbox. They exclude applicant details, files and employer identity.

@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Enums\NoticeTopic;
 use App\Notifications\PortalNotice;
 use App\Services\AdminDigest;
+use App\Services\ApplicantReminders;
 use App\Services\CareerDigest;
 use App\Services\EmployerDigest;
 use Carbon\CarbonImmutable;
@@ -49,6 +50,13 @@ class DeliverNotice implements ShouldBeUnique, ShouldQueue
         if ($topic === NoticeTopic::CareerDigest) {
             $month = CareerDigest::month();
             if ($details['context']['month'] !== $month->toDateString() || ! ($summary = CareerDigest::summary($user, $month))) {
+                $notice->update(['mail_status' => 'skipped']);
+
+                return;
+            }
+            $details['message'] = $summary;
+        } elseif ($topic === NoticeTopic::RecruitingDigest) {
+            if ($details['context']['week'] !== ApplicantReminders::week() || ! ($summary = app(ApplicantReminders::class)->summary($user))) {
                 $notice->update(['mail_status' => 'skipped']);
 
                 return;

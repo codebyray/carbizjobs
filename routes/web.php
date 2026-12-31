@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\SupportAutomationController;
 use App\Http\Controllers\Admin\SupportReplyController;
 use App\Http\Controllers\Admin\SupportReportController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\ApplicationCommunicationController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\CandidateCertificationController;
 use App\Http\Controllers\CandidateController;
@@ -35,6 +36,7 @@ use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\ContactRequestController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EarlyAccessController;
+use App\Http\Controllers\Employer\ActionCenterController;
 use App\Http\Controllers\Employer\AnalyticsController;
 use App\Http\Controllers\Employer\ApplicantController;
 use App\Http\Controllers\Employer\BillingController;
@@ -76,6 +78,7 @@ use App\Http\Controllers\PrivateMessageController;
 use App\Http\Controllers\PushDeviceController;
 use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\ReferralController;
+use App\Http\Controllers\ResponsivenessController;
 use App\Http\Controllers\SalaryController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SkillGapController;
@@ -383,6 +386,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                 Route::get('{id}', 'show')->whereNumber('id')->name('show');
                 Route::get('{id}/resume', 'candidateResume')->whereNumber('id')
                     ->middleware('throttle:60,1,submitted-resume-')->name('resume');
+                Route::post('{id}/questions/{message}', [ApplicationCommunicationController::class, 'answer'])->whereNumber(['id', 'message'])
+                    ->middleware(['can:applications.own.update', 'throttle:20,1,application-answer-'])->name('answer');
                 Route::patch('{id}/interview', [SubmissionUpdateController::class, 'reply'])->whereNumber('id')
                     ->middleware(['can:applications.own.update', 'throttle:20,1,application-reply-'])->name('reply');
                 Route::patch('{id}/withdraw', 'withdraw')->whereNumber('id')
@@ -418,6 +423,20 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     });
 
     Route::middleware(['auth', 'verified', 'can:employer-portal'])->name('employer.')->group(function () {
+        Route::middleware(['can:jobs.own.view', 'can:applications.own.view', 'can:applications.own.update'])->group(function () {
+            Route::prefix('applicants')->name('applicants.')->controller(ApplicationCommunicationController::class)->group(function () {
+                Route::get('compose', 'compose')->name('compose');
+                Route::post('preview', 'compose')->middleware('throttle:30,1,application-preview-')->name('preview');
+                Route::post('send', 'send')->middleware('throttle:10,1,application-send-')->name('send');
+                Route::get('templates', 'templates')->name('templates');
+                Route::post('templates', 'save')->middleware('throttle:20,1,response-create-')->name('templates.store');
+                Route::put('templates/{template}', 'save')->whereNumber('template')->name('templates.update');
+                Route::delete('templates/{template}', 'delete')->whereNumber('template')->name('templates.delete');
+            });
+            Route::get('action-center', [ActionCenterController::class, 'index'])->name('actions.index');
+            Route::patch('action-center/deadlines', [ActionCenterController::class, 'deadlines'])
+                ->middleware('throttle:20,1,recruiting-deadlines-')->name('actions.deadlines');
+        });
         Route::get('applicants', [ApplicantController::class, 'index'])
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('applicants.index');
         Route::post('applicants/{id}/pipeline', [ApplicantController::class, 'pipeline'])->whereNumber('id')
@@ -473,6 +492,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         });
 
         Route::get('analytics', AnalyticsController::class)->middleware('can:jobs.own.view')->name('analytics');
+        Route::get('analytics/responsiveness', ResponsivenessController::class)
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.responsiveness');
         Route::get('analytics/recruiting', RecruitingAnalyticsController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.recruiting');
         Route::get('locations/{zip}', [CompanyController::class, 'location'])->where('zip', '[0-9]{5}')->name('location');
@@ -670,6 +691,8 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
         });
 
         Route::get('analytics', AdminAnalyticsController::class)->middleware('can:reports.view')->name('analytics');
+        Route::get('analytics/responsiveness', ResponsivenessController::class)
+            ->middleware('can:reports.view')->name('analytics.responsiveness');
         Route::get('analytics/verification', [AdminAnalyticsController::class, 'verification'])
             ->middleware('can:reports.view')->name('analytics.verification');
         Route::get('analytics/growth', [AdminAnalyticsController::class, 'growth'])

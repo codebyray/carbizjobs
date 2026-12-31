@@ -43,7 +43,8 @@ function connect(root) {
     if (list) {
         url.searchParams.set('screen', list.dataset.liveList);
         const query = new URLSearchParams(location.search);
-        for (const name of ['folder', 'unread', 'page']) {
+        const filters = list.dataset.liveList === 'actions' ? ['kind', 'page'] : ['folder', 'unread', 'page'];
+        for (const name of filters) {
             if (query.has(name)) url.searchParams.set(name, query.get(name));
         }
     }
@@ -107,7 +108,8 @@ function connect(root) {
         try {
             const response = await fetch(url, {
                 signal: request.signal,
-                headers: { Accept: 'application/json' }, cache: 'no-store',
+                // Laravel excludes AJAX requests from the session's previous page.
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, cache: 'no-store',
             });
             if (signal.aborted) return;
             if (response.redirected || [401, 403, 419].includes(response.status)) {

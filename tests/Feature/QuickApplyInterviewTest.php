@@ -146,6 +146,42 @@ test('rescheduling keeps the confirmed slot until replacement and cancellation i
     $this->get($this->url)->assertNotFound();
 });
 
+test('a post-interview update shares an estimate without exposing attendance or restarting invitations', function () {
+    ($this->interest)();
+    ($this->scheduleMeeting)();
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    $this->travelTo(CarbonImmutable::parse('2027-01-06 15:46 UTC'));
+    ($this->manage)($this->owner, 'attendance', ['attendance' => 'completed'])->assertRedirect();
+    $data = ['applications' => [$this->entry->id], 'kind' => 'consideration', 'communication_body' => 'Thanks for coming in.',
+        'next_steps' => 'We will call with a decision.', 'expected_response_on' => '2027-01-11'];
+    $preview = route('employer.applicants.preview');
+    $this->post($preview, ['kind' => 'video'] + $data)->assertSessionHasErrors('applications');
+    $token = $this->post($preview, $data)->assertOk()->viewData('preview');
+    $this->post(route('employer.applicants.send'), ['communication_preview' => $token, 'confirmed' => 1])->assertSessionHasNoErrors();
+    $notice = $this->candidate->notifications()->where('data->context->event', 'communication')->sole();
+    (new DeliverNotice($notice->id))->handle();
+    expect($notice->fresh()->mail_status)->toBe('sent');
+    $this->actingAs($this->candidate)->get($this->receipt)->assertSee('Expected response by · Jan 11, 2027')
+        ->assertSee('We will call with a decision.')->assertDontSee('Record attendance')->assertDontSee('Decline invitation')
+        ->assertDontSee($this->data['location'])->assertDontSee('Schedule next round');
+});
+
+test('the application timeline keeps shared interview changes after a decision without private scheduling details', function () {
+    ($this->interest)();
+    ($this->scheduleMeeting)();
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    ($this->respond)($this->candidate, 'request', 2)->assertRedirect();
+    ($this->respond)($this->owner, 'offer', 3, ['slots' => ['2027-01-08T11:30']])->assertRedirect();
+    ($this->respond)($this->candidate, 'confirm', 4, ['slot' => 0])->assertRedirect();
+    ($this->respond)($this->candidate, 'cancel', 5)->assertRedirect();
+    $this->assertDatabaseCount('application_interview_events', 6);
+    $this->actingAs($this->owner)->post($this->update, ['template' => 'rejection', 'status' => $this->entry->refresh()->status()])->assertSessionHasNoErrors();
+    $this->actingAs($this->candidate)->get($this->receipt)->assertOk()
+        ->assertSeeInOrder(['Not selected', 'Interview cancelled', 'Interview rescheduled', '11:30 AM MST', 'New interview times offered',
+            'New interview times requested', '8:00 AM MST', 'Interview times offered', 'You expressed interest', 'Video interview invitation'])
+        ->assertDontSee($this->url)->assertDontSee($this->data['location'])->assertDontSee('Summit Motors');
+});
+
 test('withdrawal cancels the meeting, releases the calendar and skips outstanding reminders', function () {
     ($this->interest)();
     ($this->scheduleMeeting)();
@@ -267,6 +303,8 @@ test('owners manage encrypted preparation without changing an offer or exposing 
     ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
     $this->get($this->url)->assertOk()->assertDontSee('Check references')->assertDontSee('Private notes');
     $this->get($this->calendar)->assertOk()->assertDontSee('Check references');
+    $this->get($this->receipt)->assertSee('Application timeline')->assertDontSee('Discuss ASE scores')->assertDontSee('Check references');
+    $this->assertDatabaseCount('application_interview_events', 2);
 });
 
 test('the employer calendar uses local days and restricts the agenda to the viewer', function () {

@@ -4,9 +4,14 @@
             <h1>Applicants</h1>
             <p>Review Quick Apply submissions and choose who follows up.</p>
         </div>
-        <a class="em-btn" href="{{ route('employer.pipeline.index', Arr::only($filters, ['listing'])) }}">
-            <flux:icon.view-columns class="size-4"/> Recruiting pipeline
-        </a>
+        <div class="em-row">
+            @can('applications.own.update')
+                <a class="em-btn" href="{{ route('employer.applicants.templates') }}"><flux:icon.document-text class="size-4"/> Response templates</a>
+            @endcan
+            <a class="em-btn" href="{{ route('employer.pipeline.index', Arr::only($filters, ['listing'])) }}">
+                <flux:icon.view-columns class="size-4"/> Recruiting pipeline
+            </a>
+        </div>
     </div>
     @if (isset($filters['application']))
         <a class="em-link mb-4 inline-block" href="{{ route('employer.applicants.index') }}">← All applicants</a>

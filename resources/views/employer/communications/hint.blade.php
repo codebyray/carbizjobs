@@ -1,0 +1,1 @@
+<small>Use {name}, {job} or {company} to personalize the message. Company names match the candidate’s receipt. Each personalized message can contain up to 2,000 characters. Keep private notes out of messages.</small>

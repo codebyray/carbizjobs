@@ -13,6 +13,11 @@ use Illuminate\Support\Str;
 
 final class NoticeCenter
 {
+    public static function eventKey(User $user, NoticeTopic $topic, string $event): string
+    {
+        return hash('sha256', implode(':', [$user->id, $topic->value, $event]));
+    }
+
     // The inbox and mail queue share one transactional record. No network work on the request path.
     public static function send(?User $user, NoticeTopic $topic, string $title, string $message, string $route, array $parameters = [], ?string $event = null, array $context = []): bool
     {
@@ -27,7 +32,7 @@ final class NoticeCenter
             return false;
         }
 
-        $key = hash('sha256', implode(':', [$user->id, $topic->value, $event ?? Str::uuid()]));
+        $key = self::eventKey($user, $topic, $event ?? (string) Str::uuid());
         $notice = $user->notifications()->firstOrCreate(['event_key' => $key], [
             'id' => (string) Str::uuid7(),
             'type' => PortalNotice::class,

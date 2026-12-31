@@ -12,6 +12,7 @@ use App\Models\ListingView;
 use App\Models\User;
 use App\Services\AlertAttribution;
 use App\Services\ApplicationNotices;
+use App\Services\ApplicationTimeline;
 use App\Services\InterviewManagement;
 use App\Services\ListingEvents;
 use App\Services\ResumeDocument;
@@ -31,6 +32,7 @@ final class SubmissionController
     public function index(Request $request): View
     {
         $submissions = $request->user()->submissions()->withVisibleInterview($request->user())
+            ->with(['latestCommunication' => fn ($q) => $q->select(['application_communications.id', 'application_communications.application_submission_id', 'kind', 'answered_at'])])
             ->select(['id', 'job_title', 'company_name', 'created_at', 'reviewed_at', 'withdrawn_at', 'invited_at', 'interview_reply', 'rejected_at', 'hired_at'])->latest('id')->paginate(12);
 
         return view('candidate.submissions', compact('submissions'));
@@ -175,10 +177,10 @@ final class SubmissionController
         return ResumeDocument::serve($document, $request->boolean('preview'));
     }
 
-    public function show(Request $request, int $id): View
+    public function show(Request $request, int $id, ApplicationTimeline $history): View
     {
         $submission = $request->user()->submissions()->withVisibleInterview($request->user())
-            ->with(['listing' => fn ($job) => $job->visible()])->findOrFail($id);
+            ->with(['listing' => fn ($job) => $job->visible(), 'communications' => fn ($q) => $q->latest('id')])->findOrFail($id);
 
         $canReply = $submission->invited_at && ! $submission->replied_at && ! $submission->rejected_at
             && $request->user()->can('applications.own.update')
@@ -186,7 +188,15 @@ final class SubmissionController
 
         $offer = JobOffer::forApplication($submission)->visibleTo($request->user())->first();
 
-        return view('candidate.submission', compact('submission', 'canReply', 'offer'));
+        $canAnswer = $submission->communications->first()?->awaitingAnswer()
+            && ! $submission->hired_at && ! $submission->rejected_at && ! $submission->invited_at
+            && ! in_array($offer?->state(), ['pending', 'accepted', 'hired'], true)
+            && $request->user()->can('applications.own.update')
+            && ApplicationSubmission::contactable()->whereKey($id)->exists();
+
+        $timeline = $history->forCandidate($submission, $request->user(), $offer);
+
+        return view('candidate.submission', compact('submission', 'canReply', 'canAnswer', 'offer', 'timeline'));
     }
 
     public function withdraw(Request $request, int $id): RedirectResponse

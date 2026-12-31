@@ -9,14 +9,22 @@ use App\Services\FoundingProgram;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 final class FoundingEmployerController
 {
     public function apply(Request $request, int $company, FoundingProgram $program): RedirectResponse
     {
-        $program->apply($request->user(), $company);
+        $page = $request->integer('page');
+        $companies = route('employer.companies.index', $page > 1 ? ['page' => $page] : []);
 
-        return back()->with('notice', 'Application submitted for review.');
+        try {
+            $program->apply($request->user(), $company);
+        } catch (ValidationException $error) {
+            throw $error->redirectTo($companies);
+        }
+
+        return redirect()->to($companies)->with('notice', 'Application submitted for review.');
     }
 
     public function index(Request $request): View

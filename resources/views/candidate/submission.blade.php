@@ -8,69 +8,77 @@
             </div>
             @include('candidate.submission-status')
         </div>
-        @if ($offer)
-            <div class="em-card em-fields">
-                <div class="em-row">
-                    <h2>Job offer</h2>
-                    <span class="em-badge draft">{{ ucfirst($offer->state()) }}</span>
-                    <a class="em-btn primary" href="{{ route('offers.show', $offer) }}"><flux:icon.document-text class="size-4"/> View offer</a>
-                </div>
-            </div>
-        @endif
-        @if (! $submission->withdrawn_at && ! $submission->hired_at && ($submission->invited_at || $submission->rejected_at))
-            <section class="em-card submission-panel">
-                <header><h2><flux:icon.envelope class="size-5"/> {{ $submission->rejected_at ? 'Hiring decision' : $submission->invitation->label().' invitation' }}</h2></header>
-                <div class="submission-body">
-                    @if ($submission->rejected_at)
-                        <p>{{ \App\Enums\ApplicationTemplate::Rejection->message() }}</p>
-                    @elseif ($submission->latestInterview)
-                        @include('interviews.application', ['meeting' => $submission->latestInterview, 'candidateView' => true])
-                    @elseif ($submission->replied_at)
-                        <p>{{ $submission->interview_reply === 'interested'
-                            ? 'You expressed interest. When the employer offers times, you can choose one here or in Interviews.'
-                            : 'You declined this invitation. The employer has received your response.' }}</p>
-                    @elseif ($canReply && ! in_array($offer?->state(), ['pending', 'accepted'], true))
-                        <p>{{ $submission->invitation->message() }}</p>
-                        <div class="em-row interview-reply">
-                            @foreach (['interested' => 'I’m interested', 'declined' => 'Decline invitation'] as $reply => $label)
-                                <form method="POST" action="{{ route('candidate.submissions.reply', $submission) }}"
-                                    data-confirm="{{ $reply === 'interested' ? 'The employer will see your interest and can send you times to choose from.' : 'The employer will see that you declined. Your application will stay on file.' }} You can only respond once.">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input type="hidden" name="reply" value="{{ $reply }}">
-                                    <button @class(['em-btn', 'primary' => $reply === 'interested'])>
-                                        <flux:icon :icon="$reply === 'interested' ? 'check' : 'x-mark'" class="size-4"/> {{ $label }}
-                                    </button>
-                                </form>
-                            @endforeach
+        @php
+            $last = $submission->communications->first();
+            $appointment = $submission->latestInterview;
+            $closed = $submission->withdrawn_at || $submission->hired_at || $submission->rejected_at;
+            $guidance = ! $closed && ! $offer && $submission->interview_reply !== 'declined'
+                && ($appointment ? $last?->followsInterview($appointment) : (! $submission->invited_at || $last?->kind === $submission->invitation))
+                ? $last : null;
+        @endphp
+        <section class="em-card submission-panel application-next">
+            <header><h2><flux:icon.arrow-right-circle class="size-5"/> {{ $closed ? 'Application outcome' : 'What’s next' }}</h2></header>
+            <div class="submission-body">
+                @if ($submission->withdrawn_at)
+                    <p>The employer can no longer view this application here. You can only apply once per listing.</p>
+                @elseif ($submission->hired_at)
+                    <p>Your hire is confirmed. Follow the start instructions you agreed on with the employer.</p>
+                @elseif ($submission->rejected_at)
+                    <p>The employer decided not to move forward. You can read their decision below.</p>
+                @elseif (in_array($offer?->state(), ['pending', 'accepted'], true))
+                    <p>{{ $offer->state() === 'pending' ? 'Review your offer and respond before it expires.' : 'You accepted the offer. The employer will confirm the hire.' }}</p>
+                @elseif ($canAnswer)
+                    <p>The employer requested more information. <a class="em-link" href="#application-answer">Reply to the question below ↓</a></p>
+                @elseif ($appointment)
+                    @include('interviews.application', ['meeting' => $appointment, 'candidateView' => true])
+                @elseif ($submission->replied_at)
+                    <p>{{ $submission->interview_reply === 'interested'
+                        ? 'You expressed interest. When the employer offers times, you can choose one here or in Interviews.'
+                        : 'You declined this invitation. The employer has received your response.' }}</p>
+                @elseif ($canReply)
+                    <p>Read the {{ strtolower($submission->invitation->label()) }} invitation below, then let the employer know if you’re interested.</p>
+                @elseif ($submission->invited_at || $last?->awaitingAnswer())
+                    <p>This request is unavailable for replies.</p>
+                @elseif (! $guidance?->next_steps && ! $guidance?->expected_response_on)
+                    <p>{{ $submission->reviewed_at ? 'The employer has reviewed your application.' : 'Your application is with the employer.' }} No response date has been shared.</p>
+                @endif
+                @if ($guidance?->next_steps)
+                    <div><strong>Next steps from the employer</strong><p class="whitespace-pre-line">{{ $guidance->next_steps }}</p></div>
+                @endif
+                @if ($guidance?->expected_response_on)
+                    @php($passed = $guidance->expected_response_on->toDateString() < now('America/New_York')->toDateString())
+                    <div class="application-estimate">
+                        <flux:icon.calendar-days class="size-5"/>
+                        <div>
+                            <strong>{{ $passed ? 'Expected response date passed' : 'Expected response by' }} · {{ $guidance->expected_response_on->format('M j, Y') }}</strong>
+                            <p>{{ $passed ? 'The employer’s estimate has passed. Your application is still open.' : 'An estimate from the employer, in Eastern time.' }}</p>
                         </div>
-                    @else
-                        <p>This invitation is unavailable for replies.</p>
-                    @endif
-                </div>
-            </section>
-        @endif
-        <section class="em-card submission-panel">
-            <header><h2><flux:icon.clock class="size-5"/> Application history</h2></header>
-            <ol class="submission-body">
-                @foreach ([
-                    'Submitted' => $submission->created_at,
-                    'Reviewed by employer' => $submission->reviewed_at,
-                    $submission->invitation?->label().' invitation' => $submission->invited_at,
-                    $submission->interview_reply === 'interested' ? 'You expressed interest' : 'You declined' => $submission->replied_at,
-                    'Hired' => $submission->hired_at,
-                    'Not selected' => $submission->rejected_at,
-                    'Withdrawn' => $submission->withdrawn_at,
-                ] as $label => $date)
-                    @if ($date)
-                        <li><strong>{{ $label }}</strong><time datetime="{{ $date->toAtomString() }}">{{ $date->format('M j, Y · g:i A T') }}</time></li>
-                    @endif
-                @endforeach
-            </ol>
-            @if ($submission->withdrawn_at)
-                <p class="submission-body">The employer can no longer view this application here. You can only apply once per listing.</p>
-            @endif
+                    </div>
+                @endif
+                @if ($offer)
+                    <div class="em-row">
+                        <strong>Job offer · {{ ucfirst($offer->state()) }}</strong>
+                        <a class="em-btn primary" href="{{ route('offers.show', $offer) }}"><flux:icon.document-text class="size-4"/> View offer</a>
+                    </div>
+                @endif
+                @if (! $closed && $canReply && ! in_array($offer?->state(), ['pending', 'accepted'], true))
+                    <div class="em-row interview-reply">
+                        @foreach (['interested' => 'I’m interested', 'declined' => 'Decline invitation'] as $reply => $label)
+                            <form method="POST" action="{{ route('candidate.submissions.reply', $submission) }}"
+                                data-confirm="{{ $reply === 'interested' ? 'The employer will see your interest and can send you times to choose from.' : 'The employer will see that you declined. Your application will stay on file.' }} You can only respond once.">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="reply" value="{{ $reply }}">
+                                <button @class(['em-btn', 'primary' => $reply === 'interested'])>
+                                    <flux:icon :icon="$reply === 'interested' ? 'check' : 'x-mark'" class="size-4"/> {{ $label }}
+                                </button>
+                            </form>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
         </section>
+        @include('candidate.application-timeline')
         @php($applicant = $submission->applicant)
         <section class="em-card submission-panel">
             <header><h2><flux:icon.paper-airplane class="size-5"/> What you sent</h2></header>

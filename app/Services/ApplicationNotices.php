@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Enums\ApplicationTemplate;
 use App\Enums\EmployerStatus;
 use App\Enums\NoticeTopic;
+use App\Models\ApplicationCommunication;
 use App\Models\ApplicationSubmission;
+use App\Models\JobOffer;
 use App\Models\User;
 
 final class ApplicationNotices
@@ -41,6 +43,26 @@ final class ApplicationNotices
             "{$entry->id}:{$event}", ['id' => $entry->id, 'event' => $event]);
     }
 
+    public static function communication(ApplicationSubmission $entry, ApplicationCommunication $message, bool $answer = false): void
+    {
+        $event = $answer ? 'answer' : 'communication';
+        NoticeCenter::send(
+            $answer ? $entry->owner : $entry->candidate,
+            $answer ? NoticeTopic::ApplicantActivity : NoticeTopic::ApplicationUpdates,
+            $answer ? 'Applicant replied' : match ($message->kind) {
+                ApplicationTemplate::Question => 'More information requested',
+                ApplicationTemplate::Consideration => 'Still under consideration',
+                ApplicationTemplate::Rejection => 'Application update · Not selected',
+                default => 'Interview invitation',
+            },
+            "Application #{$entry->id} · Open the application to read the private update.",
+            $answer ? 'employer.applicants.index' : 'candidate.submissions.show',
+            $answer ? ['application' => $entry->id] : ['id' => $entry->id],
+            "{$entry->id}:{$event}:{$message->id}",
+            ['id' => $entry->id, 'event' => $event, 'communication' => $message->id],
+        );
+    }
+
     public static function current(User $user, NoticeTopic $topic, array $context, bool $forDelivery): bool
     {
         $query = ApplicationSubmission::whereKey($context['id']);
@@ -54,6 +76,30 @@ final class ApplicationNotices
             $query->receivedBy($user);
         }
 
+        if (in_array($event, ['answer', 'communication'], true)) {
+            $query->contactable();
+            if (! $forDelivery) {
+                return $query->exists();
+            }
+            $entry = $query->with('latestCommunication')->first();
+            if (! $entry || $entry->latestCommunication?->id !== $context['communication']) {
+                return false;
+            }
+            $latest = $entry->latestCommunication;
+            if ($entry->hired_at || JobOffer::forApplication($entry)->undecidedOrAccepted()->exists()) {
+                return false;
+            }
+
+            return match ($latest->kind) {
+                ApplicationTemplate::Rejection => (bool) $entry->rejected_at,
+                ApplicationTemplate::Question => ! $entry->invited_at && ! $entry->rejected_at
+                    && ($event === 'answer') === (bool) $latest->answered_at,
+                ApplicationTemplate::Consideration => ! $entry->rejected_at
+                    && (! $entry->invited_at || $latest->followsInterview($entry->latestInterview)),
+                default => ! $entry->rejected_at && ! $entry->replied_at,
+            };
+        }
+
         if (! $forDelivery) {
             return $query->exists();
         }
@@ -63,7 +109,7 @@ final class ApplicationNotices
 
         return match ($event) {
             'submitted' => $query->exists(),
-            'reviewed' => $query->whereNull('invited_at')->whereNull('rejected_at')->exists(),
+            'reviewed' => $query->whereNull('invited_at')->whereNull('rejected_at')->doesntHave('communications')->exists(),
             'invited' => $query->whereNotNull('invited_at')->whereNull('replied_at')->whereNull('rejected_at')->exists(),
             'replied' => $query->whereNotNull('replied_at')->whereNull('rejected_at')->doesntHave('latestInterview')->exists(),
             'rejected' => $query->whereNotNull('rejected_at')->exists(),

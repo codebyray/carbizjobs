@@ -9,7 +9,7 @@
                 <button type="button" aria-controls="{{ $section }}-trends" :aria-pressed="selected === '{{ $key }}'" @click="select('{{ $key }}')">
                     <span><flux:icon :icon="$metric['icon']" class="size-4"/> {{ $metric['label'] }}</span>
                     <strong>{{ number_format($metric['total']) }}</strong>
-                    <small>@include('admin.analytics-change')</small>
+                    <small>@include('admin.analytics-change', ['reverse' => $metric['reverse'] ?? $reverse ?? false])</small>
                 </button>
             @endforeach
         </div>

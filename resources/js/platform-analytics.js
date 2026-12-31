@@ -23,7 +23,7 @@ document.addEventListener('alpine:init', () => {
             return split ? [this.metric.direct, this.metric.imported] : [this.metric.total, this.metric.previous];
         },
         get caption() {
-            if (this.point === null) return 'Period totals';
+            if (this.point === null) return this.metric.caption ?? 'Period totals';
             const day = dates[this.point + this.metric.points.length];
             return split ? day : day + ' vs ' + dates[this.point];
         },

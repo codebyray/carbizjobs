@@ -49,6 +49,7 @@
                                 <form class="my-3" method="POST" action="{{ route('employer.companies.founding', $company) }}"
                                     data-confirm="Apply for {{ $company->name }}? Approval adds a public badge and starts 90 days of complimentary Pro. There is no automatic charge.">
                                     @csrf
+                                    <input type="hidden" name="page" value="{{ $companies->currentPage() }}"/>
                                     <button class="em-btn primary compact"><flux:icon.trophy class="size-4"/> Apply for founding membership</button>
                                 </form>
                             @endcan

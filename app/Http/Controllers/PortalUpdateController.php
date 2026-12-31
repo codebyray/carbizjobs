@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Events\PortalChanged;
 use App\Models\User;
+use App\Services\EmployerActions;
 use App\Services\PortalInbox;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,10 +28,16 @@ final class PortalUpdateController
     {
         $user = $request->user();
         abort_unless(PortalChanged::eligible($user) && hash_equals(PortalChanged::channel($user), $channel), 403);
-        $request->validate(['screen' => 'sometimes|in:messages,notifications', 'page' => 'sometimes|integer|min:1']);
+        $request->validate([
+            'screen' => 'sometimes|in:messages,notifications,actions,action-preview',
+            'page' => 'sometimes|integer|min:1|max:100000',
+            'kind' => 'nullable|in:'.implode(',', array_keys(EmployerActions::FILTERS)),
+        ]);
         $messages = $user->can('use-messages');
         $bell = PortalInbox::bell($user);
         $list = match ($request->input('screen')) {
+            'actions' => view('employer.actions.list', app(EmployerActions::class)->queue($user, $request->input('kind'), $request->integer('page', 1)))->render(),
+            'action-preview' => view('employer.actions.list', app(EmployerActions::class)->queue($user, preview: true))->render(),
             'notifications' => view('notifications.list', PortalInbox::notifications($request))->render(),
             'messages' => $messages ? view('messages.list', PortalInbox::conversations($request))->render() : abort(403),
             default => null,
