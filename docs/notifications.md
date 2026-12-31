@@ -1,6 +1,17 @@
 # Portal notifications and job lifecycle
 
-Verified users open the bell in the top bar or visit `/notifications` on the app host. The count and latest four items refresh when the page loads. Opening an item marks it read and follows the server-generated link. Inbox queries enforce recipient ownership and current permissions.
+Verified users open the bell in the top bar or visit `/notifications` on the app host. The count and latest four items refresh on load and during active candidate and employer sessions. Opening an item marks it read and follows the server-generated link. Inbox queries enforce recipient ownership and current permissions.
+
+## Live portal updates
+
+**Live** on Messages and Notifications means the browser has joined its private [Laravel Reverb](https://laravel.com/docs/13.x/reverb) channel. Incoming replies update the current thread, conversation previews, the bell and unread badges. The Notifications page keeps its current filter and page. A new inbox notice also refreshes the bell on other portal pages. Email and push preferences stay independent. Muting message alerts leaves private conversations usable.
+
+- The socket carries an empty change signal after commit. Authenticated requests retrieve the current account’s data and permissions. Reading a conversation updates only the reader’s badges. No typing activity, presence or read receipts are shared with another account.
+- **Auto-refresh** checks every 15 seconds on conversation and inbox pages and every 45 seconds elsewhere. A connected tab also checks once a minute for missed updates. Returning to a tab or reconnecting triggers a fresh check. Hidden tabs skip refreshes and idle pages pause after ten minutes until activity resumes.
+- Set `BROADCAST_CONNECTION=reverb`, a unique `REVERB_APP_ID`, and independent random values for `REVERB_APP_KEY` and `REVERB_APP_SECRET`. Generate each with `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'` in a private terminal. Only the public key and socket address go to the client. Keep the secret in environment configuration. Other broadcast drivers use polling.
+- For Herd, use `REVERB_SERVER_HOST=127.0.0.1`, `REVERB_HOST=carbizjobs.test`, `REVERB_SCHEME=https` and port 8087 for both `REVERB_SERVER_PORT` and `REVERB_PORT`. The portal at `app.carbizjobs.test` is the allowed origin. If PHP needs a local trust root, set `REVERB_CA_FILE` to the absolute path of the Herd CA PEM file. Run `herd composer workers` once in Warp.
+- In production, supervise `php artisan reverb:start` alongside Horizon. Reverse proxy the WebSocket path `/app/` and signed publishing path `/apps/` to the loopback port. Use the trusted external socket hostname, HTTPS and port 443 for the public connection. Configure `PORTAL_DOMAIN`, build assets, refresh cached configuration and restart workers and Reverb after changing credentials. Keep debug logging off.
+- Troubleshoot persistent auto-refresh by checking the WebSocket upgrade, the authenticated POST to `/live/authorize`, TLS trust, and the default Horizon queue. Run `composer test:browser` to verify delivery and reconnection using a temporary isolated server.
 
 ## Delivery preferences
 
@@ -9,6 +20,22 @@ Visit `/notifications/preferences` to manage inbox and email independently. Both
 - **Employers** receive company decisions, job submissions and publication decisions, expiration reminders, referral credit awards, upgrade receipts, partial and full refund updates, and the end of timed placements.
 - **Administrators** receive requests to review companies, listings, job reports and payments needing attention, plus failed provider imports. Each recipient needs the relevant review permissions. Preview imports do not create notices.
 - **Candidates** receive updates for active saved searches and employers they follow. Choose instant, daily or weekly checks for each search or employer. The matching search opens from the inbox. Pausing a search or following its confirmed unsubscribe link pauses both channels for that search. Muting both channels still advances the search window.
+
+## Browser push
+
+Verified candidates and employers can enable alerts under **Notifications → Preferences → Set up this device** on the app host. Use a personal device, choose a name and topics, then select **Enable push notifications**. This is the only action that requests browser permission. On [iPhone and iPad](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/), add the app to the Home Screen first and open it there. If notifications are blocked, allow them in browser settings and reload the page.
+
+- **Send test** queues a generic test for the selected browser. Last sent records acceptance by the provider. The browser or operating system may still suppress a notification.
+- **Edit device and topics** changes that device’s name and selection. Push follows the inbox switches below the panel and the existing alert schedules. Email preferences stay independent. Turning an inbox topic back on resumes it on devices where it remains selected.
+- **Remove** stops future pushes to that device from any signed-in browser. Explicit logout, session revocation and signing in as another account disconnect the associated device. Ordinary session expiry leaves push enabled. An expired session requires signing in again to read updates. An account security version change invalidates previous registrations.
+- Each account can register ten browsers. The provider receives an encrypted signal. A lock-screen notification contains no message, job, company, candidate or account details. Tapping it opens the authenticated inbox.
+
+### Deployment
+
+1. Serve the dedicated app host over trusted HTTPS. Install locked Composer dependencies, run migrations, build assets and deploy the updated service worker.
+2. Use a separate [Web Push key pair](https://github.com/web-push-libs/web-push-php#authentication-vapid) per environment. Generate it once in a private terminal with `php -r 'require "vendor/autoload.php"; print_r(Minishlink\WebPush\VAPID::createVapidKeys());'`. Store the results as `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in environment secrets. Set `VAPID_SUBJECT` to a monitored mailto address or public HTTPS contact URL. Keep the same keys across deployments. Rotation requires browsers to reconnect.
+3. Refresh any cached configuration and restart Horizon or the default queue worker. Devices are removable even when keys are missing. Push uses the default queue after the inbox transaction commits. It skips read or stale updates after 15 minutes, checks permissions and tries up to three times. Provider responses 404 and 410 delete the subscription.
+4. Verify with **Send test** on a consenting device. Allow outbound HTTPS to the supported Google, Mozilla, Apple and Windows push services. If delivery stalls, check the worker and failed jobs. Never log subscription endpoints or keys.
 
 ## Monthly career development digest
 

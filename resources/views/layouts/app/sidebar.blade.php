@@ -1,22 +1,24 @@
+@php
+    $user = auth()->user();
+    $candidate = $user->can('candidate-portal');
+    $employer = $user->can('employer-portal');
+    $dashboard = $user->dashboardRoute();
+    $accountRole = match (true) {
+        $dashboard === 'admin.dashboard' => 'Admin',
+        $user->hasRole('employer') => 'Employer',
+        $user->hasRole('candidate') => 'Candidate',
+        default => 'Account',
+    };
+    $pageName = request()->routeIs('dashboard', 'admin.dashboard') ? 'Dashboard' : ($title ?? 'Settings');
+    $memberPortal = ($candidate || $employer) && $user->hasVerifiedEmail() && $dashboard === 'dashboard';
+    $installable = $memberPortal && config('fortify.domain') === request()->getHost();
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         @include('partials.head')
     </head>
-    <body class="portal min-h-screen">
-        @php
-            $user = auth()->user();
-            $candidate = $user->can('candidate-portal');
-            $employer = $user->can('employer-portal');
-            $dashboard = $user->dashboardRoute();
-            $accountRole = match (true) {
-                $dashboard === 'admin.dashboard' => 'Admin',
-                $user->hasRole('employer') => 'Employer',
-                $user->hasRole('candidate') => 'Candidate',
-                default => 'Account',
-            };
-            $pageName = request()->routeIs('dashboard', 'admin.dashboard') ? 'Dashboard' : ($title ?? 'Settings');
-        @endphp
+    <body class="portal min-h-screen" @if ($installable) data-portal-app @endif>
         <flux:sidebar sticky collapsible="mobile" class="portal-sidebar">
             <flux:sidebar.header>
                 <a href="{{ route($dashboard) }}" class="min-w-0">
@@ -209,12 +211,14 @@
                             <flux:sidebar.item icon="inbox" :href="route('candidate.contacts.index')" :current="request()->routeIs('candidate.contacts.*')">Contact requests</flux:sidebar.item>
                         @endif
                         @can('use-messages')
-                            @php($unreadThreads = \App\Models\ContactRequest::conversationsFor($user)->archivedFor($user, false)->whereHas('messages', fn ($q) => $q->unreadBy($user))->count())
+                            @php($unreadThreads = \App\Services\PortalInbox::unreadThreads($user))
                             <flux:sidebar.item icon="chat-bubble-left-right" :href="route('messages.index')" :current="request()->routeIs('messages.*')">
                                 Messages
-                                @if ($unreadThreads)
-                                    <span class="ms-1 inline-block rounded-full bg-white px-2 text-xs text-blue-800" data-unread-threads>{{ $unreadThreads }}<span class="sr-only"> unread conversations</span></span>
-                                @endif
+                                <span data-thread-badge class="contents">
+                                    @if ($unreadThreads)
+                                        <span class="ms-1 inline-block rounded-full bg-white px-2 text-xs text-blue-800" data-unread-threads>{{ $unreadThreads }}<span class="sr-only"> unread conversations</span></span>
+                                    @endif
+                                </span>
                             </flux:sidebar.item>
                         @endcan
                         @can('share-referrals')
@@ -254,14 +258,32 @@
                     <x-notification-bell />
                 @endif
                 <x-appearance-selector />
-                <x-desktop-user-menu :role="$accountRole" />
+                <x-desktop-user-menu :role="$accountRole" :installable="$installable" />
             </div>
+            @if ($memberPortal)
+                <x-portal.app-status :installable="$installable" />
+            @endif
         </flux:header>
 
         {{ $slot }}
 
+        @if ($memberPortal)
+            @php($liveChannel = \App\Events\PortalChanged::channel($user))
+            <div hidden data-live-portal data-channel="{{ $liveChannel }}" data-state="{{ route('live.state', $liveChannel) }}"
+                @if (\App\Events\PortalChanged::enabled())
+                    data-auth="{{ route('live.authorize') }}" data-key="{{ config('broadcasting.connections.reverb.key') }}"
+                    data-host="{{ config('broadcasting.connections.reverb.options.host') }}"
+                    data-port="{{ config('broadcasting.connections.reverb.options.port') }}"
+                    data-scheme="{{ config('broadcasting.connections.reverb.options.scheme') }}"
+                @endif></div>
+            <x-portal.mobile-navigation :links="\App\Support\PortalNavigation::destinations($user)" :employer="$employer" :unread="$unreadThreads ?? 0" />
+        @endif
+
         @if ($user->hasVerifiedEmail())
             <x-board.feedback :endpoint="request()->routeIs('admin.*') ? 'admin.feedback' : 'support.feedback'"/>
+        @endif
+        @if ($installable)
+            <x-portal-install />
         @endif
         @fluxScripts
     </body>

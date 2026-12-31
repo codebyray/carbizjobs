@@ -1,5 +1,6 @@
 <?php
 
+use App\Events\PortalChanged;
 use App\Jobs\DeliverNotice;
 use App\Models\CandidateProfile;
 use App\Models\ContactRequest;
@@ -8,8 +9,10 @@ use App\Models\PrivateMessage;
 use App\Models\User;
 use App\Notifications\PortalNotice;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Broadcasting\BroadcastEvent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
@@ -31,6 +34,26 @@ beforeEach(function () {
     $this->read = route('messages.read', $this->thread);
     $this->payload = ['body' => 'Can we meet on Thursday?', 'client_id' => (string) Str::uuid()];
     $this->send = fn ($from, $text) => $this->actingAs($from)->postJson($this->url, ['body' => $text, 'client_id' => (string) Str::uuid()])->assertCreated();
+});
+
+test('live updates cover every reply and honor current access independently of grouped alerts', function () {
+    config([
+        'broadcasting.default' => 'reverb', 'broadcasting.connections.reverb.key' => 'test',
+        'broadcasting.connections.reverb.secret' => 'private', 'broadcasting.connections.reverb.app_id' => 'test',
+        'broadcasting.connections.reverb.options.host' => 'localhost',
+    ]);
+    Queue::fake();
+    $this->candidate->forceFill(['notification_preferences' => ['private_messages' => ['inbox' => false, 'mail' => false]]])->save();
+    ($this->send)($this->owner, 'First response');
+    ($this->send)($this->owner, 'Second response');
+    Queue::assertPushed(BroadcastEvent::class, 4);
+    $url = route('live.state', PortalChanged::channel($this->candidate)).'?screen=messages&folder=unread';
+    $this->actingAs($this->candidate)->getJson($url)->assertOk()->assertJsonPath('unread', 0)
+        ->assertJsonPath('threads', 1)->assertSee('Second response');
+    $this->getJson($this->url.'?after=0', ['X-Portal-Channel' => PortalChanged::channel($this->owner)])->assertForbidden();
+    $this->thread->forceFill(['status' => 'blocked'])->save();
+    $this->getJson($url)->assertJsonPath('threads', 0)->assertDontSee('Second response');
+    $this->getJson($this->url.'?after=0')->assertNotFound();
 });
 
 test('only accepted participants can open an introduction and exchange encrypted messages', function () {
@@ -180,6 +203,9 @@ test('pagination, incremental updates and read acknowledgements stay in the sele
     $other->save();
     $elsewhere = PrivateMessage::forceCreate(['sender_id' => $other->sender_id, 'recipient_id' => $this->candidate->id,
         'contact_request_id' => $other->id, 'client_id' => Str::uuid(), 'body' => 'Separate thread']);
+    $batch = $this->actingAs($this->candidate)->getJson($this->url.'?after=0')->assertOk()
+        ->assertJsonPath('more', true)->assertDontSee('Separate thread');
+    $this->getJson($this->url.'?after='.$batch->json('last'))->assertJsonPath('more', false)->assertSee('Reply number [32]');
     $page = $this->actingAs($this->candidate)->get($this->url)->assertOk()->assertDontSee('Reply number [1]')
         ->assertSeeInOrder(['Reply number [3]', 'Reply number [32]'])->assertDontSee('Separate thread')->viewData('page');
     $this->get($page->nextPageUrl())->assertOk()->assertSeeInOrder(['Reply number [1]', 'Reply number [2]'])->assertDontSee('Reply number [3]');

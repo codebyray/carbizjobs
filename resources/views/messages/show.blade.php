@@ -14,7 +14,8 @@
                 <div class="min-w-0">
                     <h1>{{ $name }}</h1>
                     @if ($employer)<p>Messaging as {{ $thread->company->name }}</p>@endif
-                    @if ($archived)<small data-archived>Archived</small>@endif
+                    @if ($latestPage)<x-portal.live-status />@endif
+                    <small data-archived @if (!$archived) hidden @endif>Archived</small>
                 </div>
                 <flux:icon.lock-closed class="ms-auto size-5 shrink-0" aria-label="Private conversation"/>
             </header>
@@ -41,6 +42,7 @@
             @if (!$latestPage)
                 <a class="em-btn m-4" href="{{ route('messages.show', $thread->id) }}">Back to latest messages</a>
             @else
+                <button type="button" x-ref="jump" hidden class="em-btn primary compact mx-auto my-2" @click="jump()">New messages ↓</button>
                 <p class="pm-status" x-ref="status" role="status" hidden></p>
                 @if ($until)
                     @csrf

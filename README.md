@@ -6,13 +6,14 @@ See the [development roadmap](docs/roadmap.md) for the current phase and upcomin
 
 ## Local development
 
-Use PHP 8.5 with PCNTL and POSIX, Composer 2, Redis, Node.js 22.12+ and npm. Enable PDO MySQL and PDO SQLite for tests.
+Use PHP 8.5 with PhpRedis (`ext-redis`), PCNTL and POSIX, Composer 2, Redis, Node.js 22.12+ and npm. Enable PDO MySQL and PDO SQLite for tests.
 
 With **Laravel Herd**, run the following from this project directory to select PHP 8.5 for this site and check the active version.
 
 ```sh
 herd isolate 8.5
 herd php -v
+herd php --ri redis
 herd composer --version
 ```
 
@@ -26,9 +27,9 @@ Start Redis and your local mail catcher. In a separate Warp tab in the project, 
 herd composer workers
 ```
 
-This starts Horizon and the Laravel scheduler in the foreground using the Herd PHP binary. Leave the tab open during development. Ctrl+C stops both. Restart after changes to PHP code, dependencies or configuration. If your shell already selects PHP 8.5, `composer workers` works too. The full `composer dev` command already includes both processes, so use just one of these commands.
+This starts Horizon, the Laravel scheduler and Reverb in the foreground using the Herd PHP binary. Leave the tab open during development. Ctrl+C stops all three. Restart after changes to PHP code, dependencies or configuration. If your shell already selects PHP 8.5, `composer workers` works too. The full `composer dev` command includes these processes, so use just one of these commands. See [live updates](docs/notifications.md#live-portal-updates) for socket settings and troubleshooting.
 
-Horizon reserves a worker for the default queue (account and support email) and one for job alerts. **Analytics → Platform health → Horizon** opens the queue dashboard on the admin host at `/horizon` or at `/admin/horizon` in single-host mode. The dashboard and API require a verified, active administrator with reporting and settings permissions. Staff two-factor rules apply locally too. Use `php artisan horizon:status`, `php artisan horizon:supervisors` and `php artisan health:check` to check the processes. The scheduler starts work at the next minute boundary. Horizon metrics refresh every five minutes.
+Horizon reserves a worker for the default queue (account email, support email, push and live updates) and one for job alerts. **Analytics → Platform health → Horizon** opens the queue dashboard on the admin host at `/horizon` or at `/admin/horizon` in single-host mode. The dashboard and API require a verified, active administrator with reporting and settings permissions. Staff two-factor rules apply locally too. Use `php artisan horizon:status`, `php artisan horizon:supervisors` and `php artisan health:check` to check the processes. The scheduler starts work at the next minute boundary. Horizon metrics refresh every five minutes.
 
 The scheduler processes pending mail and runs normal application maintenance. Local automatic imports from The Jobs API are disabled by default. Manual sync and preview can spend credits.
 
@@ -43,7 +44,48 @@ composer dev
 
 Setup installs locked dependencies, copies the example environment if needed, generates an application key, migrates and seeds the database, and builds assets. The example uses MySQL and Redis. Create the database and replace the example credentials first. For a lightweight database setup, use SQLite with a local database file and remove DB_DATABASE. Keep QUEUE_CONNECTION=redis for Horizon. For Herd, set APP_URL to the site’s exact HTTPS address. The project version files select Node 24 and PHP 8.5.
 
-For an **existing installation**, preserve the application key and local environment. Use composer install, npm ci, php artisan migrate and npm run build. The bundled Predis client supports Redis sessions, queues and cache without a PHP extension.
+For an **existing installation**, preserve the application key and local environment. Use composer install, npm ci, php artisan migrate and npm run build. Ensure the Redis extension is enabled for both web and CLI PHP. Set `REDIS_CLIENT=phpredis`, clear cached configuration and restart the background processes after switching clients.
+
+## Installable portal
+
+Sign in as a verified candidate or employer on the app host and choose **Account menu → Install app**. Accept the browser prompt or follow the device instructions. Open **CarBizJobs** from your home screen or desktop to reach your dashboard. A signed-out launch requires login.
+
+On screens below 64rem, use the bottom bar for **Home**, **Shortcuts** and **Messages**. Candidates also get **Saved** and **Applied**. Employers get **Applicants** and **Pipeline**. The menu at the top still opens the full sidebar. Members with both roles see hiring tabs on shared screens and job search tabs on candidate pages. Open **Shortcuts** to reach the other workspace.
+
+On devices that support [installed app shortcuts](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/shortcuts), the app icon offers **Applications**, **Messages** and **Interviews**. Applications opens the applicant inbox for hiring accounts and submitted applications for candidates. Each launch checks the current account and permissions. Unavailable actions return to the dashboard.
+
+- Set `PORTAL_DOMAIN` to the public hostname and serve its `app.` subdomain over trusted HTTPS. Use [the local dashboard](https://app.carbizjobs.test/dashboard) with Herd. Single-host mode disables installation to keep the worker isolated from public and administrator pages.
+- Run `npm run build` and deploy the Laravel routes, `resources/js/portal-worker.js` and `public/images/portal-*.png`. The app host serves `/manifest.webmanifest` and `/portal-worker.js` through Laravel without session cookies. Keep both URLs available to guests so the browser can update the app.
+- After the worker activates, turn off networking and reload the dashboard. The offline page should offer **Try again** and **Dashboard**. Reconnect and retry. The worker never writes to Cache Storage or queues form submissions.
+- Device instructions are available from [Apple for iPhone](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios), [Apple for Mac](https://support.apple.com/en-us/104996) and [Google for Android](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en).
+
+### Connection status and app updates
+
+The candidate and employer portals show **You’re offline** when the browser loses its connection. Keep the page open to retain unsent form values. The portal blocks offline form submissions and never stores them for later delivery. After reconnecting, wait for the inbox confirmation and submit again. Closing or reloading a page can discard edits.
+
+**Updates interrupted** means the portal couldn’t refresh your inbox. Choose **Retry** or wait for the next automatic check. A WebSocket interruption alone switches to [automatic refresh](docs/notifications.md#live-portal-updates).
+
+When **App update available** appears, save your work and choose **Reload now**. **Later** postpones the prompt for an hour in this tab. Use **Account menu → Check for updates** to bring it back early. Applying a release only reloads the tab that requested it. The app checks for updates on registration and periodically while visible. The worker includes the Vite manifest hash, so deploy built assets and application code together.
+
+#### Cross-device checks
+
+Run `composer test:browser` for Chromium coverage. To repeat the portal checks on Playwright WebKit, build the frontend and run the following commands.
+
+```sh
+npx --no-install playwright install webkit
+herd php vendor/bin/pest --configuration=phpunit.browser.xml --browser safari tests/Browser/PortalAppTest.php tests/Browser/PortalNavigationTest.php
+```
+
+The automated checks use phone, tablet and desktop viewports. Before release, repeat these steps with test accounts on an iPhone or iPad, an Android phone and a desktop browser on a trusted HTTPS staging host.
+
+1. Install and launch the app. Check the candidate and employer shortcuts, rotate the device and open and close the shortcut sheet. Check keyboard focus, safe areas and dark mode.
+2. Type a draft, turn on airplane mode and try to submit. Reconnect, confirm the draft is still there, then submit once. Check the generic offline screen separately with no unsaved work.
+3. Leave a draft open in a second tab. Deploy changed assets, postpone the update, then check manually and reload the first tab. Confirm the second tab keeps its draft.
+4. Enable push on one device. Send a test, open the inbox, then remove that device from another signed-in browser. Confirm the removed device receives no further alerts. Sign out and confirm account pages require login.
+
+### Push notifications
+
+Verified candidates and employers can use **Notifications → Preferences → Set up this device** to select inbox topics, enable browser notifications and send a test. Each browser requires explicit permission. See [Web Push setup and device management](docs/notifications.md#browser-push) for environment keys, queue requirements and troubleshooting.
 
 ## Search and launch
 
@@ -834,7 +876,7 @@ npm audit
 
 The `composer test` command runs Pint and the unit and feature suites on PHP 8.5. The default [test configuration](phpunit.xml) points to MySQL and Redis on `127.0.0.1`. Feature tests cover the public, app and admin subdomains. GitHub Actions provisions both services and runs the browser suite on pushes and pull requests.
 
-- Reserve Redis databases 12 (sessions, queues, cache locks and Horizon) and 13 (cache) for tests. Each test uses a unique prefix and removes only its own keys. The tests use Predis and require a standalone Redis server with these databases available.
+- Reserve Redis databases 12 (sessions, queues, cache locks and Horizon) and 13 (cache) for tests. Each test uses a unique prefix and removes only its own keys. The tests use PhpRedis and require a standalone Redis server with these databases available.
 - Mail stays in memory. No Horizon worker is needed. [The service check](tests/Feature/TestingServicesTest.php) persists a session and processes a Redis job that writes to the cache. Run it alone with `php artisan test --filter=TestingServicesTest`.
 - MySQL rollbacks leave gaps in generated IDs. Use IDs returned by factories in assertions. For tests that depend on cache expiration, `$this->travelWithRedisCache($seconds)` also advances the expiry of this test’s cache keys.
 - The audit migration rollback check and job board benchmark each use a disposable in-memory SQLite database. MySQL schema changes implicitly commit transactions. The benchmark also uses SQLite-specific query plans. The browser suite has its own configuration.

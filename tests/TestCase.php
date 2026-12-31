@@ -4,6 +4,7 @@ namespace Tests;
 
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Redis\Connections\PhpRedisConnection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Storage;
@@ -38,13 +39,9 @@ abstract class TestCase extends BaseTestCase
             $this->beforeApplicationDestroyed(function () use ($app, $prefix) {
                 // Rollbacks do not cover Redis. Only remove keys created by this test.
                 foreach ($app['redis']->connections() ?? [] as $redis) {
-                    $cursor = 0;
-                    do {
-                        [$cursor, $keys] = $redis->scan($cursor, ['match' => $prefix.'*', 'count' => 250]);
-                        if ($keys) {
-                            $redis->client()->executeRaw(['UNLINK', ...$keys]);
-                        }
-                    } while ($cursor);
+                    foreach ($this->redisKeyBatches($redis, $prefix) as $keys) {
+                        $redis->executeRaw(['UNLINK', ...$keys]);
+                    }
                 }
             });
         }
@@ -61,15 +58,25 @@ abstract class TestCase extends BaseTestCase
         Storage::fake('public');
     }
 
+    private function redisKeyBatches(PhpRedisConnection $redis, string $prefix): \Generator
+    {
+        // Use the wire-level cursor and full keys so the connection never adds a second prefix.
+        $cursor = '0';
+        do {
+            [$cursor, $keys] = $redis->executeRaw(['SCAN', $cursor, 'MATCH', $prefix.'*', 'COUNT', 250]);
+            if ($keys) {
+                yield $keys;
+            }
+        } while ($cursor);
+    }
+
     protected function travelWithRedisCache(int $seconds): void
     {
         // Redis uses wall time. Advance only expiring cache entries from this test.
         $store = Cache::getStore();
         $redis = $store->connection();
         $prefix = config('database.redis.options.prefix');
-        $cursor = 0;
-        do {
-            [$cursor, $keys] = $redis->scan($cursor, ['match' => $prefix.'*', 'count' => 250]);
+        foreach ($this->redisKeyBatches($redis, $prefix) as $keys) {
             foreach ($keys as $key) {
                 $key = substr($key, strlen($prefix));
                 $ttl = $redis->ttl($key);
@@ -77,7 +84,7 @@ abstract class TestCase extends BaseTestCase
                     $redis->expire($key, max(0, $ttl - $seconds));
                 }
             }
-        } while ($cursor);
+        }
 
         $this->travel($seconds)->seconds();
     }

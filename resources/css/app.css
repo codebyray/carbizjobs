@@ -14,6 +14,9 @@
 @import "./auth.css";
 @import "./employer.css";
 @import "./portal.css";
+@import "./portal-install.css";
+@import "./portal-navigation.css";
+@import "./portal-push.css";
 @import "./applications.css";
 @import "./submissions.css";
 @import "./resumes.css";

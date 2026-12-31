@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Enums\EmployerStatus;
 use App\Enums\NoticeTopic;
+use App\Events\PortalChanged;
 use App\Models\CandidateProfile;
 use App\Models\ContactRequest;
 use App\Models\User;
@@ -72,6 +73,9 @@ final class ContactCandidate
             $contact->status = $next;
             $contact->responded_at = now();
             $contact->saveOrFail();
+            if (in_array($action, ['accept', 'block'], true)) {
+                PortalChanged::notify($candidate, $contact->sender);
+            }
 
             if (in_array($action, ['accept', 'decline'], true) && $contact->senderEligible()) {
                 NoticeCenter::send($contact->sender, NoticeTopic::InquiryResponses,

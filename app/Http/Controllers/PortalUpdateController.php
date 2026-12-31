@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Events\PortalChanged;
+use App\Models\User;
+use App\Services\PortalInbox;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Broadcast;
+
+final class PortalUpdateController
+{
+    public function authorize(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless(PortalChanged::enabled() && PortalChanged::eligible($user), 403);
+        $request->validate(['socket_id' => ['required', 'string', 'max:50', 'regex:/^\d+\.\d+$/D']]);
+        abort_unless($request->input('channel_name') === 'private-'.PortalChanged::channel($user), 403);
+
+        Broadcast::channel('portal.{key}', fn (User $member, string $key) => hash_equals(PortalChanged::channel($member), 'portal.'.$key));
+
+        return response()->json(Broadcast::auth($request));
+    }
+
+    public function state(Request $request, string $channel): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless(PortalChanged::eligible($user) && hash_equals(PortalChanged::channel($user), $channel), 403);
+        $request->validate(['screen' => 'sometimes|in:messages,notifications', 'page' => 'sometimes|integer|min:1']);
+        $messages = $user->can('use-messages');
+        $bell = PortalInbox::bell($user);
+        $list = match ($request->input('screen')) {
+            'notifications' => view('notifications.list', PortalInbox::notifications($request))->render(),
+            'messages' => $messages ? view('messages.list', PortalInbox::conversations($request))->render() : abort(403),
+            default => null,
+        };
+
+        return response()->json([
+            'unread' => $bell['unreadCount'],
+            'recent' => view('notifications.recent', $bell)->render(),
+            'threads' => $messages ? PortalInbox::unreadThreads($user) : 0,
+            'list' => $list,
+        ]);
+    }
+}

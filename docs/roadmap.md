@@ -20,10 +20,14 @@ Keep existing uploads private by default. Recheck eligibility and consent for ev
 
 ## Phase 32 · Progressive web app
 
-Proposed for the candidate and employer portal.
+The installable app uses the candidate and employer portal. Public job discovery and administration stay on separate hosts.
 
-1. Installable app, branded icons and standalone layout.
-2. Mobile navigation and role-specific shortcuts.
-3. Opt-in push notifications and device management.
-4. Real-time messaging and updates.
-5. Offline fallback, app updates and cross-device testing. Keep private documents, messages and application data out of offline caches.
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 32.1 | Complete | [Installable portal](../README.md#installable-portal), branded icons, standalone layout, installation instructions and a basic offline screen |
+| 32.2 | Complete | Mobile bottom navigation, role-specific shortcuts and installed app shortcuts |
+| 32.3 | Complete | [Opt-in push notifications and device management](notifications.md#browser-push) |
+| 32.4 | Complete | [Real-time messaging and updates](notifications.md#live-portal-updates), private inbox refreshes and reconnect catch-up |
+| 32.5 | Complete | [Connection status, app updates and cross-device checks](../README.md#connection-status-and-app-updates) |
+
+Keep private documents, messages and application data out of offline caches.

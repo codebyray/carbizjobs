@@ -1,6 +1,14 @@
 <meta charset="utf-8" />
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0{{ ($installable ?? false) ? ', viewport-fit=cover' : '' }}" />
+@if ($installable ?? false)
+    <link rel="manifest" href="{{ route('portal.manifest', absolute: false) }}" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/images/portal-180.png" />
+    <meta name="theme-color" content="#071529" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="CarBizJobs" />
+@endif
 
 <title>
     {{ filled($title ?? null) ? $title.' - '.config('app.name', 'Laravel') : config('app.name', 'Laravel') }}

@@ -48,6 +48,7 @@ test('mobile candidates can combine a listing with a saved job and save without 
         ->click('.listing-actions .compare-toggle')
         ->assertSeeIn('.compare-tray', '1 of 3')
         ->click('View saved jobs')
+        ->assertScript('document.querySelector(".compare-tray").getBoundingClientRect().bottom <= document.querySelector(".portal-dock").getBoundingClientRect().top')
         ->click('.listing-line .compare-toggle')
         ->assertSeeIn('.compare-tray', '2 of 3')
         ->click('.compare-tray a')

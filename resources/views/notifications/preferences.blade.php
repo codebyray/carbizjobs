@@ -7,6 +7,9 @@
                 <p>Choose which new updates appear in your inbox and which arrive by email.</p>
             </div>
         </div>
+        @if ($push)
+            @include('notifications.devices')
+        @endif
         <form method="POST" action="{{ route('notifications.save') }}">
             @csrf @method('PUT')
             <div class="em-card em-list">

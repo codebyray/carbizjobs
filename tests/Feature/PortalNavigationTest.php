@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\PlatformSetting;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Dom\HTMLDocument;
@@ -61,4 +62,61 @@ test('shared recruiting links appear once for accounts with both portal roles', 
     }
 
     expect($nav->querySelectorAll('details[open]')->length)->toBe(1);
+});
+
+test('mobile tabs follow the active workspace for a member with both roles', function () {
+    $this->actingAs(User::factory()->create()->assignRole(['candidate', 'employer']));
+    foreach (['interviews.index' => 'employer.applicants.index', 'candidate.saved' => 'candidate.submissions.index'] as $route => $tab) {
+        $response = $this->get(route($route))->assertOk();
+        $page = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+        $mobile = $page->querySelector('.portal-mobile');
+        expect($mobile->querySelector('.portal-dock a[href="'.route($tab).'"]'))->not->toBeNull()
+            ->and($mobile->querySelectorAll('[aria-current="page"]')->length)->toBe(1);
+        foreach (['messages.index', 'candidate.saved', 'employer.pipeline.index', 'interviews.index'] as $link) {
+            expect($mobile->querySelectorAll('a[href="'.route($link).'"]')->length)->toBe(1);
+        }
+    }
+});
+
+test('mobile shortcuts respect platform switches and revoked permissions', function () {
+    PlatformSetting::findOrFail(1)->forceFill(['options' => ['posting' => false, 'candidate_directory' => false]])->save();
+    $user = User::factory()->create()->assignRole('employer');
+    $user->roles()->first()->revokePermissionTo('applications.own.view');
+    $response = $this->actingAs($user->fresh())->get(route('profile.edit'))->assertOk();
+    $mobile = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR)->querySelector('.portal-mobile');
+    expect($mobile->textContent)->toContain('Hiring shortcuts', 'Shortlists')
+        ->not->toContain('Applicants', 'Pipeline', 'Post a job', 'Find candidates');
+    $this->get(route('portal.shortcut', 'applications'))->assertRedirect(route('dashboard'));
+});
+
+test('mobile workspace navigation stays off public, administrator and unverified account pages', function () {
+    $this->actingAs(User::factory()->create()->assignRole('candidate'))
+        ->get(route('home'))->assertOk()->assertDontSee('portal-dock');
+    $this->actingAs(User::factory()->unverified()->create()->assignRole('employer'))
+        ->get(route('profile.edit'))->assertOk()->assertDontSee('portal-dock');
+    $this->actingAs(User::factory()->create()->assignRole(['admin', 'employer']))
+        ->get(route('admin.dashboard'))->assertOk()->assertDontSee('portal-dock');
+    $this->get(route('portal.shortcut', 'messages'))->assertRedirect(route('admin.dashboard'));
+});
+
+test('installed shortcuts use fixed app paths and resolve against the current signed-in member', function () {
+    $shortcuts = $this->get(route('portal.manifest'))->assertOk()->json('shortcuts');
+    expect(array_column($shortcuts, 'url'))->toBe(['/shortcuts/applications', '/shortcuts/messages', '/shortcuts/interviews']);
+    foreach ($shortcuts as $shortcut) {
+        $this->get('https://app.carbizjobs.test'.$shortcut['url'])->assertRedirect(route('login'));
+    }
+    foreach (['https://carbizjobs.test', 'https://admin.carbizjobs.test'] as $origin) {
+        $this->get($origin.'/shortcuts/applications')->assertNotFound();
+    }
+    $this->get('https://app.carbizjobs.test/shortcuts/unknown')->assertNotFound();
+    $this->actingAs(User::factory()->unverified()->create()->assignRole('candidate'))
+        ->get(route('portal.shortcut', 'messages'))->assertRedirect(route('verification.notice'));
+
+    foreach (['candidate' => 'candidate.submissions.index', 'employer' => 'employer.applicants.index'] as $role => $destination) {
+        $this->actingAs(User::factory()->create()->assignRole($role));
+        $this->get(route('portal.manifest'))->assertJsonPath('shortcuts', $shortcuts);
+        $this->get(route('portal.shortcut', 'applications'))->assertRedirect(route($destination));
+        $this->get(route('portal.shortcut', 'messages'))->assertRedirect(route('messages.index'));
+        $this->get(route('portal.shortcut', 'interviews'))->assertRedirect(route('interviews.index'));
+    }
 });

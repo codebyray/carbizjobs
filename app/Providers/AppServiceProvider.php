@@ -6,6 +6,7 @@ use App\Enums\UserStatus;
 use App\Models\Department;
 use App\Models\EmploymentType;
 use App\Models\JobCategory;
+use App\Models\PushDevice;
 use App\Models\State;
 use App\Models\User;
 use App\Models\ZipCode;
@@ -13,6 +14,7 @@ use App\Services\AccountSecurity;
 use App\Services\PlatformSignals;
 use App\Support\JobReferenceData;
 use Carbon\CarbonImmutable;
+use GuzzleHttp\Client;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Auth\Events\CurrentDeviceLogout;
 use Illuminate\Auth\Events\Failed;
@@ -32,6 +34,7 @@ use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
+use Minishlink\WebPush\WebPush;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -40,7 +43,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(WebPush::class, fn () => new WebPush(
+            ['VAPID' => config('services.push')],
+            client: new Client(['connect_timeout' => 4, 'timeout' => 10, 'allow_redirects' => false]),
+        ));
     }
 
     /**
@@ -97,6 +103,7 @@ class AppServiceProvider extends ServiceProvider
                     default => 'login',
                 };
                 AccountSecurity::start($event->user, $outcome);
+                PushDevice::signedIn($event->user);
                 // Keep the profile update timestamp unchanged.
                 DB::table('users')->where('id', $event->user->id)->update(['last_login_at' => now()]);
             }

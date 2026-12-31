@@ -69,7 +69,7 @@ try {
         'APP_CONFIG_CACHE' => "$dir/config.php", 'APP_ROUTES_CACHE' => "$dir/routes.php",
         'LARAVEL_STORAGE_PATH' => $dir, 'APP_URL' => 'http://127.0.0.1', 'PORTAL_DOMAIN' => '(null)',
         'DB_CONNECTION' => 'mysql', 'DB_DATABASE' => $source, 'DB_URL' => '', 'DB_SOCKET' => '', 'DB_HOST' => '127.0.0.1',
-        'REDIS_URL' => '(null)', 'REDIS_HOST' => '127.0.0.1', 'REDIS_PORT' => $port, 'REDIS_CLIENT' => 'predis',
+        'REDIS_URL' => '(null)', 'REDIS_HOST' => '127.0.0.1', 'REDIS_PORT' => $port, 'REDIS_CLIENT' => 'phpredis',
         'REDIS_PASSWORD' => '(null)', 'REDIS_USERNAME' => '(null)', 'REDIS_PREFIX' => "$id:", 'HORIZON_PREFIX' => "$id:horizon:",
         'QUEUE_CONNECTION' => 'redis', 'CACHE_STORE' => 'redis', 'SESSION_DRIVER' => 'redis',
         'REDIS_QUEUE' => 'default', 'REDIS_ALERTS_QUEUE' => 'alerts',

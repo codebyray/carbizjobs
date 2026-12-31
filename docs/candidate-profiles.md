@@ -105,7 +105,7 @@ On the app host, **Messages** at `/messages` shows accepted introductions, inclu
 
 Either participant can archive a thread independently. Sending a new message returns it to both inboxes. Ending a conversation or blocking the employer immediately revokes access for both participants. Unblocking does not restore the conversation. Closing a request retains its encrypted history. Deleting the request deletes its messages. Use **Contact support** for a general issue or **Report** on a received message for a safety review.
 
-Messages are plain text up to 3,000 characters, encrypted in storage. The default limit is 12 send attempts per minute per account in `config/recruiting.php`. Visible conversations check for replies every 15 seconds. Opening the latest messages marks the thread read through the last message loaded when the reader reaches the bottom. Read status is private.
+Messages are plain text up to 3,000 characters, encrypted in storage. The default limit is 12 send attempts per minute per account in `config/recruiting.php`. Visible conversations use [private live updates](notifications.md#live-portal-updates) and check every 15 seconds if the socket is unavailable. When you scroll up to read older replies, **New messages** jumps back to the latest reply. Drafts stay in the composer during refreshes. Opening the latest messages marks the thread read through the last message loaded when the reader reaches the bottom. Read status is private.
 
 One notification per unread group links to the thread. The notification contains no message text. Reading the thread clears its alert and suppresses pending email. Delivery rechecks access and the recipient’s notification preferences.
 

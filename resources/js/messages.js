@@ -3,7 +3,7 @@ document.addEventListener('alpine:init', () => {
         interval: null,
         fetching: false,
         reading: false,
-        counted: false,
+        followReply: false,
         retry: false,
         stopped: false,
         sending: false,
@@ -11,19 +11,33 @@ document.addEventListener('alpine:init', () => {
         focusHandler: null,
         init() {
             this.$nextTick(() => {
-                this.counted = !this.$refs.entries.querySelector('[data-unread]') || !!this.$root.querySelector('[data-archived]');
                 this.last = Number(this.$refs.entries.lastElementChild?.dataset.message ?? 0);
                 this.$refs.history.scrollTop = this.$refs.history.scrollHeight;
                 this.focusHandler = () => this.sync();
-                document.addEventListener('visibilitychange', this.focusHandler);
-                this.interval = setInterval(this.focusHandler, 15000);
-                this.$refs.history.addEventListener('scrollend', () => this.read());
+                window.addEventListener('portal-thread-sync', this.focusHandler);
+                if (!document.querySelector('[data-live-portal]')) {
+                    document.addEventListener('visibilitychange', this.focusHandler);
+                    this.interval = setInterval(this.focusHandler, 15000);
+                }
+                this.$refs.history.addEventListener('scroll', () => {
+                    if (this.nearBottom()) {
+                        this.$refs.jump.hidden = true;
+                        this.read();
+                    }
+                });
                 this.read();
             });
         },
         destroy() {
+            this.stopped = true;
             clearInterval(this.interval);
+            window.removeEventListener('portal-thread-sync', this.focusHandler);
             document.removeEventListener('visibilitychange', this.focusHandler);
+        },
+        jump() {
+            this.$refs.history.scrollTop = this.$refs.history.scrollHeight;
+            this.$refs.jump.hidden = true;
+            this.read();
         },
         nearBottom() {
             const area = this.$refs.history;
@@ -34,30 +48,26 @@ document.addEventListener('alpine:init', () => {
             const unread = this.$refs.entries.querySelectorAll('[data-unread]');
             if (!unread.length || this.reading) return;
             this.reading = true;
-            const data = new FormData();
+            const data = new URLSearchParams();
             data.set('_token', this.$root.querySelector('[name="_token"]').value);
-            data.set('through', this.last);
+            const through = this.last;
+            data.set('through', through);
             try {
                 const response = await fetch(this.$root.dataset.read, {method: 'POST', headers: {Accept: 'application/json'}, body: data});
                 if (this.stopped || this.unavailable(response)) return;
                 if (response.ok) {
                     unread.forEach(entry => entry.removeAttribute('data-unread'));
-                    const badge = document.querySelector('[data-unread-threads]');
-                    if (badge && !this.counted) {
-                        this.counted = true;
-                        const count = Number(badge.firstChild.textContent) - 1;
-                        if (count > 0) badge.firstChild.textContent = count;
-                        else badge.remove();
-                    }
+                    window.dispatchEvent(new Event('portal-inbox-sync'));
                 }
             } catch {
                 // The next refresh will retry unread acknowledgements.
             } finally {
                 this.reading = false;
+                if (this.last > through) this.read();
             }
         },
         unavailable(response) {
-            if (![401, 403, 404, 419].includes(response.status)) return false;
+            if (!response.redirected && ![401, 403, 404, 419].includes(response.status)) return false;
             this.stopped = true;
             this.destroy();
             const notice = document.createElement('p');
@@ -70,40 +80,47 @@ document.addEventListener('alpine:init', () => {
         async sync(sent = false) {
             if (this.stopped || document.hidden) return;
             if (this.fetching) {
-                if (sent) this.retry = true;
+                this.retry = true;
+                this.followReply ||= sent;
                 return;
             }
             this.fetching = true;
             try {
-                const response = await fetch(this.$root.dataset.url + '?after=' + this.last, {headers: {Accept: 'application/json'}});
+                const headers = {Accept: 'application/json'};
+                const portal = document.querySelector('[data-live-portal]');
+                if (portal) headers['X-Portal-Channel'] = portal.dataset.channel;
+                const response = await fetch(this.$root.dataset.url + '?after=' + this.last, {headers, signal: AbortSignal.timeout(10000)});
                 if (this.stopped || this.unavailable(response)) return;
                 if (!response.ok) throw new Error();
                 const result = await response.json();
+                if (this.stopped) return;
                 const follow = this.nearBottom() || sent;
+                this.$root.querySelector('[data-archived]').hidden = !result.archived;
+                const archive = document.querySelector('[data-archive]');
+                if (archive) {
+                    archive.elements.action.value = result.archived ? 'restore' : 'archive';
+                    archive.querySelector('button > span').textContent = result.archived ? 'Move to inbox' : 'Archive';
+                }
                 if (result.last > this.last) {
-                    if (this.$root.querySelector('[data-archived]')) {
-                        this.$root.querySelector('[data-archived]').remove();
-                        const archive = document.querySelector('[data-archive]');
-                        if (archive) {
-                            archive.elements.action.value = 'archive';
-                            archive.querySelector('button > span').textContent = 'Archive';
-                        }
-                    }
                     this.$root.querySelector('.pm-welcome')?.remove();
                     this.$refs.entries.insertAdjacentHTML('beforeend', result.html);
                     this.last = result.last;
-                    if (follow) this.$refs.history.scrollTop = this.$refs.history.scrollHeight;
+                    if (follow) this.jump();
+                    else this.$refs.jump.hidden = false;
+                    if (result.more) this.retry = true;
                 }
                 this.$refs.status.hidden = true;
                 await this.read();
             } catch {
+                if (this.stopped) return;
                 this.$refs.status.textContent = 'Couldn’t refresh the conversation. Retrying shortly.';
                 this.$refs.status.hidden = false;
             } finally {
                 this.fetching = false;
                 if (this.retry) {
-                    this.retry = false;
-                    this.sync(true);
+                    const follow = this.followReply;
+                    this.retry = this.followReply = false;
+                    this.sync(follow);
                 }
             }
         },
@@ -119,7 +136,7 @@ document.addEventListener('alpine:init', () => {
             const button = form.querySelector('button');
             button.disabled = form.elements.body.readOnly = true;
             try {
-                const response = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {Accept: 'application/json'}});
+                const response = await fetch(form.action, {method: 'POST', body: new URLSearchParams(new FormData(form)), headers: {Accept: 'application/json'}});
                 if (this.stopped || this.unavailable(response)) return;
                 const result = await response.json();
                 if (!response.ok) {

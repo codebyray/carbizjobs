@@ -6,6 +6,7 @@ use App\Enums\NoticeTopic;
 use App\Enums\UserStatus;
 use App\Models\AdminAuditEvent;
 use App\Models\LoginActivity;
+use App\Models\PushDevice;
 use App\Models\User;
 use App\Services\NoticeCenter;
 use App\Support\AuditLog;
@@ -79,6 +80,7 @@ final class AccountSecurityController
         $session->ended_at = now();
         $session->end_reason = 'Revoked';
         $session->saveOrFail();
+        PushDevice::where('user_id', $user->id)->where('activity_id', $id)->delete();
         // Laravel shares one remember token across browsers. Prevent silent re-entry.
         $user->setRememberToken(null);
     }

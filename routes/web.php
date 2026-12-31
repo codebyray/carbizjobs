@@ -69,8 +69,11 @@ use App\Http\Controllers\ListingImpressionController;
 use App\Http\Controllers\LiveJobOutboundController;
 use App\Http\Controllers\MessageReportController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PortalAppController;
+use App\Http\Controllers\PortalUpdateController;
 use App\Http\Controllers\PricingController;
 use App\Http\Controllers\PrivateMessageController;
+use App\Http\Controllers\PushDeviceController;
 use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\SalaryController;
@@ -83,6 +86,7 @@ use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TrainingDirectoryController;
 use App\Http\Middleware\RequireStaffTwoFactor;
 use App\Models\EmployerFeed;
+use App\Support\PortalNavigation;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 
@@ -185,6 +189,12 @@ Route::domain($domain)->group(function () use ($domain) {
 });
 
 Route::domain(config('fortify.domain'))->group(function () use ($domain) {
+    // Installation metadata and worker updates must work without session cookies.
+    Route::withoutMiddleware('web')->group(function () {
+        Route::get('manifest.webmanifest', [PortalAppController::class, 'manifest'])->name('portal.manifest');
+        Route::get('portal-worker.js', [PortalAppController::class, 'worker'])->name('portal.worker');
+    });
+
     if ($domain) {
         Route::post('/listing-impressions', ListingImpressionController::class)
             ->middleware(['auth', 'verified', 'can:candidate-portal', 'throttle:60,1,impressions-']);
@@ -256,6 +266,21 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::patch('{contact}', 'update')->middleware('throttle:30,1,message-update-')->name('update');
         });
 
+    Route::middleware(['auth', 'verified'])->prefix('live')->name('live.')
+        ->controller(PortalUpdateController::class)->group(function () {
+            Route::post('authorize', 'authorize')->middleware('throttle:30,1,portal-auth-')->name('authorize');
+            Route::get('{channel}', 'state')->where('channel', 'portal\.[a-f0-9]{64}')
+                ->middleware('throttle:120,1,portal-state-')->name('state');
+        });
+
+    Route::middleware(['auth', 'verified', 'throttle:30,1,push-devices-'])->prefix('notifications/devices')
+        ->name('notifications.devices.')->controller(PushDeviceController::class)->group(function () {
+            Route::post('/', 'store')->name('store');
+            Route::patch('{id}', 'update')->whereUuid('id')->name('update');
+            Route::delete('{id}', 'destroy')->whereUuid('id')->name('destroy');
+            Route::post('{id}/test', 'test')->whereUuid('id')->middleware('throttle:3,1,push-tests-')->name('test');
+        });
+
     Route::middleware(['auth', 'verified'])->prefix('notifications')->name('notifications.')->controller(NotificationController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('preferences', 'preferences')->name('preferences');
@@ -271,6 +296,9 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     });
 
     Route::get('dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
+    Route::get('shortcuts/{shortcut}', [PortalAppController::class, 'shortcut'])
+        ->whereIn('shortcut', array_keys(PortalNavigation::LAUNCH))
+        ->middleware(['auth', 'verified'])->name('portal.shortcut');
     Route::patch('dashboard/guide', [DashboardController::class, 'guide'])
         ->middleware(['auth', 'verified', 'throttle:20,1,setup-guide-'])->name('dashboard.guide');
     Route::match(['get', 'post'], 'job-alerts/{alert}/unsubscribe', [JobAlertController::class, 'unsubscribe'])

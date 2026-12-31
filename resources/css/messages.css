@@ -1,3 +1,7 @@
+[data-live-status]:not([hidden]) { display: inline-flex; align-items: center; gap: 6px }
+[data-live-status]::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--secondary) }
+[data-live-status][data-connected=yes]::before { background: #13a479 }
+.pm-thread button[hidden] { display: none !important }
 .employer .pm-list, .employer .pm-thread, .employer .pm-context { margin: 0; overflow: hidden }
 .pm-preview {
     display: grid; grid-template-columns: auto minmax(0,1fr) auto auto;

@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Enums\NoticeTopic;
+use App\Events\PortalChanged;
 use App\Models\ContactRequest;
 use App\Models\PrivateMessage;
 use App\Models\User;
 use App\Services\NoticeCenter;
+use App\Services\PortalInbox;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -19,17 +21,7 @@ final class PrivateMessageController
 {
     public function index(Request $request): View
     {
-        $viewer = $request->user();
-        $folder = $request->validate(['folder' => 'sometimes|in:inbox,unread,archived'])['folder'] ?? 'inbox';
-        $unread = fn ($q) => $q->unreadBy($viewer);
-        $threads = ContactRequest::conversationsFor($viewer)
-            ->archivedFor($viewer, $folder === 'archived')
-            ->when($folder === 'unread', fn ($q) => $q->whereHas('messages', $unread))
-            ->with(['profile:id,user_id,display_name,handle', 'company', 'latestMessage'])
-            ->withCount(['messages as unread_count' => $unread])
-            ->orderByDesc('updated_at')->orderByDesc('id')->paginate(15)->withQueryString();
-
-        return view('messages.index', compact('threads', 'folder', 'viewer'));
+        return view('messages.index', PortalInbox::conversations($request));
     }
 
     public function show(Request $request, int $contact): View|JsonResponse
@@ -39,12 +31,17 @@ final class PrivateMessageController
         $employer = $thread->sender_id === $viewer->id;
 
         if ($request->expectsJson()) {
+            if ($request->hasHeader('X-Portal-Channel')) {
+                abort_unless(hash_equals(PortalChanged::channel($viewer), $request->header('X-Portal-Channel')), 403);
+            }
             $after = $request->validate(['after' => 'required|integer|min:0'])['after'];
             $entries = $thread->messages()->withExists('report')->where('id', '>', $after)->orderBy('id')->limit(30)->get();
 
             return response()->json([
                 'html' => view('messages.entries', compact('entries', 'viewer'))->render(),
                 'last' => $entries->last()?->id ?? (int) $after,
+                'more' => $entries->count() === 30,
+                'archived' => (bool) $thread->{$thread->archiveColumn($viewer)},
             ]);
         }
 
@@ -92,6 +89,8 @@ final class PrivateMessageController
             $thread->updated_at = now();
             $thread->saveOrFail();
 
+            // Every reply wakes both inboxes, even when email and push alerts are grouped or muted.
+            PortalChanged::notify($viewer, $recipient);
             if ($notify) {
                 NoticeCenter::send($recipient, NoticeTopic::Messages, 'New private message',
                     'You have a new message. Sign in to read it and reply.',
@@ -110,10 +109,13 @@ final class PrivateMessageController
         DB::transaction(function () use ($viewer, $contact, $through) {
             $thread = ContactRequest::conversationsFor($viewer)->lockForUpdate()->findOrFail($contact);
             $thread->messages()->findOrFail($through);
-            $thread->messages()->unreadBy($viewer)->where('id', '<=', $through)->update(['read_at' => now()]);
-            $viewer->notifications()->where('topic', NoticeTopic::Messages->value)
+            $changed = $thread->messages()->unreadBy($viewer)->where('id', '<=', $through)->update(['read_at' => now()]);
+            $marked = $viewer->notifications()->where('topic', NoticeTopic::Messages->value)
                 ->where('data->parameters->contact', $thread->id)->where('data->context->message_id', '<=', (int) $through)
                 ->whereNull('read_at')->update(['read_at' => now()]);
+            if ($changed || $marked) {
+                PortalChanged::notify($viewer);
+            }
         });
 
         return response()->json(['read' => true]);
@@ -134,6 +136,8 @@ final class PrivateMessageController
                 $thread->timestamps = false;
             }
             $thread->saveOrFail();
+            $other = $action === 'end' ? ($thread->sender_id === $viewer->id ? $thread->profile->user : $thread->sender) : null;
+            PortalChanged::notify($viewer, $other);
         });
 
         return to_route('messages.index')->with('notice', match ($action) {

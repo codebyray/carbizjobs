@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Cache\RedisStore;
+use Illuminate\Redis\Connections\PhpRedisConnection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -9,6 +10,8 @@ use Illuminate\Support\Facades\Redis;
 test('feature tests use isolated MySQL and Redis services', function () {
     expect(DB::getDriverName())->toBe('mysql')
         ->and(DB::selectOne('SELECT DATABASE() AS db')->db)->toMatch('/^carbizjobs_testing_db(?:_test_\d+)?$/')
+        ->and(Redis::connection())->toBeInstanceOf(PhpRedisConnection::class)
+        ->and(Redis::connection('cache'))->toBeInstanceOf(PhpRedisConnection::class)
         ->and(config('database.redis.default.database'))->toBe('12')
         ->and(config('database.redis.cache.database'))->toBe('13')
         ->and(config('queue.default'))->toBe('redis')

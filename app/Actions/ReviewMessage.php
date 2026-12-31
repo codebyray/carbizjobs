@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Enums\NoticeTopic;
+use App\Events\PortalChanged;
 use App\Models\AdminAuditEvent;
 use App\Models\ContactRequest;
 use App\Models\MessageReport;
@@ -48,8 +49,10 @@ final class ReviewMessage
                 if ($report->resolution === 'confirmed' && $report->private_message_id) {
                     // Never overwrite a participant's block or close a later introduction.
                     $thread = PrivateMessage::whereKey($report->private_message_id)->value('contact_request_id');
-                    ContactRequest::whereKey($thread)->where('status', 'accepted')
-                        ->update(['status' => 'closed', 'responded_at' => now()]);
+                    if (ContactRequest::whereKey($thread)->where('status', 'accepted')
+                        ->update(['status' => 'closed', 'responded_at' => now()])) {
+                        PortalChanged::notify($report->reporter, User::find($report->sender_id));
+                    }
                 }
             }
             $report->saveOrFail();

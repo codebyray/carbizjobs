@@ -15,8 +15,13 @@ $request = Request::create($url);
 $response = $kernel->handle($request);
 $body = $response->getContent();
 $valid = match ($argv[1]) {
-    'admin.board.example/launch' => $response->isRedirect('https://app.board.example/login'),
+    'admin.board.example/launch', 'app.board.example/shortcuts/applications' => $response->isRedirect('https://app.board.example/login'),
     'app.board.example/login' => $response->isOk() && $response->headers->get('X-Robots-Tag') === 'noindex, nofollow',
+    'app.board.example/manifest.webmanifest' => $response->isOk() && json_decode($body, true)['start_url'] === '/dashboard'
+        && json_decode($body, true)['shortcuts'][0]['url'] === '/shortcuts/applications'
+        && is_file(public_path('images/portal-512.png')),
+    'app.board.example/portal-worker.js' => $response->isOk() && str_starts_with($response->headers->get('Content-Type'), 'text/javascript')
+        && str_contains($body, 'You’re offline'),
     'board.example/up' => $response->isOk(),
     'board.example/sitemap.xml' => $response->isOk() && str_contains($body, '<loc>https://board.example/jobs</loc>')
         && ! str_contains($body, 'admin.board.example') && ! str_contains($body, 'app.board.example'),

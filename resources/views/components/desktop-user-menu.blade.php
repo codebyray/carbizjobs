@@ -1,4 +1,4 @@
-@props(['role' => 'Account'])
+@props(['role' => 'Account', 'installable' => false])
 
 @php($user = auth()->user())
 <flux:dropdown position="bottom" align="end">
@@ -29,6 +29,13 @@
             <flux:menu.item :href="route('security.edit')" icon="shield-check">Account security</flux:menu.item>
             <flux:menu.item :href="route('notifications.index')" icon="bell">Notifications</flux:menu.item>
             <flux:menu.item :href="route('appearance.edit')" icon="computer-desktop">Appearance</flux:menu.item>
+        @endif
+
+        @if ($installable)
+            <flux:menu.item as="button" type="button" icon="arrow-path" class="cursor-pointer"
+                data-check-update hidden>Check for updates</flux:menu.item>
+            <flux:menu.item as="button" type="button" icon="arrow-down-tray" class="cursor-pointer"
+                data-install-open hidden aria-haspopup="dialog" aria-controls="portal-install">Install app</flux:menu.item>
         @endif
 
         <flux:menu.separator />

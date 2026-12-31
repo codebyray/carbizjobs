@@ -14,6 +14,12 @@ return [
     |
     */
 
+    'push' => [
+        'subject' => env('VAPID_SUBJECT'),
+        'publicKey' => env('VAPID_PUBLIC_KEY'),
+        'privateKey' => env('VAPID_PRIVATE_KEY'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

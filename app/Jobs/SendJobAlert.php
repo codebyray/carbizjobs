@@ -78,10 +78,10 @@ final class SendJobAlert implements ShouldBeUnique, ShouldQueue
                 if ($following) {
                     $company = $inbox[0]->employer;
                     $sent = NoticeCenter::send($user, $topic, 'New jobs at '.$company->name,
-                        'View new openings at this employer you follow.', 'companies.show', ['slug' => $company->profile_slug]);
+                        'View new openings at this employer you follow.', 'companies.show', ['slug' => $company->profile_slug], context: ['alert_id' => $alert->id]);
                 } else {
                     $sent = NoticeCenter::send($user, $topic, 'New jobs match your search',
-                        $alert->name.' has new openings. View all matches on the job board.', JobSearch::boardRoute($criteria), $criteria);
+                        $alert->name.' has new openings. View all matches on the job board.', JobSearch::boardRoute($criteria), $criteria, context: ['alert_id' => $alert->id]);
                 }
                 if ($sent) {
                     $digest->record('inbox', $inbox);

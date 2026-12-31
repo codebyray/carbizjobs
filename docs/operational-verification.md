@@ -4,7 +4,7 @@ Run these opt-in checks from the project root with PHP 8.5 and development depen
 
 ## Exercise the scheduler, queues, email and restore
 
-Run `composer verify:operations` with a local `.env`, PCNTL, POSIX, Phar, PDO MySQL and the `redis-server`, `mysql` and `mysqldump` executables on PATH. Use MySQL 8 client tools. The configured local MySQL user needs permission to create and drop disposable databases on 127.0.0.1.
+Run `composer verify:operations` with a local `.env`, PhpRedis, PCNTL, POSIX, Phar, PDO MySQL and the `redis-server`, `mysql` and `mysqldump` executables on PATH. Use MySQL 8 client tools. The configured local MySQL user needs permission to create and drop disposable databases on 127.0.0.1.
 
 1. The drill creates two randomly named databases, private temporary storage, a Redis process and a loopback SMTP receiver. It disables Stripe and paid imports and checks for enabled feed sources before running the scheduler.
 2. One scheduler tick should queue a portal email on `default` and a job alert on `alerts`. Temporary Horizon workers must deliver both to the test recipient. The check verifies the message content, delivery records, queue depths and runtime health.

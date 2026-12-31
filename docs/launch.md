@@ -72,7 +72,7 @@ On staging, indexing defaults to off. When paused, web pages send a noindex head
 
 ## Platform monitoring
 
-Use a standalone Redis connection and PHP 8.5 CLI with PCNTL and POSIX. Set `QUEUE_CONNECTION=redis` and use distinct Redis and Horizon prefixes if sharing Redis between installations. Keep the Redis retry interval (90 seconds by default) above the 60-second worker timeout. The production supervisor scales from one worker per queue to six workers total. Allow memory for both the workers and master.
+Enable PhpRedis (`ext-redis`) for both web and CLI PHP and set `REDIS_CLIENT=phpredis` before caching configuration. Use a standalone Redis connection and PHP 8.5 CLI with PCNTL and POSIX. Set `QUEUE_CONNECTION=redis` and use distinct Redis and Horizon prefixes if sharing Redis between installations. Keep the Redis retry interval (90 seconds by default) above the 60-second worker timeout. The production supervisor scales from one worker per queue to six workers total. Allow memory for both the workers and master.
 
 Adapt the [Supervisor example](horizon.conf.example) to your host and PHP binary. Configure a process manager to keep one `php artisan horizon` master running per worker host in the application directory. Allow active jobs to finish during shutdown. Retire legacy `queue:work` and `queue:listen` processes. Run one scheduler for the deployment using a cron entry such as `* * * * * cd /path/to/carbizjobs && /usr/bin/php artisan schedule:run`. Replace the paths with the deployed project and PHP binary. Keep scheduler output in your process logs.
 

@@ -3,8 +3,12 @@
 namespace App\Services;
 
 use App\Enums\NoticeTopic;
+use App\Events\PortalChanged;
+use App\Jobs\DeliverPush;
+use App\Models\PushDevice;
 use App\Models\User;
 use App\Notifications\PortalNotice;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 final class NoticeCenter
@@ -32,6 +36,23 @@ final class NoticeCenter
             'mail_status' => $mail ? 'pending' : null,
             'data' => compact('title', 'message', 'route', 'parameters') + ($context ? ['context' => $context] : []),
         ]);
+
+        if ($notice->wasRecentlyCreated && $inbox && $topic !== NoticeTopic::Messages) {
+            PortalChanged::notify($user);
+        }
+
+        if ($notice->wasRecentlyCreated && $inbox && PushDevice::configured() && PushDevice::eligible($user)) {
+            $ids = PushDevice::where('user_id', $user->id)->where('version', (int) $user->moderation_version)
+                ->whereJsonContains('topics', $topic->value)->pluck('id');
+            foreach ($ids as $id) {
+                // A queue outage must not turn an already committed application or message into a failed request.
+                DB::afterCommit(function () use ($id, $notice) {
+                    rescue(function () use ($id, $notice) {
+                        DeliverPush::dispatch($id, $notice->id);
+                    });
+                });
+            }
+        }
 
         return $notice->wasRecentlyCreated;
     }

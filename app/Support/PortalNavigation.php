@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\PlatformSetting;
+use App\Models\User;
+
+final class PortalNavigation
+{
+    // Installed shortcuts are shared across sign-ins. Resolve their destinations
+    // using the current account rather than embedding a role in the manifest.
+    public const LAUNCH = [
+        'applications' => 'Applications',
+        'messages' => 'Messages',
+        'interviews' => 'Interviews',
+    ];
+
+    /** @return array<string, array{string, string, string}> Keyed links with route, label and icon. */
+    public static function destinations(User $user): array
+    {
+        $candidate = $user->can('candidate-portal');
+        $employer = $user->can('employer-portal');
+        if (! $user->hasVerifiedEmail() || $user->can('admin.access') || ! ($candidate || $employer)) {
+            return [];
+        }
+
+        $search = $candidate && $user->can('jobs.view');
+        $profile = $candidate && $user->can('profile.own.view');
+        $applied = $candidate && $user->can('applications.own.view');
+        $listings = $employer && $user->can('jobs.own.view');
+        $recruiting = $listings && $user->can('applications.own.view');
+
+        return array_filter([
+            'home' => ['dashboard', 'Home', 'home'],
+            'saved' => $candidate && $user->can('jobs.saved.view') ? ['candidate.saved', 'Saved', 'bookmark'] : null,
+            'applied' => $applied ? ['candidate.submissions.index', 'Applied', 'clipboard-document-check'] : null,
+            'applicants' => $recruiting ? ['employer.applicants.index', 'Applicants', 'inbox'] : null,
+            'pipeline' => $recruiting ? ['employer.pipeline.index', 'Pipeline', 'view-columns'] : null,
+            'messages' => $user->can('use-messages') ? ['messages.index', 'Messages', 'chat-bubble-left-right'] : null,
+            'post' => $employer && $user->can('jobs.own.create') && PlatformSetting::option('posting')
+                ? ['employer.listings.create', 'Post a job', 'plus-circle'] : null,
+            'search' => $employer && PlatformSetting::option('candidate_directory')
+                ? ['employer.search.index', 'Find candidates', 'magnifying-glass'] : null,
+            'find' => $search ? ['jobs.index', 'Find jobs', 'magnifying-glass'] : null,
+            'matches' => $search ? ['candidate.recommendations.index', 'Job matches', 'sparkles'] : null,
+            'alerts' => $candidate && $user->can('job-alerts.own.view') ? ['candidate.alerts.index', 'Job alerts', 'bell-alert'] : null,
+            'tracker' => $applied ? ['candidate.applications.index', 'Private tracker', 'clipboard-document-list'] : null,
+            'interviews' => $user->can('use-interviews') ? ['interviews.index', 'Interviews', 'calendar-days'] : null,
+            'offers' => $user->can('use-offers') ? ['offers.index', 'Job offers', 'briefcase'] : null,
+            'resumes' => $profile ? ['candidate.resumes.index', 'Resumes', 'document-text'] : null,
+            'profile' => $profile ? ['candidate.profile.edit', 'Career profile', 'identification'] : null,
+            'shortlists' => $employer ? ['employer.shortlists.index', 'Shortlists', 'bookmark'] : null,
+            'health' => $listings ? ['employer.listings.health', 'Listing health', 'heart'] : null,
+            'analytics' => $listings ? ['employer.analytics', 'Analytics', 'chart-bar'] : null,
+            'companies' => $employer && $user->can('company.own.view') ? ['employer.companies.index', 'Companies', 'building-office'] : null,
+            'notifications' => ['notifications.index', 'Notifications', 'bell'],
+            'support' => ['support.index', 'Support', 'lifebuoy'],
+        ]);
+    }
+}

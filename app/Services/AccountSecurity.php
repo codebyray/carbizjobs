@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Enums\NoticeTopic;
 use App\Models\LoginActivity;
+use App\Models\PushDevice;
 use App\Models\User;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -77,8 +79,12 @@ final class AccountSecurity
     public static function end(?User $user): void
     {
         if ($user && ($id = session()->pull('security_session'))) {
+            PushDevice::where('user_id', $user->id)->where('activity_id', $id)->delete();
             LoginActivity::whereKey($id)->where('user_id', $user->id)->whereNull('ended_at')
                 ->update(['ended_at' => now(), 'end_reason' => 'Signed out']);
+        }
+        if (request()->hasCookie(PushDevice::COOKIE)) {
+            Cookie::queue(Cookie::forget(PushDevice::COOKIE));
         }
         session()->forget('security_verified');
     }
@@ -127,7 +133,7 @@ final class AccountSecurity
     }
 
     // Coarse labels only. Do not persist raw user agents or use them to authorize a device.
-    private static function device(string $agent): string
+    public static function device(string $agent): string
     {
         $browser = match (true) {
             str_contains($agent, 'Edg') => 'Edge',
