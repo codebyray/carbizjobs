@@ -103,7 +103,7 @@ final class PipelineController
             ->when(isset($filters['q']), fn ($q) => $q->whereHas('profile', fn ($profile) => $profile->matching($filters['q'])));
         $stages = isset($filters['stage']) ? [HiringStage::from($filters['stage'])] : HiringStage::cases();
         $counts = (clone $query)->reorder()->groupBy('stage')->selectRaw('stage, count(*) as total')->toBase()->pluck('total', 'stage');
-        $query->withExists('confirmedHire')->withCount(['activities as notes_count' => fn ($q) => $q->readableBy($viewer)->whereNotNull('note')])->latest('updated_at')->latest('id');
+        $query->withExists('confirmedHire')->withCount(['activities as notes_count' => fn ($q) => $q->readableBy($viewer)->whereNotNull('note')->whereNull('recommendation')])->latest('updated_at')->latest('id');
 
         $query->addSelect([
             'last_contact_interview' => $this->contactInterviewStatus($viewer),
@@ -165,7 +165,7 @@ final class PipelineController
         $canEdit = $viewer->can('applications.own.update') && Employer::hiringFor($viewer, true)->whereKey($card->employer_id)->exists();
         $recruiters = $canEdit && ! $card->application_submission_id ? HiringMember::recruiters()->where('employer_id', $card->employer_id)->where('owner_id', $card->user_id)
             ->where('user_id', '!=', $card->profile->user_id)->with('user:id,name')->get() : collect();
-        $history = $card->activities()->readableBy($viewer)->with(['actor:id,name', 'assignee:id,name'])->latest('id')->simplePaginate(15);
+        $history = $card->activities()->readableBy($viewer)->with(['actor:id,name', 'assignee:id,name', 'task:id,title', 'mentions:id,name'])->latest('id')->simplePaginate(15);
         $conversation = ! $isOwner || ! $card->profile ? null : ContactRequest::conversationsFor($viewer)->where('sender_id', $viewer->id)
             ->where('candidate_profile_id', $card->candidate_profile_id)->where('employer_id', $card->employer_id)
             ->latest('id')->value('id');
@@ -218,6 +218,28 @@ final class PipelineController
         $request->session()->flash('added_entry', $card->id);
 
         return $request->expectsJson() ? response()->json(['url' => $url], 201) : redirect()->to($url);
+    }
+
+    public function advancement(Request $request, int $entry): RedirectResponse
+    {
+        $input = $request->validate(['revision' => 'required|integer|min:1', 'enabled' => 'required|boolean']);
+
+        DB::transaction(function () use ($request, $entry, $input) {
+            $card = $this->lockedEntry($request->user(), $entry, (int) $input['revision']);
+            abort_unless($card->user_id === $request->user()->id, 403);
+            $this->ensureUnconfirmed($card);
+            if ($request->boolean('enabled') && in_array($card->stage, PipelineEntry::CLOSED, true)) {
+                throw ValidationException::withMessages(['entry' => 'Reopen the pipeline card before enabling automatic updates.']);
+            }
+            if ($card->auto_advance !== $request->boolean('enabled')) {
+                $card->auto_advance = $request->boolean('enabled');
+                $card->revision++;
+                $card->saveOrFail();
+            }
+        }, 3);
+
+        return back(fallback: route('employer.pipeline.record', $entry))
+            ->with('notice', $request->boolean('enabled') ? 'Automatic stage updates enabled.' : 'Automatic stage updates disabled.');
     }
 
     public function update(Request $request, int $entry): JsonResponse

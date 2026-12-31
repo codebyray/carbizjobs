@@ -27,7 +27,7 @@ test('an employer can adjust deadlines, filter and open a specific applicant on 
         ->click('My recruiting deadlines')->fill('review', '4')->click('Save deadlines')
         ->assertSee('Recruiting deadlines saved.')->assertDontSee('1 overdue')
         ->click('.em-tabs a[href*="kind=review"]')
-        ->assertSeeIn('.recruiting-action', 'Casey Taylor')
+        ->assertSee('Candidate record')->assertSeeIn('.recruiting-action', 'Casey Taylor')
         ->click('.recruiting-action')->assertPathIs('/applicants')
         ->assertQueryStringHas('application', (string) $entry->id)
         ->assertSee('Mark reviewed')->assertNoJavaScriptErrors();

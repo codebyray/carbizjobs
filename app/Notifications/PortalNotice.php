@@ -40,6 +40,20 @@ final class PortalNotice extends Notification
         $parameters = $this->details['parameters'];
         $id = $parameters[0] ?? null;
 
+        if ($this->topic === NoticeTopic::HiringTeam && $this->details['route'] === 'employer.pipeline.record') {
+            $context = $this->details['context'];
+            $card = PipelineEntry::forTeam($user, isset($context['task']))->find($parameters['id']);
+            if (! $card) {
+                return false;
+            }
+
+            return isset($context['task'])
+                ? $user->can('applications.own.update') && $card->tasks()->whereKey($context['task'])
+                    ->where('assignee_id', $user->id)->where('revision', $context['revision'])->where('status', 'open')->exists()
+                : $card->activities()->where('team_note', true)->whereKey($context['mention'])
+                    ->whereHas('mentions', fn ($q) => $q->whereKey($user->id))->exists();
+        }
+
         if ($this->topic === NoticeTopic::Upgrades && isset($this->details['context']['referral'])) {
             return $user->can(['employer-portal', 'company.own.view']) && ! $user->can('admin.access')
                 && Referral::whereKey($this->details['context']['referral'])

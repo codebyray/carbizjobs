@@ -55,3 +55,13 @@ Consider public response indicators only once there is enough reliable data.
 | 34.3 | Complete | [Interview availability and self-scheduling](../README.md#interview-availability-and-self-scheduling) with private weekly hours, dates off, notice, buffers and conflict checks |
 | 34.4 | Complete | [Private offer comparison](../README.md#private-offer-comparison) including automotive pay arrangements, benefits, schedules and commute |
 | 34.5 | Complete | [Personal job search insights](../README.md#personal-job-search-insights), Quick Apply response and conversion rates, daily activity comparisons and opt-in weekly summaries |
+
+## Phase 35 · Unified employer recruiting experience
+
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 35.1 | Complete | [Candidate recruiting record](candidate-profiles.md#candidate-recruiting-record) with company and job context, submitted documents, consent, interview rounds, offer history and actions |
+| 35.2 | Complete | [Guided recruiting workflow](candidate-profiles.md#guided-recruiting-workflow), recommended next steps, recorded progress and optional stage updates |
+| 35.3 | Complete | [Recruiting activity timeline](candidate-profiles.md#recruiting-activity-timeline) with filters, scheduling history, decisions and separate private and team notes |
+| 35.4 | Complete | [Hiring team collaboration](candidate-profiles.md#hiring-team-collaboration), mentions, assigned tasks in the Action Center and evaluation history |
+| 35.5 | Complete | [Connected calendars](interview-calendars.md), private Google Calendar and Microsoft Outlook checks for proposals, self-scheduling, booking and changes |

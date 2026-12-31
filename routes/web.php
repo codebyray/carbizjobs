@@ -41,6 +41,7 @@ use App\Http\Controllers\Employer\AnalyticsController;
 use App\Http\Controllers\Employer\ApplicantController;
 use App\Http\Controllers\Employer\BillingController;
 use App\Http\Controllers\Employer\CandidateSearchController;
+use App\Http\Controllers\Employer\CollaborationController;
 use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\HiringTeamController;
 use App\Http\Controllers\Employer\JobTemplateController;
@@ -51,6 +52,7 @@ use App\Http\Controllers\Employer\OrderController;
 use App\Http\Controllers\Employer\PipelineController;
 use App\Http\Controllers\Employer\PlanController;
 use App\Http\Controllers\Employer\RecruitingAnalyticsController;
+use App\Http\Controllers\Employer\RecruitingRecordController;
 use App\Http\Controllers\Employer\ShortlistController;
 use App\Http\Controllers\EmployerFeedController;
 use App\Http\Controllers\EmployerFollowController;
@@ -58,6 +60,7 @@ use App\Http\Controllers\FeatureIdeaController;
 use App\Http\Controllers\FoundingEmployerController;
 use App\Http\Controllers\HelpCenterController;
 use App\Http\Controllers\InterviewAvailabilityController;
+use App\Http\Controllers\InterviewCalendarController;
 use App\Http\Controllers\InterviewController;
 use App\Http\Controllers\InterviewManagementController;
 use App\Http\Controllers\InterviewScorecardController;
@@ -253,6 +256,13 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::middleware('can:applications.own.update')->group(function () {
                 Route::get('availability', [InterviewAvailabilityController::class, 'edit'])->name('availability');
                 Route::put('availability', [InterviewAvailabilityController::class, 'update'])->name('availability.update');
+                Route::prefix('calendars/{provider}')->where(['provider' => 'google|microsoft'])
+                    ->middleware('throttle:15,1,calendar-connect-')->name('calendars.')->controller(InterviewCalendarController::class)->group(function () {
+                        Route::post('/', 'connect')->name('connect');
+                        Route::get('callback', 'callback')->name('callback');
+                        Route::post('check', 'check')->name('check');
+                        Route::delete('/', 'disconnect')->name('disconnect');
+                    });
             });
             Route::middleware(['can:employer-portal', 'can:jobs.own.view'])->group(function () {
                 Route::get('scorecards', [InterviewScorecardController::class, 'index'])->name('scorecards.index');
@@ -466,6 +476,12 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::patch('action-center/deadlines', [ActionCenterController::class, 'deadlines'])
                 ->middleware('throttle:20,1,recruiting-deadlines-')->name('actions.deadlines');
         });
+        Route::middleware(['can:jobs.own.view', 'can:applications.own.view'])->controller(RecruitingRecordController::class)
+            ->where(['id' => '[0-9]+'])->group(function () {
+                Route::get('applicants/{id}/record', 'application')->name('applicants.record');
+                Route::get('pipeline/{id}/record', 'pipeline')->name('pipeline.record');
+                Route::get('shortlists/{id}/record', 'shortlist')->name('shortlists.record');
+            });
         Route::get('applicants', [ApplicantController::class, 'index'])
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('applicants.index');
         Route::post('applicants/{id}/pipeline', [ApplicantController::class, 'pipeline'])->whereNumber('id')
@@ -497,6 +513,9 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                 Route::get('{entry}', 'show')->name('show');
                 Route::middleware(['can:applications.own.update', 'throttle:60,1,pipeline-edit-'])->group(function () {
                     Route::post('/', 'store')->name('store');
+                    Route::post('{entry}/collaboration', [CollaborationController::class, 'share'])->name('collaboration');
+                    Route::patch('{entry}/tasks/{task}', [CollaborationController::class, 'update'])->whereNumber('task')->name('tasks.update');
+                    Route::patch('{entry}/advancement', 'advancement')->name('advancement');
                     Route::patch('{entry}/assign', 'assign')->name('assign');
                     Route::patch('{entry}/follow-up', 'followUp')->name('follow-up');
                     Route::patch('{entry}', 'update')->name('update');

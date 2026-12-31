@@ -12,6 +12,19 @@ beforeEach(function () {
     JobListing::factory()->remote()->published()->create(['title' => 'Other opening']);
 });
 
+test('any distance removes the radius on mobile and carries into alerts', function () {
+    $this->actingAs(User::factory()->create()->assignRole('candidate'));
+    visit('/?location=92555')->on()->mobile()
+        ->assertSelected('.search-radius select', '25')
+        ->select('.search-radius select', 'any')
+        ->assertQueryStringHas('radius', 'any')
+        ->assertSeeIn('.search-summary', '2 jobs found')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
+        ->click('Get alerts for this search')
+        ->assertSelected('radius', 'any')->assertSee('2 jobs match now')
+        ->assertNoJavaScriptErrors();
+});
+
 test('advanced selections survive the journey from the home board to a saved alert', function () {
     $this->actingAs(User::factory()->create()->assignRole('candidate'));
 

@@ -16,6 +16,7 @@
         </div>
     </div>
     @include('interviews.tabs', ['tab' => 'availability'])
+    @include('interviews.calendars')
     <form class="iv-grid iv-availability" method="post" action="{{ route('interviews.availability.update') }}"
           data-confirm="Update your availability for open and future self-scheduling invitations? Confirmed appointments will stay in place.">
         @csrf @method('PUT')
@@ -88,7 +89,7 @@
                         @endforeach
                     </select>
                 </label>
-                <p>When enabled, the gap also applies to manually scheduled interviews. Only Car Business Jobs appointments are checked.</p>
+                <p>With weekly hours enabled, the gap applies to busy times on connected calendars and Car Business Jobs interviews, including manual proposals.</p>
             </section>
             <section class="em-card em-fields" x-data="{ dates: @js($dates) }">
                 <h2>Dates off</h2>
@@ -102,7 +103,7 @@
                 <button type="button" class="em-btn" @click="dates.push('')" :disabled="dates.length >= 30"><flux:icon.plus class="size-4"/> Add date off</button>
             </section>
             <section class="em-card em-fields">
-                <p>{{ $host ? 'Self-scheduling is optional for each invitation. Turning off availability pauses booking on open invitations.' : 'Turn availability off to see all offered times. You can always request alternatives.' }} Your confirmed appointments won’t change.</p>
+                <p>{{ $host ? 'Self-scheduling is optional for each invitation. Turning off availability pauses booking on open invitations.' : 'Turning weekly hours off removes your weekly limits. Connected calendars still block busy times.' }} Your confirmed appointments won’t change.</p>
                 <button class="em-btn primary"><flux:icon.check class="size-4"/> Save availability</button>
             </section>
         </div>

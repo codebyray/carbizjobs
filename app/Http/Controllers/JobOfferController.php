@@ -7,6 +7,7 @@ use App\Models\JobOffer;
 use App\Models\User;
 use App\Services\CompleteHire;
 use App\Services\OfferLetters;
+use App\Services\PipelineProgress;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -97,6 +98,7 @@ final class JobOfferController
                 $letter->previous->saveOrFail();
             }
             $letter->saveOrFail();
+            PipelineProgress::offered($letter);
             $letter->sendNotice();
 
             return to_route('offers.show', $letter)->with('notice', 'Job offer sent privately.');

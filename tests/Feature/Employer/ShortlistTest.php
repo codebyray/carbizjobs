@@ -28,6 +28,15 @@ beforeEach(function () {
     };
 });
 
+test('recruiting timeline on a shortlist is private and respects profile visibility', function () {
+    $saved = ($this->bookmark)();
+    $url = route('employer.shortlists.record', $saved).'?tab=activity';
+    $this->get($url)->assertOk()->assertSee('Candidate saved')->assertDontSee('Offers & decisions');
+    $this->actingAs($this->other)->get($url)->assertNotFound();
+    $this->profile->forceFill(['visibility' => 'private'])->save();
+    $this->actingAs($this->owner)->get($url)->assertNotFound();
+});
+
 test('verified employers save once from directory or direct link and see the saved state', function () {
     $this->get($this->index)->assertRedirect(route('login'));
     $this->putJson($this->save)->assertUnauthorized();

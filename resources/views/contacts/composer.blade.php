@@ -1,5 +1,5 @@
 @if ($contactOptions)
-    @if (request()->routeIs('employer.shortlists.*'))
+    @if (request()->routeIs('employer.shortlists.*', 'employer.pipeline.record', 'employer.applicants.record'))
         <template id="board-toast"><x-portal-toast><span data-toast-text></span></x-portal-toast></template>
     @endif
     <dialog class="contact-dialog" id="contact-dialog" aria-labelledby="contact-heading">
@@ -10,7 +10,7 @@
                 <button type="button" data-dismiss aria-label="Close"><flux:icon.x-mark class="size-5"/></button>
             </header>
             <div class="contact-fields">
-                <p>Introduce yourself and explain why you’re interested. The candidate can accept, decline or block the request.</p>
+                <p>Introduce yourself and explain why you’re interested. Acceptance lets you discuss other jobs at this company too. The candidate can decline or block the request.</p>
                 <label>Company
                     <select name="employer_id" required>
                         @foreach ($contactOptions['companies'] as $company)

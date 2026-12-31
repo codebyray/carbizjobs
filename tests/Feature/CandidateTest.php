@@ -102,6 +102,16 @@ test('other candidates cannot edit alerts or remove bookmarks and drafts cannot 
     expect(SavedJob::sole()->user_id)->toBe($this->candidate->id)->and($alert->fresh()->is_enabled)->toBeTrue();
 });
 
+test('any distance stays selected when saving a job search as an alert', function () {
+    $this->actingAs($this->candidate);
+    $this->get(route('candidate.alerts.create', ['location' => '92555', 'radius' => 'any']))
+        ->assertOk()->assertSee('value="any" selected', false);
+    $this->profile['radius'] = 'any';
+    $alert = ($this->postAlert)();
+    expect($alert->filters['radius'])->toBe('any');
+    $this->get(route('candidate.alerts.index'))->assertSee('92555 · Any distance')->assertDontSee('any mi');
+});
+
 test('alert form keeps board filters including exact radius and validates duplicate subscriptions', function () {
     $this->actingAs($this->candidate);
     $this->get(route('candidate.alerts.create', ['q' => 'Technician', 'location' => '92555', 'radius' => '0', 'states' => 'CA,CO', 'department' => 'technicians']))

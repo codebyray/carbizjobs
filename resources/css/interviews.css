@@ -1,3 +1,8 @@
+.iv-calendars { grid-template-columns: minmax(0, 1fr) }
+.iv-provider { justify-content: space-between; border-top: 1px solid var(--stroke); padding-top: 16px }
+.iv-provider p { margin-top: 6px; font-size: 14px }
+.iv-provider .em-badge { margin-right: 6px }
+.iv-provider > .em-row { gap: 8px; min-width: 0 }
 .iv-availability .iv-stack .em-fields { grid-template-columns: minmax(0, 1fr); margin: 0 }
 .iv-availability :is(input,select) { min-width: 0; max-width: 100% }
 .iv-week { display: grid }

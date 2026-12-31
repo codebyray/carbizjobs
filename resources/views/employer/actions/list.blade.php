@@ -31,16 +31,22 @@
             $late = $due->lte($now);
             $today = $due->isSameDay($now);
         @endphp
-        <a class="listing-line recruiting-action" href="{{ route(...$action['target']) }}">
-            <span class="em-main">
-                <strong>{{ $action['name'] }}</strong>
-                <span class="block text-sm text-[var(--muted)]">{{ $action['job'] }} · {{ $action['company'] }}</span>
-            </span>
-            <time class="em-badge {{ $late ? 'rejected' : ($today ? 'pending' : 'draft') }}" datetime="{{ $due->toIso8601String() }}">
-                {{ $late ? 'Overdue' : 'Due' }} {{ $today ? 'today' : $due->format('M j') }}{{ $action['kind'] === 'follow' ? '' : ' · '.$due->format('g:i A').' ET' }}
-            </time>
-            <span class="em-btn compact">{{ $action['label'] }} <flux:icon.arrow-right class="size-4"/></span>
-        </a>
+        <div class="listing-line flex-wrap">
+            <a class="recruiting-action flex min-w-0 flex-1 flex-wrap items-center gap-3" href="{{ route(...$action['target']) }}">
+                <span class="em-main">
+                    <strong>{{ $action['name'] }}</strong>
+                    @if (!empty($action['task']))<span class="block text-sm">{{ $action['task'] }}</span>@endif
+                    <span class="block text-sm text-[var(--muted)]">{{ $action['job'] }} · {{ $action['company'] }}</span>
+                </span>
+                <time class="em-badge {{ $late ? 'rejected' : ($today ? 'pending' : 'draft') }}" datetime="{{ $due->toIso8601String() }}">
+                    {{ $late ? 'Overdue' : 'Due' }} {{ $today ? 'today' : $due->format('M j') }}{{ in_array($action['kind'], ['follow', 'task'], true) ? '' : ' · '.$due->format('g:i A').' ET' }}
+                </time>
+                <span class="em-btn compact primary">{{ $action['label'] }} <flux:icon.arrow-right class="size-4"/></span>
+            </a>
+            @unless ($preview)
+                <x-employer.record-link :source="in_array($action['kind'], ['follow', 'task'], true) ? 'pipeline' : 'applicants'" :record="$action['id']"/>
+            @endunless
+        </div>
     @empty
         <div class="em-row px-5 py-6">
             <flux:icon.check-circle class="size-5 text-[var(--positive)]"/>

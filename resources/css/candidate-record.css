@@ -1,0 +1,89 @@
+.candidate-record .record-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(290px, 1fr);
+    gap: 22px;
+    align-items: start;
+}
+.candidate-record .record-actions {
+    display: grid;
+    gap: 16px;
+    padding: 20px;
+    border-top: 3px solid var(--blue);
+}
+.candidate-record .em-row { gap: 10px }
+.candidate-record .record-buttons .primary { order: -1 }
+.employer .listing-line:has(.recruiting-action) .recruiting-action { flex-basis: min(440px, 100%) }
+.employer .recruiting-action:hover strong { color: var(--blue) }
+.candidate-record section[id] { scroll-margin-top: 96px }
+.candidate-record .record-next { background: var(--soft); border-radius: 10px; padding: 15px 18px }
+.candidate-record .record-next h2 { padding: 0; margin: 4px 0; border: none }
+.record-next p { font-size: 14px; line-height: 1.55 }
+.record-progress { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px }
+.record-progress li {
+    display: flex; gap: 6px; align-items: center; padding-block: 8px;
+    border-top: 3px solid var(--line); color: var(--muted); font-size: 13px; font-weight: 600;
+}
+.record-progress .reached { border-color: var(--blue) }
+.record-progress [aria-current] { color: var(--blue); border-color: currentColor; font-weight: 750 }
+.record-progress svg { flex: none }
+.record-progress .step-dot { flex: none; width: 11px; height: 11px; border: 1px solid; border-radius: 50% }
+@media (max-width: 960px) {
+    .record-progress { grid-template-columns: repeat(3, minmax(0,1fr)) }
+}
+@media (max-width: 540px) {
+    .record-progress { grid-template-columns: repeat(2, minmax(0,1fr)) }
+}
+.candidate-record h2 {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-size: 18px;
+    padding: 17px 20px;
+    border-bottom: 1px solid var(--line);
+}
+.candidate-record h2 svg { color: var(--blue); width: 19px; height: 19px; flex: none }
+.candidate-record .record-content { display: grid; gap: 12px; padding: 20px; font-size: 14px }
+.candidate-record .record-content > strong:not(:first-child) { border-top: 1px solid var(--line); padding-top: 14px }
+.candidate-record .record-link {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    align-items: center;
+    padding: 17px 20px;
+    color: var(--blue);
+}
+.candidate-record .record-link + .record-link { border-top: 1px solid var(--line) }
+.candidate-record .record-link:hover { background: var(--soft) }
+.candidate-record .record-link small { display: block; margin-top: 4px }
+@media (max-width: 850px) {
+    .candidate-record .record-columns { grid-template-columns: minmax(0, 1fr); gap: 0 }
+    .candidate-record .record-actions .em-btn { flex: 1 1 auto }
+    .candidate-record .record-contact-first aside { order: -1 }
+}
+
+.record-timeline .em-fields { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; padding: 6px 0 14px; border-bottom: 1px solid var(--line) }
+.record-timeline .em-fields label { flex: 1 1 210px; max-width: 320px }
+.record-timeline li { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; padding: 12px 0 }
+.record-timeline li:not(:last-child)::before { content: ""; position: absolute; top: 46px; left: 16px; bottom: -12px; border-left: 2px solid var(--line) }
+.record-timeline .event-icon { display: grid; place-items: center; width: 34px; height: 34px; background: var(--soft); color: var(--blue); border-radius: 50% }
+.record-timeline time { font-size: 13px; color: var(--muted) }
+.record-timeline .event-note { background: var(--soft); border-radius: 8px; padding: 12px; margin-top: 8px }
+@media (max-width: 640px) {
+    .record-timeline li { grid-template-columns: 34px minmax(0, 1fr); row-gap: 4px }
+    .record-timeline time { grid-column: 2 }
+    .record-timeline .em-fields label { max-width: none }
+}
+
+.team-intro { margin-bottom: 20px; padding: 16px 18px; background: var(--soft); border-radius: 12px; font-size: 14px }
+.team-intro svg, .team-mentions { color: var(--blue) }
+.team-panel .em-card > :is(article, .record-link) { border-top: 1px solid var(--line) }
+.team-panel details > summary { cursor: pointer; list-style: none }
+.team-panel summary::-webkit-details-marker { display: none }
+.team-panel details .em-fields { padding: 16px 0 0; gap: 12px }
+.team-panel :is(.em-fields, .record-content, details, article, .em-card) { min-width: 0; grid-template-columns: minmax(0, 1fr) }
+.team-panel textarea { resize: vertical }
+.team-panel .em-check { display: flex; align-items: center }
+@media (max-width: 560px) {
+    .team-intro .em-btn { margin-left: auto }
+    .team-panel .em-pair { grid-template-columns: minmax(0, 1fr) }
+}

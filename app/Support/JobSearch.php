@@ -35,7 +35,7 @@ final class JobSearch
         $basic = Validator::make($input, [
             'q' => ['nullable', 'string', 'max:100'],
             'location' => ['nullable', 'string', 'max:100'],
-            'radius' => ['nullable', 'integer', Rule::in(JobLocation::DISTANCES)],
+            'radius' => ['nullable', Rule::in(JobLocation::JOB_DISTANCES)],
         ])->validate();
         $result = ['q' => trim($basic['q'] ?? ''), 'location' => trim($basic['location'] ?? '')];
         if ($result['location'] !== '') {
@@ -68,7 +68,14 @@ final class JobSearch
             $labels[] = $filters['q'];
         }
         if (isset($filters['location'])) {
-            $labels[] = $filters['location'].(isset($filters['radius']) ? ($filters['radius'] ? ' · '.$filters['radius'].' mi' : ' · Exact') : '');
+            $labels[] = $filters['location'];
+            if (isset($filters['radius'])) {
+                $labels[] = match ((string) $filters['radius']) {
+                    JobLocation::ANY => 'Any distance',
+                    '0' => 'Exact',
+                    default => $filters['radius'].' mi',
+                };
+            }
         }
         foreach (self::FILTERS as $key) {
             if (isset($filters[$key])) {

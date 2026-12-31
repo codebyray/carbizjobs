@@ -33,7 +33,7 @@ final class JobAlertController
         $facets = new JobFacets($filters);
 
         return view('candidate.form', [
-            'alert' => $alert, 'filters' => $filters, 'facets' => $facets, 'distances' => JobLocation::DISTANCES,
+            'alert' => $alert, 'filters' => $filters, 'facets' => $facets, 'distances' => JobLocation::JOB_DISTANCES,
             'suggested' => str(JobSearch::describe($filters, $facets))->limit(78)->toString(),
         ]);
     }

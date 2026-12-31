@@ -25,7 +25,7 @@
     <label class="search-radius">
         <select wire:model.live="radius" aria-label="Search radius" title="Distance from a city or ZIP code">
             @foreach ($distances as $miles)
-                <option value="{{ $miles }}" @selected((string) $miles === $radius)>{{ $miles ? $miles.' miles' : 'Exact' }}</option>
+                <option value="{{ $miles }}" @selected((string) $miles === $radius)>{{ \App\Support\JobLocation::radiusLabel($miles, 'Exact') }}</option>
             @endforeach
         </select>
     </label>

@@ -21,9 +21,9 @@
     }
 @endphp
 @if ($action)
-    <a class="em-btn compact primary" href="{{ $action[0] }}" data-interview-action>
+    <a @class(['em-btn', 'primary' => $primaryInterviewAction ?? true, 'compact' => $compactInterviewAction ?? true]) href="{{ $action[0] }}" data-interview-action>
         <flux:icon.calendar-days class="size-4"/> {{ $action[1] }}
     </a>
-@elseif ($status)
+@elseif ($status && !isset($guide))
     <small>{{ $status }}</small>
 @endif

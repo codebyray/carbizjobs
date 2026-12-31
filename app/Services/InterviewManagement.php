@@ -23,6 +23,16 @@ final class InterviewManagement
                 ->whereHas('profile', fn ($p) => $p->where('user_id', $candidate))->select('sender_id'));
     }
 
+    public static function approvedInterviewer(Interview $meeting): ?User
+    {
+        if (! $meeting->interviewer_approved_at || ! $meeting->interviewer_id) {
+            return null;
+        }
+
+        return self::recruiters($meeting->ownerId(), $meeting->listing->employer_id, $meeting->candidateId())
+            ->find($meeting->interviewer_id)?->user;
+    }
+
     public static function eligibleSeat(Interview $meeting, int $seat): ?HiringMember
     {
         return self::recruiters($meeting->ownerId(), $meeting->listing->employer_id, $meeting->candidateId())

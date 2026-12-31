@@ -23,7 +23,7 @@ final class PipelineEntry extends Model
 
     protected function casts(): array
     {
-        return ['stage' => HiringStage::class, 'revision' => 'integer', 'follow_up_on' => 'immutable_date'];
+        return ['auto_advance' => 'boolean', 'stage' => HiringStage::class, 'revision' => 'integer', 'follow_up_on' => 'immutable_date'];
     }
 
     public function owner(): BelongsTo
@@ -48,13 +48,13 @@ final class PipelineEntry extends Model
         return $this->hasOne(JobOffer::class)->whereNotNull('hired_at');
     }
 
-    public function moveTo(HiringStage $stage, int $actor): void
+    public function moveTo(HiringStage $stage, int $actor, bool $automatic = false): void
     {
         if ($this->follow_up_on && in_array($stage, self::CLOSED, true)) {
             $this->changeFollowUp('cleared', actor: $actor);
         }
         if ($this->stage !== $stage) {
-            $this->record($stage, $this->stage, actor: $actor);
+            $this->record($stage, $this->stage, actor: $actor, automatic: $automatic);
             $this->stage = $stage;
         }
     }
@@ -90,6 +90,11 @@ final class PipelineEntry extends Model
 
     public function assignRecruiter(?User $assignee, User $actor): void
     {
+        if ($this->assigned_to && $this->application_submission_id && ! $this->profile) {
+            // On an application-only card the previous recruiter immediately loses card access.
+            $this->tasks()->where('assignee_id', $this->assigned_to)->where('status', 'open')
+                ->lockForUpdate()->eachById(fn (RecruitingTask $task) => $task->returnToOwner($this->user_id, $actor));
+        }
         $this->assigned_to = $assignee?->id;
         $this->revision++;
         $this->save();
@@ -145,6 +150,11 @@ final class PipelineEntry extends Model
         return $this->belongsTo(Employer::class, 'employer_id');
     }
 
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(RecruitingTask::class);
+    }
+
     public function activities(): HasMany
     {
         return $this->hasMany(PipelineActivity::class);
@@ -165,10 +175,11 @@ final class PipelineEntry extends Model
                     ->whereHas('company', fn ($company) => $company->where('user_id', $viewer->id)->where('status', EmployerStatus::Active))));
     }
 
-    public function record(?HiringStage $stage = null, ?HiringStage $previous = null, ?string $note = null, ?int $actor = null, bool $team = false): void
+    public function record(?HiringStage $stage = null, ?HiringStage $previous = null, ?string $note = null, ?int $actor = null, bool $team = false, bool $automatic = false): void
     {
         $activity = new PipelineActivity;
-        $activity->actor_id = $actor ?? $this->user_id;
+        $activity->actor_id = $automatic ? null : ($actor ?? $this->user_id);
+        $activity->automatic = $automatic;
         $activity->team_note = $team;
         $activity->stage = $stage;
         $activity->previous_stage = $previous;

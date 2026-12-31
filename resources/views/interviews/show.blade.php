@@ -1,7 +1,6 @@
 @php
     $contact = $meeting->contact;
     $active = $meeting->active_until->isFuture();
-    $slots = $meeting->booking_until ? [] : $meeting->availableSlots();
     $zone = \App\Services\InterviewTimes::zones()[$meeting->timezone];
 @endphp
 <x-employer.layout title="Interview details">
@@ -61,7 +60,13 @@
                     <p>Calendar downloads are snapshots. Update your calendar after a change or cancellation.</p>
                 @endif
             @endif
-            @if ($meeting->openForBooking())
+            @if ($calendarError)
+                <p class="iv-callout" role="status">{{ $calendarError }}
+                    @can('applications.own.update')
+                        <a class="em-link" href="{{ route('interviews.availability') }}">Review availability →</a>
+                    @endcan
+                </p>
+            @elseif ($meeting->openForBooking())
                 @include('interviews.openings')
             @elseif ($slots)
                 <h2>{{ $meeting->starts_at ? 'Replacement times' : 'Proposed times' }}</h2>

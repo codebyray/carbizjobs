@@ -7,6 +7,7 @@ use App\Events\PortalChanged;
 use App\Models\ApplicationSubmission;
 use App\Models\JobOffer;
 use App\Services\ApplicationNotices;
+use App\Services\PipelineProgress;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +46,9 @@ final class SubmissionUpdateController
                 $entry->invited_at = now();
             }
             $entry->save();
+            if (! $reject) {
+                PipelineProgress::contacted($entry);
+            }
             ApplicationNotices::candidate($entry, $reject ? 'rejected' : 'invited');
         }, 3);
 
@@ -65,6 +69,9 @@ final class SubmissionUpdateController
             $entry->interview_reply = $input['reply'];
             $entry->replied_at = now();
             $entry->save();
+            if ($entry->interview_reply === 'interested') {
+                PipelineProgress::interested($entry);
+            }
             ApplicationNotices::employer($entry, 'replied');
             PortalChanged::notify($request->user());
         }, 3);

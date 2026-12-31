@@ -32,6 +32,9 @@
         @endif
     </div>
     <div class="shortlist-actions">
+        @if (auth()->user()->can(['jobs.own.view', 'applications.own.view']))
+            <x-employer.record-link source="shortlists" :record="$entry"/>
+        @endif
         @include('contacts.trigger')
         @if (auth()->user()->can(['jobs.own.view', 'applications.own.view', 'applications.own.update']))
             <a class="em-btn" href="{{ route('employer.pipeline.index', ['candidate' => $profile->id]) }}"><flux:icon.view-columns class="size-4"/> Add to pipeline</a>

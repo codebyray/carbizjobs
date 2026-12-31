@@ -78,6 +78,40 @@ beforeEach(function () {
     };
 });
 
+test('recruiting timeline shows the offer response and a single confirmed hire without letter terms', function () {
+    $letter = ($this->send)();
+    ($this->accept)($letter);
+    $this->post(route('offers.hire', $letter), ($this->confirmation)($letter))->assertSessionHasNoErrors()->assertRedirect();
+    $result = $this->get(route('employer.applicants.record', $this->entry).'?tab=activity&type=decisions')->assertOk()
+        ->assertSeeInOrder(['Hire confirmed', 'Offer accepted', 'Job offer sent'])->assertDontSee('Paid training and tool allowance');
+    expect($result->viewData('timeline')['events']->getCollection()->where('title', 'Hire confirmed'))->toHaveCount(1);
+});
+
+test('guided workflow keeps offer previews private and never hires on acceptance', function () {
+    $this->actingAs($this->owner)->post(route('employer.applicants.pipeline', $this->entry), [
+        'revision' => 0, 'stage' => 'interviewing', 'assigned_to' => null,
+    ])->assertSessionHasNoErrors();
+    $card = PipelineEntry::sole();
+    $card->forceFill(['auto_advance' => true])->save();
+    ($this->preview)();
+    expect($card->refresh()->stage->value)->toBe('interviewing');
+    $offer = ($this->send)();
+    expect($card->refresh()->stage->value)->toBe('offer');
+    $this->get(route('employer.pipeline.record', $card))->assertSee('Await the offer response');
+    ($this->accept)($offer);
+    expect($card->refresh()->stage->value)->toBe('offer')->and($this->entry->refresh()->hired_at)->toBeNull();
+    $this->get(route('employer.pipeline.record', $card))->assertSee('Complete hiring');
+});
+
+test('candidate record offers the current hiring action without exposing terms', function () {
+    $offer = ($this->send)();
+    $record = route('employer.applicants.record', $this->entry);
+    $this->get($record)->assertOk()->assertSee('Offer 1 · Pending')->assertSee(route('offers.show', $offer))
+        ->assertDontSee('Prepare job offer')->assertDontSee('Invite to interview')->assertDontSee('Paid training and tool allowance');
+    ($this->accept)($offer);
+    $this->get($record)->assertOk()->assertSee('Complete hiring')->assertSee('Offer 1 · Accepted');
+});
+
 test('private comparisons pin only authorized live versions and cannot change or respond to a letter', function () {
     $letter = ($this->send)();
     $before = $this->owner->notifications()->count();

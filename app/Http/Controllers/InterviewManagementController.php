@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\NoticeTopic;
 use App\Models\Interview;
 use App\Models\User;
+use App\Services\ExternalAvailability;
 use App\Services\InterviewManagement;
 use App\Services\InterviewTimes;
 use App\Services\NoticeCenter;
@@ -61,7 +62,20 @@ final class InterviewManagementController
             'attendance' => ['required_if:action,attendance', Rule::in(array_keys(Interview::OUTCOMES))],
             'seat' => 'present_if:action,assign|nullable|integer|min:1',
         ]);
-        $message = DB::transaction(function () use ($viewer, $interview, $data) {
+        $calendars = null;
+        if ($data['action'] === 'approve') {
+            $initial = Interview::visibleTo($viewer)->findOrFail($interview);
+            abort_unless($initial->candidateId() === $viewer->id, 403);
+            if ($initial->management_revision !== (int) $data['version'] || $initial->revision !== (int) $data['revision']) {
+                throw ValidationException::withMessages(['version' => 'The interview changed. Refresh before trying again.']);
+            }
+            if ($initial->starts_at && $initial->canChange() && $initial->interviewer_id && ! $initial->interviewer_approved_at) {
+                $seat = InterviewManagement::recruiters($initial->ownerId(), $initial->listing->employer_id, $initial->candidateId())
+                    ->findOrFail($initial->interviewer_id);
+                $calendars = ExternalAvailability::load([$seat->user_id], [$initial->starts_at]);
+            }
+        }
+        $message = DB::transaction(function () use ($viewer, $interview, $data, $calendars) {
             $meeting = Interview::visibleTo($viewer)->lockForUpdate()->findOrFail($interview);
             $owner = $meeting->ownerId() === $viewer->id;
             $action = $data['action'];
@@ -127,6 +141,7 @@ final class InterviewManagementController
                     $person = User::lockForUpdate()->findOrFail($seat->user_id);
                     if ($meeting->starts_at) {
                         InterviewManagement::checkConflict($meeting, $person, $meeting->starts_at);
+                        $calendars->ensureFree([$person->id], [$meeting->starts_at], $meeting->duration);
                     }
                     $meeting->interviewer_approved_at = now();
                     $result = 'Interviewer approved';

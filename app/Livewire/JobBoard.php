@@ -164,7 +164,7 @@ class JobBoard extends Component
         }
         RateLimiter::hit($rate, 60);
         try {
-            $radius = in_array((int) $this->radius, JobLocation::DISTANCES, true) ? (string) (int) $this->radius : JobLocation::DEFAULT_MILES;
+            $radius = JobLocation::jobRadius($this->radius);
 
             return ['jobs' => $search->search($source, mb_substr($this->keywords, 0, 100), mb_substr($this->location, 0, 100), $radius)];
         } catch (\Throwable) {
@@ -297,7 +297,7 @@ class JobBoard extends Component
             'liveProviders' => array_filter($facets->advanced()) ? [] : JobSource::liveProviders(),
             'boardQuery' => $this->boardQuery(),
             'area' => $location,
-            'distances' => JobLocation::DISTANCES,
+            'distances' => JobLocation::JOB_DISTANCES,
             'facets' => $facets,
             'featured' => $featuredJobs,
             'direct' => $directJobs,

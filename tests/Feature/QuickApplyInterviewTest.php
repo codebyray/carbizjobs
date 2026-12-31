@@ -3,6 +3,7 @@
 use App\Enums\LinkType;
 use App\Jobs\DeliverNotice;
 use App\Models\ApplicationSubmission;
+use App\Models\CalendarConnection;
 use App\Models\CandidateProfile;
 use App\Models\ContactRequest;
 use App\Models\Employer;
@@ -17,6 +18,7 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\JobTaxonomySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
@@ -71,6 +73,112 @@ beforeEach(function () {
             'role' => $role, 'accepted_at' => now(), 'expires_at' => now()->addDay(),
         ]);
     };
+});
+
+test('a recruiter calendar can block approval of an existing appointment without disclosing details', function () {
+    ($this->interest)();
+    $seat = ($this->seat)();
+    config(['services.calendars.google' => ['client_id' => 'id', 'client_secret' => 'secret']]);
+    CalendarConnection::forceCreate([
+        'user_id' => $seat->user_id, 'provider' => 'google', 'access_token' => 'test-google',
+        'refresh_token' => 'refresh', 'expires_at' => now()->addHour(),
+    ]);
+    Http::fake(['https://www.googleapis.com/*' => Http::response([
+        'calendars' => ['primary' => ['busy' => [['start' => '2027-01-06T15:00:00Z', 'end' => '2027-01-06T16:00:00Z']]]],
+    ])]);
+    $this->data['seat'] = $seat->id;
+    ($this->scheduleMeeting)();
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    Http::assertNothingSent();
+    ($this->manage)($this->candidate, 'approve')->assertJsonValidationErrors('calendar')->assertDontSee('test-google');
+    expect($this->meeting->refresh()->interviewer_approved_at)->toBeNull()->and($this->meeting->status)->toBe('confirmed');
+});
+
+test('a calendar outage blocks a replacement without cancelling the original appointment or disabling change requests', function () {
+    ($this->interest)();
+    ($this->scheduleMeeting)();
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    config(['services.calendars.google' => ['client_id' => 'id', 'client_secret' => 'secret']]);
+    CalendarConnection::forceCreate([
+        'user_id' => $this->candidate->id, 'provider' => 'google', 'access_token' => 'test-google',
+        'refresh_token' => 'refresh', 'expires_at' => now()->addHour(),
+    ]);
+    Http::fake(['https://www.googleapis.com/*' => Http::response('private event data', 503)]);
+    ($this->respond)($this->owner, 'offer', 2, ['slots' => ['2027-01-08T11:30']])->assertRedirect();
+    Http::assertNothingSent();
+    $this->actingAs($this->candidate)->get($this->url)->assertOk()->assertSee('check a connected calendar')
+        ->assertDontSee('private event data')->assertDontSee('Confirm time');
+    ($this->respond)($this->candidate, 'confirm', 3, ['slot' => 0])->assertJsonValidationErrors('calendar')->assertDontSee('private event data');
+    ($this->respond)($this->candidate, 'request', 3)->assertRedirect();
+    expect($this->meeting->refresh()->starts_at->toDateTimeString())->toBe('2027-01-06 15:00:00');
+});
+
+test('recruiting timeline orders Quick Apply invitation and rescheduling milestones once', function () {
+    ($this->interest)();
+    ($this->scheduleMeeting)();
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    ($this->respond)($this->candidate, 'request', 2)->assertRedirect();
+    ($this->respond)($this->owner, 'offer', 3, ['slots' => ['2027-01-08T11:30']])->assertRedirect();
+    ($this->respond)($this->candidate, 'confirm', 4, ['slot' => 0])->assertRedirect();
+    $url = route('employer.applicants.record', $this->entry).'?tab=activity&order=oldest';
+    $this->actingAs($this->owner)->get($url)->assertOk()->assertSeeInOrder([
+        'Application submitted', 'Video interview invitation sent', 'Candidate expressed interest', 'Interview times offered',
+        'Interview confirmed', 'New interview times requested', 'New interview times offered', 'Interview rescheduled',
+    ])->assertSee('11:30 AM MST')->assertDontSee($this->data['location']);
+    $this->get($url.'&type=interviews')->assertOk()->assertDontSee('Application submitted')->assertSee('View interview');
+});
+
+test('guided workflow advances linked cards only after confirmed actions and preserves cancelled history', function () {
+    $this->actingAs($this->owner)->post(route('employer.applicants.pipeline', $this->entry), [
+        'revision' => 0, 'stage' => 'shortlisted', 'assigned_to' => null,
+    ])->assertSessionHasNoErrors();
+    $card = PipelineEntry::sole();
+    $record = route('employer.pipeline.record', $card);
+    $settings = route('employer.pipeline.advancement', $card);
+    $this->get($record)->assertOk()->assertSee('Review application')->assertSee('Enable stage updates');
+    expect($card->auto_advance)->toBeFalse();
+    $this->from($record)->patch($settings, ['revision' => $card->revision, 'enabled' => 1])->assertRedirect($record)->assertSessionHas('notice');
+    $this->patch($settings, ['revision' => $card->revision, 'enabled' => 0])->assertSessionHasErrors('revision');
+    expect($card->refresh()->auto_advance)->toBeTrue()->and($card->stage->value)->toBe('shortlisted');
+
+    $this->post($this->update, ['template' => 'video', 'status' => 'Submitted'])->assertSessionHasNoErrors();
+    expect($card->refresh()->stage->value)->toBe('contacted');
+    $this->get($record)->assertSee('Awaiting interview reply')->assertDontSee('Schedule interview');
+    $this->actingAs($this->candidate)->patch(route('candidate.submissions.reply', $this->entry), ['reply' => 'interested'])->assertSessionHasNoErrors();
+    expect($card->refresh()->stage->value)->toBe('interested');
+    ($this->scheduleMeeting)();
+    $this->get($record)->assertSee('Waiting for a time selection');
+    expect($card->refresh()->stage->value)->toBe('interested');
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    expect($card->refresh()->stage->value)->toBe('interviewing');
+    $this->actingAs($this->owner)->get($record)->assertSee('Prepare for the interview')->assertSee('aria-current="step"', false);
+    ($this->respond)($this->owner, 'cancel', 2)->assertRedirect();
+    $this->get($record)->assertSee('Reschedule interview');
+    expect($card->refresh()->stage->value)->toBe('interviewing')
+        ->and($card->activities()->where('automatic', true)->whereNull('actor_id')->count())->toBe(3);
+    $this->get(route('employer.pipeline.show', $card))->assertSee('Automatic stage update');
+    $this->patch($settings, ['revision' => $card->revision, 'enabled' => 0])->assertSessionHasNoErrors();
+    expect($card->refresh()->auto_advance)->toBeFalse();
+});
+
+test('guided workflow leaves manual, closed and more advanced cards alone', function (string $stage, bool $enabled) {
+    $this->actingAs($this->owner)->post(route('employer.applicants.pipeline', $this->entry), [
+        'revision' => 0, 'stage' => $stage, 'assigned_to' => null,
+    ])->assertSessionHasNoErrors();
+    $card = PipelineEntry::sole();
+    $card->forceFill(['auto_advance' => $enabled])->save();
+    ($this->interest)();
+    expect($card->refresh()->stage->value)->toBe($stage)->and($card->activities()->where('automatic', true)->count())->toBe(0);
+})->with([['shortlisted', false], ['interviewing', true], ['rejected', true], ['hired', true]]);
+
+test('candidate record follows the interview and keeps cancelled history', function () {
+    ($this->interest)();
+    $record = route('employer.applicants.record', $this->entry);
+    $this->get($record)->assertOk()->assertSee('Schedule interview');
+    ($this->scheduleMeeting)();
+    $this->get($record)->assertOk()->assertSee('View interview')->assertSee($this->url)->assertDontSee('Send decision');
+    ($this->respond)($this->owner, 'cancel', $this->meeting->revision)->assertSessionHasNoErrors();
+    $this->get($record)->assertOk()->assertSee('Reschedule interview')->assertSee('Cancelled')->assertSee($this->url);
 });
 
 test('the owner can start invitations and schedule from the inbox, board, list and activity dialog', function () {
@@ -232,6 +340,9 @@ test('the application timeline keeps shared interview changes after a decision w
     ($this->respond)($this->candidate, 'cancel', 5)->assertRedirect();
     $this->assertDatabaseCount('application_interview_events', 6);
     $this->actingAs($this->owner)->post($this->update, ['template' => 'rejection', 'status' => $this->entry->refresh()->status()])->assertSessionHasNoErrors();
+    $this->get(route('employer.applicants.record', $this->entry).'?tab=activity')->assertOk()
+        ->assertSeeInOrder(['Not selected', 'Interview cancelled', 'Interview rescheduled', 'Interview confirmed'])
+        ->assertDontSee($this->url)->assertDontSee($this->data['location']);
     $this->actingAs($this->candidate)->get($this->receipt)->assertOk()
         ->assertSeeInOrder(['Not selected', 'Interview cancelled', 'Interview rescheduled', '11:30 AM MST', 'New interview times offered',
             'New interview times requested', '8:00 AM MST', 'Interview times offered', 'You expressed interest', 'Video interview invitation'])

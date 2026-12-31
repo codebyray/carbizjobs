@@ -11,11 +11,13 @@ use App\Models\InterviewAvailability;
 use App\Models\PipelineEntry;
 use App\Models\User;
 use App\Rules\PublicWebLink;
-use App\Services\ApplicationTimeline;
+use App\Services\ExternalAvailability;
 use App\Services\InterviewCalendar;
+use App\Services\InterviewHistory;
 use App\Services\InterviewManagement;
 use App\Services\InterviewScheduling;
 use App\Services\InterviewTimes;
+use App\Services\PipelineProgress;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -65,16 +67,33 @@ final class InterviewController
                 ->whereKey($meeting->pipeline_entry_id)->whereNotIn('stage', PipelineEntry::CLOSED)->exists()));
 
         $settings = InterviewAvailability::find($viewer->id);
+        $slots = $meeting->availableSlots();
         $choices = [];
-        if ($meeting->openForBooking()) {
-            $interviewer = $meeting->interviewer_approved_at && $meeting->interviewer_id
-                ? InterviewManagement::recruiters($meeting->ownerId(), $meeting->listing->employer_id, $meeting->candidateId())
-                    ->find($meeting->interviewer_id)?->user : null;
-            $choices = InterviewScheduling::choices($meeting, $employer ? $viewer : User::findOrFail($meeting->ownerId()),
-                $employer ? null : $viewer, $interviewer);
+        $calendarError = null;
+        if ($slots) {
+            $interviewer = InterviewManagement::approvedInterviewer($meeting);
+            $participants = array_filter([$meeting->ownerId(), $employer ? null : $viewer->id, $interviewer?->id]);
+            if ($meeting->openForBooking()) {
+                $slots = InterviewScheduling::choices($meeting, $employer ? $viewer : User::findOrFail($meeting->ownerId()),
+                    $employer ? null : $viewer, $interviewer);
+            }
+            try {
+                $filtered = ExternalAvailability::load($participants, $slots)->filter($participants, $slots, $meeting->duration);
+                if ($slots && ! $filtered) {
+                    $calendarError = $employer ? 'No times remain available. Offer new times below.' : 'No times fit your schedule. Try again later or request new times below.';
+                }
+                $slots = $filtered;
+            } catch (ValidationException $e) {
+                $calendarError = $e->getMessage();
+                $slots = [];
+            }
+            if ($meeting->booking_until) {
+                $choices = $slots;
+                $slots = [];
+            }
         }
 
-        return view('interviews.show', compact('reschedule', 'settings', 'choices', 'meeting', 'employer', 'editable', 'paused', 'rounds', 'seats', 'scored', 'canContinue'));
+        return view('interviews.show', compact('slots', 'calendarError', 'reschedule', 'settings', 'choices', 'meeting', 'employer', 'editable', 'paused', 'rounds', 'seats', 'scored', 'canContinue'));
     }
 
     private function options(User $owner, int $company, int $candidate, ?Interview $previous): array
@@ -139,7 +158,10 @@ final class InterviewController
 
     public function storeForApplication(Request $request, int $entry): RedirectResponse
     {
-        $meeting = DB::transaction(function () use ($request, $entry) {
+        $preview = ApplicationSubmission::receivedBy($request->user())->interviewEligible()->whereNull('hired_at')->findOrFail($entry);
+        $data = $this->details($request, Interview::nextRound($preview->latestInterview) === 1 ? $preview->interviewFormat() : null, true);
+        $calendars = ExternalAvailability::load([$request->user()->id], $data['slots'] ?? null);
+        $meeting = DB::transaction(function () use ($request, $entry, $data, $calendars) {
             $owner = User::lockForUpdate()->findOrFail($request->user()->id);
             $submission = ApplicationSubmission::receivedBy($owner)->interviewEligible()->whereNull('hired_at')->lockForUpdate()->findOrFail($entry);
             $last = $submission->latestInterview;
@@ -149,12 +171,14 @@ final class InterviewController
             if ($last && ! $last->canRetry() && $last->attendance !== 'completed') {
                 throw ValidationException::withMessages(['slots' => 'This invitation already has an interview. Review it under Interviews.']);
             }
-            $data = $this->details($request, Interview::nextRound($last) === 1 ? $submission->interviewFormat() : null, true);
+            if (Interview::nextRound($last) === 1 && $submission->interviewFormat() !== $data['format']) {
+                throw ValidationException::withMessages(['format' => 'The interview format changed. Review the invitation and try again.']);
+            }
             $meeting = new Interview;
             $meeting->submission()->associate($submission);
             $meeting->job_listing_id = $submission->job_listing_id;
 
-            return $this->schedule($meeting, $owner, $submission->candidate, $data);
+            return $this->schedule($meeting, $owner, $submission->candidate, $data, $calendars);
         }, 3);
 
         return to_route('interviews.show', $meeting)->with('notice', 'Interview times sent.');
@@ -193,7 +217,8 @@ final class InterviewController
     public function store(Request $request, int $entry): RedirectResponse
     {
         $data = $this->details($request);
-        $meeting = DB::transaction(function () use ($request, $entry, $data) {
+        $calendars = ExternalAvailability::load([$request->user()->id], $data['slots'] ?? null);
+        $meeting = DB::transaction(function () use ($request, $entry, $data, $calendars) {
             $owner = User::lockForUpdate()->findOrFail($request->user()->id);
             $card = PipelineEntry::accessibleTo($owner)->lockForUpdate()->findOrFail($entry);
             $contact = $this->connection($owner, $card);
@@ -205,13 +230,13 @@ final class InterviewController
             $meeting->contact_request_id = $contact->id;
             $meeting->job_listing_id = $card->job_listing_id;
 
-            return $this->schedule($meeting, $owner, $contact->profile->user, $data);
+            return $this->schedule($meeting, $owner, $contact->profile->user, $data, $calendars);
         });
 
         return to_route('interviews.show', $meeting)->with('notice', 'Interview invitation sent.');
     }
 
-    private function schedule(Interview $meeting, User $owner, User $candidate, array $data): Interview
+    private function schedule(Interview $meeting, User $owner, User $candidate, array $data, ExternalAvailability $calendars): Interview
     {
         // Both entry points serialize on the owner and share one active appointment per job and applicant.
         if (Interview::visibleTo($owner)->forCandidate($candidate->id)
@@ -236,9 +261,9 @@ final class InterviewController
         $meeting->duration = $data['duration'];
         $meeting->format = $data['format'];
         $meeting->location = $data['location'];
-        $this->offer($meeting, $owner, $data['slots'] ?? null);
+        $this->offer($meeting, $owner, $data['slots'] ?? null, $calendars);
         $meeting->saveOrFail();
-        ApplicationTimeline::recordInterview($meeting, 'propose');
+        InterviewHistory::record($meeting, 'propose');
         InterviewManagement::notifyChange($meeting, $candidate, $last?->status === 'cancelled' ? 'Interview rescheduling invitation' : 'New interview invitation');
 
         return $meeting;
@@ -262,7 +287,22 @@ final class InterviewController
         // Resolve relationships before starting a repeatable-read transaction. The first
         // database operation must lock all calendars before reading competing bookings.
         $participants = array_filter([$initial->ownerId(), $initial->candidateId(), $initial->interviewer?->user_id]);
-        $title = DB::transaction(function () use ($viewer, $initial, $action, $data, $request, $employer, $participants) {
+        $slots = null;
+        $calendars = null;
+        if (in_array($action, ['offer', 'confirm'], true)) {
+            if (! $initial->canChange() || $initial->revision !== (int) $data['revision']) {
+                throw ValidationException::withMessages(['revision' => 'This interview changed or expired. Refresh the schedule before trying again.']);
+            }
+            $hosts = array_filter([$initial->ownerId(), InterviewManagement::approvedInterviewer($initial)?->id]);
+            if ($action === 'offer') {
+                $slots = ($data['mode'] ?? 'manual') === 'availability' ? null : $this->times($request, $initial->timezone);
+                $calendars = ExternalAvailability::load($hosts, $slots);
+            } else {
+                $time = $initial->availableSlots()[(int) $data['slot']] ?? null;
+                $calendars = ExternalAvailability::load([...$hosts, $viewer->id], $time ? [$time] : []);
+            }
+        }
+        $title = DB::transaction(function () use ($viewer, $initial, $action, $data, $slots, $calendars, $employer, $participants) {
             $people = User::whereIn('id', $participants)
                 ->orderBy('id')->lockForUpdate()->get();
             if ($initial->application_submission_id) {
@@ -282,8 +322,7 @@ final class InterviewController
                 $this->checkSending($employer ? $owner : $candidate);
             }
             if ($action === 'offer') {
-                $this->offer($meeting, $owner, ($data['mode'] ?? 'manual') === 'availability'
-                    ? null : $this->times($request, $meeting->timezone));
+                $this->offer($meeting, $owner, $slots, $calendars);
                 $title = 'New interview times offered';
             } elseif ($action === 'confirm') {
                 $interviewer = null;
@@ -309,6 +348,7 @@ final class InterviewController
                         InterviewManagement::checkConflict($meeting, $person, $time);
                     }
                 }
+                $calendars->ensureFree(array_filter([$owner->id, $candidate->id, $interviewer?->id]), [$time], $meeting->duration);
                 $meeting->booking_until = null;
                 $title = $meeting->starts_at ? 'Interview rescheduled' : 'Interview confirmed';
                 $meeting->starts_at = $time;
@@ -336,10 +376,11 @@ final class InterviewController
             $meeting->response_reminded_at = null;
             $meeting->revision++;
             $meeting->saveOrFail();
-            ApplicationTimeline::recordInterview($meeting, $action);
+            InterviewHistory::record($meeting, $action);
             InterviewManagement::notifyChange($meeting, $employer ? $candidate : $owner, $title);
             PortalChanged::notify($viewer);
             if ($action === 'confirm') {
+                PipelineProgress::confirmed($meeting);
                 InterviewManagement::notifyInterviewer($meeting);
             }
 
@@ -367,22 +408,24 @@ final class InterviewController
         }
     }
 
-    private function offer(Interview $meeting, User $owner, ?array $slots): void
+    private function offer(Interview $meeting, User $owner, ?array $slots, ExternalAvailability $calendars): void
     {
+        $hosts = array_filter([$owner->id, InterviewManagement::approvedInterviewer($meeting)?->id]);
         if ($slots === null) {
-            InterviewScheduling::invite($meeting, $owner);
+            InterviewScheduling::invite($meeting, $owner, $calendars, $hosts);
 
             return;
         }
 
         $meeting->booking_until = null;
-        foreach ($slots as $slot) {
-            $time = CarbonImmutable::parse($slot, 'UTC');
+        $times = array_map(fn ($slot) => CarbonImmutable::parse($slot, 'UTC'), $slots);
+        foreach ($times as $time) {
             if ($meeting->starts_at?->equalTo($time)) {
                 throw ValidationException::withMessages(['slots' => 'Choose a different time from the confirmed appointment.']);
             }
             InterviewManagement::checkConflict($meeting, $owner, $time);
         }
+        $calendars->ensureFree($hosts, $times, $meeting->duration);
         $meeting->slots = $slots;
         $meeting->status = 'proposed';
         // Keep a confirmed time reserved until its replacement is accepted.

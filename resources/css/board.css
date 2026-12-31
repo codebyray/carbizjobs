@@ -103,7 +103,7 @@ html:has(> body.board) {
 .board-search > label:first-child { flex: 1.25 }
 .board-hero .board-search .location-picker, .board-hero .board-search .search-radius { border-left: 1px solid #d3dce6 }
 .board-search svg { width: 22px; height: 22px; stroke-width: 1.8 }
-.board-search label.search-radius { position: relative; flex: 0 0 124px; padding: 0 }
+.board-search label.search-radius { position: relative; flex: 0 0 150px; padding: 0 }
 .search-radius select { width: 100%; font-size: 16px; height: 32px; padding-inline-start: 16px; color: var(--ink) }
 .board-search input { color: var(--ink); width: 100%; height: 32px; min-width: 0; font-size: 16px }
 .board-search input::placeholder { color: #657187; opacity: 1 }
@@ -352,7 +352,7 @@ html:has(.report-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
     .board-filters .board-wrap { gap: 12px }
     .board-search label { padding: 0 9px; gap: 8px }
     .board-search .board-button { padding-inline: 15px }
-    .board-search label.search-radius { flex-basis: 115px }
+    .board-search label.search-radius { flex-basis: 140px }
     .search-radius select { padding-inline: 10px }
     .board-search input::placeholder { font-size: 14px }
     .board-footer span { width: 100% }
@@ -367,7 +367,7 @@ html:has(.report-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
     .board-hero { padding-block: 36px 28px; background-image: linear-gradient(90deg, #071529e6 0%, #071529b3 40%, #07152940 100%), linear-gradient(0deg,#071529 30%,#0715298c 55%,transparent 76%),var(--hero-image); background-size: 100% 100%,100% 100%,auto 66%; background-position: center,center,55% top }
     .board h1 { font-size: clamp(38px,8.6vw,50px); line-height: 1.08 }
     .board-hero p { margin-block: 14px 20px; font-size: 15px; max-width: 320px }
-    .board-search { display: grid; padding: 9px; gap: 0; grid-template-columns: minmax(0,1fr) 100px }
+    .board-search { display: grid; padding: 9px; gap: 0; grid-template-columns: minmax(0,1fr) 140px }
     .board-search > label:first-child, .board-search .board-button { grid-column: 1 / -1 }
     .board-search label.search-radius::before { content: ""; position: absolute; height: 55%; border-left: 1px solid var(--line) }
     .search-radius select { height: 44px }

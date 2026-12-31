@@ -135,7 +135,13 @@ test('distance limits both job sources across state lines and preserves leading 
         ->set('location', '07030')->call('search')
         ->assertSee('within 25 miles of 07030')->assertSee('2 jobs found')
         ->assertSee('Manhattan opening')->assertSee('Hoboken opening')
-        ->set('radius', '0')->assertSee('1 job found')->assertDontSee('Manhattan opening')
+        ->set('radius', '100')->assertDontSee('Longmont opening')
+        ->set('radius', 'any')->assertSee('Any distance from 07030')->assertSee('3 jobs found')
+        ->assertSee('Longmont opening')->assertSee('Manhattan opening')
+        ->set('sort', 'nearest')->assertSet('sort', 'nearest')->assertSeeInOrder(['Hoboken opening', 'Longmont opening'])
+        ->set('states', 'CO')->assertSee('1 job found')->assertDontSee('Manhattan opening')
+        ->set('states', '')->set('location', 'Longmont, CO')->assertSee('Manhattan opening')
+        ->set('location', '07030')->set('radius', '0')->assertSee('1 job found')->assertDontSee('Manhattan opening')
         ->set('location', 'Hoboken, NJ')->set('radius', '5')->assertSee('Manhattan opening')
         ->set('location', '80202')->set('radius', '25')->assertDontSee('Longmont opening')
         ->set('radius', '50')->assertSee('Longmont opening')
@@ -152,5 +158,7 @@ test('a radius applies to featured jobs and handles ZIPs without coordinates', f
     $this->get(route('home', ['location' => '80014', 'radius' => '5']))->assertSee('No jobs match');
     $this->get(route('home', ['location' => '80202', 'radius' => '99999']))->assertSee('within 25 miles');
     $zip = ZipCode::whereNull('latitude')->firstOrFail();
+    $this->get(route('jobs.index', ['location' => $zip->code, 'radius' => 'any']))
+        ->assertOk()->assertSee('Showing jobs at any distance')->assertSee('Summit Motor Group')->assertSee('Canyon Auto Group');
     $this->get(route('home', ['location' => $zip->code]))->assertSee('Showing exact matches only');
 });

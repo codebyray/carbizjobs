@@ -14,8 +14,8 @@
                 <input name="location" maxlength="100" placeholder="City, state or ZIP" aria-label="City, state or ZIP">
             </label>
             <select name="radius" aria-label="Search radius">
-                @foreach (\App\Support\JobLocation::DISTANCES as $miles)
-                    <option value="{{ $miles }}" @selected((string) $miles === \App\Support\JobLocation::DEFAULT_MILES)>{{ $miles ? $miles.' miles' : 'Exact location' }}</option>
+                @foreach (\App\Support\JobLocation::JOB_DISTANCES as $miles)
+                    <option value="{{ $miles }}" @selected((string) $miles === \App\Support\JobLocation::DEFAULT_MILES)>{{ \App\Support\JobLocation::radiusLabel($miles, 'Exact location') }}</option>
                 @endforeach
             </select>
             <button class="em-btn primary" type="submit">Find jobs <flux:icon.arrow-right class="size-4"/></button>

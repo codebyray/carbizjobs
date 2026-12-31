@@ -24,7 +24,7 @@
                     <label>Search radius
                         <select name="radius">
                             @foreach ($distances as $miles)
-                                <option value="{{ $miles }}" @selected((string)old('radius',$filters['radius'] ?? App\Support\JobLocation::DEFAULT_MILES) === (string)$miles)>{{ $miles ? $miles.' miles' : 'Exact match' }}</option>
+                                <option value="{{ $miles }}" @selected((string)old('radius',$filters['radius'] ?? App\Support\JobLocation::DEFAULT_MILES) === (string)$miles)>{{ \App\Support\JobLocation::radiusLabel($miles, 'Exact match') }}</option>
                             @endforeach
                         </select>
                     </label>

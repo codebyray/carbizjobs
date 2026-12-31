@@ -190,6 +190,16 @@ test('XML snapshots respect provider priority, reject DTDs and never partially r
     expect(ExternalJob::visible()->sole()->source->slug)->toBe('metro');
 });
 
+test('any distance live search omits geographic restrictions for a city or ZIP', function () {
+    config(['job-feeds.metro' => ['driver' => 'live'] + $this->partner]);
+    JobSource::provider('metro')->forceFill(['is_enabled' => true])->save();
+    Http::fakeSequence()->push(['complete' => true, 'count' => 0, 'jobs' => []]);
+    Livewire::test(JobBoard::class)->set('keywords', 'Parts')->set('location', '92555')->set('radius', 'any')
+        ->call('searchPartner', 'metro');
+    Http::assertSent(fn ($request) => $request['country'] === 'US' && $request['q'] === 'Parts'
+        && ! isset($request['radius']) && ! filled($request['location'] ?? null));
+});
+
 test('live search only runs by request, stores no jobs and expires outbound tickets', function () {
     config(['job-feeds.metro' => ['driver' => 'live'] + $this->partner]);
     JobSource::provider('metro')->forceFill(['is_enabled' => true])->save();

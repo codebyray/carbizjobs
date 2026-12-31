@@ -54,6 +54,10 @@ final class HiringMember extends Model
 
     public function releaseAssignments(User $actor): void
     {
+        // Tasks can belong to a recruiter who is not the card's primary assignee.
+        RecruitingTask::where('assignee_id', $this->user_id)->where('status', 'open')
+            ->whereHas('card', fn ($q) => $q->where('employer_id', $this->employer_id)->where('user_id', $this->owner_id))
+            ->lockForUpdate()->eachById(fn (RecruitingTask $task) => $task->returnToOwner($this->owner_id, $actor));
         Interview::where('interviewer_id', $this->id)->toBase()->update([
             'interviewer_id' => null, 'interviewer_approved_at' => null,
             'management_revision' => DB::raw('management_revision + 1'),

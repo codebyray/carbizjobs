@@ -2,6 +2,7 @@
 
 use App\Enums\LinkType;
 use App\Models\ApplicationSubmission;
+use App\Models\CalendarConnection;
 use App\Models\Employer;
 use App\Models\Interview;
 use App\Models\InterviewAvailability;
@@ -10,6 +11,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\JobTaxonomySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
@@ -39,6 +41,49 @@ beforeEach(function () {
     ]);
     $this->book = fn ($user, $meeting, $slot, $revision = 1) => $this->actingAs($user)->patchJson(route('interviews.update', $meeting),
         ['action' => 'confirm', 'revision' => $revision, 'slot' => $slot]);
+});
+
+test('external busy periods respect the host buffer and a fresh check prevents double booking', function () {
+    config(['services.calendars.google' => ['client_id' => 'id', 'client_secret' => 'secret']]);
+    CalendarConnection::forceCreate([
+        'user_id' => $this->owner->id, 'provider' => 'google', 'access_token' => 'test-google',
+        'refresh_token' => 'refresh', 'expires_at' => now()->addHour(),
+    ]);
+    $busy = fn ($end) => ['calendars' => ['primary' => ['busy' => [['start' => '2027-01-06T15:00:00Z', 'end' => $end]]]]];
+    Http::fakeSequence()->push($busy('2027-01-06T16:15:00Z'))
+        ->push($busy('2027-01-06T16:15:00Z'))->push($busy('2027-01-06T16:40:00Z'))
+        ->push($busy('2027-01-06T16:40:00Z'));
+    ($this->save)($this->owner)->assertRedirect();
+    ($this->invite)($this->entry)->assertRedirect();
+    $meeting = Interview::sole();
+    expect($meeting->slots)->toHaveCount(5)->and($meeting->slots[0])->toBe('2027-01-06 16:30:00');
+    $this->actingAs($this->candidate)->get(route('interviews.show', $meeting))
+        ->assertViewHas('choices', fn ($slots) => count($slots) === 5);
+    ($this->book)($this->candidate, $meeting, 0)->assertJsonValidationErrors('calendar');
+    expect($meeting->refresh()->starts_at)->toBeNull()->and($meeting->revision)->toBe(1);
+    ($this->book)($this->candidate, $meeting, 2)->assertRedirect();
+    expect($meeting->refresh()->starts_at->toDateTimeString())->toBe('2027-01-06 17:00:00');
+    Http::assertSentCount(4);
+});
+
+test('a candidate calendar narrows only their own view and retains original slot indexes', function () {
+    config(['services.calendars.google' => ['client_id' => 'id', 'client_secret' => 'secret']]);
+    CalendarConnection::forceCreate([
+        'user_id' => $this->candidate->id, 'provider' => 'google', 'access_token' => 'test-google',
+        'refresh_token' => 'refresh', 'expires_at' => now()->addHour(),
+    ]);
+    Http::fake(['https://www.googleapis.com/*' => Http::response([
+        'calendars' => ['primary' => ['busy' => [['start' => '2027-01-06T16:00:00Z', 'end' => '2027-01-06T17:00:00Z']]]],
+    ])]);
+    ($this->save)($this->owner);
+    ($this->invite)($this->entry)->assertRedirect();
+    $meeting = Interview::sole();
+    $url = route('interviews.show', $meeting);
+    $this->get($url)->assertViewHas('choices', fn ($slots) => count($slots) === 7);
+    Http::assertNothingSent();
+    $this->actingAs($this->candidate)->get($url)->assertViewHas('choices', fn ($slots) => array_keys($slots) === [4, 5, 6]);
+    ($this->book)($this->candidate, $meeting, 1)->assertJsonValidationErrors('calendar');
+    ($this->book)($this->candidate, $meeting, 4)->assertRedirect();
 });
 
 test('availability is opt in, versioned, validated and scoped to the signed in participant', function () {

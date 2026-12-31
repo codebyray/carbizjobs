@@ -49,6 +49,7 @@
                         <small>{{ $entry->pipelineEntry?->assignee?->name ?? 'Unassigned' }}</small>
                     </div>
                 @endif
+                <x-employer.record-link source="applicants" :record="$entry"/>
                 <span class="sr-only">Application #{{ $entry->id }}</span>
                 @if ($entry->reviewed_at)
                     @include('candidate.submission-status', ['submission' => $entry])

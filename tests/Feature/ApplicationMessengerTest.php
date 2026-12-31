@@ -8,6 +8,7 @@ use App\Models\ApplicationSubmission;
 use App\Models\Employer;
 use App\Models\JobListing;
 use App\Models\JobOffer;
+use App\Models\PipelineEntry;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\JobTaxonomySeeder;
@@ -44,6 +45,20 @@ beforeEach(function () {
 
         return ['communication_preview' => $response->viewData('preview'), 'confirmed' => 1];
     };
+});
+
+test('guided workflow waits for a requested answer and does not advance on preview', function () {
+    $this->post(route('employer.applicants.pipeline', $this->entry), [
+        'revision' => 0, 'stage' => 'shortlisted', 'assigned_to' => null,
+    ])->assertSessionHasNoErrors();
+    $card = PipelineEntry::sole();
+    $card->forceFill(['auto_advance' => true])->save();
+    $payload = ($this->review)(['kind' => 'question', 'communication_body' => 'Can you share your availability?']);
+    expect($card->refresh()->stage->value)->toBe('shortlisted');
+    $this->post($this->send, $payload)->assertSessionHasNoErrors();
+    expect($card->refresh()->stage->value)->toBe('contacted');
+    $this->get(route('employer.applicants.record', $this->entry))->assertSee('Waiting for candidate information')
+        ->assertDontSee('Invite to interview');
 });
 
 test('candidate guidance is bound to the preview and only the newest estimate is current', function () {
@@ -180,7 +195,10 @@ test('a private information request allows one answer, suppresses stale mail and
     expect(DB::table('application_communications')->value('answer'))->not->toContain('Five years');
     (new DeliverNotice($notice->id))->handle();
     expect($notice->refresh()->mail_status)->toBe('skipped');
-    $this->actingAs($this->owner)->get(route('employer.actions.index'))->assertSee('Review candidate reply');
+    $this->actingAs($this->owner)->get(route('employer.applicants.record', $this->entry).'?tab=activity&type=messages')
+        ->assertOk()->assertSeeInOrder(['Candidate replied', 'Information requested'])
+        ->assertDontSee('Five years on hybrids')->assertDontSee('What is your experience with hybrids?');
+    $this->get(route('employer.actions.index'))->assertSee('Review candidate reply');
     $this->get($this->inbox)->assertSee('Candidate replied')->assertSee($answer['candidate_answer'])->assertDontSee('<script>alert(1)</script>', false);
     $this->post($this->send, ($this->review)())->assertSessionHasNoErrors();
     $this->get(route('employer.actions.index'))->assertSee('0 open');

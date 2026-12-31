@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CalendarConnection;
 use App\Models\InterviewAvailability;
 use App\Models\User;
 use App\Services\InterviewTimes;
@@ -18,7 +19,10 @@ final class InterviewAvailabilityController
     {
         $settings = InterviewAvailability::find($request->user()->id) ?? new InterviewAvailability;
 
-        return view('interviews.availability', compact('settings'));
+        $connections = CalendarConnection::where('user_id', $request->user()->id)
+            ->get(['provider', 'checked_at', 'failed_at'])->keyBy('provider');
+
+        return view('interviews.availability', compact('settings', 'connections'));
     }
 
     public function update(Request $request): RedirectResponse

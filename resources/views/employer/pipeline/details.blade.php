@@ -10,6 +10,8 @@
         <p>{{ $card->company->name }} · #{{ $card->job_listing_id }}</p>
     </div>
     <div class="pipeline-links">
+        <a class="em-link" href="{{ route('employer.pipeline.record', $card) }}"><flux:icon.identification class="size-4"/> Candidate record</a>
+        <a class="em-link" href="{{ route('employer.pipeline.record', ['id' => $card->id, 'tab' => 'team']) }}"><flux:icon.user-group class="size-4"/> Team collaboration</a>
         @if ($card->profile)
             <a class="em-link" href="{{ $card->profile->url() }}"><flux:icon.user class="size-4"/> Profile</a>
         @endif
@@ -66,24 +68,31 @@
     @endif
     <div role="alert" hidden></div>
     <section class="pipeline-history">
-        <h3 class="font-bold">Activity history</h3>
+        <div class="em-row justify-between">
+            <h3 class="font-bold">Activity history</h3>
+            <a class="em-link" href="{{ route('employer.pipeline.record', ['id' => $card->id, 'tab' => 'activity']) }}">Full activity timeline →</a>
+        </div>
         @foreach ($history as $event)
             <article>
                 <flux:icon :icon="$event->follow_up_action ? 'calendar-days' : ($event->note !== null ? ($event->team_note ? 'user-group' : 'lock-closed') : 'arrows-right-left')" class="size-4 shrink-0"/>
                 <div>
-                    @if ($event->assignment)
+                    @if ($event->task_action)
+                        <strong>{{ $event->taskLabel() }}</strong>
+                        <p>{{ $event->task?->title }}</p>
+                    @elseif ($event->assignment)
                         <strong>{{ $event->assignee ? 'Assigned to '.$event->assignee->name : 'Assignment cleared' }}</strong>
                     @elseif ($event->follow_up_action)
                         <strong>Follow-up {{ $event->follow_up_action }} · {{ $event->follow_up_on->format('M j, Y') }}</strong>
                     @elseif ($event->note !== null)
-                        <strong>{{ $event->team_note ? 'Team note' : 'Private note' }}</strong>
+                        <strong>{{ $event->noteLabel() }}</strong>
+                        @if ($event->mentions->isNotEmpty())<p>{{ $event->mentionNames() }}</p>@endif
                         <p class="whitespace-pre-wrap">{{ $event->note }}</p>
                     @elseif ($event->previous_stage)
                         <strong>{{ $event->previous_stage->label() }} → {{ $event->stage->label() }}</strong>
                     @else
                         <strong>Added to {{ $event->stage->label() }}</strong>
                     @endif
-                    <small>{{ $event->actor?->name ?? 'Former user' }} · {{ $event->created_at->format('M j, Y · H:i T') }}</small>
+                    <small>{{ $event->automatic ? 'Automatic stage update' : ($event->actor?->name ?? 'Former user') }} · {{ $event->created_at->format('M j, Y · H:i T') }}</small>
                 </div>
             </article>
         @endforeach

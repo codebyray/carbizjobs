@@ -2,6 +2,7 @@
 
 use App\Enums\LinkType;
 use App\Models\ApplicationSubmission;
+use App\Models\CalendarConnection;
 use App\Models\CandidateProfile;
 use App\Models\ContactRequest;
 use App\Models\Employer;
@@ -24,6 +25,94 @@ beforeEach(function () {
         'invitation' => 'video', 'invited_at' => now(), 'interview_reply' => 'interested', 'replied_at' => now(),
     ]);
     $this->actingAs($this->owner);
+});
+
+test('mobile calendar controls confirm disconnection without submitting weekly hours', function () {
+    config(['services.calendars.google' => ['client_id' => 'test', 'client_secret' => 'test']]);
+    CalendarConnection::forceCreate([
+        'user_id' => $this->owner->id, 'provider' => 'google', 'checked_at' => now(),
+        'access_token' => 'browser', 'refresh_token' => 'refresh', 'expires_at' => now()->addHour(),
+    ]);
+    visit('/interviews/availability')->on()->mobile()->assertSee('Connected calendars')
+        ->assertSee('Google Calendar')->assertSee('Check now')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
+        ->click('[aria-label="Disconnect Google Calendar"]')->assertSeeIn('dialog[open]', 'Disconnect Google Calendar?')
+        ->click('dialog[open] footer .primary')->assertSee('Google Calendar disconnected.')
+        ->assertNoJavaScriptErrors();
+    expect(CalendarConnection::count())->toBe(0)->and(InterviewAvailability::count())->toBe(0);
+});
+
+test('mobile team collaboration confirms a task, shares an evaluation and shows team history', function () {
+    $card = PipelineEntry::forceCreate([
+        'user_id' => $this->owner->id, 'employer_id' => $this->entry->listing->employer_id,
+        'application_submission_id' => $this->entry->id, 'job_listing_id' => $this->entry->job_listing_id, 'stage' => 'interested',
+    ]);
+    visit(route('employer.pipeline.record', $card, absolute: false))->on()->mobile()
+        ->click('.candidate-record .em-tabs a:last-child')->assertSee('Team tasks')
+        ->click('Add task')->fill('#team-tasks input[name=title]', 'Check assessment')
+        ->fill('input[name=due_on]', now()->addDays(2)->toDateString())
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
+        ->press('Assign task')->assertSeeIn('dialog[open]', 'Share this task')
+        ->click('dialog[open] footer .primary')->assertSee('Task assigned.')->assertSee('Check assessment')
+        ->click('Add evaluation')->select('recommendation', 'advance')
+        ->fill('#team-evaluations textarea', 'Accurate diagnosis')
+        ->press('Share evaluation')->click('dialog[open] footer .primary')->assertSee('Accurate diagnosis')
+        ->fill('#team-notes textarea', 'Technical review complete')->press('Share note')
+        ->click('dialog[open] footer .primary')->assertSee('Team note shared.')
+        ->press('Complete task')->click('dialog[open] footer .primary')->assertSee('No open tasks')
+        ->click('Activity timeline')->assertSee('Task completed')->assertSee('Evaluation · Advance')->assertSee('Technical review complete');
+});
+
+test('mobile recruiting timeline lets employers filter and return to the overview', function () {
+    visit('/applicants')->on()->mobile()->click('Candidate record')->click('Activity timeline')
+        ->assertSee('Application submitted')->assertSee('Candidate expressed interest')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
+        ->select('type', 'interviews')->press('Filter')->assertSee('Video interview invitation sent')
+        ->assertDontSee('Application submitted')->click('Reset')->assertSee('Application submitted')
+        ->click('Overview')->assertSee('Schedule interview');
+});
+
+test('guided workflow displays the current stage and requires confirmation before opting in', function () {
+    $card = PipelineEntry::forceCreate([
+        'user_id' => $this->owner->id, 'employer_id' => $this->entry->listing->employer_id,
+        'application_submission_id' => $this->entry->id, 'job_listing_id' => $this->entry->job_listing_id, 'stage' => 'interested',
+    ]);
+    visit(route('employer.pipeline.record', $card, absolute: false))->on()->mobile()
+        ->assertSeeIn('[aria-current="step"]', 'Interested')->assertSeeIn('#record-next-title', 'Choose interview times')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
+        ->press('Enable stage updates')->assertSeeIn('dialog[open]', 'visible to your hiring team')
+        ->click('dialog[open] footer [autofocus]')->assertSee('Enable stage updates')
+        ->press('Enable stage updates')->click('dialog[open] footer .primary')
+        ->assertSee('Disable stage updates')->assertSee('Automatic stage updates enabled.');
+    expect($card->refresh()->auto_advance)->toBeTrue();
+});
+
+test('mobile applicants can start scheduling directly from the candidate record', function () {
+    visit('/applicants')->on()->mobile()->click('Candidate record')
+        ->assertSee('Alex Hunter')->assertSee('Contact & consent')->assertSee('Schedule interview')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
+        ->click('.record-buttons [data-interview-action]')->assertSee('Interview type');
+});
+
+test('shortlist and pipeline records open the same job without automatically linking an application', function () {
+    $job = $this->entry->listing;
+    $profile = CandidateProfile::forceCreate([
+        'user_id' => $this->candidate->id, 'handle' => 'alex-hunter', 'display_name' => 'Alex Hunter',
+        'headline' => 'Technician', 'intro' => 'Automotive technician', 'visibility' => 'public', 'accepts_contact' => true,
+    ]);
+    $this->owner->savedCandidates()->create(['candidate_profile_id' => $profile->id]);
+    $card = PipelineEntry::forceCreate([
+        'user_id' => $this->owner->id, 'employer_id' => $job->employer_id, 'candidate_profile_id' => $profile->id,
+        'job_listing_id' => $job->id, 'stage' => 'interviewing',
+    ]);
+    visit(route('employer.shortlists.index', absolute: false))->click('Candidate record')
+        ->assertSee('Positions')->click('.record-link')->assertSee('Application #'.$this->entry->id)
+        ->assertSee('Interviewing')->assertSee('Pipeline activity')->assertSee('Schedule interview');
+    visit('/pipeline')->click('Candidate record')->assertSee('Application #'.$this->entry->id)
+        ->assertSee('Professional profile')->assertSee('Schedule interview')->click('Request contact')
+        ->assertValue('#contact-dialog[open] select[name=employer_id]', (string) $job->employer_id)
+        ->assertSee('Acceptance lets you discuss other jobs at this company too.');
+    expect($card->refresh()->application_submission_id)->toBeNull();
 });
 
 test('a pipeline introduction selects the card company and job even with another conversation', function () {

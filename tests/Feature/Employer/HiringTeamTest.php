@@ -51,6 +51,102 @@ beforeEach(function () {
     };
 });
 
+test('collaboration task handoffs respect current roles, card boundaries and stale updates', function () {
+    $card = ($this->create)();
+    $seat = ($this->invite)();
+    $url = route('employer.pipeline.collaboration', $card);
+    $payload = ['kind' => 'task', 'revision' => 1, 'assignee' => $this->other->id,
+        'title' => 'Review credentials', 'due_on' => now()->addDay()->toDateString()];
+    $this->actingAs($this->owner)->post($url, $payload)->assertNotFound();
+    $this->post($url, ['assignee' => $this->owner->id] + $payload)->assertSessionHasNoErrors();
+    $task = $card->tasks()->sole();
+    $update = route('employer.pipeline.tasks.update', [$card, $task]);
+    $this->patch(route('employer.teams.role', $seat), ['role' => 'recruiter'])->assertRedirect();
+    $this->patch($update, ['revision' => 1, 'action' => 'reassigned', 'assignee' => $this->other->id])->assertSessionHasNoErrors();
+    expect($task->refresh()->assignee_id)->toBe($this->other->id);
+    $job = JobListing::factory()->published()->for($this->company)->create($this->remote);
+    $different = PipelineEntry::forceCreate(['employer_id' => $this->company->id, 'user_id' => $this->owner->id,
+        'job_listing_id' => $job->id, 'candidate_profile_id' => $this->profile->id, 'stage' => 'interested']);
+    $this->patch(route('employer.pipeline.tasks.update', [$different, $task]), ['revision' => 2, 'action' => 'completed'])->assertNotFound();
+    $this->patch(route('employer.teams.role', $seat), ['role' => 'viewer'])->assertRedirect();
+    expect($task->refresh()->assignee_id)->toBe($this->owner->id);
+    $this->patch($update, ['revision' => 2, 'action' => 'completed'])->assertSessionHasErrors('revision');
+    $this->patch($update, ['revision' => 3, 'action' => 'cancelled'])->assertSessionHasNoErrors();
+    expect($task->refresh()->status)->toBe('cancelled');
+    $this->get(route('employer.pipeline.record', $card).'?tab=activity&type=tasks')
+        ->assertSee('Task cancelled')->assertSee('Task reassigned to '.$this->owner->name);
+});
+
+test('collaboration mentions are limited to current readers and never send the note or grant access', function () {
+    $card = ($this->create)();
+    $seat = ($this->invite)('viewer', false);
+    $url = route('employer.pipeline.record', $card).'?tab=team';
+    $share = route('employer.pipeline.collaboration', $card);
+    $note = ['revision' => 1, 'kind' => 'note', 'body' => 'Ask about scan tools', 'mentions' => [$this->other->id]];
+    $this->actingAs($this->owner)->post($share, $note)->assertNotFound();
+    $this->actingAs($this->other)->post(route('employer.teams.accept', $seat))->assertRedirect();
+    $this->actingAs($this->owner)->post($share, ['mentions' => [$this->other->id, $this->candidate->id]] + $note)->assertNotFound();
+    $this->post($share, $note)->assertRedirect($url)->assertSessionHasNoErrors();
+    $this->post($share, $note)->assertSessionHasErrors('revision');
+    $activity = $card->activities()->where('team_note', true)->sole();
+    expect($activity->getRawOriginal('note'))->not->toContain($note['body']);
+    $notice = $this->other->notifications()->where('data->context->mention', $activity->id)->sole();
+    expect(json_encode($notice->data))->not->toContain('Sam Hill', $note['body']);
+    $this->actingAs($this->other)->get($url)->assertOk()->assertSee($note['body'])->assertSee('@'.$this->other->name)
+        ->assertSee('read-only access')->assertDontSee('Share note')->assertDontSee('Level two diagnostics');
+    $this->get(route('employer.pipeline.record', $notice->data['parameters']))->assertOk()->assertSee($note['body']);
+    $this->post($share, ['revision' => 2] + $note)->assertNotFound();
+    $this->get(route('employer.pipeline.record', $card).'?tab=activity&type=team')->assertOk()->assertSee('@'.$this->other->name);
+    $this->delete(route('employer.teams.remove', $seat))->assertRedirect();
+    $this->get($url)->assertNotFound();
+    (new DeliverNotice($notice->id))->handle();
+    expect($notice->fresh()->mail_status)->toBe('skipped');
+});
+
+test('collaboration tasks appear in the assignee action center and completion preserves history', function () {
+    $card = ($this->create)();
+    ($this->invite)('recruiter');
+    $share = route('employer.pipeline.collaboration', $card);
+    $payload = ['kind' => 'task', 'revision' => 1, 'assignee' => $this->other->id,
+        'title' => 'Check technical assessment', 'due_on' => now()->addDays(2)->toDateString()];
+    $this->actingAs($this->owner)->post($share, ['due_on' => '2020-01-01'] + $payload)->assertSessionHasErrors('due_on');
+    $this->post($share, $payload)->assertRedirect()->assertSessionHasNoErrors();
+    $task = $card->tasks()->sole();
+    expect($task->getRawOriginal('title'))->not->toContain($payload['title']);
+    $notice = $this->other->notifications()->where('data->context->task', $task->id)->sole();
+    expect(json_encode($notice->data))->not->toContain($payload['title']);
+    $url = route('employer.pipeline.tasks.update', [$card, $task]);
+    $center = route('employer.actions.index', ['kind' => 'task']);
+    $this->get($center)->assertOk()->assertDontSee($payload['title']);
+    $this->actingAs($this->other)->get($center)->assertOk()->assertSee($payload['title'])->assertSee('Sam Hill');
+    $this->get(route('employer.pipeline.record', $card).'?tab=team')->assertOk()->assertSee('Complete task')->assertDontSee('Cancel task');
+    $this->patch($url, ['action' => 'cancelled', 'revision' => 1])->assertForbidden();
+    $this->patch($url, ['action' => 'completed', 'revision' => 1])->assertRedirect()->assertSessionHasNoErrors();
+    $this->patch($url, ['action' => 'completed', 'revision' => 1])->assertSessionHasErrors('revision');
+    $this->get($center)->assertDontSee($payload['title']);
+    $this->get(route('employer.pipeline.record', $card).'?tab=activity&type=tasks')->assertOk()
+        ->assertSeeInOrder(['Task completed', 'Task assigned to'])->assertSee($payload['title']);
+    $this->get($this->url)->assertOk()->assertSee('Task completed');
+    (new DeliverNotice($notice->id))->handle();
+    expect($notice->fresh()->mail_status)->toBe('skipped')->and($card->fresh()->assigned_to)->toBeNull();
+});
+
+test('collaboration evaluations keep each reviewer’s latest opinion and preserve earlier feedback without a decision', function () {
+    $card = ($this->create)();
+    ($this->invite)('recruiter');
+    $share = route('employer.pipeline.collaboration', $card);
+    $data = ['kind' => 'evaluation', 'recommendation' => 'discuss', 'body' => 'Check welding experience'];
+    $this->post($share, ['revision' => 1] + $data)->assertSessionHasNoErrors();
+    $this->post($share, ['revision' => 2, 'recommendation' => 'advance', 'body' => 'Passed welding test'] + $data)->assertSessionHasNoErrors();
+    $this->actingAs($this->owner)->post($share, ['revision' => 3, 'body' => 'Awaiting references'] + $data)->assertSessionHasNoErrors();
+    $url = route('employer.pipeline.record', $card);
+    $this->get($url.'?tab=team')->assertOk()->assertSee('Passed welding test')->assertSee('Awaiting references')
+        ->assertDontSee('Check welding experience')->assertDontSee('Level two diagnostics');
+    $this->get($url.'?tab=activity&type=evaluations')->assertOk()->assertSee('Check welding experience')->assertSee('Evaluation · Advance');
+    $this->get($url.'?tab=activity&type=team')->assertOk()->assertDontSee('Passed welding test');
+    expect($card->fresh()->stage->value)->toBe('shortlisted')->and($this->candidate->notifications()->count())->toBe(0);
+});
+
 test('only the invited verified employer may accept before expiration and stale mail is skipped', function () {
     $this->get($this->teams)->assertRedirect();
     $this->actingAs($this->candidate)->get($this->teams)->assertForbidden();

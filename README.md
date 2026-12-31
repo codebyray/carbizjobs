@@ -734,12 +734,12 @@ The original listing owner and applicant manage the schedule. Recruiter access t
 
 ### Interview availability and self-scheduling
 
-Open **Interviews → Availability** on the app host. Weekly availability is off until saved and enabled. Start with weekday hours, choose a US time zone and set up to two ranges per day. Add dates off, adjust advance notice (default 24 hours) and the minimum gap between appointments (default 15 minutes). The gap also applies to specific proposals when enabled. Conflict checks cover Car Business Jobs appointments only.
+Open **Interviews → Availability** on the app host. Weekly availability is off until saved and enabled. Start with weekday hours, choose a US time zone and set up to two ranges per day. Add dates off, adjust advance notice (default 24 hours) and the minimum gap between appointments (default 15 minutes). The gap also applies to specific proposals when enabled. Conflict checks cover Car Business Jobs interviews and any [connected Google or Outlook calendars](docs/interview-calendars.md).
 
 - On an interested Quick Apply application or accepted pipeline connection, the listing owner can offer specific times or let the candidate book from weekly availability. The latter offers starts at 15-minute intervals over 14 calendar days including today. The full duration must fit. Ambiguous or missing local starts and interviews crossing a daylight saving transition are skipped.
 - Only the invited candidate can book. Their enabled hours, dates off, notice and conflicts narrow the choices privately. The interviewer’s calendar is also checked after candidate approval. Participants can change the display zone without changing the booking. Use **Request new times** when no openings fit.
 - Open invitations keep their original options and deadline. Availability edits can make those times unavailable. Send a new offer to add times. Disabling the owner’s availability pauses self-scheduling. Existing confirmed appointments stay booked until cancelled or replaced.
-- Choosing a time checks current calendars under lock before confirming. The existing confirmation notifications, action center, application timeline, reminders and calendar downloads apply.
+- Choosing a time checks external calendars again before locking the participant records and validating the booking. The existing confirmation notifications, action center, application timeline, reminders and calendar downloads apply.
 
 Run `php artisan migrate` and `npm run build` when upgrading. Existing invitations retain their original manual times.
 
@@ -795,6 +795,14 @@ The manual Hired stage remains available for offline hires and does not send not
 Under **Analytics → Quick Apply**, applications received counts submissions in the selected period, including later withdrawals. Rates use tracked sessions from deployment forward. Each session counts once per job in the period. Conversion measures an on-site job view followed by submission. Completion measures a form open followed by submission. Both events must occur during the selected period in the same session. Incomplete starts can include device changes and applications finished outside the period. Off-site applications are excluded. A dash indicates no eligible views or starts.
 
 ## Employer applicant management
+
+Open **Candidate record** from Applicants, Recruiting pipeline or Candidate shortlists to see job-specific actions, documents, consent and history. See [Candidate recruiting record](docs/candidate-profiles.md#candidate-recruiting-record) for visibility and company boundaries.
+
+Select [Activity timeline](docs/candidate-profiles.md#recruiting-activity-timeline) to filter recruiting events by type and sort them by date. Company conversations are labeled separately from job-specific events. The pipeline Activity dialog links directly to the timeline.
+
+Open [Team](docs/candidate-profiles.md#hiring-team-collaboration) on a position card to share notes, mention teammates, assign tasks and submit evaluations. Your assigned work appears in **Action center → Team tasks**.
+
+Run `php artisan migrate` and rebuild assets for the [guided recruiting workflow](docs/candidate-profiles.md#guided-recruiting-workflow). The record recommends a next step and displays recorded progress. Automatic stage updates are off until the owner enables them for a specific card.
 
 Run `php artisan migrate` and rebuild assets. Use **Applicants** at `/applicants` on the app host or **Manage applicants** on a listing. Filter by job, review status, assignment, pipeline membership or resume. Search compares authorized, decrypted snapshots in batches, using the submitted name and email without a plaintext index. Narrow the job filter for large inboxes.
 
@@ -867,7 +875,7 @@ The homepage uses checkbox menus with draft selections. Apply commits the choice
 
 Search terms match across job titles, summaries, descriptions, cities, state codes, categories and public employer names. Direct jobs also match required and preferred certifications, vehicle brands and specialties. Use the pay filter to find jobs with numeric pay or a minimum starting rate in the selected unit. Hourly and annual amounts are kept separate. URLs preserve search and filter choices, for example `/jobs?department=service,technicians&states=CA,CO`.
 
-ZIP codes and unambiguous cities use a 25-mile radius by default. Distance is straight-line between ZIP coordinates, using the mean ZIP position for a city. Nearest sorts by distance within each listing section before pagination. Jobs with a matching city and no ZIP follow the measured results. Choose Exact for the entered ZIP or city. Add a state to disambiguate cities. State searches include eligible remote jobs. The board rechecks visibility before recording a click and redirecting to the employer or provider.
+ZIP codes and unambiguous cities use a 25-mile radius by default. Choose **Any distance** (`radius=any`) to see jobs nationwide while keeping mileage and Nearest sorting for recognized origins. Explicit state and other filters still apply. Alerts created from this search retain the same distance choice. Distance is straight-line between ZIP coordinates, using the mean ZIP position for a city. Nearest sorts by distance within each listing section before pagination. Jobs with a matching city and no ZIP follow the measured results. Choose Exact for the entered ZIP or city. Add a state to disambiguate cities. State searches include eligible remote jobs. The board rechecks visibility before recording a click and redirecting to the employer or provider.
 
 ### Advanced job filters
 

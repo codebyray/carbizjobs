@@ -137,12 +137,65 @@ Roles apply per company. They never grant platform permissions, company editing,
 - Notes default to **Private**. Only the author can read a private note, including notes created before hiring teams. Choose **Team** to share a note with current and future members. Both kinds are encrypted. Team activity records who changed a stage, wrote a team note, assigned a recruiter or changed a follow-up.
 - The company selector in **Analytics → Recruiting** includes shared companies. **Listing performance** continues to show only owned listings.
 
+## Candidate recruiting record
+
+Choose **Candidate record** on an applicant, a pipeline card or a saved candidate. Opening a record leaves the review status, pipeline stage and assignments unchanged. Use **Mark reviewed** when you are ready to notify the applicant.
+
+- **Applicants** opens the submitted application and its resume, including cases where there is no public profile. The owner can see other positions at the same company. Interview and offer history stays with the selected job.
+- **Recruiting pipeline** opens the selected position and its assignment and follow-up details. For owners, an existing application and a sourced card for the same person and position appear together even before linking them. Use **Open application** to manage the link. Team access to a numbered card alone never reveals the application, resume or contact details.
+- **Candidate shortlists** opens a private overview. Choose a position to see that job's record. Only the person who saved the candidate sees their list names and private note.
+- **Contact & consent** distinguishes application updates from ongoing contact. Acceptance lets the sending employer account discuss other openings at the same company. A different company needs separate permission. A Quick Apply submission alone does not start a private conversation.
+
+The record reuses current access checks. Losing access to a source also removes access through its record link. No additional copies of candidate documents or private messages are created.
+
+## Guided recruiting workflow
+
+Open **Candidate record** from the Action Center, Applicants, Recruiting pipeline or Candidate shortlists. The recommended next step reflects what you can do now. When the candidate needs to reply or pick a time, the record explains what you are waiting for. Progress shows recorded pipeline stages or, before linking a card, application milestones. A skipped step stays unmarked.
+
+### Automatic stage updates
+
+On an open card, the owner can turn on **Automatic stage updates** from the record. Confirm the change to apply it to this card only. It starts off, does not replay past events and can be disabled without changing the current stage.
+
+| Future event | Stage |
+| --- | --- |
+| A Quick Apply update, information request or interview invitation is sent | Contacted |
+| The applicant expresses interest in an interview | Interested |
+| The candidate confirms an interview time | Interviewing |
+| The owner sends a job offer | Offer extended |
+
+Quick Apply events require a linked application. An interview or offer from an accepted contact applies to the specific position. Accepting a company introduction does not establish interest in a particular job.
+
+Updates only move open cards forward. A manual change remains possible. Cancellations, declines and expired invitations do not move the card backward. The team sees the stage and an **Automatic stage update** in Activity. Moving a stage does not send an extra message or grant access to private information. Completing a hire or sending a rejection still requires an explicit decision.
+
+## Recruiting activity timeline
+
+Open a **Candidate record → Activity timeline** or choose **Full activity timeline** from a pipeline card’s Activity dialog. The overview still holds actions and documents. The timeline starts with the newest event. Choose an activity type and sort order, then select **Filter**. Each page shows up to 20 events. **Reset** returns to the latest activity.
+
+- A position shows Quick Apply milestones, application updates and replies, interview changes, submitted scorecards, offers and decisions for that candidate and job. Pipeline changes include assignments, follow-ups and automatic stage changes.
+- Contact requests and messages belong to the company conversation. The same conversation can appear on multiple positions at that company. A shortlist shows when you saved the candidate and your company conversations. Open a position to see its hiring history.
+- Opening the timeline leaves messages unread. Follow the event links to read the conversation, application, feedback or offer. The timeline omits private message bodies, offer terms, scorecard drafts and meeting locations.
+- Team members see shared card activity, team notes and their own private notes. An assigned recruiter sees submission and review milestones only while the application is shared with them. The owner’s communications, interview history and offers stay private. A candidate’s application timeline never includes internal activity.
+- Interview times use the interview’s time zone. Older interviews without scheduling events show the creation date and current status. After a final decision, shared Quick Apply scheduling events remain available to eligible participants without links to closed appointments.
+
+## Hiring team collaboration
+
+Open **Hiring → Recruiting pipeline → Team** on a candidate’s position card. The same tab appears on the linked candidate record. To collaborate on a new applicant, first add them to the pipeline from **Applicants**. Each position has its own tasks, team notes and evaluations.
+
+Owners and recruiters with edit access can contribute. Viewers can read the shared history. For Quick Apply cards without a shared profile, access stays with the owner and assigned recruiter. Sharing a task or note never grants access to an application, resume, private conversation, interview or offer.
+
+- **Team notes** are shared with current and future readers of the card. Select teammates under **Mention teammates** to notify them. Typing a name by itself does not notify anyone. Use the pipeline Activity dialog for a private note.
+- **Team tasks** have an assignee and a due date in Eastern time. The owner or a recruiter can assign work to themselves or another eligible editor. Open **Action center → Team tasks** to see your assignments. The assignee, task creator or company owner can complete a task. Only the creator and owner can reassign or cancel it while they have edit access. Removing a recruiter, changing them to a viewer or replacing them on an application-only card returns their open tasks to the owner.
+- **Evaluations** record a recommendation and job-related evidence. Each person’s latest evaluation appears on the Team tab. Earlier submissions remain in **Activity timeline → Evaluations**. Evaluations are separate from interview scorecards. They never change a stage, make a hiring decision or notify the candidate.
+- A closed card still allows team notes and management of outstanding tasks. New tasks and evaluations require an open card. Removing a pipeline card deletes its collaboration history.
+
+Task titles, notes and evaluation text are encrypted at rest. Keep private information out of shared text. Mentions and task assignments use hiring team notification preferences. Alerts omit candidate names and shared text. Delivery and opening a notice both recheck access.
+
 ## Recruiting pipeline
 
 Open **Hiring → Recruiting pipeline** at `/pipeline` on the app host. Verified employers need `jobs.own.view` and `applications.own.view` to read their own and shared records. Changes also require `applications.own.update`.
 
 - Choose **Add to pipeline** from a shortlist or a pending or accepted sent request, then select a live job at an approved company. The same person can be considered once per position, with separate notes and history. Removing a shortlist save or closing a listing leaves the existing pipeline intact.
-- Move a card by dragging it or choosing a stage. The seven stages are Shortlisted, Contacted, Interested, Interviewing, Offer extended, Hired and Rejected. They are manual employer records. Changes never send messages, grant contact access or update the candidate’s application tracker.
+- Move a card by dragging it or choosing a stage. The seven stages are Shortlisted, Contacted, Interested, Interviewing, Offer extended, Hired and Rejected. They are employer records with optional forward updates. Changes never send messages, grant contact access or update the candidate’s application tracker.
 - Filter by company, position and stage, or search visible profile fields. The board shows the ten most recently updated entries per stage. **View all** opens the filtered list, which shows 20 entries per page.
 - Select **Activity** for encrypted notes, assignments and stage history. A link to messages appears only for an accessible conversation at that company. Removing an entry permanently deletes its notes and history for that position.
 - A hidden profile, suspended account or loss of company approval prevents access. Deleting a profile or position deletes its entries and activity. An outdated edit requires a refresh before retrying.
@@ -159,10 +212,10 @@ For a profile added to the pipeline, choose **Schedule interview** on the card o
 
 1. Choose video, phone or in person, a duration of 15 to 120 minutes and up to three start times within the next year. The candidate sees the company and position even for a confidential listing. Use an existing HTTPS meeting link for video. The candidate sees the host before confirmation and the full link afterward.
 2. Choose a US time zone, including supported territories. The browser suggests a zone and shows the viewer’s local equivalent on the details page. Times are stored in UTC. Skipped and repeated daylight saving times are rejected.
-3. Candidates can choose a time, decline, or ask for other times. Use Messages to discuss availability. Proposed times do not reserve a slot. Confirmation checks the owner, candidate and any approved interviewer for conflicting Car Business Jobs appointments.
+3. Candidates can choose a time, decline, or ask for other times. Use Messages to discuss availability. Proposed times do not reserve a slot. Confirmation checks the owner, candidate and any approved interviewer for conflicting Car Business Jobs appointments and busy times on [connected calendars](interview-calendars.md).
 4. Either person can cancel before the start. The employer can offer replacement times and the candidate can request them. The current booking remains in place until a replacement is confirmed or the meeting is cancelled. A new meeting type, location or duration requires a new invitation. Only one active invitation or appointment is allowed for the same candidate and position across the pipeline and Quick Apply.
    After cancellation, open **Interviews → History** and select the interview. The candidate can choose **Request reschedule** once, and the employer can choose **Reschedule interview** without waiting for a request. The new invitation keeps the same round. The old appointment stays cancelled.
-5. Use **Calendar (.ics)** to download a confirmed upcoming appointment. The file contains private meeting details. After rescheduling, update the calendar event or download it again. Remove cancelled events manually. External calendar sync and meeting creation are outside this workflow.
+5. Use **Calendar (.ics)** to download a confirmed upcoming appointment. The file contains private meeting details. After rescheduling, update the calendar event or download it again. Remove cancelled events manually. Calendar connections are read-only. Calendar downloads remain snapshots.
 
 Choose an additional interviewer from the company’s accepted recruiters when scheduling or editing a round. The candidate can approve or decline the person independently of the time. Once approved and confirmed, the recruiter sees the job title, round, meeting time and instructions through **Interviews**. The assignment grants no access to application materials, messages, preparation notes, attendance or calendar downloads. The candidate can withdraw approval before the interview starts. Replacing the recruiter requires new approval.
 

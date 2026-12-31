@@ -14,7 +14,7 @@ final class InterviewScheduling
 
     // Freeze only the times the owner offered. A later edit can narrow an invitation,
     // but never grant access to a newly added day or a rolling calendar.
-    public static function invite(Interview $meeting, User $owner): void
+    public static function invite(Interview $meeting, User $owner, ExternalAvailability $calendars, array $hosts): void
     {
         $settings = InterviewAvailability::find($owner->id);
         if (! $settings?->enabled) {
@@ -41,6 +41,7 @@ final class InterviewScheduling
         }
 
         $slots = self::openings($meeting, $owner, $settings, $slots);
+        $slots = $calendars->filter($hosts, $slots, $meeting->duration);
         if (! $slots) {
             throw ValidationException::withMessages(['mode' => 'No openings fit this interview in the next 14 days. Adjust availability or propose specific times.']);
         }

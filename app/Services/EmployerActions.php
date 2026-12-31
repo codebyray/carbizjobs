@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ApplicationSubmission;
 use App\Models\JobOffer;
 use App\Models\PipelineEntry;
+use App\Models\RecruitingTask;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -17,7 +18,7 @@ final class EmployerActions
 
     public const FILTERS = [
         'review' => 'Review', 'response' => 'Respond', 'follow' => 'Follow-ups',
-        'schedule' => 'Scheduling', 'decision' => 'Decisions',
+        'schedule' => 'Scheduling', 'decision' => 'Decisions', 'task' => 'Team tasks',
     ];
 
     public static function allowed(User $user): bool
@@ -92,6 +93,16 @@ final class EmployerActions
                 ]);
             });
 
+        RecruitingTask::where('assignee_id', $viewer->id)->where('status', 'open')
+            ->whereHas('card', fn ($q) => $q->forTeam($viewer, true))
+            ->orderBy('id')->get(['id', 'pipeline_entry_id', 'due_on'])->each(function ($task) use ($tasks) {
+                $tasks->push([
+                    'id' => $task->pipeline_entry_id, 'task_id' => $task->id, 'kind' => 'task', 'label' => 'View task',
+                    'due' => $task->due_on->shiftTimezone(PipelineEntry::TIMEZONE)->endOfDay(),
+                    'target' => ['employer.pipeline.record', ['id' => $task->pipeline_entry_id, 'tab' => 'team']],
+                ]);
+            });
+
         $counts = $tasks->countBy('kind');
         $total = $tasks->count();
         $filtered = $kind ? $tasks->where('kind', $kind) : $tasks;
@@ -162,17 +173,22 @@ final class EmployerActions
             return collect();
         }
 
-        $follow = $items->where('kind', 'follow');
+        $follow = $items->whereIn('kind', ['follow', 'task']);
+        $titles = RecruitingTask::whereKey($items->pluck('task_id')->filter()->all())
+            ->where('assignee_id', $viewer->id)->where('status', 'open')->get(['id', 'title'])->keyBy('id');
         $entries = ApplicationSubmission::readableByEmployer($viewer)
-            ->whereKey($items->where('kind', '!=', 'follow')->pluck('id')->all())
+            ->whereKey($items->whereNotIn('kind', ['follow', 'task'])->pluck('id')->all())
             ->get(['id', 'applicant', 'job_title', 'company_name'])->keyBy('id');
         $cards = PipelineEntry::forTeam($viewer, true)->whereKey($follow->pluck('id')->all())
             ->with(['profile:id,display_name', 'listing:id,title', 'company:id,name',
                 'submission' => fn ($q) => $q->readableByEmployer($viewer)->select('id', 'applicant')])
             ->get()->keyBy('id');
 
-        return $items->map(function ($item) use ($entries, $cards) {
-            $follow = $item['kind'] === 'follow';
+        return $items->map(function ($item) use ($entries, $cards, $titles) {
+            $follow = in_array($item['kind'], ['follow', 'task'], true);
+            if ($item['kind'] === 'task') {
+                $item['task'] = $titles->get($item['task_id'])?->title;
+            }
             $record = ($follow ? $cards : $entries)->get($item['id']);
             if (! $record) {
                 return null;

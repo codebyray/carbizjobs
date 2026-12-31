@@ -6,6 +6,7 @@ use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\JobSource;
 use App\Support\JobIdentity;
+use App\Support\JobLocation;
 use Illuminate\Support\Facades\Crypt;
 
 final class LiveJobSearch
@@ -17,6 +18,12 @@ final class LiveJobSearch
         $config = config('job-feeds')[$source->slug];
         $policy = $source->policy();
         $limit = $policy->values['batch_limit'];
+        if ($radius === JobLocation::ANY) {
+            if ((new JobLocation($location, $radius))->unlimited()) {
+                $location = '';
+            }
+            $radius = null;
+        }
         $config['url'] .= (str_contains($config['url'], '?') ? '&' : '?').http_build_query([
             'country' => 'US', 'q' => $keywords, 'location' => $location, 'radius' => $radius, 'limit' => $limit,
         ]);

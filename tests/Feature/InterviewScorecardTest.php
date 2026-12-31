@@ -50,6 +50,17 @@ beforeEach(function () {
         ]);
 });
 
+test('recruiting timeline links submitted scorecards and excludes drafts and private feedback', function () {
+    ($this->record)()->assertRedirect();
+    $url = route('employer.applicants.record', $this->application).'?tab=activity';
+    $this->actingAs($this->recruiter)->putJson($this->url, ['action' => 'draft'] + $this->feedback)->assertRedirect();
+    $this->actingAs($this->owner)->get($url)->assertOk()->assertSee('Attendance recorded · Completed')
+        ->assertDontSee('Scorecard submitted')->assertDontSee('Owner preparation');
+    $this->actingAs($this->recruiter)->putJson($this->url, ['revision' => 1] + $this->feedback)->assertRedirect();
+    $this->actingAs($this->owner)->get($url.'&type=feedback')->assertOk()->assertSee('Scorecard submitted')
+        ->assertSee($this->url)->assertDontSee('Accurate voltage checks')->assertDontSee('Attendance recorded');
+});
+
 test('only completed appointments can be scored and submitted cards lock attendance', function () {
     foreach ([null, 'no_show', 'cancelled'] as $outcome) {
         if ($outcome) {

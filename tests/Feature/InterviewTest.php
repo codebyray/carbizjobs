@@ -2,6 +2,7 @@
 
 use App\Enums\HiringStage;
 use App\Jobs\DeliverNotice;
+use App\Models\CalendarConnection;
 use App\Models\CandidateProfile;
 use App\Models\ContactRequest;
 use App\Models\Employer;
@@ -15,7 +16,9 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\JobTaxonomySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2027-01-04 14:00:00', 'UTC'));
@@ -50,6 +53,59 @@ beforeEach(function () {
         $response->assertRedirect($this->url);
     };
     $this->respond = fn ($person, $action, $revision, $extra = []) => $this->actingAs($person)->patchJson($this->url, compact('action', 'revision') + $extra);
+});
+
+test('a pipeline invitation checks manual calendar conflicts and rescheduling retains the old time', function () {
+    config(['services.calendars.google' => ['client_id' => 'id', 'client_secret' => 'secret']]);
+    CalendarConnection::forceCreate([
+        'user_id' => $this->owner->id, 'provider' => 'google', 'access_token' => 'test-google',
+        'refresh_token' => 'refresh', 'expires_at' => now()->addHour(),
+    ]);
+    $busy = ['calendars' => ['primary' => ['busy' => [['start' => '2027-01-06T15:30:00Z', 'end' => '2027-01-06T16:00:00Z']]]]];
+    Http::fake(['https://www.googleapis.com/*' => Http::response($busy)]);
+    $this->actingAs($this->owner)->postJson($this->schedule, $this->data)->assertJsonValidationErrors('calendar');
+    expect(Interview::count())->toBe(0);
+    $this->data['slots'] = ['2027-01-06T09:00'];
+    ($this->invite)();
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    ($this->respond)($this->owner, 'offer', 2, ['slots' => ['2027-01-06T08:00']])->assertJsonValidationErrors('calendar');
+    expect($this->meeting->refresh()->starts_at->toDateTimeString())->toBe('2027-01-06 16:00:00');
+});
+
+test('recruiting timeline keeps conversation metadata company scoped and interview changes job scoped', function () {
+    ($this->invite)();
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    ($this->respond)($this->owner, 'cancel', 2)->assertRedirect();
+    $this->actingAs($this->candidate)->postJson(route('messages.show', $this->contact), [
+        'body' => 'Private message text', 'client_id' => (string) Str::uuid(),
+    ])->assertCreated();
+    $this->actingAs($this->owner);
+    $url = route('employer.pipeline.record', $this->card).'?tab=activity';
+    $this->get($url)->assertOk()->assertSee('Contact request accepted')->assertSee('Message received')
+        ->assertSeeInOrder(['Interview cancelled', 'Interview confirmed', 'Interview times offered'])
+        ->assertSee('8:00 AM MST')->assertDontSee('Private message text')->assertDontSee($this->data['location']);
+    expect($this->contact->messages()->sole()->read_at)->toBeNull();
+    $other = ($this->position)($this->company, $this->profile);
+    $activity = fn (string $page) => $this->get($page)->assertOk()->viewData('timeline')['events']->getCollection();
+    $events = $activity(route('employer.pipeline.record', $other).'?tab=activity');
+    expect($events->pluck('title'))->toContain('Message received')->not->toContain('Interview confirmed')
+        ->and($events->pluck('note'))->not->toContain('Private internal note');
+    $different = ($this->position)(Employer::factory()->active()->for($this->owner)->create(), $this->profile);
+    expect($activity(route('employer.pipeline.record', $different).'?tab=activity'))->toBeEmpty();
+    $this->contact->forceFill(['status' => 'blocked'])->save();
+    expect($activity($url)->pluck('title'))->toContain('Contact request closed')
+        ->not->toContain('Contact request blocked', 'Message received', 'Interview confirmed');
+});
+
+test('guided workflow checks the exact sourced position before advancing on confirmation', function () {
+    $other = ($this->position)($this->company, $this->profile);
+    $other->forceFill(['auto_advance' => true])->save();
+    $this->card->forceFill(['auto_advance' => true])->save();
+    ($this->invite)();
+    expect($this->card->refresh()->stage)->toBe(HiringStage::Interested);
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    expect($this->card->refresh()->stage)->toBe(HiringStage::Interviewing)
+        ->and($other->refresh()->stage)->toBe(HiringStage::Interested);
 });
 
 test('a pipeline invitation supports self scheduling and a return to specific times', function () {

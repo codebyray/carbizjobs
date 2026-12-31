@@ -113,6 +113,9 @@ final class ApplicationMessenger
                     $entry->invited_at = now();
                 }
                 $entry->saveOrFail();
+                if ($kind !== ApplicationTemplate::Rejection) {
+                    PipelineProgress::contacted($entry);
+                }
                 $message = $entry->communications()->forceCreate([
                     'kind' => $kind, 'body' => $data['messages'][$entry->id],
                     'next_steps' => $data['next_steps'] ?? null, 'expected_response_on' => $data['expected_response_on'] ?? null,

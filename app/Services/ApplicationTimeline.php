@@ -7,27 +7,11 @@ use App\Models\ApplicationSubmission;
 use App\Models\Interview;
 use App\Models\JobOffer;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 final class ApplicationTimeline
 {
-    // Only calls from the shared scheduling workflow belong here. Internal edits never create events.
-    public static function recordInterview(Interview $meeting, string $action): void
-    {
-        if (! $meeting->application_submission_id) {
-            return;
-        }
-
-        DB::table('application_interview_events')->insert([
-            'interview_id' => $meeting->id, 'revision' => $meeting->revision,
-            'action' => $action, 'starts_at' => $action === 'confirm' ? $meeting->starts_at : null,
-            'created_at' => now(),
-        ]);
-    }
-
     public function forCandidate(ApplicationSubmission $entry, User $viewer, ?JobOffer $offer): Collection
     {
         abort_unless($entry->user_id === $viewer->id, 404);
@@ -96,15 +80,7 @@ final class ApplicationTimeline
         $meetings = Interview::visibleTo($viewer)->where('application_submission_id', $entry->id)
             ->orderBy('id')->get(['id', 'round_type', 'round_number', 'created_at', 'timezone', 'starts_at', 'status', 'active_until', 'slots']);
 
-        // A final decision closes interview access. Retain only the scheduling events shared before it.
-        $history = DB::table('application_interview_events as events')
-            ->join('interviews', 'interviews.id', '=', 'events.interview_id')
-            ->where('interviews.application_submission_id', $entry->id)->where('interviews.job_listing_id', $entry->job_listing_id)
-            ->whereNull('interviews.contact_request_id')
-            ->when($entry->rejected_at, fn ($q) => $q->where('events.created_at', '<=', $entry->rejected_at),
-                fn ($q) => $q->whereIn('events.interview_id', $meetings->modelKeys()))
-            ->orderBy('events.id')->get(['events.*', 'interviews.round_number', 'interviews.timezone']);
-
+        $history = InterviewHistory::events($meetings, $entry);
         $recorded = $history->where('action', 'propose')->keyBy('interview_id');
         foreach ($meetings as $meeting) {
             if (! $recorded->has($meeting->id)) {
@@ -114,22 +90,9 @@ final class ApplicationTimeline
             }
         }
 
-        $confirmed = [];
         foreach ($history as $change) {
-            [$title, $source] = match ($change->action) {
-                'propose' => ['Interview times offered', 'Employer'],
-                'offer' => ['New interview times offered', 'Employer'],
-                'confirm' => [isset($confirmed[$change->interview_id]) ? 'Interview rescheduled' : 'Interview confirmed', 'You'],
-                'request' => ['New interview times requested', 'You'],
-                'decline' => ['Interview declined', 'You'],
-                'cancel' => ['Interview cancelled', 'Interview'],
-            };
-            $details = 'Round '.$change->round_number;
-            if ($change->starts_at) {
-                $confirmed[$change->interview_id] = true;
-                $details .= ' · '.CarbonImmutable::parse($change->starts_at)->setTimezone($change->timezone)->format('M j, Y · g:i A T');
-            }
-            $events->push($this->event(CarbonImmutable::parse($change->created_at), $title, 'calendar-days', $source, $details));
+            $events->push($this->event($change->at, $change->title, 'calendar-days',
+                $change->source === 'Candidate' ? 'You' : $change->source, $change->details));
         }
     }
 

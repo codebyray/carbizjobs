@@ -11,6 +11,10 @@ final class JobLocation
 {
     public const DISTANCES = [0, 5, 10, 25, 50, 100];
 
+    public const ANY = 'any';
+
+    public const JOB_DISTANCES = [...self::DISTANCES, self::ANY];
+
     public const DEFAULT_MILES = '25';
 
     private const EARTH_MILES = 3958.8;
@@ -33,11 +37,25 @@ final class JobLocation
 
     private ?array $market = null;
 
-    private int $miles;
+    private ?int $miles = null;
 
     public string $summary = '';
 
     public ?string $hint = null;
+
+    public static function jobRadius(string $radius): string
+    {
+        return in_array($radius, array_map('strval', self::JOB_DISTANCES), true) ? $radius : self::DEFAULT_MILES;
+    }
+
+    public static function radiusLabel(int|string $miles, string $exact = 'Exact'): string
+    {
+        return match ((string) $miles) {
+            self::ANY => 'Any distance',
+            '0' => $exact,
+            default => $miles.' miles',
+        };
+    }
 
     public function __construct(string $input, string $radius)
     {
@@ -46,7 +64,7 @@ final class JobLocation
             return;
         }
 
-        $this->miles = in_array($radius, array_map('strval', self::DISTANCES), true) ? (int) $radius : (int) self::DEFAULT_MILES;
+        $this->miles = $radius === self::ANY ? null : (int) self::jobRadius($radius);
         $this->summary = 'in '.$input;
         if (preg_match('/^\d{5}$/', $input)) {
             $this->zip = $input;
@@ -69,8 +87,12 @@ final class JobLocation
         }
 
         $this->places = clone $places;
-        if (! $this->miles) {
+        if ($this->miles === 0) {
             return;
+        }
+
+        if ($this->unlimited()) {
+            $this->summary = 'Any distance from '.$input;
         }
 
         // Never average two cities with the same name across state lines.
@@ -79,6 +101,11 @@ final class JobLocation
             ->groupBy('state_code')->limit(2)->get();
 
         if ($centers->count() !== 1) {
+            if ($this->unlimited()) {
+                $this->hint = 'Showing jobs at any distance. Enter a ZIP code or city and state to see mileage.';
+
+                return;
+            }
             $this->hint = $centers->isEmpty()
                 ? 'Showing exact matches only. Try a nearby ZIP code to search by distance.'
                 : 'This city is in more than one state. Add a state or ZIP code to search nearby.';
@@ -92,12 +119,23 @@ final class JobLocation
         // A city-only opening can match a ZIP's city without inventing a distance.
         $this->city ??= mb_strtolower($center->primary_city);
         $this->nearby = $this->nearbyZips($center->lat, $center->lng);
-        $this->summary = "within {$this->miles} miles of {$input}";
+        if (! $this->unlimited()) {
+            $this->summary = "within {$this->miles} miles of {$input}";
+        }
+    }
+
+    // State-only searches are eligibility filters. City and ZIP inputs can be distance origins only.
+    public function unlimited(): bool
+    {
+        return $this->miles === null && $this->places !== null;
     }
 
     /** Return only directory values, including for exact ZIP and alias searches. */
     public function market(): ?array
     {
+        if ($this->unlimited()) {
+            return null;
+        }
         if ($this->market || ! $this->places) {
             return $this->market;
         }
@@ -139,6 +177,9 @@ final class JobLocation
 
     public function apply(Builder $jobs): void
     {
+        if ($this->unlimited()) {
+            return;
+        }
         if ($this->nearby) {
             // Filter using ZIP indexes before adding distances to the results.
             $codes = DB::query()->fromSub($this->nearby, 'nearby')->select('code')
@@ -236,17 +277,22 @@ final class JobLocation
 
     private function nearbyZips(float $lat, float $lng): Builder
     {
-        // Limit the scan by bounding box, then calculate great-circle miles before pagination.
-        $angle = $this->miles / self::EARTH_MILES;
-        $delta = rad2deg($angle);
         $cosLat = cos(deg2rad($lat));
-        $width = rad2deg(asin(sin($angle) / $cosLat));
 
         $this->distances = ZipCode::select('code')->selectRaw(
             '? * ASIN(SQRT(POWER(SIN(RADIANS(latitude - ?) / 2), 2)
                 + ? * COS(RADIANS(latitude)) * POWER(SIN(RADIANS(longitude - ?) / 2), 2))) AS distance_miles',
             [2 * self::EARTH_MILES, $lat, $cosLat, $lng]
         );
+
+        if ($this->unlimited()) {
+            return clone $this->distances;
+        }
+
+        // Limit the ZIP scan by bounding box for finite searches.
+        $angle = $this->miles / self::EARTH_MILES;
+        $delta = rad2deg($angle);
+        $width = rad2deg(asin(sin($angle) / $cosLat));
 
         return (clone $this->distances)->whereBetween('latitude', [$lat - $delta, $lat + $delta])
             ->whereBetween('longitude', [$lng - $width, $lng + $width]);

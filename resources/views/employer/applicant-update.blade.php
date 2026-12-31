@@ -51,7 +51,7 @@
             <p>Open the interview to change times or cancel before sending a final decision.</p>
         @else
             <a class="em-btn primary" href="{{ route('employer.applicants.compose', ['applications' => [$entry->id]]) }}">
-                <flux:icon.envelope class="size-4"/> {{ $entry->invited_at && ! $entry->latestInterview?->canRecord() ? 'Send decision' : 'Message candidate' }}
+                <flux:icon.envelope class="size-4"/> {{ ($entry->communications->first()?->awaitingAnswer() || ($entry->invited_at && !$entry->latestInterview?->canRecord())) ? 'Send decision' : 'Message candidate' }}
             </a>
             <p>Updates appear on the candidate’s application. Pipeline stages and notes stay private.</p>
         @endif

@@ -75,7 +75,7 @@ enum NoticeTopic: string
             self::InterviewDay => 'Interview reminders · 24 hours before',
             self::InterviewHour => 'Interview reminders · 1 hour before',
             self::InterviewResponse => 'Unanswered interview invitations',
-            self::HiringTeam => 'Hiring team invitations and assignments',
+            self::HiringTeam => 'Hiring team invitations, mentions and assignments',
             self::ApplicantReminder => 'Overdue Quick Apply reviews and responses',
             self::RecruitingEscalation => 'Recruiter delays at companies I own',
             self::RecruitingDigest => 'Weekly outstanding applications',

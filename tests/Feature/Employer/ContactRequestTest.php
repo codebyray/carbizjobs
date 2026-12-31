@@ -37,6 +37,36 @@ beforeEach(function () {
     $this->remote = ['workplace' => 'remote', 'city' => null, 'state_code' => null, 'zip_code' => null];
 });
 
+test('candidate records distinguish contact consent by company and protect private shortlists', function () {
+    $first = ($this->send)();
+    $this->actingAs($this->candidate)->get($this->incoming)->assertSee('other jobs at Oakland Motors');
+    ($this->decide)($first, 'accept')->assertSessionHasNoErrors();
+    $this->actingAs($this->employer);
+    $saved = $this->employer->savedCandidates()->create(['candidate_profile_id' => $this->profile->id]);
+    $saved->forceFill(['note' => 'Private shortlist note'])->save();
+    $second = Employer::factory()->active()->for($this->employer)->create(['name' => 'Northline Motors']);
+    foreach ([$this->company, $this->company, $second] as $i => $company) {
+        $job = JobListing::factory()->for($company)->published()->create(['title' => 'Technician '.$i] + $this->remote);
+        $card = PipelineEntry::forceCreate([
+            'job_listing_id' => $job->id, 'employer_id' => $company->id, 'user_id' => $this->employer->id,
+            'candidate_profile_id' => $this->profile->id, 'stage' => 'interviewing',
+        ]);
+        $urls[] = route('employer.pipeline.record', $card);
+    }
+    $record = route('employer.shortlists.record', $saved);
+    $this->get(route('employer.shortlists.index'))->assertOk()->assertSee($record);
+    $this->get($record)->assertOk()->assertSee('Private shortlist note')->assertSee($urls[0])->assertSee($urls[1])->assertSee($urls[2])
+        ->assertSee('Open conversation');
+    $this->get($urls[0])->assertOk()->assertSee($urls[1])->assertDontSee($urls[2])->assertSee('Schedule interview')
+        ->assertSee(route('messages.show', $first->id))->assertDontSee('Private shortlist note');
+    $this->get($urls[2])->assertOk()->assertSee('Northline Motors')->assertSee('Request contact')
+        ->assertDontSee('Open conversation')->assertDontSee('Schedule interview')->assertDontSee($urls[0]);
+    $this->actingAs(User::factory()->create()->assignRole('employer'))->get($record)->assertNotFound();
+    $this->profile->forceFill(['visibility' => 'private'])->save();
+    $this->actingAs($this->employer)->get($record)->assertNotFound();
+    $this->get($urls[0])->assertNotFound();
+});
+
 test('contact requires explicit consent on a visible profile and current verified company approval', function () {
     $this->profile->forceFill(['accepts_contact' => false])->save();
     $this->postJson($this->store, $this->payload)->assertUnauthorized();

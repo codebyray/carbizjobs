@@ -16,6 +16,9 @@
     <div class="pipeline-job">
         <strong>{{ $card->listing->title }}</strong>
         <small>{{ $card->company->name }} · #{{ $card->job_listing_id }}</small>
+        @if ($card->auto_advance && $card->user_id === auth()->id() && !in_array($card->stage, \App\Models\PipelineEntry::CLOSED, true))
+            <small class="block">Automatic stage updates on</small>
+        @endif
         @if ($card->assignee)
             <small class="block truncate">Assigned to {{ $card->assigned_to === auth()->id() ? 'you' : $card->assignee->name }}</small>
         @endif
@@ -39,6 +42,12 @@
         <span class="em-badge draft">{{ $card->stage->label() }}</span>
     @endif
     <div class="pipeline-meta">
+        <a class="em-btn compact" href="{{ route('employer.pipeline.record', $card) }}">
+            <flux:icon.identification class="size-4"/> Candidate record
+        </a>
+        <a class="em-btn compact" href="{{ route('employer.pipeline.record', ['id' => $card->id, 'tab' => 'team']) }}">
+            <flux:icon.user-group class="size-4"/> Team
+        </a>
         @if ($card->follow_up_on)
             <button type="button" class="em-badge {{ $card->follow_up_on->toDateString() < now(\App\Models\PipelineEntry::TIMEZONE)->toDateString() ? 'rejected' : 'pending' }}" data-details="{{ route('employer.pipeline.show', $card) }}" aria-haspopup="dialog">
                 <flux:icon.calendar-days class="size-4"/> {{ $card->followUpLabel() }}

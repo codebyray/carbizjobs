@@ -331,7 +331,7 @@
     gap: 5px;
 }
 .candidate-search .portal-filter label { border-color: transparent }
-.candidate-search .portal-filter select { min-width: 0; border-color: transparent; border-left-color: #dbe5f0; border-radius: 0 }
+.candidate-search .portal-filter select { min-width: 148px; border-color: transparent; border-left-color: #dbe5f0; border-radius: 0 }
 .candidate-search .portal-filter label + label { border-radius: 0; border-left-color: #dbe5f0 }
 @media (min-width: 1200px) and (min-height: 800px) {
     .portal-review-body aside { position: sticky; top: 88px }
