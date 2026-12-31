@@ -22,6 +22,9 @@
             @csrf
             @if ($company->exists) @method('PUT') @endif
             <input name="posting" type="hidden" value="{{ (int) $posting }}">
+            @if ($posting && is_string($key = old('template', request()->query('template'))))
+                <input type="hidden" name="template" value="{{ $key }}">
+            @endif
             <x-employer.quality :quality="$quality" title="Profile completeness" live/>
             <section id="profile" class="em-card em-fields">
                 @if ($company->status->value === 'rejected')

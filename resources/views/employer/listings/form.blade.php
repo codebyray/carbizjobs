@@ -7,10 +7,20 @@
 <x-employer.layout :title="$title">
     <div class="em-editor" @if ($guided) x-data="postingGuide(@js($errors->any()), @js(['Job details', 'Location', 'Pay', 'Applications']))" @invalid.capture="revealInvalid($event)" @submit="submitStep($event)" @hashchange.window="followAnchor()" @endif>
         <a class="em-link" href="{{ route('dashboard') }}">← Job listings</a>
-        <div class="em-heading"><div>
-            <h1>{{ $title }}</h1>
-            <p>Free for {{ \App\Models\JobListing::termDays() }} days from publication. You’ll preview your listing before submitting it.</p>
-        </div></div>
+        <div class="em-heading">
+            <div>
+                <h1>{{ $title }}</h1>
+                <p>Free for {{ \App\Models\JobListing::termDays() }} days from publication. You’ll preview your listing before submitting it.</p>
+                @if ($templateName !== null)
+                    <p><strong>From {{ $templateName }}</strong> · Review the details before saving. Changes only apply to this job.</p>
+                @endif
+            </div>
+            @unless ($listing->exists)
+                <a class="em-btn" href="{{ route('employer.templates.index', ['company' => $selectedCompany ?: null]) }}">
+                    <flux:icon.document-text class="size-4"/> Browse templates
+                </a>
+            @endunless
+        </div>
         @if ($guided)
             <x-employer.setup-guide :step="2"/>
         @else
@@ -42,45 +52,9 @@
                             @endforeach
                         </select>
                     </label>
-                    <a class="em-link" href="{{ route('employer.companies.create', ['posting' => 1]) }}">+ Add another company</a>
+                    <a class="em-link" href="{{ route('employer.companies.create', ['posting' => 1, 'template' => $templateKey]) }}">+ Add another company</a>
                 @endif
-                <label class="em-check">
-                    <input type="checkbox" name="is_confidential" value="1" @checked(old('is_confidential', ! session()->hasOldInput() && $listing->is_confidential))>
-                    Hide company name and logo on the job board
-                </label>
-                <label>Job title<input name="title" maxlength="150" required placeholder="Automotive Technician" value="{{ old('title', $listing->title) }}"></label>
-                <div class="em-pair">
-                    <label>Job category
-                        <select name="job_category_id" required>
-                            <option value="">Select a category</option>
-                            @foreach ($departments as $department)
-                                <optgroup label="{{ $department->name }}">
-                                    @foreach ($department->categories as $category)
-                                        <option value="{{ $category->id }}" @selected(old('job_category_id', $listing->job_category_id) == $category->id)>{{ $category->name }}</option>
-                                    @endforeach
-                                </optgroup>
-                            @endforeach
-                        </select>
-                    </label>
-                    <label>Employment type
-                        <select name="employment_type_id" required>
-                            <option value="">Select a type</option>
-                            @foreach ($types as $type)
-                                <option value="{{ $type->id }}" @selected(old('employment_type_id', $listing->employment_type_id) == $type->id)>{{ $type->name }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                </div>
-                <label id="job-summary">Summary (optional)<textarea name="summary" rows="2" maxlength="500" placeholder="What makes this role a good opportunity?">{{ old('summary', $listing->summary) }}</textarea>
-                    <small x-text="wordHint('summary')"></small>
-                </label>
-                <label id="job-description">Description (optional)<textarea name="description" rows="6" maxlength="15000" placeholder="Responsibilities, schedule and qualifications">{{ old('description', $listing->description) }}</textarea>
-                    <small x-text="wordHint('description')"></small>
-                </label>
-                <label id="job-benefits">Benefits for this role (optional)
-                    <textarea name="benefits" rows="3" maxlength="1500" placeholder="Paid ASE training&#10;Tool allowance&#10;Health coverage">{{ old('benefits', $listing->benefits) }}</textarea>
-                    <small>List one benefit per line. Include only benefits available for this position.</small>
-                </label>
+                @include('employer.listings.role-fields')
             </section>
             <section id="location" class="em-card em-fields" x-data="{ workplace: @js(old('workplace', $listing->workplace->value)) }">
                 <h2>Location</h2>
@@ -94,9 +68,15 @@
                         <option value="remote">Remote</option>
                     </select>
                 </label>
-                <fieldset x-show="workplace !== 'remote'" :disabled="workplace === 'remote'">
+                <fieldset class="grid gap-4" x-show="workplace !== 'remote'" :disabled="workplace === 'remote'">
                     <x-employer.zip :model="$listing" required/>
+                    @unless ($listing->exists)
+                        <x-employer.additional-locations/>
+                    @endunless
                 </fieldset>
+                @if ($listing->location_group_id)
+                    <p class="text-sm">Changes only affect this listing. <span x-cloak x-show="workplace === 'remote'">Saving it as remote will remove it from the location group.</span></p>
+                @endif
                 <fieldset x-cloak x-show="workplace === 'remote'" :disabled="workplace !== 'remote'">
                     <legend class="em-label">Eligible states</legend>
                     <p>Leave all unchecked for nationwide remote jobs.</p>
@@ -159,7 +139,10 @@
                 @if ($guided)
                     <x-employer.setup-controls/>
                 @endif
-                <button @if ($guided) :hidden="!all && !last" @endif class="em-btn primary" type="submit">Save draft &amp; preview <flux:icon.arrow-right class="size-4"/></button>
+                <button @if ($guided) :hidden="!all && !last" @endif class="em-btn primary" type="submit">
+                    <span x-text="draftCount > 1 ? 'Save ' + draftCount + ' drafts &amp; preview' : 'Save draft &amp; preview'">Save draft &amp; preview</span>
+                    <flux:icon.arrow-right class="size-4"/>
+                </button>
                 <a class="em-link" href="{{ route('dashboard') }}">Cancel</a>
                 <a class="quality-back" href="#quality" @click="$refs.quality.open = true">Listing quality <b x-text="score + '%'">{{ $quality->score }}%</b> ↑</a>
             </div>

@@ -18,6 +18,7 @@ final class PlatformSignals
         'support:automate' => ['Support automations', 'Every 15 minutes', 35],
         'horizon:snapshot' => ['Horizon metrics', 'Every 5 minutes', 12],
         'jobs:alerts' => ['Job alerts', 'Every minute', 5],
+        'listings:maintain' => ['Listing maintenance', 'Hourly', 125],
         'notifications:remind' => ['Reminders', 'Hourly', 125],
         'onboarding:remind' => ['Getting started reminders', 'Daily', 26 * 60],
         'jobs:sync' => ['Partner imports', 'Every 6 hours', 735],

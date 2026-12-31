@@ -71,7 +71,7 @@ class DashboardController
                 ->orWhereLike('job_listings.city', "%$search%")
                 ->orWhereLike('employers.name', "%$search%")))
             ->when($filter, fn ($q) => $q->whereRaw($status.' = ?', [now(), $filter->value]))
-            ->select('job_listings.*')->with(['employer', 'promotions' => fn ($q) => $q->active()->with('order')])->withCount(['views', 'clicks', 'saves'])
+            ->select('job_listings.*')->with(['employer', 'promotions' => fn ($q) => $q->active()->with('order')])->withCount(['views', 'clicks', 'saves', 'locationListings'])
             ->when($request->user()->can('applications.own.view'), fn ($q) => $q->withCount([
                 'submissions' => fn ($entries) => $entries->receivedBy($request->user()),
             ]))

@@ -8,6 +8,7 @@ document.addEventListener('alpine:init', () => {
             const target = checks[key].words;
             return count + (count === 1 ? ' word' : ' words') + (count < target ? ' · Aim for at least ' + target : '');
         },
+        draftCount: 1,
         score: 0,
         nextTip: '',
         init() {
@@ -16,6 +17,7 @@ document.addEventListener('alpine:init', () => {
         updateQuality() {
             const fields = this.$root.elements;
             const value = name => fields.namedItem(name)?.value.trim() ?? '';
+            const additional = this.$root.querySelectorAll('[name="additional_zip_codes[]"]');
             const complete = (key, check) => {
                 if (check.words) {
                     this.words[key] = (value(key).match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu) ?? []).length;
@@ -27,7 +29,8 @@ document.addEventListener('alpine:init', () => {
                     case 'role':
                         return !!(value('title') && value('job_category_id') && value('employment_type_id'));
                     case 'location':
-                        return value('workplace') === 'remote' || /^\d{5}$/.test(value('zip_code'));
+                        return value('workplace') === 'remote' || (/^\d{5}$/.test(value('zip_code'))
+                            && Array.from(additional).every(input => /^\d{5}$/.test(input.value)));
                     case 'pay':
                         return !!value('pay_basis') && Math.max(Number(value('minimum')), Number(value('maximum'))) > 0;
                     case 'logo':
@@ -38,6 +41,7 @@ document.addEventListener('alpine:init', () => {
                 }
             };
 
+            this.draftCount = value('workplace') === 'remote' ? 1 : 1 + additional.length;
             let score = 0;
             let next;
             for (const [key, check] of Object.entries(checks)) {

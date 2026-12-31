@@ -142,6 +142,11 @@ class User extends Authenticatable implements MustVerifyEmail
             ->whereIn('topic', array_column(NoticeTopic::forUser($this, includeRequired: true), 'value'))->orderByDesc('id');
     }
 
+    public function jobTemplates(): HasMany
+    {
+        return $this->hasMany(JobTemplate::class);
+    }
+
     public function employers(): HasMany
     {
         return $this->hasMany(Employer::class);

@@ -22,14 +22,14 @@ class JobListingPolicy
 
     public function update(User $user, JobListing $listing): bool
     {
-        return $this->view($user, $listing) && $user->can('jobs.own.update')
+        return ! $listing->employer_feed_id && $this->view($user, $listing) && $user->can('jobs.own.update')
             && $listing->employer->acceptsListings()
             && ! in_array($listing->effectiveStatus(), [ListingStatus::Published, ListingStatus::Pending], true);
     }
 
     public function submit(User $user, JobListing $listing): bool
     {
-        return PlatformSetting::option('posting') && $this->view($user, $listing) && $user->can('jobs.own.submit')
+        return ! $listing->employer_feed_id && PlatformSetting::option('posting') && $this->view($user, $listing) && $user->can('jobs.own.submit')
             && $listing->status === ListingStatus::Draft && $listing->employer->acceptsListings();
     }
 

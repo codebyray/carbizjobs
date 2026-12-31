@@ -2,23 +2,24 @@
 
 namespace App\Http\Controllers\Employer;
 
+use App\Actions\ListingWorkflow;
 use App\Actions\StartPromotion;
 use App\Enums\EmployerStatus;
 use App\Enums\ListingStatus;
 use App\Enums\PromotionType;
+use App\Enums\Workplace;
 use App\Http\Requests\ListingRequest;
-use App\Models\Department;
-use App\Models\EmploymentType;
 use App\Models\JobListing;
+use App\Models\JobTemplate;
 use App\Models\ListingView;
 use App\Models\PlatformSetting;
 use App\Models\State;
-use App\Services\BoardNotices;
 use App\Services\CompanyEntitlements;
 use App\Services\ListingInsights;
-use App\Services\ReferralProgram;
+use App\Services\ListingLocations;
 use App\Support\EmployerOnboarding;
 use App\Support\EmployerQuality;
+use App\Support\JobTemplateLibrary;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,11 +31,13 @@ class ListingController
     public function create(Request $request): View|RedirectResponse
     {
         abort_unless(PlatformSetting::option('posting'), 403);
+        $key = $request->query('template');
+        $template = JobTemplateLibrary::resolve($request->user(), $key);
         if (! $request->user()->employers()->accepting()->exists()) {
-            return to_route('employer.companies.create', ['posting' => 1]);
+            return to_route('employer.companies.create', ['posting' => 1, 'template' => $key]);
         }
 
-        return $this->form($request, new JobListing);
+        return $this->form($request, new JobListing($template?->only(JobTemplate::FIELDS) ?? []), $key, $template?->name);
     }
 
     public function edit(Request $request, JobListing $listing): View
@@ -44,33 +47,39 @@ class ListingController
         return $this->form($request, $listing);
     }
 
-    private function form(Request $request, JobListing $listing): View
+    private function form(Request $request, JobListing $listing, ?string $key = null, ?string $templateName = null): View
     {
         return view('employer.listings.form', [
             'listing' => $listing,
             'guided' => EmployerOnboarding::available($request->user()),
             'companies' => $request->user()->employers()->accepting()->orderBy('name')->get(),
-            'departments' => Department::where('is_active', true)->orderBy('sort_order')
-                ->with(['categories' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')])->get(),
-            'types' => EmploymentType::where('is_active', true)->orderBy('sort_order')->get(),
+            ...JobTemplateLibrary::formOptions(),
+            'templateKey' => $key,
+            'templateName' => $templateName,
+            'ideas' => config('job-templates')[$key]['ideas'] ?? [],
             'states' => State::orderBy('name')->get(),
         ]);
     }
 
     public function save(ListingRequest $request, ?JobListing $listing = null): RedirectResponse
     {
-        $job = DB::transaction(function () use ($request, $listing) {
+        $additional = $request->validated('additional_zip_codes', []);
+        $job = DB::transaction(function () use ($request, $listing, $additional) {
             $company = $request->user()->employers()->accepting()->lockForUpdate()
                 ->findOrFail($request->validated('employer_id'));
 
             if ($listing) {
                 $job = $company->jobListings()->lockForUpdate()->findOrFail($listing->id);
                 Gate::authorize('update', $job);
+            } elseif ($additional) {
+                return ListingLocations::create($company, $request->listingData(), $additional);
             } else {
                 $job = $company->jobListings()->make();
             }
 
-            $job->fill($request->listingData())->forceFill([
+            $job->fill($request->listingData());
+            ListingLocations::checkEdit($company, $job);
+            $job->forceFill([
                 'status' => ListingStatus::Draft,
                 'published_at' => null, 'expires_at' => null, 'submitted_at' => null,
                 'reviewed_by' => null, 'reviewed_at' => null, 'review_notes' => null,
@@ -79,7 +88,30 @@ class ListingController
             return $job;
         });
 
-        return to_route('employer.listings.show', $job)->with('notice', 'Draft saved. Review your listing before submitting it.');
+        return to_route('employer.listings.show', $job)->with('notice', $additional
+            ? (count($additional) + 1).' location drafts created. Review each before submitting.'
+            : 'Draft saved. Review your listing before submitting it.');
+    }
+
+    public function addLocations(Request $request, JobListing $listing): RedirectResponse
+    {
+        Gate::authorize('duplicate', $listing);
+        $input = $request->validate(ListingLocations::rules(required: true), [], ['additional_zip_codes.*' => 'additional ZIP code']);
+
+        $first = DB::transaction(function () use ($listing, $request, $input) {
+            $company = $request->user()->employers()->accepting()->lockForUpdate()->findOrFail($listing->employer_id);
+            $source = $company->jobListings()->lockForUpdate()->findOrFail($listing->id);
+            Gate::authorize('duplicate', $source);
+            abort_if($source->workplace === Workplace::Remote, 403);
+            $source->ensureReadyForReview();
+
+            return ListingLocations::create($company, $source->only($source->getFillable()), $input['additional_zip_codes'], $source);
+        });
+
+        $count = count($input['additional_zip_codes']);
+
+        return to_route('employer.listings.show', $first)
+            ->with('notice', $count === 1 ? 'One location draft created.' : "$count location drafts created.");
     }
 
     public function show(JobListing $listing): View
@@ -113,7 +145,9 @@ class ListingController
 
         $guided = Gate::allows('submit', $listing) && EmployerOnboarding::available(auth()->user());
 
-        return view('employer.listings.show', compact('guided', 'submissions', 'quality', 'insight', 'suggested', 'listing', 'offers', 'access', 'credits', 'active', 'pending', 'clickRate'));
+        $locations = ListingLocations::group($listing);
+
+        return view('employer.listings.show', compact('locations', 'guided', 'submissions', 'quality', 'insight', 'suggested', 'listing', 'offers', 'access', 'credits', 'active', 'pending', 'clickRate'));
     }
 
     public function submit(JobListing $listing): RedirectResponse
@@ -134,26 +168,8 @@ class ListingController
     {
         return DB::transaction(function () use ($listing, $action) {
             $job = JobListing::lockForUpdate()->findOrFail($listing->id);
-            Gate::authorize($action, $job);
-            $job->ensureReadyForReview();
-            // Close the previous term and any placements before publishing a renewal.
-            $job->forceFill([
-                'status' => ListingStatus::Pending, 'submitted_at' => now(),
-                'published_at' => null, 'expires_at' => null, 'reviewed_at' => null, 'reviewed_by' => null, 'review_notes' => null,
-            ])->save();
-            $review = PlatformSetting::option($action === 'renew' ? 'review_renewals' : 'review_jobs');
-            if ($review || $job->employer->status !== EmployerStatus::Active) {
-                BoardNotices::submitted($job);
 
-                return false;
-            }
-
-            $job->status = ListingStatus::Published;
-            $job->saveOrFail();
-            ReferralProgram::published($job->employer, $job);
-            BoardNotices::reviewed($job->employer, $job, 'publish');
-
-            return true;
+            return ListingWorkflow::submit($job, $action);
         }, 3);
     }
 
@@ -169,14 +185,8 @@ class ListingController
     {
         $message = DB::transaction(function () use ($listing) {
             $job = JobListing::lockForUpdate()->findOrFail($listing->id);
-            Gate::authorize('unpublish', $job);
-            $withdraw = $job->status === ListingStatus::Pending;
-            $job->forceFill([
-                'status' => $withdraw ? ListingStatus::Draft : ListingStatus::Archived,
-                'submitted_at' => $withdraw ? null : $job->submitted_at,
-            ])->save();
 
-            return $withdraw ? 'Withdrawn from review and returned to drafts.' : 'Listing closed and removed from the public board.';
+            return ListingWorkflow::unpublish($job) ? 'Withdrawn from review and returned to drafts.' : 'Listing closed and removed from the public board.';
         });
 
         return to_route('employer.listings.show', $listing)->with('notice', $message);

@@ -1,0 +1,133 @@
+<?php
+
+use App\Enums\ListingStatus;
+use App\Models\Employer;
+use App\Models\EmploymentType;
+use App\Models\JobCategory;
+use App\Models\JobListing;
+use App\Models\JobTemplate;
+use App\Models\PlatformSetting;
+use App\Models\State;
+use App\Models\User;
+use App\Models\ZipCode;
+use Database\Seeders\JobTaxonomySeeder;
+use Database\Seeders\RolesAndPermissionsSeeder;
+
+beforeEach(function () {
+    $this->seed([RolesAndPermissionsSeeder::class, JobTaxonomySeeder::class]);
+    State::insert(['code' => 'CA', 'name' => 'California']);
+    ZipCode::insert(['code' => '92555', 'state_code' => 'CA', 'city' => 'Moreno Valley', 'aliases' => '[]']);
+    $this->owner = User::factory()->create()->assignRole('employer');
+    $this->fields = [
+        'name' => 'Weekend service desk',
+        'title' => 'Weekend Advisor',
+        'job_category_id' => JobCategory::whereSlug('service-advisor')->sole()->id,
+        'employment_type_id' => EmploymentType::whereSlug('part-time')->sole()->id,
+        'summary' => 'Help drivers on Saturdays.',
+        'description' => "Write service orders.\nReview invoices.",
+        'benefits' => 'Paid training',
+        'is_confidential' => true,
+    ];
+});
+
+test('only verified employers with posting access can use a private library', function () {
+    $url = route('employer.templates.index');
+    $this->get($url)->assertRedirect(route('login'));
+    $this->actingAs(User::factory()->unverified()->create()->assignRole('employer'))
+        ->get($url)->assertRedirect(route('verification.notice'));
+    $this->actingAs(User::factory()->create()->assignRole('candidate'))->get($url)->assertForbidden();
+    $this->post(route('employer.templates.store'), $this->fields)->assertForbidden();
+    $this->assertDatabaseCount('job_templates', 0);
+});
+
+test('a template is an independent snapshot with no destination, pay, company or publication data', function () {
+    $company = Employer::factory()->active()->for($this->owner)->create();
+    $other = Employer::factory()->active()->for($this->owner)->create();
+    $source = JobListing::factory()->for($company)->published()->create([
+        'apply_url' => 'https://example.com/old-job', 'pay_min_cents' => 4200,
+        ...collect($this->fields)->except('name')->all(),
+    ]);
+    $this->actingAs($this->owner)->get(route('employer.listings.show', $source))->assertSee('Save as template');
+    $this->get(route('employer.templates.create', ['listing' => $source->id]))
+        ->assertOk()->assertSee('Weekend Advisor')->assertSee('Paid training')->assertDontSee('https://example.com/old-job');
+    $this->assertDatabaseCount('job_templates', 0);
+    $this->post(route('employer.templates.store'), $this->fields + ['user_id' => 999, 'status' => 'published', 'apply_url' => 'https://example.com/old-job'])
+        ->assertSessionHasNoErrors()->assertRedirect(route('employer.templates.index'));
+    $template = $this->owner->jobTemplates()->sole();
+    $this->get(route('employer.templates.index'))->assertOk()->assertSee($template->name);
+    $this->get(route('employer.listings.create', ['template' => $template->id]))
+        ->assertOk()->assertSee($other->name)->assertViewHas('listing', fn ($job) => ! $job->exists
+            && $job->only(JobTemplate::FIELDS) === $source->only(JobTemplate::FIELDS)
+            && $job->status === ListingStatus::Draft && ! $job->apply_url && ! $job->pay_min_cents
+            && ! $job->employer_id && ! $job->zip_code && ! $job->published_at);
+    $this->assertDatabaseCount('job_listings', 1);
+
+    $this->post(route('employer.listings.store'), $template->only(JobTemplate::FIELDS))
+        ->assertSessionHasErrors(['employer_id', 'workplace', 'link_type', 'apply_url']);
+    $this->post(route('employer.listings.store'), [
+        'title' => 'New advisor job', 'employer_id' => $other->id, 'workplace' => 'remote',
+        'link_type' => 'apply', 'apply_url' => 'https://example.com/new-job',
+    ] + $template->only(JobTemplate::FIELDS))->assertSessionHasNoErrors();
+    $job = $other->jobListings()->sole();
+    expect($job->status)->toBe(ListingStatus::Draft)->and($template->refresh()->title)->toBe('Weekend Advisor');
+    $this->get(route('employer.templates.edit', $template))->assertOk()->assertSee('Weekend service desk');
+    $this->put(route('employer.templates.update', $template), ['title' => 'Updated'] + collect($this->fields)->except('is_confidential')->all())
+        ->assertSessionHasNoErrors()->assertSessionHas('notice');
+    expect($template->refresh()->is_confidential)->toBeFalse()->and($template->title)->toBe('Updated');
+    $this->delete(route('employer.templates.destroy', $template))->assertSessionHas('notice');
+    $this->assertDatabaseCount('job_templates', 0);
+    expect($source->refresh()->status)->toBe(ListingStatus::Published)->and($job->refresh()->title)->toBe('New advisor job');
+    $this->post(route('employer.listings.submit', $job))->assertSessionHasNoErrors();
+    expect($job->refresh()->status)->toBe(ListingStatus::Pending);
+    $this->assertDatabaseCount('job_orders', 0);
+});
+
+test('other employers cannot access templates or use someone else’s listing as a source', function () {
+    $template = $this->owner->jobTemplates()->create($this->fields);
+    $source = JobListing::factory()->for(Employer::factory()->active()->for($this->owner))->create();
+    $other = User::factory()->create()->assignRole('employer');
+    $this->actingAs($other)->get(route('employer.templates.index'))->assertDontSee($template->name);
+    $this->get(route('employer.templates.create', ['listing' => $source->id]))->assertForbidden();
+    $this->get(route('employer.templates.edit', $template))->assertNotFound();
+    $this->get(route('employer.listings.create', ['template' => $template->id]))->assertNotFound();
+    $this->put(route('employer.templates.update', $template), $this->fields)->assertNotFound();
+    $this->delete(route('employer.templates.destroy', $template))->assertNotFound();
+    $this->post(route('employer.templates.store'), $this->fields)->assertSessionHasNoErrors();
+    $this->assertDatabaseCount('job_templates', 2);
+});
+
+test('only current starters can seed a job and suggested benefits require an explicit choice', function () {
+    Employer::factory()->active()->for($this->owner)->create();
+    $this->actingAs($this->owner)->get(route('employer.templates.index'))->assertOk()->assertSee('Automotive starters');
+    foreach (config('job-templates') as $slug => $role) {
+        $this->get(route('employer.listings.create', ['template' => $slug]))
+            ->assertOk()->assertSee($role['ideas'][0])
+            ->assertViewHas('listing', fn ($job) => $job->title === $role['title'] && ! $job->benefits
+                && str_contains($job->description, 'Responsibilities') && str_contains($job->description, 'Qualifications')
+                && $job->job_category_id === JobCategory::whereSlug($slug)->sole()->id);
+    }
+    $this->get(route('employer.templates.create', ['starter' => 'service-advisor']))->assertOk()->assertSee('Service Advisor');
+    $this->assertDatabaseCount('job_templates', 0);
+    $this->assertDatabaseCount('job_listings', 0);
+    JobCategory::whereSlug('service-advisor')->update(['is_active' => false]);
+    $this->get(route('employer.listings.create', ['template' => 'service-advisor']))->assertNotFound();
+    $this->get(route('employer.listings.create', ['template' => ['malformed']]))->assertNotFound();
+    $this->post(route('employer.templates.store'), ['description' => str_repeat('a', 15001)] + $this->fields)
+        ->assertSessionHasErrors(['job_category_id', 'description']);
+});
+
+test('a template survives first company setup and paused posting cannot be bypassed', function () {
+    $this->actingAs($this->owner)->get(route('employer.templates.create'))->assertOk();
+    $this->post(route('employer.templates.store'), $this->fields)->assertSessionHasNoErrors();
+    $this->post(route('employer.templates.store'), $this->fields)->assertSessionHasErrors('name');
+    $key = ['template' => $this->owner->jobTemplates()->sole()->id];
+    $setup = route('employer.companies.create', ['posting' => 1] + $key);
+    $this->get(route('employer.listings.create', $key))->assertRedirect($setup);
+    $this->get($setup)->assertOk()->assertSee('name="template" value="'.$key['template'].'"', false);
+    $response = $this->post(route('employer.companies.store'), ['name' => 'Pacific Cars', 'zip_code' => '92555', 'posting' => 1] + $key);
+    $response->assertRedirect(route('employer.listings.create', ['company' => $this->owner->employers()->sole()->id] + $key));
+    PlatformSetting::findOrFail(1)->forceFill(['options' => ['posting' => false]])->save();
+    $this->get(route('employer.templates.index'))->assertOk()->assertDontSee('Use template');
+    $this->get(route('employer.listings.create', $key))->assertForbidden();
+    $this->post(route('employer.listings.store'), $this->fields)->assertForbidden();
+});

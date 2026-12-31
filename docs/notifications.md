@@ -10,6 +10,16 @@ Visit `/notifications/preferences` to manage inbox and email independently. Both
 - **Administrators** receive requests to review companies, listings, job reports and payments needing attention, plus failed provider imports. Each recipient needs the relevant review permissions. Preview imports do not create notices.
 - **Candidates** receive updates for active saved searches and employers they follow. Choose instant, daily or weekly checks for each search or employer. The matching search opens from the inbox. Pausing a search or following its confirmed unsubscribe link pauses both channels for that search. Muting both channels still advances the search window.
 
+## Listing health
+
+**Listing expiration reminders and health checks** controls both inbox and email delivery. Existing preferences carry over. Owners can change delivery under Notifications without changing the automation on a listing.
+
+- A live direct job needs confirmation after 21 days from the last employer confirmation or, for older listings, publication. One reminder is recorded per interval. **Confirm still hiring** resets that clock and keeps the current closing date. Automatic renewal never counts as a new employer confirmation.
+- Each hourly run queues up to 100 live external application or details links, unchecked first and then checks at least 24 hours old. Manual checks use the same queue. The worker sends HEAD requests to public web destinations and follows up to three validated redirects. A 2xx response means reachable. HTTP 404 or 410 triggers a broken-link alert on transition. Other responses, timeouts and blocked destinations are unverified. No result closes a listing. Reachability cannot verify page content or whether an application can be submitted.
+- The scheduler attempts opted-in renewals within a day after expiration. Employers must still have posting access, an active company and confirmation less than 60 days old. A matching replacement listing at the same company and location stops automatic renewal. External links need a successful check within 48 hours. Quick Apply skips the link requirement. Local samples and feed jobs never auto-renew.
+- Failed eligibility turns off auto-renewal. A stop notice replaces the ordinary expiration notice for that term. Normal submissions and publication decisions use the existing listing notification preference. Review settings and the current free term apply. The employer may review the opening and renew manually.
+- Verify the scheduler and default Horizon queue if checks stop updating. Monitor **Listing maintenance** under Platform health. Preview counts with `php artisan listings:maintain --dry-run`. The preview reports due renewal attempts before eligibility checks.
+
 ## Employer prospect follow-ups
 
 The hourly `notifications:remind` task checks open employer prospects due today or earlier in UTC. The assigned, verified, active administrator needs `prospects.manage`. The reminder uses the **Employer prospect follow-ups** preference, includes the prospect number and links to the protected record. It contains no email address or private notes. The notification key changes when the assignment or date changes. Clearing a date, reassigning, closing or registering invalidates the old reminder before email delivery and when opening the inbox item.
@@ -108,6 +118,7 @@ Apply migrations, set `QUEUE_CONNECTION=redis` and configure the mail transport.
 | `php artisan onboarding:remind` | Daily at 15:00 UTC. Create at most one notice per user and signup window. |
 | `php artisan notifications:remind --dry-run` | Count deadline events in the current windows before deduplication and recipient preferences. |
 | `php artisan notifications:deliver --dry-run` | Count pending portal emails without dispatching them. |
+| `php artisan listings:maintain` | Hourly before expiration reminders. Attempt free renewals, remind owners to confirm stale openings and queue link checks. |
 | `php artisan notifications:remind` | Hourly. Process candidate follow-ups and create listing reminders near seven days, one day and expiration, plus timed placement end notices. Skip local samples and one-time bumps. |
 | `php artisan notifications:deliver` | Every minute. Queue pending messages. Workers check verification, topic access and email preferences again. |
 | `php artisan notifications:deliver --retry` | Include failed deliveries after correcting the cause. Add `--dry-run` first to see the count. |

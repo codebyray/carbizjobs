@@ -37,12 +37,16 @@ use App\Http\Controllers\Employer\BillingController;
 use App\Http\Controllers\Employer\CandidateSearchController;
 use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\HiringTeamController;
+use App\Http\Controllers\Employer\JobTemplateController;
 use App\Http\Controllers\Employer\ListingController;
+use App\Http\Controllers\Employer\ListingHealthController;
+use App\Http\Controllers\Employer\ListingImportController;
 use App\Http\Controllers\Employer\OrderController;
 use App\Http\Controllers\Employer\PipelineController;
 use App\Http\Controllers\Employer\PlanController;
 use App\Http\Controllers\Employer\RecruitingAnalyticsController;
 use App\Http\Controllers\Employer\ShortlistController;
+use App\Http\Controllers\EmployerFeedController;
 use App\Http\Controllers\EmployerFollowController;
 use App\Http\Controllers\FeatureIdeaController;
 use App\Http\Controllers\FoundingEmployerController;
@@ -71,6 +75,7 @@ use App\Http\Controllers\SubmissionUpdateController;
 use App\Http\Controllers\SupportController;
 use App\Http\Middleware\RequireStaffTwoFactor;
 use App\Models\Department;
+use App\Models\EmployerFeed;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 
@@ -425,7 +430,36 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::post('orders/{order:reference}/cancel', [OrderController::class, 'cancel'])->middleware('throttle:10,1,order-cancel-')->name('orders.cancel');
         Route::post('jobs/{listing}/upgrades/{type}', [OrderController::class, 'checkout'])->middleware('throttle:10,1,order-checkout-')->name('orders.checkout');
 
+        Route::prefix('job-templates')->name('templates.')->middleware('can:jobs.own.create')->controller(JobTemplateController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('create', 'create')->name('create');
+            Route::post('/', 'save')->middleware('throttle:30,1,template-create-')->name('store');
+            Route::get('{template}/edit', 'edit')->whereNumber('template')->middleware('can:jobs.own.update')->name('edit');
+            Route::put('{template}', 'save')->whereNumber('template')->middleware('can:jobs.own.update')->name('update');
+            Route::delete('{template}', 'destroy')->whereNumber('template')->middleware('can:jobs.own.delete')->name('destroy');
+        });
+
+        Route::prefix('job-feeds')->name('feeds.')->controller(EmployerFeedController::class)
+            ->middleware(array_map(fn ($ability) => 'can:'.$ability, EmployerFeed::PERMISSIONS))->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('{feed}', 'show')->whereNumber('feed')->name('show');
+                Route::post('/', 'save')->middleware('throttle:8,1,employer-feed-save-')->name('save');
+                Route::post('{feed}', 'manage')->whereNumber('feed')->middleware('throttle:4,1,employer-feed-change-')->name('manage');
+            });
+
+        Route::prefix('jobs/import')->name('imports.')->middleware(['can:jobs.own.view', 'can:jobs.own.create'])
+            ->controller(ListingImportController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('sample.csv', 'sample')->name('sample');
+                Route::post('preview', 'preview')->middleware('throttle:10,1,listing-preview-')->name('preview');
+                Route::get('{token}/errors.csv', 'report')->whereUuid('token')->name('report');
+                Route::post('{token}/confirm', 'store')->whereUuid('token')->middleware('throttle:10,1,listing-import-')->name('store');
+                Route::get('{import}', 'show')->whereNumber('import')->name('show');
+            });
+
         Route::prefix('jobs')->name('listings.')->group(function () {
+            Route::get('health', [ListingHealthController::class, 'index'])->middleware('can:jobs.own.view')->name('health');
+            Route::post('health', [ListingHealthController::class, 'update'])->middleware(['can:jobs.own.view', 'throttle:15,1,listing-health-'])->name('maintain');
             Route::get('create', [ListingController::class, 'create'])->middleware('can:jobs.own.create')->name('create');
             Route::post('create', [ListingController::class, 'save'])->name('store');
             Route::get('{listing}', [ListingController::class, 'show'])->name('show');
@@ -433,6 +467,7 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::put('{listing}', [ListingController::class, 'save'])->name('update');
             Route::post('{listing}/submit', [ListingController::class, 'submit'])->name('submit');
             Route::post('{listing}/renew', [ListingController::class, 'renew'])->middleware('throttle:10,1,job-renew-')->name('renew');
+            Route::post('{listing}/locations', [ListingController::class, 'addLocations'])->middleware('throttle:10,1,listing-locations-')->name('locations');
             Route::post('{listing}/duplicate', [ListingController::class, 'duplicate'])->middleware('throttle:10,1,job-duplicate-')->name('duplicate');
             Route::post('{listing}/unpublish', [ListingController::class, 'unpublish'])->name('unpublish');
             Route::delete('{listing}', [ListingController::class, 'destroy'])->name('destroy');
@@ -590,6 +625,10 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
             ->middleware(['can:reports.view', 'can:subscriptions.manage'])->name('analytics.revenue');
 
         Route::middleware(['can:settings.manage', 'can:jobs.moderate'])->group(function () {
+            Route::get('employer-feeds', [EmployerFeedController::class, 'index'])->name('employer-feeds.index');
+            Route::get('employer-feeds/{feed}', [EmployerFeedController::class, 'show'])->whereNumber('feed')->name('employer-feeds.show');
+            Route::post('employer-feeds/{feed}', [EmployerFeedController::class, 'review'])->whereNumber('feed')
+                ->middleware('throttle:15,1,employer-feed-review-')->name('employer-feeds.review');
             Route::get('feeds', [FeedController::class, 'index'])->name('feeds.index');
             Route::get('feeds/{slug}', [ProviderController::class, 'show'])->name('feeds.show');
             Route::put('feeds/{slug}', [ProviderController::class, 'settings'])->name('feeds.settings');

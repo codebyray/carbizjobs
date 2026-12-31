@@ -60,6 +60,12 @@ class JobListing extends Model
             'first_published_at' => 'datetime',
             'published_at' => 'datetime',
             'expires_at' => 'datetime',
+            'auto_renew' => 'boolean',
+            'confirmed_open_at' => 'datetime',
+            'stale_reminded_at' => 'datetime',
+            'link_checked_at' => 'datetime',
+            'feed_deadline' => 'datetime',
+            'feed_term_ends_at' => 'datetime',
             'status' => ListingStatus::class,
             'is_confidential' => 'boolean',
             'submitted_at' => 'datetime',
@@ -70,6 +76,11 @@ class JobListing extends Model
     public function employer(): BelongsTo
     {
         return $this->belongsTo(Employer::class);
+    }
+
+    public function locationListings(): HasMany
+    {
+        return $this->hasMany(self::class, 'location_group_id', 'location_group_id');
     }
 
     public function reviews(): HasMany
@@ -99,6 +110,10 @@ class JobListing extends Model
 
     public function ensureReadyForReview(): void
     {
+        if ($this->feed_deadline?->lte(now()) || $this->feed_term_ends_at?->lte(now())) {
+            throw ValidationException::withMessages(['job' => 'This feed position has expired.']);
+        }
+
         if (! $this->acceptsOnSite()) {
             Validator::validate(['apply_url' => $this->apply_url], ['apply_url' => ['required', new PublicWebLink]]);
         }
@@ -139,6 +154,15 @@ class JobListing extends Model
     protected static function booting(): void
     {
         static::saving(function (self $listing): void {
+            if ($listing->isDirty(['apply_url', 'link_type'])) {
+                $listing->link_health = $listing->link_http_status = $listing->link_checked_at = null;
+            }
+            if ($listing->isDirty('confirmed_open_at')) {
+                $listing->stale_reminded_at = null;
+            }
+            if ($listing->auto_renew && ($listing->employer_feed_id || ! in_array($listing->status, [ListingStatus::Published, ListingStatus::Pending], true))) {
+                $listing->auto_renew = false;
+            }
             if ($listing->submitted_at) {
                 $listing->first_submitted_at ??= $listing->submitted_at;
             }
@@ -147,6 +171,10 @@ class JobListing extends Model
                 $listing->first_published_at ??= $listing->published_at;
                 $listing->first_submitted_at ??= $listing->first_published_at;
                 $listing->expires_at ??= $listing->published_at->addDays(self::termDays());
+                if ($listing->employer_feed_id) {
+                    $listing->feed_term_ends_at ??= $listing->expires_at;
+                    $listing->expires_at = $listing->feed_term_ends_at->min($listing->feed_deadline);
+                }
             }
         });
     }

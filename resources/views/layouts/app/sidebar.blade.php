@@ -39,9 +39,19 @@
                     @if ($employer)
                         @can('jobs.own.view')
                             <flux:sidebar.item icon="chart-bar" :href="route('employer.analytics')" :current="request()->routeIs('employer.analytics', 'employer.analytics.*')">{{ $accountRole === 'Admin' ? 'Hiring analytics' : 'Analytics' }}</flux:sidebar.item>
+                            <flux:sidebar.item icon="heart" :href="route('employer.listings.health')" :current="request()->routeIs('employer.listings.health')">Listing health</flux:sidebar.item>
                         @endcan
                         @if ($user->can('jobs.own.create') && \App\Models\PlatformSetting::option('posting'))
                             <flux:sidebar.item icon="plus-circle" :href="route('employer.listings.create')" :current="request()->routeIs('employer.listings.create')">Post a job</flux:sidebar.item>
+                        @endif
+                        @can('jobs.own.create')
+                            <flux:sidebar.item icon="document-text" :href="route('employer.templates.index')" :current="request()->routeIs('employer.templates.*')">Job templates</flux:sidebar.item>
+                        @endcan
+                        @if ($user->can(['jobs.own.create', 'jobs.own.view']))
+                            <flux:sidebar.item icon="arrow-up-tray" :href="route('employer.imports.index')" :current="request()->routeIs('employer.imports.*')">Import jobs</flux:sidebar.item>
+                            @if ($user->can(\App\Models\EmployerFeed::PERMISSIONS))
+                                <flux:sidebar.item icon="rss" :href="route('employer.feeds.index')" :current="request()->routeIs('employer.feeds.*')">Job feeds</flux:sidebar.item>
+                            @endif
                         @endif
                     @endif
                 </div>
@@ -49,7 +59,7 @@
                 @can('admin.access')
                     <div class="portal-nav-group">
                         <h2>Administration</h2>
-                        <x-portal.nav-section label="Job board" icon="briefcase" :expanded="request()->routeIs('admin.dashboard', 'admin.listings.*', 'admin.companies.*', 'admin.feeds.*')">
+                        <x-portal.nav-section label="Job board" icon="briefcase" :expanded="request()->routeIs('admin.dashboard', 'admin.listings.*', 'admin.companies.*', 'admin.feeds.*', 'admin.employer-feeds.*')">
                             @if ($user->can(['employers.view', 'jobs.moderate', 'jobs.view']))
                                 <flux:sidebar.item :href="route('admin.listings.index')" :current="request()->routeIs('admin.listings.*')">Review jobs</flux:sidebar.item>
                             @endif
@@ -58,6 +68,7 @@
                             @endcan
                             @if ($user->can(['settings.manage', 'jobs.moderate']))
                                 <flux:sidebar.item :href="route('admin.feeds.index')" :current="request()->routeIs('admin.feeds.*')">Partner feeds</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('admin.employer-feeds.index')" :current="request()->routeIs('admin.employer-feeds.*')">Employer feeds</flux:sidebar.item>
                             @endif
                         </x-portal.nav-section>
                         <x-portal.nav-section label="Users & access" icon="users" :expanded="request()->routeIs('admin.users.*', 'admin.roles.*', 'admin.prospects.*', 'admin.early-access.*', 'admin.referrals.*')">

@@ -33,8 +33,17 @@ final class SendReminders extends Command
                         return;
                     }
                     $message = $job->title.($days ? ' closes on '.$job->expires_at->format('M j, Y · g:i A T').'.' : ' is no longer on the board. Still hiring? Renew for another '.JobListing::termDays().' days free.');
+                    if ($job->auto_renew) {
+                        if (! $days) {
+                            // The maintenance task reports the actual outcome.
+                            return;
+                        }
+                        $message .= ' Automatic renewal is on. Turn it off if you have filled the role.';
+                    } elseif (! $days && $job->employer_feed_id) {
+                        $message = $job->title.' expired. Review the opening in your job feed.';
+                    }
                     if ($preview || NoticeCenter::send($job->employer->user, NoticeTopic::Expiration, $title, $message, 'employer.listings.show', [$job->id],
-                        'term-'.$job->id.'-'.$job->expires_at->timestamp.'-'.$days)) {
+                        'term-'.$job->id.'-'.$job->expires_at->timestamp.'-'.$days, ['term' => $job->expires_at->timestamp])) {
                         $count++;
                     }
                 });

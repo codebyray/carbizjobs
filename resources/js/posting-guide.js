@@ -1,6 +1,47 @@
 // Keep every field in the original form so switching modes preserves file inputs,
 // the live quality checks and the server's single save/validation boundary.
 document.addEventListener('alpine:init', () => {
+    Alpine.data('listingSelection', (choices, labels, help) => ({
+        operation: '',
+        picked: [],
+        get eligible() {
+            return Object.keys(choices).filter(id => choices[id].includes(this.operation));
+        },
+        get summary() {
+            return help[this.operation] || 'Choose an action to see which listings are eligible on this page.';
+        },
+        get label() {
+            return this.operation ? labels[this.operation] + ' (' + this.picked.length + ')' : 'Review selection';
+        },
+    }));
+
+    Alpine.data('additionalLocations', (initial, capacity, expanding) => ({
+        capacity,
+        minimum: expanding ? 1 : 0,
+        nextId: initial.length,
+        rows: initial.map((code, id) => ({ id, initial: code })),
+        init() {
+            if (this.minimum && !this.rows.length) this.add();
+        },
+        add() {
+            if (this.rows.length >= this.capacity) return;
+            this.rows.push({id: this.nextId++, initial: ''});
+            this.focusRow(this.rows.length - 1);
+        },
+        remove(index) {
+            if (this.rows.length <= this.minimum) return;
+            this.rows.splice(index, 1);
+            this.focusRow(index);
+        },
+        focusRow(index) {
+            this.$nextTick(() => {
+                const group = this.$refs.locationRows;
+                if (group.offsetParent) (group.querySelectorAll('input')[index] || this.$refs.add).focus();
+                group.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        },
+    }));
+
     Alpine.data('postingGuide', (hasErrors, labels) => ({
         labels,
         all: hasErrors,

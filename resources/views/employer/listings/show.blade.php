@@ -6,6 +6,16 @@
             <h1>Listing preview</h1>
             <span class="em-badge {{ $status->value }}">{{ $status->label() }}</span>
         </div>
+        @if ($listing->employer_feed_id)
+            <div class="message flex-wrap">
+                <flux:icon.rss class="size-5"/>
+                <span>Managed by job feed · {{ $listing->feed_job_id }}. Update job details at the source.</span>
+                @if (auth()->user()->can(\App\Models\EmployerFeed::PERMISSIONS))
+                    <a class="em-link" href="{{ route('employer.feeds.show', $listing->employer_feed_id) }}">View feed →</a>
+                @endif
+            </div>
+        @endif
+        @include('employer.listings.locations')
         @if ($guided)
             <section class="em-card setup-card" aria-label="First job preview">
                 <div class="setup-top">
@@ -63,7 +73,17 @@
             <div><span>Click-through</span><strong>{{ $clickRate === null ? '—' : $clickRate.'%' }}</strong></div>
         </div>
         <p class="text-sm">Each browser session counts once per listing. Click-through measures the share of viewers who followed your external link. On-site applications are separate from external clicks.</p>
-        @if (! \App\Models\PlatformSetting::option('posting') && in_array($status->value, ['expired','draft']))
+        @if ($listing->employer_feed_id)
+            @if ($status->value === 'published')
+                <p>Expires {{ $listing->expires_at->format('M j, Y') }} or earlier if removed from your feed.</p>
+            @elseif ($status->value === 'pending')
+                <p>Waiting for review. Withdrawing stops future imports of this job ID.</p>
+            @elseif ($status->value === 'rejected')
+                <p>Correct the job in your feed. A changed submission will return to review.</p>
+            @else
+                <p>Sync will leave this job off the board. Use a new ID for a new opening.</p>
+            @endif
+        @elseif (! \App\Models\PlatformSetting::option('posting') && in_array($status->value, ['expired','draft']))
             <p>New submissions and renewals are temporarily paused.</p>
         @elseif ($status->value === 'expired')
             <p>This job has expired. Renew it free for another {{ \App\Models\JobListing::termDays() }} days{{ \App\Models\PlatformSetting::option('review_renewals') ? ' after review' : '' }}. Previous upgrades won’t carry over.</p>
@@ -75,6 +95,7 @@
             @php($remaining = (int) ceil(now()->diffInDays($listing->expires_at)))
             <p>{{ $remaining }} {{ Str::plural('day', $remaining) }} remaining · Expires {{ $listing->expires_at?->format('M j, Y') }}. Close this listing to edit and resubmit it.</p>
         @endif
+        @include('employer.listings.maintenance')
         <div id="listing-actions" class="em-row">
             @can('renew', $listing)
                 <form method="POST" action="{{ route('employer.listings.renew',$listing) }}">
@@ -83,6 +104,9 @@
                 </form>
             @endcan
             @can('duplicate', $listing)
+                <a class="em-btn" href="{{ route('employer.templates.create', ['listing' => $listing->id]) }}">
+                    <flux:icon.bookmark class="size-4"/> Save as template
+                </a>
                 <form method="POST" action="{{ route('employer.listings.duplicate',$listing) }}">
                     @csrf
                     <button class="em-btn">Duplicate as draft</button>
@@ -98,13 +122,13 @@
                 <a class="em-btn" href="{{ route('employer.listings.edit', $listing) }}">{{ in_array($status->value, ['expired', 'archived']) ? 'Edit and relist' : 'Edit job' }}</a>
             @endcan
             @can('unpublish', $listing)
-                <form method="POST" action="{{ route('employer.listings.unpublish', $listing) }}" onsubmit="return confirm('{{ $status->value === 'pending' ? 'Withdraw this job from review?' : 'Close this job and remove it from the board?' }}')">
+                <form method="POST" action="{{ route('employer.listings.unpublish', $listing) }}" data-confirm="{{ $status->value === 'pending' ? 'Withdraw this job from review?' : 'Close this job and remove it from the board?' }}{{ $listing->employer_feed_id ? ' Sync will stop importing this job ID.' : '' }}">
                     @csrf
                     <button class="em-btn">{{ $status->value === 'pending' ? 'Withdraw submission' : 'Close listing' }}</button>
                 </form>
             @endcan
             @can('delete', $listing)
-                <form method="POST" action="{{ route('employer.listings.destroy', $listing) }}" onsubmit="return confirm('Delete this listing?')">
+                <form method="POST" action="{{ route('employer.listings.destroy', $listing) }}" data-confirm="Delete this listing?">
                     @csrf
                     @method('DELETE')
                     <button class="em-btn danger">Delete listing</button>

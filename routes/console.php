@@ -1,6 +1,8 @@
 <?php
 
 use App\Actions\ModerateAccount;
+use App\Jobs\RefreshEmployerFeed;
+use App\Models\EmployerFeed;
 use App\Models\JobSource;
 use App\Models\LoginActivity;
 use App\Models\SupportTicket;
@@ -37,6 +39,7 @@ Schedule::command('recruiting:remind')->name('recruiting:remind')->everyFiveMinu
 
 Schedule::command('onboarding:remind')->name('onboarding:remind')->timezone('UTC')->dailyAt('15:00')->withoutOverlapping(30);
 
+Schedule::command('listings:maintain')->name('listings:maintain')->hourly()->withoutOverlapping(45);
 Schedule::command('notifications:remind')->name('notifications:remind')->hourly()->withoutOverlapping();
 
 Schedule::call(fn () => app(ModerateAccount::class)->expireDue())
@@ -66,6 +69,14 @@ Schedule::call(fn () => DB::table('expired_listing_terms')->where('expired_at', 
 Schedule::call(fn () => DB::table('search_daily_totals')
     ->where('day', '<', now('UTC')->subDays(179)->toDateString())->delete())
     ->dailyAt('03:45')->name('search-demand:prune')->withoutOverlapping();
+
+Artisan::command('employer-feeds:sync', function () {
+    EmployerFeed::where('status', 'active')->eachById(function (EmployerFeed $feed) {
+        RefreshEmployerFeed::dispatch($feed->id, $feed->revision, 'scheduled');
+    });
+})->purpose('Queue approved employer feeds for synchronization');
+
+Schedule::command('employer-feeds:sync')->everySixHours()->withoutOverlapping(15);
 
 Schedule::command('jobs:sync --scheduled')->name('jobs:sync')->everySixHours()->withoutOverlapping(45);
 

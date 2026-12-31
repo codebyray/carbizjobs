@@ -123,7 +123,12 @@ class CompanyController
         }
 
         if ($request->boolean('posting') && PlatformSetting::option('posting') && $request->user()->can('jobs.own.create')) {
-            return to_route('employer.listings.create', ['company' => $company->id]);
+            $key = $request->input('template');
+
+            return to_route('employer.listings.create', [
+                'company' => $company->id,
+                'template' => (is_int($key) || is_string($key)) && preg_match('/^[a-z0-9-]{1,100}$/D', $key) ? $key : null,
+            ]);
         }
 
         return to_route('employer.companies.index')->with('notice', $company->status === EmployerStatus::Pending

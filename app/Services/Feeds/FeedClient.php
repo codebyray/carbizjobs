@@ -10,7 +10,7 @@ use Throwable;
 
 final class FeedClient
 {
-    public function request(string $url, ?string $token = null, bool $xml = false, int $maxBytes = 8388608, int $timeout = 20): Response
+    public function request(string $url, ?string $token = null, bool $xml = false, int $maxBytes = 8388608, int $timeout = 20, array $options = []): Response
     {
         if (! str_starts_with($url, 'https://') || Validator::make(['url' => $url], ['url' => new PublicWebLink])->fails()) {
             throw new FeedException('A public HTTPS feed URL is required.');
@@ -19,7 +19,7 @@ final class FeedClient
         $tooLarge = false;
         $sizeError = 'Feed exceeds the response size limit of '.number_format($maxBytes).' bytes.';
         $request = Http::accept($xml ? 'application/xml' : 'application/json')->withUserAgent('CarBusinessJobs/1.0')
-            ->withoutRedirecting()->connectTimeout(5)->timeout($timeout)
+            ->withOptions($options)->withoutRedirecting()->connectTimeout(5)->timeout($timeout)
             ->withOptions(['progress' => static function ($size, $downloaded) use ($maxBytes, &$tooLarge) {
                 if (max($size, $downloaded) > $maxBytes) {
                     $tooLarge = true;
@@ -49,9 +49,9 @@ final class FeedClient
         return $response;
     }
 
-    public function get(string $url, ?string $token = null, bool $xml = false): array
+    public function get(string $url, ?string $token = null, bool $xml = false, array $options = []): array
     {
-        $response = $this->request($url, $token, $xml);
+        $response = $this->request($url, $token, $xml, options: $options);
         if (! $response->ok()) {
             throw new FeedException('Feed returned HTTP '.$response->status().'.');
         }
@@ -74,7 +74,7 @@ final class FeedClient
         }
         $root = @simplexml_load_string($body, \SimpleXMLElement::class, LIBXML_NONET | LIBXML_NOCDATA | (defined('LIBXML_NO_XXE') ? LIBXML_NO_XXE : 0));
         if ($root === false || $root->getName() !== 'jobs' || ! ctype_digit((string) $root['count'])
-            || $root->getDocNamespaces(true) || count($root->children()) !== count($root->job)) {
+            || trim((string) $root) !== '' || $root->getDocNamespaces(true) || count($root->children()) !== count($root->job)) {
             throw new FeedException('Invalid XML jobs document.');
         }
         $jobs = [];
@@ -102,9 +102,9 @@ final class FeedClient
         return ['complete' => (string) $root['complete'] === 'true', 'count' => (int) $root['count'], 'jobs' => $jobs];
     }
 
-    public function partner(array $config): array
+    public function partner(array $config, array $options = []): array
     {
-        $feed = $this->get($config['url'], $config['token'] ?? null, $config['driver'] === 'xml');
+        $feed = $this->get($config['url'], $config['token'] ?? null, $config['driver'] === 'xml', $options);
         $jobs = $feed['jobs'] ?? null;
         if (($feed['complete'] ?? null) !== true || ! is_array($jobs) || ! array_is_list($jobs)
             || ($feed['count'] ?? null) !== count($jobs) || count($jobs) > 2500) {

@@ -5,8 +5,14 @@
             <p>Manage your openings and track candidate interest.</p>
         </div>
         <div class="em-row">
+            @can('jobs.own.view')
+                <a class="em-btn" href="{{ route('employer.listings.health') }}"><flux:icon.heart class="size-4"/> Listing health</a>
+            @endcan
             @if (auth()->user()->can(['jobs.own.view', 'applications.own.view']))
                 <a class="em-btn" href="{{ route('employer.applicants.index') }}"><flux:icon.inbox class="size-4"/> Applicants</a>
+            @endif
+            @if (auth()->user()->can(['jobs.own.create', 'jobs.own.view']) && \App\Models\PlatformSetting::option('posting'))
+                <a class="em-btn" href="{{ route('employer.imports.index') }}"><flux:icon.arrow-up-tray class="size-4"/> Import jobs</a>
             @endif
             @if (! $setup && auth()->user()->can('jobs.own.create') && \App\Models\PlatformSetting::option('posting'))
                 <a class="em-btn primary" href="{{ route('employer.listings.create') }}"><flux:icon.plus class="size-4"/> Post a job</a>
@@ -49,6 +55,12 @@
                             <strong>{{ $job->title }}</strong>
                             <p>{{ $job->employer->name }} · {{ $job->workplace->value === 'remote' ? 'Remote' : $job->city.', '.$job->state_code }}</p>
                             <div class="quality-badges">
+                                @if ($job->auto_renew)<span class="em-badge published">Auto-renewal</span>@endif
+                                @if ($job->link_health === 'broken')<span class="em-badge rejected">Broken link</span>@endif
+                                @if ($job->employer_feed_id)<span class="em-badge draft">Feed</span>@endif
+                                @if ($job->location_listings_count > 1)
+                                    <span class="em-badge draft">{{ $job->location_listings_count }} locations</span>
+                                @endif
                                 <x-employer.completeness label="Listing" :quality="App\Support\EmployerQuality::listing($job)"/>
                                 @if (isset($job->submissions_count) && ($job->acceptsOnSite() || $job->submissions_count))
                                     <span class="em-badge draft">{{ $job->submissions_count }} {{ Str::plural('applicant', $job->submissions_count) }}</span>

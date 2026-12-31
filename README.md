@@ -268,6 +268,10 @@ The first publication ends onboarding, including for confidential listings. The 
 
 ## Free employer posting
 
+The free **Job templates** library at `/job-templates` on the app host is private to each verified employer with posting access. Start from a blank template, customize an automotive starter, or select **Save as template** on an eligible listing preview. **Use template** fills the new job form without creating a database draft. Check the title, category, employment type, summary, description, benefits and confidentiality setting. Select a company and enter the location, pay and application details for each opening. Saving or deleting a template leaves existing jobs unchanged.
+
+Starter copy and optional benefit suggestions live in `config/job-templates.php`, keyed by job category slug. Starters require an active category, department and Full Time employment type. Benefits are only added when selected. Regular posting, review and publication rules still apply.
+
 Share `/employers` on the public host to explain free posting and link to employer registration. Signed-in employers with posting access can start a listing directly. The hiring tour at `/employers#hiring-tools` uses fictional profiles and activity for a single technician opening. Candidate search follows the directory switch. The team section links to `/pricing` and shows the lowest visible paid monthly rate when subscription sales are enabled. `/employers#pricing` compares standard and paid placements with a sample job. Prices come from the same configuration as checkout. Previewing an option records no job activity and creates no order.
 
 Run `php artisan storage:link` once on each local installation to serve uploaded company logos. Verified employers manage their own profiles at `/companies` on the app host. Start at `/jobs/create` to add a company and continue straight to the job editor. New companies and changes to a company name, website, logo or cover photo require approval. Jobs for a company awaiting approval are hidden from the public board.
@@ -276,6 +280,41 @@ Run `php artisan storage:link` once on each local installation to serve uploaded
 - Provide a public application or job details URL. The confidential option hides the name and logo on the board. Review the text and destination link for identifying details.
 - Save and preview a draft. The preview opens the destination without recording a click. Submit for review at no charge. The 30-day term starts on publication.
 - Use `/dashboard` to filter by status, see outbound clicks, withdraw a pending job, or close a published job. Editing a rejected, expired or closed job returns it to draft. Resubmit it for review.
+
+### Post one role in several cities
+
+For an on-site or hybrid job, enter the first ZIP code under **Location**, then choose **Add another location**. Use one ZIP per city and state, up to 10 locations for the same company. This also works when starting from a template. To expand an existing posting, choose **Add locations** on its employer preview.
+
+Each city gets a separate private draft with the same job details, pay and application method. Check local pay and application links before submitting individual drafts or a batch. An unknown ZIP, repeated city or conflicting open listing with the same title at that company stops the entire batch. Adding locations leaves existing publication dates, applications and paid upgrades in place.
+
+Switch between listings under **Job locations**. Each listing has its own review, public URL, search results, applications, analytics and promotions. Editing or closing one leaves the others unchanged. Switching a listing to remote removes it from the group. Use eligible states for remote jobs.
+
+### Phase 28.4 — Employer-managed job feeds
+
+Run `php artisan migrate` and rebuild the frontend. Employers can connect an approved company to one XML or JSON snapshot under **Job feeds** on the app host. Staff review the feed URL and application domain under **Job board → Employer feeds** on the admin host. After approval, the scheduler queues a refresh every six hours. Keep the default queue worker running. See [Employer job feed setup](docs/employer-feeds.md) for the contract, history, notifications and publication rules.
+
+### Phase 28.5 — Listing automation and maintenance
+
+Open **Listing health** at `/jobs/health` on the app host. Filter by company, title, city, state, status or maintenance issue. The four totals use the current company, search and CSV import. Click a total to narrow the list. **Manage this import** opens only the jobs created by that CSV batch.
+
+Choose an action first, then select eligible listings on the current page (up to 20). Review the company, position and location in the confirmation dialog. You can submit drafts, withdraw submissions, close live listings, renew expired openings, confirm you’re still hiring, manage automatic renewal or request a link check. The server rechecks permissions and listing versions before applying the batch. If a listing changed, refresh and review the selection again.
+
+Auto-renewal starts off. Enable it from a live job’s preview or the health dashboard. It requests a new free term when the current one expires. Review settings still apply. Paid upgrades do not renew. Closing, withdrawing or rejecting the job turns off automation. Feed-managed positions stay under source control.
+
+Run `php artisan migrate`, rebuild the frontend and restart workers on deployment. The existing scheduler runs `listings:maintain` hourly with link checks on the default queue. Use `php artisan listings:maintain --dry-run` to count due work without sending requests, changing listings or notifying users. See [maintenance timing and alerts](docs/notifications.md#listing-health).
+
+### Import jobs from CSV
+
+On the app host, verified employers with job viewing and creation access can open `/jobs/import`. Download the sample, replace both examples, choose one of your companies and upload a UTF-8, comma-delimited CSV up to 2 MB and 100 jobs. Use double quotes for cells with line breaks or commas. The header is row 1 and a multiline cell counts as part of one record.
+
+- Keep the five required headers `title`, `category`, `employment_type`, `workplace` and `link_type`. Use active category and employment type names or slugs. See the CSV guide for accepted values.
+- For `onsite` or `hybrid`, supply a five-digit `zip_code` as text to preserve leading zeros. For `remote`, leave ZIP blank and optionally supply `eligible_states` such as `CA|AZ`.
+- Use `apply` or `details` with a public `apply_url`. For `quick_apply`, omit the URL and optionally supply up to three `application_questions` separated by a pipe.
+- Optional columns include `summary`, `description`, `benefits`, `is_confidential` (yes/no), `pay_notes`, `minimum`, `maximum` and `pay_basis`. Amounts are in dollars without currency symbols. Include a pay basis whenever an amount is present.
+
+Download the skipped-row report before confirming. The importer checks each valid row against earlier rows and the selected company’s drafts, submissions in review, rejected jobs and live listings. It matches normalized title and city/state or remote eligibility. Confirming creates only ready drafts in one transaction. Correct skipped rows and upload them again. Use import history to review and submit jobs individually.
+
+The source file is not retained. The cache holds an owner-specific preview for 20 minutes or until confirmation. Use a shared cache across application servers. The importer checks the company, posting access, reference data and duplicates again before writing. History retains counts and links to surviving listings. No submission, publication, promotion or billing runs during import.
 
 ## Public company profiles
 

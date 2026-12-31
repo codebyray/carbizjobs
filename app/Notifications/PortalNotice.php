@@ -8,6 +8,7 @@ use App\Enums\NoticeTopic;
 use App\Enums\SupportAction;
 use App\Models\ContactRequest;
 use App\Models\Employer;
+use App\Models\EmployerFeed;
 use App\Models\EmployerProspect;
 use App\Models\HiringMember;
 use App\Models\Interview;
@@ -21,6 +22,7 @@ use App\Models\Referral;
 use App\Models\SupportTicket;
 use App\Models\User;
 use App\Services\ApplicationNotices;
+use App\Services\ListingMaintenance;
 use App\Services\OnboardingReminders;
 use App\Services\RecruitingReminders;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -121,9 +123,15 @@ final class PortalNotice extends Notification
                 ->whereKey($this->details['context']['founding'])
                 ->whereHas('foundingMembership', fn ($q) => $q->where('status', $this->details['context']['status']))->exists(),
             NoticeTopic::CompanyQueue => Employer::whereKey($id)->where('status', EmployerStatus::Pending)->exists(),
-            NoticeTopic::JobQueue => JobListing::whereKey($id)->where('status', ListingStatus::Pending)->has('employer')->exists(),
+            NoticeTopic::JobQueue => JobListing::where('status', ListingStatus::Pending)->has('employer')
+                ->when($this->details['route'] === 'admin.listings.index',
+                    fn ($q) => $q->whereNotNull('employer_feed_id'), fn ($q) => $q->whereKey($id))->exists(),
             NoticeTopic::Reports => JobReport::whereKey($parameters['report'] ?? null)->whereNull('reviewed_at')->exists(),
-            NoticeTopic::Listings, NoticeTopic::Expiration => $user->jobListings()->whereKey($id)->exists(),
+            NoticeTopic::Expiration => ListingMaintenance::current($user, $id, $this->details['context'] ?? []),
+            NoticeTopic::Listings => $this->details['route'] === 'employer.feeds.show'
+                ? $user->can(EmployerFeed::PERMISSIONS) && EmployerFeed::whereKey($id)
+                    ->whereHas('employer', fn ($q) => $q->where('user_id', $user->id))->exists()
+                : $user->jobListings()->whereKey($id)->exists(),
             default => true,
         };
     }

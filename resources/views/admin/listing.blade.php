@@ -22,6 +22,12 @@
                     </div>
                     <div>
                         <p>{{ $job->category->department->name }} · {{ $job->category->name }}</p>
+                        @if ($job->employer_feed_id)
+                            <p>Employer feed · {{ $job->feed_job_id }} · Closes by {{ $job->feed_deadline->format('M j, Y · H:i T') }}</p>
+                            @can('settings.manage')
+                                <a class="em-link" href="{{ route('admin.employer-feeds.show', $job->employer_feed_id) }}">View feed →</a>
+                            @endcan
+                        @endif
                         @if ($job->submitted_at)
                             <p>Submitted {{ $job->submitted_at->format('M j, Y · g:i A T') }}</p>
                         @endif
@@ -59,7 +65,7 @@
                             <h2>Job decision</h2>
                             @if ($company->status->value === 'active')
                                 @can('jobs.publish')
-                                    <x-admin.decision :subject="$job->title" :url="$url" :version="$version" action="publish" label="Publish free for {{ \App\Models\JobListing::termDays() }} days"/>
+                                    <x-admin.decision :subject="$job->title" :url="$url" :version="$version" action="publish" :label="$job->employer_feed_id ? 'Publish feed job' : 'Publish free for '.\App\Models\JobListing::termDays().' days'"/>
                                     <hr>
                                 @endcan
                             @endif
@@ -68,7 +74,7 @@
                     @elseif ($status === 'published')
                         <section class="em-card em-fields">
                             <h2>Remove from the board</h2>
-                            <p>The employer can edit and resubmit the closed job for another review.</p>
+                            <p>{{ $job->employer_feed_id ? 'Closing blocks future imports of this job ID.' : 'The employer can edit and resubmit the closed job for another review.' }}</p>
                             <x-admin.decision :subject="$job->title" :url="$url" :version="$version" action="close" label="Close listing" :feedback="true"/>
                         </section>
                     @endif

@@ -6,6 +6,7 @@ use App\Enums\SupportRecord;
 use App\Models\AdminAuditEvent;
 use App\Models\EarlyAccessInvitation;
 use App\Models\Employer;
+use App\Models\EmployerFeed;
 use App\Models\EmployerProspect;
 use App\Models\ExternalJob;
 use App\Models\FeatureIdea;
@@ -97,6 +98,8 @@ final class AuditLog
         ],
         'Reports' => ['report-resolved' => 'Report resolved', 'report-dismissed' => 'Report dismissed'],
         'Partner feeds' => [
+            'employer-feed-approve' => 'Employer feed approved', 'employer-feed-reject' => 'Employer feed rejected',
+            'employer-feed-revoke' => 'Employer feed revoked',
             'feed-preview' => 'Feed preview', 'feed-sync' => 'Feed sync', 'feed-enable' => 'Enable feed',
             'feed-pause' => 'Pause feed', 'feed-settings' => 'Provider settings saved',
             'listing-hide' => 'Partner job hidden', 'listing-restore' => 'Partner job restored',
@@ -122,6 +125,7 @@ final class AuditLog
         'invitation' => EarlyAccessInvitation::class,
         'user' => User::class, 'role' => Role::class, 'company' => Employer::class,
         'job' => JobListing::class, 'report' => JobReport::class, 'feed' => JobSource::class,
+        'employer-feed' => EmployerFeed::class,
         'partner-job' => ExternalJob::class, 'statement' => ProviderMonth::class,
     ];
 
@@ -213,6 +217,7 @@ final class AuditLog
         }
 
         return match (true) {
+            $event->subject instanceof EmployerFeed => route('admin.employer-feeds.show', $event->subject_id),
             $event->subject instanceof EmployerProspect => route('admin.prospects.show', $event->subject_id),
             $event->subject instanceof MarketingCampaign => route('admin.analytics.campaigns', ['campaign' => $event->subject_id]),
             $event->subject instanceof SubscriptionPlan => route('admin.plans.edit', $event->subject_id),
