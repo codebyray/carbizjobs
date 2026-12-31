@@ -8,6 +8,7 @@ enum ApplicationStatus: string
     case Applied = 'applied';
     case Interviewing = 'interviewing';
     case Offer = 'offer';
+    case Hired = 'hired';
     case Rejected = 'rejected';
     case Archived = 'archived';
 
@@ -26,7 +27,7 @@ enum ApplicationStatus: string
         return match ($this) {
             self::Applied => 'draft',
             self::Interviewing => 'pending',
-            self::Offer => 'active',
+            self::Offer, self::Hired => 'active',
             self::Rejected => 'rejected',
             default => '',
         };

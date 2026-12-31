@@ -14,6 +14,14 @@ final class InterviewTimes
     }
 
     // A wall time can be missing in spring or refer to two different instants in fall.
+    public static function unambiguous(string $slot, string $zone): ?CarbonImmutable
+    {
+        $utc = CarbonImmutable::createFromFormat('!Y-m-d\TH:i', $slot, $zone)->utc();
+        $matches = fn ($instant) => $instant->setTimezone($zone)->format('Y-m-d\TH:i') === $slot;
+
+        return $matches($utc) && ! $matches($utc->subHour()) && ! $matches($utc->addHour()) ? $utc : null;
+    }
+
     public static function parse(array $slots, string $zone): array
     {
         $times = [];
@@ -21,10 +29,8 @@ final class InterviewTimes
             if (! $slot) {
                 continue;
             }
-            $time = CarbonImmutable::createFromFormat('!Y-m-d\TH:i', $slot, $zone);
-            $matches = fn ($instant) => $instant->setTimezone($zone)->format('Y-m-d\TH:i') === $slot;
-            $utc = $time->utc();
-            if (! $matches($utc) || $matches($utc->subHour()) || $matches($utc->addHour())) {
+            $utc = self::unambiguous($slot, $zone);
+            if (! $utc) {
                 throw ValidationException::withMessages(['slots.'.$index => 'Choose a different time outside the daylight saving change.']);
             }
             if (! $utc->isFuture() || $utc->gt(now()->addYear())) {

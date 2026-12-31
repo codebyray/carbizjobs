@@ -55,6 +55,9 @@
                 @else
                     <span class="em-badge draft">New</span>
                 @endif
+                @if ($inbox && $entry->owner_id === auth()->id() && !$entry->rejected_at && !$entry->hired_at)
+                    @include('employer.interview-action', ['eligible' => in_array($entry->id, $selectable, true), 'waiting' => $entry->communications->first()?->awaitingAnswer()])
+                @endif
                 <flux:icon.chevron-down class="size-4"/>
             </summary>
             <div class="submission-body">

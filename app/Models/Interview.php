@@ -29,9 +29,10 @@ final class Interview extends Model
     protected function casts(): array
     {
         return [
+            'reschedule_requested_at' => 'immutable_datetime',
             'preparation' => 'encrypted', 'recorded_at' => 'immutable_datetime',
             'interviewer_approved_at' => 'immutable_datetime', 'management_revision' => 'integer', 'round_number' => 'integer',
-            'location' => 'encrypted', 'slots' => 'array', 'starts_at' => 'immutable_datetime',
+            'location' => 'encrypted', 'slots' => 'array', 'booking_until' => 'immutable_datetime', 'starts_at' => 'immutable_datetime',
             'active_until' => 'immutable_datetime', 'duration' => 'integer', 'revision' => 'integer',
         ];
     }
@@ -206,10 +207,33 @@ final class Interview extends Model
                         ->whereColumn('job_listings.employer_id', 'contact_requests.employer_id'))));
     }
 
-    // Only expired, unanswered offers may be reissued. Respect an explicit decline or cancellation.
+    // A replacement uses a new record. A declined invitation stays closed.
     public function canRetry(): bool
     {
-        return ! $this->starts_at && ! $this->active_until->isFuture() && in_array($this->status, ['proposed', 'requested'], true);
+        return ! $this->active_until->isFuture() && ($this->status === 'cancelled'
+            || (! $this->starts_at && in_array($this->status, ['proposed', 'requested'], true)));
+    }
+
+    public function canRescheduleCancellation(): bool
+    {
+        if ($this->status !== 'cancelled' || ! $this->canRetry()
+            || $this->rounds()->where('id', '>', $this->id)->exists()) {
+            return false;
+        }
+
+        if ($this->application_submission_id) {
+            if ($this->submission->hired_at || $this->submission->rejected_at || $this->submission->withdrawn_at) {
+                return false;
+            }
+        } elseif (! PipelineEntry::whereKey($this->pipeline_entry_id)->where('user_id', $this->ownerId())
+            ->where('job_listing_id', $this->job_listing_id)->whereNotIn('stage', PipelineEntry::CLOSED)->exists()) {
+            return false;
+        }
+
+        return ! JobOffer::where('owner_id', $this->ownerId())->where('candidate_id', $this->candidateId())
+            ->where('job_listing_id', $this->job_listing_id)->whereNull('superseded_at')->undecidedOrAccepted()->exists()
+            && ! self::query()->forCandidate($this->candidateId())->where('job_listing_id', $this->job_listing_id)
+                ->where('active_until', '>', now())->exists();
     }
 
     public function canChange(): bool
@@ -217,9 +241,14 @@ final class Interview extends Model
         return ($this->starts_at ?? $this->active_until)->isFuture() && $this->active_until->isFuture();
     }
 
+    public function openForBooking(): bool
+    {
+        return $this->status === 'proposed' && $this->booking_until?->isFuture() && $this->canChange();
+    }
+
     public function availableSlots(): array
     {
-        if ($this->status !== 'proposed' || ! $this->canChange()) {
+        if ($this->status !== 'proposed' || ! $this->canChange() || ($this->booking_until && ! $this->openForBooking())) {
             return [];
         }
 
@@ -240,6 +269,10 @@ final class Interview extends Model
         }
         if ($this->status === 'requested') {
             return 'New times requested';
+        }
+
+        if ($this->openForBooking()) {
+            return $this->starts_at ? 'Choose a replacement' : 'Self-scheduling open';
         }
 
         return $this->availableSlots() ? ($this->starts_at ? 'New times offered' : 'Awaiting confirmation') : 'Confirmed';

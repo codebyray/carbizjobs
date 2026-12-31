@@ -45,3 +45,13 @@ Measure employer responses through Quick Apply. External applications, private n
 | 33.5 | Complete | [Employer responsiveness](../README.md#employer-responsiveness), Quick Apply review and response times, response rates, unanswered application trends and administrator oversight |
 
 Consider public response indicators only once there is enough reliable data.
+
+## Phase 34 · Candidate job search experience
+
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 34.1 | Complete | [Candidate action center](../README.md#candidate-action-center), prioritized employer requests, interview scheduling, offer deadlines, private follow-ups and live dashboard updates |
+| 34.2 | Complete | [Candidate job search workspace](../README.md#candidate-job-search-workspace), private board for Quick Apply, saved and outside jobs with priorities, notes and follow-ups |
+| 34.3 | Complete | [Interview availability and self-scheduling](../README.md#interview-availability-and-self-scheduling) with private weekly hours, dates off, notice, buffers and conflict checks |
+| 34.4 | Complete | [Private offer comparison](../README.md#private-offer-comparison) including automotive pay arrangements, benefits, schedules and commute |
+| 34.5 | Complete | [Personal job search insights](../README.md#personal-job-search-insights), Quick Apply response and conversion rates, daily activity comparisons and opt-in weekly summaries |

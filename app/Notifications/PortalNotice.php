@@ -85,6 +85,10 @@ final class PortalNotice extends Notification
                 ->where(fn ($q) => $q->whereIn('status', ['declined', 'cancelled'])->orWhere('active_until', '>', now()))
                 ->find($parameters['interview']);
 
+            if ($meeting?->reschedule_requested_at && ! $meeting->canRescheduleCancellation()) {
+                return false;
+            }
+
             return $meeting && (! array_key_exists('seat', $context) || ($meeting->interviewer_id === $context['seat']
                 && (bool) $meeting->interviewer_approved_at === $context['approved']));
         }

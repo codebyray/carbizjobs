@@ -5,10 +5,16 @@
             <p>Review invitations, confirm times and manage schedule changes.</p>
         </div>
         @if ($viewer->can(['employer-portal', 'jobs.own.view', 'applications.own.update']))
-            <a class="em-btn primary" href="{{ route('employer.pipeline.index') }}"><flux:icon.view-columns class="size-4"/> Open recruiting pipeline</a>
+            <div class="em-row">
+                <a class="em-btn primary" href="{{ route('employer.applicants.index') }}"><flux:icon.inbox class="size-4"/> Open applicants</a>
+                <a class="em-btn" href="{{ route('employer.pipeline.index') }}"><flux:icon.view-columns class="size-4"/> Open recruiting pipeline</a>
+            </div>
         @endif
     </div>
     @include('interviews.tabs', ['tab' => $attendance ? 'attendance' : ($past ? 'past' : 'upcoming')])
+    @unless ($past)
+        <p class="mb-4 text-sm">Need to reschedule a cancelled interview? <a class="em-link" href="{{ route('interviews.index', ['view' => 'past']) }}">Open interview history</a></p>
+    @endunless
     @if ($assignments->isNotEmpty())
         <section class="em-card em-list">
             <header class="em-heading p-5"><h2>Upcoming assignments</h2><a class="em-link" href="{{ route('interviews.calendar.index') }}">View calendar →</a></header>
@@ -43,7 +49,7 @@
             @foreach ($interviews as $meeting)
                 @php
                     $employer = $meeting->ownerId() === $viewer->id;
-                    $time = $meeting->starts_at ?? collect($meeting->availableSlots())->first();
+                    $time = $meeting->starts_at ?? ($meeting->booking_until ? null : collect($meeting->availableSlots())->first());
                 @endphp
                 <a class="listing-line iv-item" href="{{ route('interviews.show', $meeting) }}">
                     <div class="iv-date">

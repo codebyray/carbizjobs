@@ -60,6 +60,7 @@
     width: 100%; height: 37px; padding-inline: 8px; border-radius: 8px;
     background: var(--subtle); border: 1px solid var(--stroke); font-weight: 600; font-size: 14px;
 }
+.pipeline-meta [data-interview-action], .pipeline-meta [data-contact-url] { flex-basis: 100%; order: -1 }
 .pipeline-meta { justify-content: space-between; flex-wrap: wrap; font-size: 13px }
 .pipeline-list .pipeline-card { padding: 18px 20px; display: grid; align-items: center; grid-template-columns: minmax(0,1fr) minmax(0,1fr) 160px minmax(150px,.75fr); gap: 18px }
 .pipeline-list .pipeline-card + .pipeline-card { border-top: 1px solid var(--stroke) }

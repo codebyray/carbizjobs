@@ -1,3 +1,25 @@
+.iv-availability .iv-stack .em-fields { grid-template-columns: minmax(0, 1fr); margin: 0 }
+.iv-availability :is(input,select) { min-width: 0; max-width: 100% }
+.iv-week { display: grid }
+.iv-day { border-top: 1px solid var(--stroke); padding: 14px 0; display: grid; grid-template-columns: 138px minmax(0,1fr); align-items: center; gap: 12px }
+.iv-day > span { color: var(--secondary); font-size: 14px }
+.iv-day .iv-toggle { display: flex; align-items: center; gap: 9px; cursor: pointer }
+.iv-day .iv-toggle input { width: 17px; height: 17px; accent-color: var(--action) }
+.iv-range, .iv-day-off { display: grid; align-items: center; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) 38px; gap: 8px }
+.iv-range + .iv-range { margin-top: 8px }
+.iv-day-off { grid-template-columns: minmax(0,1fr) 40px }
+.iv-display-zone { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: end }
+.iv-display-zone select { width: 100%; min-width: 0; text-overflow: ellipsis }
+.iv-openings { border: 1px solid var(--stroke); border-radius: 12px; padding: 14px; font-size: 14px }
+.iv-openings summary { font-weight: 650; cursor: pointer }
+.iv-openings > div { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px }
+.iv-openings form { flex: 1 0 115px; max-width: 170px }
+.iv-openings button { width: 100%; white-space: nowrap }
+@media (max-width: 750px), (min-width: 901px) and (max-width: 1270px) {
+    .iv-day { grid-template-columns: minmax(0, 1fr); gap: 8px }
+    .iv-range { gap: 4px }
+    .iv-range input[type=time] { padding-inline: 3px; width: 100% }
+}
 .iv-application { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 16px; background: var(--surface); border-radius: 12px; border: 1px solid var(--line) }
 .iv-application > div { display: grid; gap: 4px; flex: 1 1 200px }
 .iv-application strong { color: var(--blue) }
@@ -15,6 +37,32 @@
 .iv-change { border-block: 1px solid var(--line); padding-block: 16px }
 .iv-input { display: grid; grid-template-columns: 150px minmax(0, 1fr); margin-top: 10px }
 .iv-input input { min-width: 0; text-align: left }
+.iv-input .iv-slot { display: grid; grid-template-columns: minmax(0, 1fr) 74px 44px; align-items: center; gap: 6px }
+.portal .iv-input .iv-slot :is(input, select) { margin: 0; height: 44px; padding-inline: 8px }
+.iv-slot > button { height: 44px; padding-inline: 0 }
+.iv-slot input { font-variant-numeric: tabular-nums }
+.portal .iv-picker {
+    margin: auto; width: min(390px, calc(100vw - 24px)); max-height: 94dvh; border: 1px solid var(--stroke);
+    background: var(--panel); color: var(--text); border-radius: 18px; box-shadow: 0 24px 64px #08193536;
+}
+.iv-picker::backdrop { background: rgb(8 25 53 / 60%) }
+.iv-picker > div { padding: 18px }
+.iv-picker :is(header, footer, .iv-month) { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.iv-picker h2 { font-size: 19px; font-weight: 700 }
+.iv-month { margin-block: 12px }
+.iv-picker button:not(.em-btn) { display: grid; place-items: center; height: 36px; min-width: 32px; border-radius: 9px; cursor: pointer }
+.iv-picker button:not(.em-btn):hover { background: var(--subtle) }
+.iv-picker-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-size: 14px }
+.iv-picker-days span, .iv-picker small { font-size: 13px; color: var(--secondary); display: block; margin-block: 6px }
+.iv-picker-days button:disabled { opacity: .36; cursor: default }
+.iv-picker .iv-picker-days button[aria-pressed=true] { background: #086ec5; color: white; font-weight: bold }
+.iv-clock { border-top: 1px solid var(--stroke); margin-top: 14px; padding-top: 12px; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px }
+.iv-picker footer { margin-top: 16px; flex-wrap: wrap }
+@media (max-width: 470px) {
+    .portal .iv-input .iv-slot input { font-size: 16px; padding-inline: 5px }
+    .iv-slot input::placeholder { font-size: 12px }
+    .iv-picker > div { padding: 14px }
+}
 @media (max-width: 900px) {
     .iv-grid { grid-template-columns: minmax(0, 1fr); gap: 0 }
 }

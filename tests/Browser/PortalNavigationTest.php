@@ -19,6 +19,7 @@ test('mobile candidates can use the bottom bar and shortcuts while keeping acces
         ->click('.portal-dock button')
         ->assertSeeIn('#portal-shortcuts[open]', 'Candidate shortcuts')
         ->assertSeeIn('#portal-shortcuts', 'Job alerts')
+        ->assertSeeIn('#portal-shortcuts a[href$="/applications/actions"]', 'Action center')
         ->assertScript('document.querySelector("#portal-shortcuts").scrollWidth <= window.innerWidth')
         ->click('#portal-shortcuts a[href$="/resumes"]')
         ->assertPathIs('/resumes')

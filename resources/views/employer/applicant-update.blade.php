@@ -44,21 +44,14 @@
                     </a>
                 @endif
             @endif
-            @if (! $hasOffer && (! $entry->latestInterview || $entry->latestInterview->canRetry() || $entry->latestInterview->attendance === 'completed'))
-                <div>
-                    <a class="em-btn primary" href="{{ route('interviews.application.create', $entry) }}">
-                        <flux:icon.calendar-days class="size-4"/> {{ $entry->latestInterview?->attendance === 'completed' ? 'Schedule next round' : 'Schedule interview' }}
-                    </a>
-                </div>
-            @endif
         @endif
         @if ($hasOffer)
             <p>Review the offer and response in Job offers.</p>
         @elseif ($entry->latestInterview?->active_until->isFuture())
-            <p>Cancel the active interview before sending a final decision.</p>
+            <p>Open the interview to change times or cancel before sending a final decision.</p>
         @else
             <a class="em-btn primary" href="{{ route('employer.applicants.compose', ['applications' => [$entry->id]]) }}">
-                <flux:icon.envelope class="size-4"/> {{ $entry->invited_at && ! $entry->latestInterview?->canRecord() ? 'Send decision' : 'Write update' }}
+                <flux:icon.envelope class="size-4"/> {{ $entry->invited_at && ! $entry->latestInterview?->canRecord() ? 'Send decision' : 'Message candidate' }}
             </a>
             <p>Updates appear on the candidate’s application. Pipeline stages and notes stay private.</p>
         @endif

@@ -658,6 +658,17 @@ Quick Apply lets employers ask up to three job-related questions on each on-site
 
 A candidate can apply once per listing, even after withdrawal or renewal. Duplicate the listing for a new round of applications. The owner can mark an application reviewed from the listing. Candidates see their submission, review and withdrawal dates at `/submitted-applications`. Withdrawal removes employer access without erasing the candidate’s receipt. Private tracking and messaging remain independent. Back up submissions before a rollback and restore external destinations on all on-site listings, including soft-deleted ones.
 
+### Candidate action center
+
+Open **Applications → Action center** at `/applications/actions` on the app host or use **Shortcuts** on mobile. Members with both roles see **Candidate actions** alongside the employer action center. The candidate dashboard previews the first three tasks. Choose **View all actions** for the full list or filter by questions, invitations, scheduling, job offers or follow-ups.
+
+- Offers and interview times expiring within 48 hours come first. Next are overdue and same-day tracker follow-ups, employer requests ordered oldest first, later decisions and future follow-ups. Times use Eastern time. A proposed replacement must be chosen before the original appointment begins or the final available slot passes, whichever comes first.
+- Open a question or invitation to respond on the Quick Apply receipt. The received date tells you when the request arrived. An employer’s expected response date stays on the timeline.
+- Open an interview to review proposed times, or an offer to see the terms and decide. Resolved and expired requests leave the list. Choosing a row never submits a decision.
+- Use the private tracker to change or clear a follow-up. Follow-ups stay visible after a reminder is delivered, even when the job leaves the board. Archived and rejected tracker entries are excluded.
+
+The list checks access on each refresh. Inbox, email and push preferences remain independent of the list. The portal uses its existing private update channel and falls back to polling. It never sends application contents through the socket. No new migration or scheduled task is required.
+
 ### Employer action center
 
 Run `php artisan migrate` and `npm run build`. On the app host, open **Recruiting → Action center** at `/action-center`. The employer dashboard previews the three earliest deadlines. Use the full list to filter by task and open the relevant application, pipeline card, interview or offer. The portal refreshes the queue through its existing authenticated live updates.
@@ -679,7 +690,7 @@ Open **Action center → Reminder preferences** to opt into [Quick Apply reminde
 
 ### Application communication
 
-Open **Recruiting → Applicants** as the listing owner. Use **Write update** on one application or select up to 12 eligible applications from the current page. Each candidate gets a separate message on their own receipt. Only the listing owner can read the conversation, even if the applicant shares their resume with a recruiter.
+Open **Recruiting → Applicants** as the listing owner. Use **Message candidate** on one application or select up to 12 eligible applications from the current page. Each candidate gets a separate message on their own receipt. Only the listing owner can read the conversation, even if the applicant shares their resume with a recruiter.
 
 1. Choose a built-in message or save a private one under **Response templates**. Use `{name}`, `{job}` and `{company}` for the candidate’s submitted name, title and company as shown on their receipt. Editing or deleting a template leaves sent messages unchanged.
 2. Customize the text, then choose **Preview messages**. Check each recipient and the final wording. The preview expires in 15 minutes. Confirm to send the batch together. If a recipient withdraws or becomes ineligible, the entire batch stops.
@@ -692,7 +703,7 @@ Run `php artisan migrate` and `npm run build` when upgrading. Sent messages, ans
 
 Open **Submitted applications** and select a Quick Apply submission. The top panel shows the current action or outcome. The timeline lists application milestones, shared messages, replies, interview scheduling changes, visible offer versions and decisions, newest first. External applications remain in the private tracker.
 
-Under **Applicants → Write update**, the owner can add optional next steps and an expected response date to an update. Everyone in a bulk preview receives the same instructions and date. The date is an estimate in Eastern time. A missed date never changes the application status. The owner's action center targets stay private. After a scheduled interview has ended, the owner can send **Still under consideration** with a new estimate. A new round moves the previous guidance into history.
+Under **Applicants → Message candidate**, the owner can add optional next steps and an expected response date to an update. Everyone in a bulk preview receives the same instructions and date. The date is an estimate in Eastern time. A missed date never changes the application status. The owner's action center targets stay private. After a scheduled interview has ended, the owner can send **Still under consideration** with a new estimate. A new round moves the previous guidance into history.
 
 Run `php artisan migrate` and `npm run build`. The migration starts recording shared Quick Apply scheduling changes. For older interviews the timeline uses existing round records where available. No prior reschedules are inferred. Employer guidance text is encrypted. Private stages, notes, reminders, scorecards, attendance and meeting locations are excluded.
 
@@ -713,13 +724,24 @@ Reports use timestamps and grouping IDs. Reviews alone, private recruiting notes
 
 The existing scheduler runs `notifications:deliver` every minute. Keep its queue worker running. Candidates can choose email and inbox delivery for Quick Apply confirmations, reviews, interview invitations and decisions in **Notifications → Preferences**. Employers have separate preferences for new applications, withdrawals and replies. Messages link to a private receipt or inbox. They exclude applicant details, files and employer identity.
 
-In **Applicants**, the listing owner can preview and send one phone, video or in-person invitation and a final rejection. The candidate can respond once on the receipt. After **I’m interested**, the owner can choose **Schedule interview** on the application. Candidates need no professional profile, pipeline card or contact request. Scheduling does not grant messaging access. Private recruiting stages and notes do not trigger candidate updates.
+In **Applicants** or on a linked recruiting pipeline card, the listing owner can choose **Invite to interview** and preview a phone, video or in-person invitation. A final rejection is available separately from Applicants. The candidate can respond once on the receipt. After **I’m interested**, the owner can choose **Schedule interview** on the application. If a meeting is cancelled, use **Reschedule interview** to offer new times. Candidates can also request new times from **Interviews → History**. Candidates need no professional profile, pipeline card or contact request. Scheduling does not grant messaging access. Private recruiting stages and notes do not trigger candidate updates.
 
 ### Quick Apply interviews
 
 Run `php artisan migrate` and rebuild assets. Keep the existing scheduler and notification worker running. Offer one to three future times in the agreed interview format. The applicant opens the receipt or **Interviews** to confirm a time, decline or request alternatives. An accepted appointment stays reserved until a replacement is confirmed. Both parties can download a private calendar snapshot and must update downloaded events after changes. Reminder preferences apply to unanswered invitations and confirmed appointments at 24 hours and one hour before the start.
 
 The original listing owner and applicant manage the schedule. Recruiter access to an application does not include its calendar. Confidential listings use the name shown on the receipt. Avoid identifying information in meeting details when confidentiality matters. Expired unanswered offers may be reissued. Cancel an active interview before sending a rejection. Withdrawing cancels the application’s active appointment and ends access. The migration preserves existing contact-based interviews and refuses rollback while application interviews exist.
+
+### Interview availability and self-scheduling
+
+Open **Interviews → Availability** on the app host. Weekly availability is off until saved and enabled. Start with weekday hours, choose a US time zone and set up to two ranges per day. Add dates off, adjust advance notice (default 24 hours) and the minimum gap between appointments (default 15 minutes). The gap also applies to specific proposals when enabled. Conflict checks cover Car Business Jobs appointments only.
+
+- On an interested Quick Apply application or accepted pipeline connection, the listing owner can offer specific times or let the candidate book from weekly availability. The latter offers starts at 15-minute intervals over 14 calendar days including today. The full duration must fit. Ambiguous or missing local starts and interviews crossing a daylight saving transition are skipped.
+- Only the invited candidate can book. Their enabled hours, dates off, notice and conflicts narrow the choices privately. The interviewer’s calendar is also checked after candidate approval. Participants can change the display zone without changing the booking. Use **Request new times** when no openings fit.
+- Open invitations keep their original options and deadline. Availability edits can make those times unavailable. Send a new offer to add times. Disabling the owner’s availability pauses self-scheduling. Existing confirmed appointments stay booked until cancelled or replaced.
+- Choosing a time checks current calendars under lock before confirming. The existing confirmation notifications, action center, application timeline, reminders and calendar downloads apply.
+
+Run `php artisan migrate` and `npm run build` when upgrading. Existing invitations retain their original manual times.
 
 ### Interview management
 
@@ -750,6 +772,15 @@ Choose Standard, Team welcome or Service department and check the company brandi
 Both parties can open **Job offers** at `/offers` on the app host. **Pending** shows only current, unexpired offers. The deadline defaults to one week from today in Eastern time. Choose a US time zone and a deadline before the start date. The offer expires at the next local midnight, even if the scheduler is offline.
 
 The candidate can accept or decline once. The owner can withdraw a pending offer or send a revised version of a pending, withdrawn or expired letter. Each version preserves the terms sent. Accepting or declining ends revisions. A pending or accepted offer prevents a conflicting Quick Apply rejection. Acceptance records a decision and leaves the pipeline, listing and other applicants unchanged.
+
+### Private offer comparison
+
+Candidates can open **Job offers → Compare offers** at `/offers/compare`, start with a letter or use **Compare offers** in the job workspace. Compare up to three options, including an outside offer or a current job. The first option is the baseline. The comparison never sends an employer a message or changes a hiring decision.
+
+- Linked options use the exact pending or accepted letter version, including confirmed hires. A withdrawn, declined, expired, replaced or inaccessible version becomes unavailable. Remove it and add the new version if needed. Removing an option deletes its private estimates and notes only.
+- Choose **Edit estimates** to replace the starting assumptions of 40 clock hours per week, 52 weeks per year and no added costs or benefits. Flat-rate pay uses the greater of expected flagged hours and guaranteed weekly hours at the same rate. Enter expected commission separately from annual base pay. Missing flagged hours or commission leaves the estimate incomplete until entered.
+- Annual value is estimated gross earnings plus bonuses and benefits, less personal job expenses and commuting costs. Each round trip includes mileage at the entered cost per mile and daily parking or tolls. Value per hour includes time working and commuting. Taxes and overtime premiums are excluded.
+- The database stores personal inputs and notes encrypted with the application key. No comparison data goes into public job comparison links. Run `php artisan migrate` and `npm run build` when upgrading.
 
 ### Hiring completion
 
@@ -789,11 +820,28 @@ The library is private to its owner, including when a profile is public. Quick A
 
 Back up the private local disk's `resumes/` directory together with the database and preserve the application encryption key. Multiple app servers must share this storage. Allow storage for one additional file per application with an attachment.
 
+## Candidate job search workspace
+
+Open **Applications → Job workspace** on the app host at `/applications/board`, or choose **Job workspace** in mobile shortcuts. After updating, run `php artisan migrate` and `npm run build`.
+
+The board combines the private tracker and Quick Apply receipts. A saved listing and its submission share one card. Quick Apply receipts without a tracker entry or with an untouched bookmark follow the application’s progress automatically. Opening the board creates no records. Editing a Quick Apply card saves a private stage and keeps the employer’s status and timeline separate. Moving a card to Hired never records a hire with the employer.
+
+Drag a card or choose **Edit** to change stage, priority, private notes or follow-up date. Use **Add outside job** for opportunities found elsewhere. Outside titles, companies and notes are encrypted with the application key. Cards are sorted by priority, earliest follow-up and recent activity. **Due now** includes today and overdue follow-ups in Eastern time. They also appear in the candidate action center. Rejected and archived cards move to **Closed** and lose their reminders. Edit a closed card to reopen it.
+
+## Personal job search insights
+
+Candidates with application access can open **Applications → Job search insights** at `/applications/insights`. Choose 7, 30 (default) or 90 days through today, or the last completed Monday–Sunday week. Dates use America/New_York.
+
+- Quick Apply results count submissions sent in the selected period, with outcomes measured through its end. A first employer message, invitation, linked offer or decision counts as a response. A review alone does not. The response rate excludes withdrawals before a reply. Median time uses answered applications only.
+- Interview invitation and offer rates divide distinct applications reaching that milestone by all Quick Apply submissions in the period. A second round or a revised offer cannot raise either rate.
+- Daily activity compares event dates with the preceding period, including first replies on older applications. Other applications use the private tracker’s applied date and exclude cards linked to Quick Apply by receipt or listing. Private stage changes and offer comparison drafts never count as employer actions.
+- [Weekly job search summaries](docs/notifications.md#weekly-job-search-summary) are optional. The page works without notifications.
+
 ## Candidate application tracker
 
 Run `php artisan migrate` and restart the queue workers. Existing bookmarks start as Saved on the app host at `/applications`. The migration adds the update permission to the existing candidate role. A full role reset is unnecessary.
 
-Verified candidates can start tracking from a direct or stored partner listing without bookmarking it. Only the candidate confirms an application. Opening an external link leaves their status unchanged. Tracking never submits or withdraws an application with an employer. The active view includes Saved, Applied, Interviewing and Offer. Rejected and Archived entries remain accessible through their status filters.
+Verified candidates can start tracking from a direct or stored partner listing without bookmarking it. Only the candidate confirms an application. Opening an external link leaves their status unchanged. Tracking never submits or withdraws an application with an employer. The active view includes Saved, Applied, Interviewing, Offer and Hired. Rejected and Archived entries remain accessible through their status filters.
 
 Unbookmarking removes an untouched Saved entry. Once a candidate edits the record, it survives unbookmarking and listing removal. Deleting a tracker entry leaves the bookmark in place. The tracker uses only currently visible job details. Private labels and notes are encrypted with the app key, so candidates can name a job for future reference without retaining provider data. Preserve the key when deploying or restoring a backup.
 

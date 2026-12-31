@@ -6,6 +6,7 @@ use App\Enums\NoticeTopic;
 use App\Notifications\PortalNotice;
 use App\Services\AdminDigest;
 use App\Services\ApplicantReminders;
+use App\Services\CandidateInsights;
 use App\Services\CareerDigest;
 use App\Services\EmployerDigest;
 use Carbon\CarbonImmutable;
@@ -47,7 +48,15 @@ class DeliverNotice implements ShouldBeUnique, ShouldQueue
         }
 
         $details = $notice->data;
-        if ($topic === NoticeTopic::CareerDigest) {
+        if ($topic === NoticeTopic::JobSearchDigest) {
+            $week = CandidateInsights::lastWeek();
+            if ($details['parameters']['week'] !== $week->toDateString() || ! ($summary = CandidateInsights::summary($user, $week))) {
+                $notice->update(['mail_status' => 'skipped']);
+
+                return;
+            }
+            $details['message'] = $summary;
+        } elseif ($topic === NoticeTopic::CareerDigest) {
             $month = CareerDigest::month();
             if ($details['context']['month'] !== $month->toDateString() || ! ($summary = CareerDigest::summary($user, $month))) {
                 $notice->update(['mail_status' => 'skipped']);

@@ -13,13 +13,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 
-#[Fillable(['job_listing_id', 'external_job_id', 'saved_job_id', 'status', 'applied_on', 'label', 'notes', 'follow_up_on'])]
-#[Hidden(['label', 'notes'])]
+#[Fillable(['job_listing_id', 'external_job_id', 'saved_job_id', 'status', 'applied_on', 'label', 'notes', 'follow_up_on', 'priority', 'private_company'])]
+#[Hidden(['label', 'notes', 'private_company'])]
 class JobApplication extends Model
 {
     public const TIMEZONE = 'America/New_York';
 
-    protected $attributes = ['status' => 'saved'];
+    public const PRIORITIES = ['high' => 'High', 'normal' => 'Normal', 'low' => 'Low'];
+
+    protected $attributes = ['status' => 'saved', 'priority' => 'normal'];
 
     protected function casts(): array
     {
@@ -30,6 +32,7 @@ class JobApplication extends Model
             'reminded_at' => 'datetime',
             'label' => 'encrypted',
             'notes' => 'encrypted',
+            'private_company' => 'encrypted',
         ];
     }
 

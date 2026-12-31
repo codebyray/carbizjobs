@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ApplicationTemplate;
+use App\Events\PortalChanged;
 use App\Models\ApplicationSubmission;
 use App\Models\JobOffer;
 use App\Services\ApplicationNotices;
@@ -65,6 +66,7 @@ final class SubmissionUpdateController
             $entry->replied_at = now();
             $entry->save();
             ApplicationNotices::employer($entry, 'replied');
+            PortalChanged::notify($request->user());
         }, 3);
 
         return to_route('candidate.submissions.show', $id)->with('notice', 'Interview response sent.');

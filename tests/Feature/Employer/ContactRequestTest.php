@@ -5,6 +5,7 @@ use App\Models\CandidateProfile;
 use App\Models\ContactRequest;
 use App\Models\Employer;
 use App\Models\JobListing;
+use App\Models\PipelineEntry;
 use App\Models\User;
 use App\Notifications\PortalNotice;
 use Database\Seeders\JobTaxonomySeeder;
@@ -88,6 +89,34 @@ test('an introduction is private, optional jobs must belong to the selected comp
     Notification::assertSentTo($this->employer, PortalNotice::class);
     $this->actingAs($this->employer)->get($this->outgoing)->assertSee('Accepted');
     $this->postJson($this->store, $this->payload)->assertJsonValidationErrors('candidate');
+});
+
+test('an introduction for a second company needs independent consent and blocking either thread closes both', function () {
+    $first = ($this->send)();
+    ($this->decide)($first, 'accept')->assertSessionHasNoErrors();
+    $company = Employer::factory()->active()->for($this->employer)->create(['name' => 'Northline Motors']);
+    $job = JobListing::factory()->for($company)->published()->create($this->remote);
+    $card = PipelineEntry::forceCreate([
+        'job_listing_id' => $job->id, 'employer_id' => $company->id, 'user_id' => $this->employer->id,
+        'candidate_profile_id' => $this->profile->id, 'stage' => 'interviewing',
+    ]);
+    $pipeline = route('employer.pipeline.index');
+    $this->actingAs($this->employer)->get($pipeline)->assertOk()->assertSee('Your conversation is with Oakland Motors.')
+        ->assertSee('Request contact')->assertDontSee(route('interviews.create', $card));
+    $this->postJson($this->store, $this->payload)->assertJsonValidationErrors('candidate');
+    $this->postJson($this->store, ['employer_id' => $company->id, 'job_listing_id' => $job->id] + $this->payload)->assertCreated();
+    $this->get($pipeline)->assertSee('Contact pending')->assertDontSee('Request contact');
+    $second = ContactRequest::latest('id')->first();
+    ($this->decide)($second, 'accept')->assertSessionHasNoErrors();
+    $this->actingAs($this->employer)->get($pipeline)->assertOk()->assertSee(route('interviews.create', $card));
+    expect(ContactRequest::conversationsFor($this->employer)->count())->toBe(2);
+    ($this->decide)($first, 'block')->assertSessionHasNoErrors();
+    expect(ContactRequest::conversationsFor($this->employer)->count())->toBe(0)
+        ->and($second->refresh()->status)->toBe('closed');
+    ($this->decide)($second, 'block')->assertSessionHasErrors('action');
+    $this->get($this->incoming.'?status=blocked')->assertSee('Unblock employer');
+    ($this->decide)($first, 'unblock')->assertSessionHasNoErrors();
+    $this->actingAs($this->employer)->postJson($this->store, $this->payload)->assertJsonValidationErrors('candidate');
 });
 
 test('only the recipient can respond and blocks apply to every company on the sending account', function () {

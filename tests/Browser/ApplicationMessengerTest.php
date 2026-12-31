@@ -51,15 +51,41 @@ test('employer previews both recipients, edits and confirms a bulk update from a
     expect(ApplicationCommunication::count())->toBe(2);
 });
 
+test('a candidate action filter stays selected as new requests arrive and are resolved', function () {
+    $candidate = $this->entry->candidate;
+    $candidate->applications()->create(['label' => 'Call dealership', 'follow_up_on' => now()->toDateString()]);
+    $this->actingAs($candidate);
+    $page = visit('/applications/actions?kind=question')->on()->mobile()
+        ->assertSee('No open actions in this category.')->assertSeeIn('[data-live-status]', 'Auto-refresh');
+
+    $message = $this->entry->communications()->forceCreate(['kind' => 'question', 'body' => 'Private content']);
+    $page->script('window.dispatchEvent(new Event("portal-inbox-sync"))');
+    $page->assertSeeIn('[data-live-list]', 'Answer question')->assertDontSee('Private content')
+        ->assertDontSee('Call dealership')->assertSeeIn('.em-tabs [aria-current]', 'Questions (1)')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth');
+
+    $message->forceFill(['answered_at' => now(), 'answer' => 'Private answer'])->save();
+    $page->script('document.dispatchEvent(new Event("visibilitychange"))');
+    $page->assertSeeIn('.em-tabs [aria-current]', 'Questions (0)')->assertDontSee('Answer question')
+        ->click('.em-tabs a[href*="kind=follow"]')->assertSee('Call dealership')->assertNoJavaScriptErrors();
+});
+
 test('a candidate can respond to one employer question on their receipt', function () {
     $this->entry->communications()->forceCreate(['kind' => 'question', 'body' => 'What equipment have you used?',
         'next_steps' => 'Include the tools you use most.', 'expected_response_on' => now()->addWeek()]);
     $this->actingAs($this->entry->candidate);
-    visit('/submitted-applications/'.$this->entry->id)->on()->mobile()
+    visit('/dashboard')->on()->mobile()
+        ->assertSeeIn('[data-live-list]', 'Answer question')
+        ->click('View all actions')->assertPathIs('/applications/actions')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
+        ->click('.em-tabs a[href*="kind=question"]')->assertQueryStringHas('kind', 'question')
+        ->click('.recruiting-action')->assertPathIs('/submitted-applications/'.$this->entry->id)
         ->assertSee('Application timeline')->assertSee('Include the tools you use most.')->assertSee('Expected response by')
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
         ->assertSee('What equipment have you used?')->fill('candidate_answer', 'I use a digital alignment rack.')
         ->press('Send reply')->assertSeeIn('dialog[open]', 'only answer this request once')
         ->click('dialog[open] footer .primary')->assertSee('I use a digital alignment rack.')
         ->assertDontSee('Send reply')->assertNoJavaScriptErrors();
+
+    visit('/applications/actions')->on()->mobile()->assertSee('0 open')->assertDontSee('Answer question');
 });

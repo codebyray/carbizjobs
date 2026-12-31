@@ -4,14 +4,18 @@ Verified users open the bell in the top bar or visit `/notifications` on the app
 
 ## Live portal updates
 
-**Live** on Messages and Notifications means the browser has joined its private [Laravel Reverb](https://laravel.com/docs/13.x/reverb) channel. Incoming replies update the current thread, conversation previews, the bell and unread badges. The Notifications page keeps its current filter and page. A new inbox notice also refreshes the bell on other portal pages. Email and push preferences stay independent. Muting message alerts leaves private conversations usable.
+**Live** on Messages, Notifications and the candidate action center means the browser has joined its private [Laravel Reverb](https://laravel.com/docs/13.x/reverb) channel. Incoming replies update the current thread, conversation previews, the bell and unread badges. The Notifications page keeps its current filter and page. A new inbox notice also refreshes the bell on other portal pages. Email and push preferences stay independent. Muting message alerts leaves private conversations usable.
 
 - The socket carries an empty change signal after commit. Authenticated requests retrieve the current account’s data and permissions. Reading a conversation updates only the reader’s badges. No typing activity, presence or read receipts are shared with another account.
-- **Auto-refresh** checks every 15 seconds on conversation and inbox pages and every 45 seconds elsewhere. A connected tab also checks once a minute for missed updates. Returning to a tab or reconnecting triggers a fresh check. Hidden tabs skip refreshes and idle pages pause after ten minutes until activity resumes.
+- **Auto-refresh** checks every 15 seconds on conversation, inbox and action center pages, including dashboard previews and every 45 seconds elsewhere. A connected tab also checks once a minute for missed updates. Returning to a tab or reconnecting triggers a fresh check. Hidden tabs skip refreshes and idle pages pause after ten minutes until activity resumes.
 - Set `BROADCAST_CONNECTION=reverb`, a unique `REVERB_APP_ID`, and independent random values for `REVERB_APP_KEY` and `REVERB_APP_SECRET`. Generate each with `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'` in a private terminal. Only the public key and socket address go to the client. Keep the secret in environment configuration. Other broadcast drivers use polling.
 - For Herd, use `REVERB_SERVER_HOST=127.0.0.1`, `REVERB_HOST=carbizjobs.test`, `REVERB_SCHEME=https` and port 8087 for both `REVERB_SERVER_PORT` and `REVERB_PORT`. The portal at `app.carbizjobs.test` is the allowed origin. If PHP needs a local trust root, set `REVERB_CA_FILE` to the absolute path of the Herd CA PEM file. Run `herd composer workers` once in Warp.
 - In production, supervise `php artisan reverb:start` alongside Horizon. Reverse proxy the WebSocket path `/app/` and signed publishing path `/apps/` to the loopback port. Use the trusted external socket hostname, HTTPS and port 443 for the public connection. Configure `PORTAL_DOMAIN`, build assets, refresh cached configuration and restart workers and Reverb after changing credentials. Keep debug logging off.
 - Troubleshoot persistent auto-refresh by checking the WebSocket upgrade, the authenticated POST to `/live/authorize`, TLS trust, and the default Horizon queue. Run `composer test:browser` to verify delivery and reconnection using a temporary isolated server.
+
+### Candidate action refresh
+
+Both the dashboard preview and [candidate action center](../README.md#candidate-action-center) refresh from the authenticated portal. A private change signal prompts the browser to fetch the current list, preserving the selected category and page. Reconnects, tab returns and periodic refreshes catch missed signals and expired deadlines. Muting the inbox does not suppress a refresh for an application update, offer or interview change. The action center does not create additional notifications.
 
 ## Delivery preferences
 
@@ -36,6 +40,12 @@ Verified candidates and employers can enable alerts under **Notifications → Pr
 2. Use a separate [Web Push key pair](https://github.com/web-push-libs/web-push-php#authentication-vapid) per environment. Generate it once in a private terminal with `php -r 'require "vendor/autoload.php"; print_r(Minishlink\WebPush\VAPID::createVapidKeys());'`. Store the results as `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in environment secrets. Set `VAPID_SUBJECT` to a monitored mailto address or public HTTPS contact URL. Keep the same keys across deployments. Rotation requires browsers to reconnect.
 3. Refresh any cached configuration and restart Horizon or the default queue worker. Devices are removable even when keys are missing. Push uses the default queue after the inbox transaction commits. It skips read or stale updates after 15 minutes, checks permissions and tries up to three times. Provider responses 404 and 410 delete the subscription.
 4. Verify with **Send test** on a consenting device. Allow outbound HTTPS to the supported Google, Mozilla, Apple and Windows push services. If delivery stalls, check the worker and failed jobs. Never log subscription endpoints or keys.
+
+## Weekly job search summary
+
+In **Notifications → Preferences → Weekly job search summary**, candidates can enable inbox and email independently. Both start off. At 9:15 a.m. Eastern on Mondays, `candidates:weekly-digest` summarizes the previous Monday through Sunday in America/New_York. The message includes counts and a link to that week’s private insights. It omits job and company names, message text, notes and offer terms.
+
+Run `php artisan candidates:weekly-digest --dry-run` to count eligible recipients without writing notices. Empty weeks are skipped. A candidate receives at most one summary per reporting week. The mail worker rechecks eligibility, preferences, the week and activity before sending.
 
 ## Monthly career development digest
 

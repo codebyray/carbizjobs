@@ -9,6 +9,7 @@ use App\Models\Employer;
 use App\Models\Interview;
 use App\Models\JobListing;
 use App\Models\JobOffer;
+use App\Models\OfferComparisonItem;
 use App\Models\PipelineEntry;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -75,6 +76,39 @@ beforeEach(function () {
             'job_title' => $this->job->title, 'company_name' => 'Confidential', 'applicant' => ['name' => $user->name, 'email' => $user->email],
         ]);
     };
+});
+
+test('private comparisons pin only authorized live versions and cannot change or respond to a letter', function () {
+    $letter = ($this->send)();
+    $before = $this->owner->notifications()->count();
+    $add = route('offers.compare.letter');
+    $board = route('offers.compare');
+    $this->postJson($add, ['offer_id' => $letter->id])->assertForbidden();
+    $this->actingAs(User::factory()->create()->assignRole('candidate'))->postJson($add, ['offer_id' => $letter->id])->assertNotFound();
+    $this->actingAs($this->candidate)->get(route('offers.show', $letter))->assertSee('Add to comparison');
+    $this->get($board)->assertSee('Summit Motors');
+    $this->postJson($add, ['offer_id' => $letter->id])->assertRedirect($board);
+    $this->postJson($add, ['offer_id' => $letter->id])->assertRedirect($board);
+    $item = OfferComparisonItem::sole();
+    $edit = route('offers.compare.update', $item);
+    $this->get(route('offers.compare.edit', $item))->assertOk()->assertSee('Paid training')->assertDontSee('name="amount"', false);
+    $this->get($board)->assertOk()->assertSee('Enter flagged hours')->assertSee('Paid training');
+    $details = ['revision' => 1, 'weeks' => 50, 'hours' => 40, 'days' => 0, 'flagged' => 45,
+        'basis' => 'annual', 'amount' => 100, 'company' => 'Fake', 'notes' => 'Private thoughts'];
+    $this->patchJson($edit, $details)->assertRedirect($board);
+    $this->get($board)->assertSee('$84,375')->assertSee('Private thoughts')->assertDontSee('Fake');
+    expect($item->refresh()->details)->not->toHaveKeys(['company', 'amount', 'basis'])
+        ->and($letter->refresh()->state())->toBe('pending')->and($letter->terms['fields']['amount'])->toBe('37.50')
+        ->and($this->owner->notifications()->count())->toBe($before);
+    $this->actingAs($this->owner)->get(route('offers.show', $letter))->assertDontSee('Private thoughts');
+    $new = ($this->send)(route('offers.create', ['revision', $letter]), ['amount' => '40']);
+    $this->actingAs($this->candidate)->get($board)->assertSee('Offer unavailable')->assertDontSee('Private thoughts')->assertDontSee('$84,375');
+    $this->patchJson($edit, ['revision' => 2] + $details)->assertNotFound();
+    $this->postJson($add, ['offer_id' => $letter->id])->assertNotFound();
+    $this->deleteJson($edit, ['revision' => 2])->assertRedirect($board);
+    $this->postJson($add, ['offer_id' => $new->id])->assertRedirect($board);
+    $this->actingAs($this->owner)->patchJson(route('offers.respond', $new), ['action' => 'withdraw'])->assertRedirect();
+    $this->actingAs($this->candidate)->get($board)->assertSee('Offer unavailable')->assertDontSee('Summit Motors');
 });
 
 test('the owner privately offers a Quick Apply applicant a position without requiring a public profile', function () {

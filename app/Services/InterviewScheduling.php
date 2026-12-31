@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Interview;
+use App\Models\InterviewAvailability;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Validation\ValidationException;
+
+final class InterviewScheduling
+{
+    public const DAYS = 14;
+
+    // Freeze only the times the owner offered. A later edit can narrow an invitation,
+    // but never grant access to a newly added day or a rolling calendar.
+    public static function invite(Interview $meeting, User $owner): void
+    {
+        $settings = InterviewAvailability::find($owner->id);
+        if (! $settings?->enabled) {
+            throw ValidationException::withMessages(['mode' => 'Enable weekly availability before offering self-scheduling.']);
+        }
+        $zone = $settings->timezone;
+        $today = CarbonImmutable::now($zone)->startOfDay();
+        $slots = [];
+        for ($i = 0; $i < self::DAYS; $i++) {
+            $day = $today->addDays($i);
+            foreach ($settings->hours[$day->dayOfWeekIso] ?? [] as $window) {
+                // Advance in wall-clock minutes, then resolve each start independently.
+                $date = $day->toDateString().'T';
+                $cursor = CarbonImmutable::parse($date.$window['start'], 'UTC');
+                $end = CarbonImmutable::parse($date.$window['end'], 'UTC');
+                while ($cursor->addMinutes($meeting->duration)->lte($end)) {
+                    $start = InterviewTimes::unambiguous($cursor->format('Y-m-d\TH:i'), $zone);
+                    if ($start && ! $meeting->starts_at?->equalTo($start)) {
+                        $slots[] = $start;
+                    }
+                    $cursor = $cursor->addMinutes(15);
+                }
+            }
+        }
+
+        $slots = self::openings($meeting, $owner, $settings, $slots);
+        if (! $slots) {
+            throw ValidationException::withMessages(['mode' => 'No openings fit this interview in the next 14 days. Adjust availability or propose specific times.']);
+        }
+        $meeting->slots = array_values(array_map(fn ($start) => $start->toDateTimeString(), $slots));
+        $meeting->status = 'proposed';
+        $meeting->booking_until = end($slots)->subHours($settings->notice);
+        if (! $meeting->starts_at) {
+            $meeting->active_until = $meeting->booking_until;
+        }
+    }
+
+    // Keep the original indexes so a disappearing option cannot shift a selection.
+    // Candidate preferences are applied only for the candidate, never for the host.
+    public static function choices(Interview $meeting, User $owner, ?User $candidate, ?User $interviewer): array
+    {
+        $settings = InterviewAvailability::find($owner->id);
+        if (! $settings?->enabled || ! $meeting->booking_until?->isFuture()) {
+            return [];
+        }
+        $slots = self::openings($meeting, $owner, $settings, $meeting->availableSlots());
+        foreach (array_filter([$candidate, $interviewer]) as $person) {
+            $slots = self::openings($meeting, $person, InterviewAvailability::find($person->id), $slots);
+        }
+
+        return $slots;
+    }
+
+    private static function openings(Interview $meeting, User $person, ?InterviewAvailability $settings, array $slots): array
+    {
+        if (! $slots) {
+            return [];
+        }
+        if ($settings?->enabled) {
+            $after = CarbonImmutable::now()->addHours($settings->notice);
+            $slots = array_filter($slots, fn ($start) => $start->gt($after) && $settings->allows($start, $meeting->duration));
+        }
+
+        return self::withoutConflicts($meeting, $person, $slots, $settings?->enabled ? $settings->buffer : 0);
+    }
+
+    public static function conflicts(Interview $meeting, User $person, CarbonImmutable $start): bool
+    {
+        $settings = InterviewAvailability::find($person->id);
+
+        return ! self::withoutConflicts($meeting, $person, [$start], $settings?->enabled ? $settings->buffer : 0);
+    }
+
+    // One bounded query per calendar, independent of the number of proposed starts.
+    private static function withoutConflicts(Interview $meeting, User $person, array $slots, int $buffer): array
+    {
+        if (! $slots) {
+            return [];
+        }
+
+        $busy = Interview::when($meeting->exists, fn ($q) => $q->whereKeyNot($meeting->id))
+            ->whereNotIn('status', ['cancelled', 'declined'])
+            ->where('starts_at', '<', end($slots)->addMinutes($meeting->duration + $buffer))
+            ->where('active_until', '>', reset($slots)->subMinutes($buffer))
+            ->where(fn ($q) => $q->where(fn ($access) => $access->visibleTo($person))
+                ->orWhere(fn ($assignment) => $assignment->approvedInterviewer($person)))
+            ->get(['starts_at', 'active_until']);
+        foreach ($busy as $appointment) {
+            $before = $appointment->starts_at->subMinutes($meeting->duration + $buffer);
+            $after = $appointment->active_until->addMinutes($buffer);
+            $slots = array_filter($slots, fn ($start) => $start->lte($before) || $start->gte($after));
+        }
+
+        return $slots;
+    }
+}

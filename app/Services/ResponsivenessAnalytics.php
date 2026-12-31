@@ -42,7 +42,7 @@ final class ResponsivenessAnalytics
         foreach ($this->records($prior, $end)->lazyById(500, 'id') as $row) {
             $submitted = $row->created_at;
             $withdrawn = $row->withdrawn_at <= $asOf ? $row->withdrawn_at : null;
-            $response = $this->firstResponse($row, $withdrawn ?? $asOf);
+            $response = ApplicationMilestones::firstResponse($row, $withdrawn ?? $asOf);
             $exit = $response ?? $withdrawn;
             $day = substr($submitted, 0, 10);
             if (isset($received[$day])) {
@@ -111,18 +111,6 @@ final class ResponsivenessAnalytics
         ];
     }
 
-    private function firstResponse(object $row, string $until): ?string
-    {
-        $first = null;
-        foreach ([$row->first_message, $row->first_offer, $row->invited_at, $row->rejected_at, $row->hired_at] as $at) {
-            if ($at && $at >= $row->created_at && $at <= $until && (! $first || $at < $first)) {
-                $first = $at;
-            }
-        }
-
-        return $first;
-    }
-
     private function record(array &$period, object $row, int $since, string $until, ?string $withdrawn, ?string $response): void
     {
         $period['received']++;
@@ -165,15 +153,9 @@ final class ResponsivenessAnalytics
             ->when($this->listing, fn ($q, $id) => $q->where('j.id', $id))
             ->where('a.created_at', '<=', $end)
             ->select(['a.id', 'a.job_listing_id', 'j.employer_id', 'a.created_at', 'a.reviewed_at',
-                'a.invited_at', 'a.rejected_at', 'a.hired_at', 'a.withdrawn_at'])
-            ->selectSub(DB::table('application_communications')->selectRaw('min(created_at)')
-                ->whereColumn('application_submission_id', 'a.id')->whereColumn('created_at', '>=', 'a.created_at'), 'first_message')
-            ->selectSub(DB::table('job_offers')->selectRaw('min(created_at)')
-                ->whereColumn('application_submission_id', 'a.id')->whereColumn('owner_id', 'a.owner_id')
-                ->whereColumn('candidate_id', 'a.user_id')->whereColumn('job_listing_id', 'a.job_listing_id')
-                ->whereColumn('created_at', '>=', 'a.created_at'), 'first_offer');
+                'a.invited_at', 'a.rejected_at', 'a.hired_at', 'a.withdrawn_at']);
 
-        $rows = DB::query()->fromSub($receipts, 'receipts');
+        $rows = DB::query()->fromSub(ApplicationMilestones::withFirstEvents($receipts), 'receipts');
         foreach (['first_message', 'first_offer', 'invited_at', 'rejected_at', 'hired_at', 'withdrawn_at'] as $column) {
             $rows->where(fn ($q) => $q->whereNull($column)->orWhere($column, '>=', $prior));
         }

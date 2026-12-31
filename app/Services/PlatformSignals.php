@@ -24,6 +24,7 @@ final class PlatformSignals
         'jobs:sync' => ['Partner imports', 'Every 6 hours', 735],
         'admins:weekly-digest' => ['Administrator digest', 'Weekly', 8 * 1440],
         'employers:weekly-digest' => ['Employer digest', 'Weekly', 8 * 1440],
+        'candidates:weekly-digest' => ['Job search summary', 'Weekly', 8 * 1440],
         'candidates:monthly-digest' => ['Career development digest', 'Monthly', 32 * 1440],
         'listing-events:prune' => ['Listing event cleanup', 'Daily', 26 * 60],
         'search-demand:prune' => ['Search cleanup', 'Daily', 26 * 60],

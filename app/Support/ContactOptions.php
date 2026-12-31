@@ -8,12 +8,12 @@ use App\Models\User;
 
 final class ContactOptions
 {
-    public static function forProfiles(?User $viewer, array $ids): array
+    public static function forProfiles(?User $viewer, array $ids, bool $companyCard = false): array
     {
         if (! $ids || ! CandidateProfile::approvedEmployer($viewer)) {
             return [];
         }
-        $eligible = CandidateProfile::visibleTo($viewer)->whereKey($ids)->contactableBy($viewer)
+        $eligible = CandidateProfile::visibleTo($viewer)->whereKey($ids)->contactableBy($viewer, $companyCard)
             ->pluck('id');
         if ($eligible->isEmpty()) {
             return [];

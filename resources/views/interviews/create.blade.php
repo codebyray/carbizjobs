@@ -1,9 +1,13 @@
-<x-employer.layout title="Schedule interview">
+@php($rescheduling = $previous?->status === 'cancelled')
+<x-employer.layout :title="$rescheduling ? 'Reschedule interview' : 'Schedule interview'">
     <div class="em-editor">
         <a class="em-link" href="{{ $back }}">← {{ $contact ? 'Recruiting pipeline' : 'Application' }}</a>
         <div class="em-heading">
             <div>
-                <h1>Schedule interview</h1>
+                <h1>{{ $rescheduling ? 'Reschedule interview' : 'Schedule interview' }}</h1>
+                @if ($rescheduling)
+                    <p>{{ $previous->reschedule_requested_at ? 'The candidate requested new times.' : 'The previous appointment stays cancelled.' }} Send new options for the same round.</p>
+                @endif
                 <p>{{ $name }} · {{ $position }} · {{ $company }}</p>
             </div>
         </div>
@@ -48,7 +52,7 @@
                     <label>Duration
                         <select name="duration">
                             @foreach (\App\Models\Interview::DURATIONS as $minutes)
-                                <option value="{{ $minutes }}" @selected(old('duration',30) == $minutes)>{{ $minutes }} minutes</option>
+                                <option value="{{ $minutes }}" @selected(old('duration', $rescheduling ? $previous->duration : 30) == $minutes)>{{ $minutes }} minutes</option>
                             @endforeach
                         </select>
                     </label>
@@ -58,15 +62,7 @@
                     <input x-ref="location" :type="format === 'video' ? 'url' : 'text'" name="location" maxlength="1000" required
                         value="{{ is_string(old('location')) ? old('location') : '' }}">
                 </label>
-                <label>Time zone
-                    <select name="timezone" required x-init="const zone = Intl.DateTimeFormat().resolvedOptions().timeZone; if (!$el.value && Array.from($el.options).some(o => o.value === zone)) $el.value = zone">
-                        <option value="">Select your time zone</option>
-                        @foreach (\App\Services\InterviewTimes::zones() as $zone=>$name)
-                            <option value="{{ $zone }}" @selected(old('timezone') === $zone)>{{ $name }}</option>
-                        @endforeach
-                    </select>
-                </label>
-                @include('interviews.times')
+                @include('interviews.scheduling')
                 <label>Private preparation notes
                     <textarea name="preparation" maxlength="4000" rows="3" placeholder="Questions or skills to cover">{{ is_string(old('preparation')) ? old('preparation') : '' }}</textarea>
                     <small>Only you can read these notes.</small>
@@ -77,7 +73,7 @@
                     <p class="iv-callout">They’ll see the employer name shown on their application and the details you enter here. They must confirm a time before it’s booked.</p>
                 @endif
                 <div class="em-row">
-                    <button class="em-btn primary"><flux:icon.paper-airplane class="size-4"/> {{ $contact ? 'Send invitation' : 'Send interview times' }}</button>
+                    <button class="em-btn primary"><flux:icon.paper-airplane class="size-4"/> {{ $rescheduling ? 'Send new interview times' : ($contact ? 'Send invitation' : 'Send interview times') }}</button>
                     <a class="em-btn" href="{{ $back }}">Cancel</a>
                 </div>
             </form>

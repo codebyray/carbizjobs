@@ -20,9 +20,12 @@
                     @if ($job)
                         <p>{{ $direct ? $job->publicCompanyName() : $job->company_name }} · {{ $job->city ? $job->city.', '.$job->state_code : 'Remote' }}</p>
                         @unless ($direct)<small>via {{ $job->source->attribution ?: $job->source->name }}</small>@endunless
+                    @elseif ($entry->private_company)
+                        <p>{{ $entry->private_company }} · Outside job</p>
                     @else
                         <p>Off the board · Added {{ $entry->created_at->format('M j, Y') }}</p>
                     @endif
+                    @if ($entry->priority !== 'normal')<small>{{ ucfirst($entry->priority) }} priority</small>@endif
                 </div>
             </div>
             <span class="em-badge {{ $entry->status->badge() }}">{{ $entry->status->label() }}</span>

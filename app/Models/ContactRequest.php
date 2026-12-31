@@ -56,11 +56,15 @@ final class ContactRequest extends Model
     }
 
     #[Scope]
-    protected function preventsContact(Builder $query, User $sender): void
+    protected function preventsContact(Builder $query, User $sender, ?int $companyId = null): void
     {
+        // Pending requests, blocks and cooldowns span the account. Acceptance is company-specific.
         $query->where('sender_id', $sender->id)->where(fn ($q) => $q
-            ->whereIn('status', ['pending', 'accepted', 'blocked'])
-            ->orWhere('responded_at', '>', now()->subDays(config('recruiting.cooldown_days'))));
+            ->whereIn('status', ['pending', 'blocked'])
+            ->orWhere(fn ($recent) => $recent->whereIn('status', ['closed', 'declined'])
+                ->where('responded_at', '>', now()->subDays(config('recruiting.cooldown_days'))))
+            ->when($companyId, fn ($check) => $check->orWhere(fn ($accepted) => $accepted
+                ->where('status', 'accepted')->where('employer_id', $companyId))));
     }
 
     public function messages(): HasMany

@@ -46,7 +46,7 @@ final class ContactRequestController
         $status = $filters['status'] ?? null;
         abort_if(! $incoming && $status === 'blocked', 404);
         $query = $incoming ? ContactRequest::receivedBy($viewer) : ContactRequest::sentBy($viewer);
-        $latest = (clone $query)->selectRaw('MAX(id) as latest_id')->groupBy('sender_id');
+        $latest = (clone $query)->selectRaw("COALESCE(MAX(CASE WHEN status = 'blocked' THEN id END), MAX(id)) as latest_id")->groupBy('sender_id');
         $closed = $incoming ? ['declined', 'closed'] : ['declined', 'closed', 'blocked'];
         $requests = $query->with(['company' => fn ($company) => $company->withExists('publicOpenings'), 'job'])
             ->when($incoming, fn ($q) => $q->with(['sender.roles.permissions', 'sender.permissions']),

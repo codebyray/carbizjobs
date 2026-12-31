@@ -4,9 +4,14 @@
             <h1>Job offers</h1>
             <p>Review private offer letters, response deadlines and decisions.</p>
         </div>
-        @if (auth()->user()->can(['employer-portal', 'jobs.own.view', 'applications.own.update']))
-            <a class="em-btn primary" href="{{ route('employer.applicants.index') }}"><flux:icon.inbox class="size-4"/> Open applicants</a>
-        @endif
+        <div class="em-row">
+            @can('candidate-portal')
+                <a class="em-btn primary" href="{{ route('offers.compare') }}"><flux:icon.scale class="size-4"/> Compare offers</a>
+            @endcan
+            @if (auth()->user()->can(['employer-portal', 'jobs.own.view', 'applications.own.update']))
+                <a class="em-btn primary" href="{{ route('employer.applicants.index') }}"><flux:icon.inbox class="size-4"/> Open applicants</a>
+            @endif
+        </div>
     </div>
     <nav class="em-tabs iv-tabs" aria-label="Offer status">
         @foreach (['all' => 'All offers', 'pending' => 'Pending', 'accepted' => 'Accepted', 'hired' => 'Hired'] as $key => $label)

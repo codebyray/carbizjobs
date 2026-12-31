@@ -1,7 +1,7 @@
 @php
     $contact = $meeting->contact;
     $active = $meeting->active_until->isFuture();
-    $slots = $meeting->availableSlots();
+    $slots = $meeting->booking_until ? [] : $meeting->availableSlots();
     $zone = \App\Services\InterviewTimes::zones()[$meeting->timezone];
 @endphp
 <x-employer.layout title="Interview details">
@@ -61,7 +61,9 @@
                     <p>Calendar downloads are snapshots. Update your calendar after a change or cancellation.</p>
                 @endif
             @endif
-            @if ($slots)
+            @if ($meeting->openForBooking())
+                @include('interviews.openings')
+            @elseif ($slots)
                 <h2>{{ $meeting->starts_at ? 'Replacement times' : 'Proposed times' }}</h2>
                 <p>{{ $employer ? 'Waiting for the candidate to choose a time.' : 'Choose the time that works best for you.' }}
                     @if ($meeting->starts_at) The confirmed appointment stays in place until a replacement is accepted. @endif
@@ -86,19 +88,38 @@
                 <p class="iv-callout">{{ $employer ? 'The candidate asked for different times. Send new options below.' : 'You requested different times. The employer can now offer new options.' }}
                     @if ($meeting->starts_at) Your current appointment remains confirmed. @endif
                 </p>
+            @elseif ($reschedule)
+                <div class="iv-callout">
+                    @if ($meeting->reschedule_requested_at)
+                        <p>{{ $employer ? 'The candidate asked to reschedule. Send new times for them to choose from.' : 'You asked to reschedule. We’ll notify you when the employer sends new times.' }}</p>
+                    @else
+                        <p>This appointment was cancelled. A new time will only be booked after the candidate confirms it.</p>
+                    @endif
+                </div>
+                @if ($employer && !$paused)
+                    <a class="em-btn primary" href="{{ $meeting->application_submission_id ? route('interviews.application.create', $meeting->application_submission_id) : route('interviews.create', $meeting->pipeline_entry_id) }}">
+                        <flux:icon.calendar-days class="size-4"/> Reschedule interview
+                    </a>
+                @elseif (!$employer && !$paused && !$meeting->reschedule_requested_at)
+                    <form method="post" action="{{ route('interviews.update', $meeting) }}" data-confirm="Ask the employer to send new times? The cancelled appointment will stay off your calendar.">
+                        @csrf @method('PATCH')
+                        <input type="hidden" name="action" value="request">
+                        <input type="hidden" name="revision" value="{{ $meeting->revision }}">
+                        <button class="em-btn primary"><flux:icon.arrow-path class="size-4"/> Request reschedule</button>
+                    </form>
+                @endif
             @elseif (!$active)
                 <p class="iv-callout">{{ $employer && $meeting->canRecord() && ! $meeting->attendance ? 'This interview has ended. Record attendance below.' : 'This interview is closed.' }}</p>
             @endif
             @if ($editable)
                 @if ($employer && !$paused)
                     <details class="iv-change" @if ($errors->any() || $meeting->status === 'requested') open @endif>
-                        <summary class="em-link cursor-pointer">Offer new times</summary>
+                        <summary class="em-btn primary cursor-pointer"><flux:icon.calendar-days class="size-4"/> {{ $meeting->starts_at ? 'Reschedule interview' : 'Offer new times' }}</summary>
                         <form method="post" action="{{ route('interviews.update',$meeting) }}" data-confirm="Replace the proposed times? Any confirmed appointment stays in place until the candidate accepts a new time.">
                             @csrf @method('PATCH')
                             <input type="hidden" name="action" value="offer">
                             <input type="hidden" name="revision" value="{{ $meeting->revision }}">
-                            <p class="mt-3 mb-3">{{ $zone }} · {{ $meeting->duration }} min</p>
-                            @include('interviews.times')
+                            @include('interviews.scheduling')
                             <button class="em-btn primary mt-4"><flux:icon.paper-airplane class="size-4"/> Send new times</button>
                         </form>
                     </details>
@@ -109,11 +130,11 @@
                             @csrf @method('PATCH')
                             <input type="hidden" name="action" value="request">
                             <input type="hidden" name="revision" value="{{ $meeting->revision }}">
-                            <button class="em-btn"><flux:icon.arrow-path class="size-4"/> Request new times</button>
+                            <button class="em-btn primary"><flux:icon.arrow-path class="size-4"/> {{ $meeting->starts_at ? 'Request reschedule' : 'Request new times' }}</button>
                         </form>
                     @endif
                     @php($decline = !$employer && !$meeting->starts_at)
-                    <form method="post" action="{{ route('interviews.update',$meeting) }}" data-confirm="This will close the interview and notify the other participant. Remove any downloaded event from your calendar.">
+                    <form method="post" action="{{ route('interviews.update',$meeting) }}" data-confirm="{{ $decline ? 'Decline this invitation? This closes the invitation.' : 'Cancel this appointment and notify the other participant? If you only need a different time, use the reschedule option instead.' }} Remove any downloaded event from your calendar.">
                         @csrf @method('PATCH')
                         <input type="hidden" name="action" value="{{ $decline ? 'decline' : 'cancel' }}">
                         <input type="hidden" name="revision" value="{{ $meeting->revision }}">

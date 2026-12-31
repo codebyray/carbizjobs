@@ -52,6 +52,30 @@ beforeEach(function () {
     $this->respond = fn ($person, $action, $revision, $extra = []) => $this->actingAs($person)->patchJson($this->url, compact('action', 'revision') + $extra);
 });
 
+test('a pipeline invitation supports self scheduling and a return to specific times', function () {
+    $this->actingAs($this->owner)->putJson(route('interviews.availability.update'), [
+        'enabled' => 1, 'timezone' => 'America/Denver', 'notice' => 4, 'buffer' => 10, 'revision' => 0,
+        'hours' => [3 => [['start' => '08:00', 'end' => '09:00']]],
+    ])->assertRedirect();
+    $this->data['mode'] = 'availability';
+    ($this->invite)();
+    expect($this->meeting->booking_until)->not->toBeNull();
+    $this->actingAs($this->candidate)->get($this->url)->assertSee('Choose an interview time');
+    ($this->respond)($this->candidate, 'request', 1)->assertRedirect();
+    ($this->respond)($this->owner, 'offer', 2, ['slots' => ['2027-01-06T10:00']])->assertRedirect();
+    expect($this->meeting->refresh()->booking_until)->toBeNull();
+    ($this->respond)($this->candidate, 'confirm', 3, ['slot' => 0])->assertRedirect();
+});
+
+test('an accepted connection can schedule from candidate actions until the request is resolved', function () {
+    ($this->invite)();
+    $center = route('candidate.actions.index');
+    $this->actingAs($this->candidate)->get($center)->assertOk()->assertSee('Choose interview time')
+        ->assertSee('Summit Motors')->assertSee($this->url)->assertDontSee('Private internal note')->assertDontSee($this->data['location']);
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertSessionHasNoErrors();
+    $this->get($center)->assertOk()->assertSee('0 open');
+});
+
 test('accepted candidates can choose an offered time and both parties can download the private appointment', function () {
     $this->get($this->index)->assertRedirect(route('login'));
     $this->actingAs($this->owner)->get(route('employer.pipeline.index'))->assertOk()->assertSee($this->schedule);
@@ -77,6 +101,18 @@ test('accepted candidates can choose an offered time and both parties can downlo
         $this->get($this->calendar)->assertOk()->assertDownload()->assertSee('DTSTART:20270106T150000Z')->assertSee('DTEND:20270106T154500Z')
             ->assertSee('LOCATION:https://meet.example.com/secret')->assertDontSee('Private internal note');
     }
+});
+
+test('a cancelled contact interview can be requested again only while it is the latest round', function () {
+    ($this->invite)();
+    ($this->respond)($this->owner, 'cancel', 1)->assertRedirect();
+    $this->get(route('employer.pipeline.index'))->assertOk()->assertSee('Reschedule interview');
+    $this->get($this->url)->assertSee('Reschedule interview');
+    $this->actingAs($this->candidate)->get($this->url)->assertSee('Request reschedule');
+    $old = $this->url;
+    ($this->invite)();
+    $this->actingAs($this->candidate)->patchJson($old, ['action' => 'request', 'revision' => 2])->assertJsonValidationErrors('revision');
+    $this->get($old)->assertDontSee('Request reschedule');
 });
 
 test('changes require fresh approval and keep the existing booking until confirmation', function () {

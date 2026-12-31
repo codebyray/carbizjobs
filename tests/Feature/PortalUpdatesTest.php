@@ -89,6 +89,16 @@ test('live state honors inbox filters, marks and roles while keeping private vie
     $this->getJson($url)->assertForbidden();
 });
 
+test('muted candidate requests still refresh the action center without a notification', function () {
+    $this->candidate->forceFill(['notification_preferences' => [
+        'application_updates' => ['inbox' => false, 'mail' => false],
+    ]])->save();
+    NoticeCenter::send($this->candidate, NoticeTopic::ApplicationUpdates, 'Request', 'Private text', 'candidate.submissions.index');
+    $this->assertDatabaseCount('notifications', 0);
+    Queue::assertPushed(BroadcastEvent::class, fn ($job) => $job->event->broadcastOn()->name === 'private-'.$this->channel
+        && $job->event->broadcastWith() === [] && ! str_contains(serialize($job), 'Private text'));
+});
+
 test('without reverb portal state still works and no broadcasts are scheduled', function () {
     config(['broadcasting.default' => 'null']);
     ($this->send)();

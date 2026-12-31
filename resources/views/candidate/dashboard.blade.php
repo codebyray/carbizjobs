@@ -28,6 +28,11 @@
             <x-portal.profile-progress :progress="$setup"/>
         @endif
     @endif
+    @if ($actionCenter)
+        <div class="mb-6" data-live-list="candidate-preview">
+            @include('candidate.actions.list', $actionCenter)
+        </div>
+    @endif
     <div class="portal-columns">
         @if ($preview?->isNotEmpty())
             <section class="portal-section col-span-full">
@@ -60,14 +65,6 @@
                 <x-portal.section-title icon="bookmark" title="Recently saved" :href="route('candidate.saved')" action="All saved jobs"/>
                 @include('candidate.saved-list', ['compact' => true])
             </section>
-        @endcan
-        @can('applications.own.view')
-            @if ($followUps->isNotEmpty())
-                <section class="portal-section col-span-full order-first">
-                    <x-portal.section-title icon="calendar-days" title="Application follow-ups" :href="route('candidate.applications.index')" action="View tracker"/>
-                    @include('candidate.application-list', ['applications' => $followUps, 'today' => now(App\Models\JobApplication::TIMEZONE)->toDateString()])
-                </section>
-            @endif
         @endcan
         @can('job-alerts.own.view')
             <section class="portal-section">

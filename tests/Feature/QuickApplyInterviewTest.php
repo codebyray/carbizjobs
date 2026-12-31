@@ -73,6 +73,36 @@ beforeEach(function () {
     };
 });
 
+test('the owner can start invitations and schedule from the inbox, board, list and activity dialog', function () {
+    $this->actingAs($this->owner)->post(route('employer.applicants.pipeline', $this->entry), [
+        'revision' => 0, 'stage' => 'interviewing', 'assigned_to' => null,
+    ])->assertSessionHasNoErrors();
+    $invite = route('employer.applicants.compose', ['applications' => [$this->entry->id], 'interview' => 1]);
+    $board = route('employer.pipeline.index');
+    $screens = [$this->applicant, $board, $board.'?view=list', route('employer.pipeline.show', PipelineEntry::sole())];
+    foreach ($screens as $screen) {
+        $this->get($screen)->assertOk()->assertSee('Invite to interview')->assertSee($invite)->assertDontSee('Write update');
+    }
+    $this->get($invite)->assertOk()->assertSee('Interview format')->assertSee('Phone interview')
+        ->assertSee('Video interview')->assertSee('In-person interview')->assertDontSee('Still under consideration');
+    $this->post(route('employer.applicants.preview'), [
+        'applications' => [$this->entry->id], 'interview' => 1, 'kind' => 'rejection', 'communication_body' => 'This is a test message.',
+    ])->assertSessionHasErrors('kind');
+    $this->post($this->update, ['template' => 'video', 'status' => 'Submitted'])->assertSessionHasNoErrors();
+    foreach ($screens as $screen) {
+        $this->get($screen)->assertOk()->assertSee('Awaiting interview reply')->assertDontSee($this->schedule)->assertDontSee($invite);
+    }
+    $this->actingAs($this->candidate)->patch(route('candidate.submissions.reply', $this->entry), ['reply' => 'interested'])->assertSessionHasNoErrors();
+    $this->actingAs($this->owner);
+    foreach ($screens as $screen) {
+        $this->get($screen)->assertOk()->assertSee('Schedule interview')->assertSee($this->schedule);
+    }
+    ($this->scheduleMeeting)();
+    foreach ($screens as $screen) {
+        $this->get($screen)->assertOk()->assertSee('View interview')->assertSee($this->url)->assertDontSee($this->schedule);
+    }
+});
+
 test('an interested applicant without a profile chooses a time privately from their receipt', function () {
     $this->candidate->roles()->first()->revokePermissionTo('profile.own.view');
     $this->candidate->refresh();
@@ -145,6 +175,32 @@ test('rescheduling keeps the confirmed slot until replacement and cancellation i
     $this->post($this->update, $decision)->assertSessionHasNoErrors();
     $this->get($this->url)->assertNotFound();
 });
+
+test('cancelled appointments stay off calendars while either party can start a replacement', function (string $actor) {
+    ($this->interest)();
+    ($this->scheduleMeeting)();
+    ($this->respond)($this->candidate, 'confirm', 1, ['slot' => 0])->assertRedirect();
+    ($this->respond)($this->$actor, 'cancel', 2)->assertRedirect();
+    $this->actingAs($this->owner)->get($this->applicant)->assertOk()->assertSee('Reschedule interview');
+    $this->get($this->url)->assertOk()->assertSee('Reschedule interview');
+    $this->actingAs($this->candidate)->get($this->url)->assertSee('Request reschedule');
+    ($this->respond)($this->candidate, 'request', 3)->assertRedirect();
+    ($this->respond)($this->candidate, 'request', 4)->assertJsonValidationErrors('revision');
+    $this->get($this->calendar)->assertNotFound();
+    expect($this->meeting->refresh()->status)->toBe('cancelled')
+        ->and($this->meeting->reschedule_requested_at)->not->toBeNull()
+        ->and($this->owner->notifications()->where('data->title', 'Interview reschedule requested')->count())->toBe(1);
+    $this->actingAs($this->owner)->get(route('employer.actions.index'))->assertOk()->assertSee('Reschedule interview');
+    $this->get($this->schedule)->assertSee('Send new interview times');
+    $this->post($this->schedule, ['previous' => $this->meeting->id] + $this->data)->assertSessionHasNoErrors();
+    $replacement = Interview::latest('id')->first();
+    expect($replacement->id)->not->toBe($this->meeting->id)
+        ->and($replacement->round_number)->toBe(1)->and($replacement->starts_at)->toBeNull();
+    $this->actingAs($this->candidate)->get($this->url)->assertDontSee('Request reschedule');
+    $this->patchJson(route('interviews.update', $replacement), ['action' => 'confirm', 'revision' => 1, 'slot' => 1])->assertRedirect();
+    $this->get($this->calendar)->assertNotFound();
+    $this->get(route('interviews.calendar', $replacement))->assertOk();
+})->with(['owner', 'candidate']);
 
 test('a post-interview update shares an estimate without exposing attendance or restarting invitations', function () {
     ($this->interest)();

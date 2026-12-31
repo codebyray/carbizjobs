@@ -37,7 +37,9 @@
 .submission-panel h2 svg, .submission-row > svg, .submission-panel summary > svg { color: var(--blue); flex: none }
 .submission-panel > * + * { border-top: 1px solid var(--line) }
 .submission-row:hover, .submission-panel summary:hover, .submission-panel details[open] { background: var(--soft) }
-.submission-panel summary { cursor: pointer; list-style: none }
+.submission-panel summary { cursor: pointer; list-style: none; flex-wrap: wrap }
+.submission-panel summary [data-interview-action] { flex: none }
+.submission-panel summary .em-main { min-width: min(220px, 100%) }
 .submission-panel summary::-webkit-details-marker { display: none }
 .submission-panel details[open] summary > svg { transform: rotate(180deg) }
 .submission-panel details .submission-body { padding-top: 0 }

@@ -47,7 +47,7 @@ final class EmployerActions
                 $owned->whereNull('invited_at')->whereNotNull('reviewed_at')->load(['latestCommunication' => fn ($q) => $q
                     ->select(['application_communications.id', 'application_communications.application_submission_id', 'kind', 'answered_at'])]);
                 $owned->where('interview_reply', 'interested')->load(['latestInterview' => fn ($q) => $q->visibleTo($viewer)
-                    ->select(['interviews.id', 'interviews.application_submission_id', 'status', 'starts_at', 'active_until', 'attendance', 'updated_at'])]);
+                    ->select(['interviews.id', 'interviews.application_submission_id', 'status', 'starts_at', 'active_until', 'attendance', 'updated_at', 'reschedule_requested_at'])]);
                 $offers = $owned->isEmpty() ? collect() : JobOffer::visibleTo($viewer)
                     ->where('owner_id', $viewer->id)->whereNull('superseded_at')
                     ->whereIn('job_listing_id', $owned->pluck('job_listing_id'))
@@ -135,6 +135,11 @@ final class EmployerActions
         }
 
         $meeting = $entry->latestInterview;
+        if ($meeting?->status === 'cancelled') {
+            return $meeting->reschedule_requested_at
+                ? ['schedule', 'Reschedule interview', $meeting->reschedule_requested_at, ['interviews.application.create', $entry->id]]
+                : null;
+        }
         if (! $meeting || $meeting->canRetry()) {
             return ['schedule', $meeting ? 'Offer new times' : 'Schedule interview',
                 $meeting?->active_until ?? $entry->replied_at, ['interviews.application.create', $entry->id]];

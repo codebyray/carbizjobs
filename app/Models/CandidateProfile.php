@@ -62,7 +62,7 @@ final class CandidateProfile extends Model
     }
 
     #[Scope]
-    protected function contactableBy(Builder $query, User $viewer): void
+    protected function contactableBy(Builder $query, User $viewer, bool $companyCard = false): void
     {
         if ($viewer->messagingPauseUntil()) {
             $query->whereRaw('1 = 0');
@@ -71,7 +71,9 @@ final class CandidateProfile extends Model
         }
 
         $query->where('accepts_contact', true)->where('user_id', '!=', $viewer->id)
-            ->whereDoesntHave('contactRequests', fn ($requests) => $requests->preventsContact($viewer));
+            ->whereDoesntHave('contactRequests', fn ($requests) => $requests->preventsContact($viewer))
+            ->unless($companyCard, fn ($profiles) => $profiles->whereDoesntHave('contactRequests', fn ($requests) => $requests
+                ->where('sender_id', $viewer->id)->where('status', 'accepted')));
     }
 
     #[Scope]

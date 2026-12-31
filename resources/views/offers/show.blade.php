@@ -53,6 +53,17 @@
                     <a class="em-link" href="{{ $owner ? route('employer.applicants.index', ['application' => $letter->application_submission_id]) : route('candidate.submissions.show', $letter->application_submission_id) }}">View application →</a>
                 @endif
             </section>
+            @if (!$owner && !$letter->superseded_at && in_array($state, ['pending', 'accepted', 'hired'], true) && auth()->user()->can(['candidate-portal', 'applications.own.update']))
+                <section class="em-card em-fields">
+                    <h2><flux:icon.scale class="size-5"/> Compare privately</h2>
+                    <p>Estimate pay, benefits and commute costs. Adding this offer won’t send a response.</p>
+                    <form method="post" action="{{ route('offers.compare.letter') }}">
+                        @csrf
+                        <input type="hidden" name="offer_id" value="{{ $letter->id }}">
+                        <button class="em-btn primary"><flux:icon.plus class="size-4"/> Add to comparison</button>
+                    </form>
+                </section>
+            @endif
             @if ($review)
                 @include('offers.hire')
             @endif

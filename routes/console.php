@@ -34,6 +34,7 @@ Schedule::call(fn () => LoginActivity::pruneHistory())->name('accounts:prune-his
 Schedule::command('admins:weekly-digest')->name('admins:weekly-digest')->timezone('America/New_York')->weeklyOn(1, '08:00')->withoutOverlapping();
 
 Schedule::command('employers:weekly-digest')->name('employers:weekly-digest')->timezone('America/New_York')->weeklyOn(1, '09:00')->withoutOverlapping();
+Schedule::command('candidates:weekly-digest')->name('candidates:weekly-digest')->timezone('America/New_York')->weeklyOn(1, '09:15')->withoutOverlapping();
 Schedule::command('candidates:monthly-digest')->name('candidates:monthly-digest')->timezone('America/New_York')->monthlyOn(1, '09:00')->withoutOverlapping();
 
 Schedule::command('recruiting:remind-applicants')->name('recruiting:daily-applicants')

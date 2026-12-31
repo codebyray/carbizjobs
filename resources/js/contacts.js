@@ -20,7 +20,14 @@ document.addEventListener('click', (event) => {
             option.hidden = option.disabled = option.dataset.company !== company.value;
         }
     };
+    if (trigger.dataset.employer) {
+        company.value = trigger.dataset.employer;
+        for (const option of company.options) option.disabled = option.value !== company.value;
+    }
     company.onchange();
+    if (trigger.dataset.job && [...job.options].some(option => !option.disabled && option.value === trigger.dataset.job)) {
+        job.value = trigger.dataset.job;
+    }
     dialog.oncancel = (event) => { if (send.disabled) event.preventDefault(); };
     for (const button of form.querySelectorAll('[data-dismiss]')) {
         button.onclick = () => { if (!send.disabled) dialog.close(); };
@@ -33,7 +40,7 @@ document.addEventListener('click', (event) => {
         error.hidden = true;
         try {
             const response = await fetch(form.action, {
-                method: 'POST', body: new FormData(form), headers: {Accept: 'application/json'},
+                method: 'POST', body: new URLSearchParams(new FormData(form)), headers: {Accept: 'application/json'},
             });
             const result = await response.json();
             if (!response.ok || !result.url) {

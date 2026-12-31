@@ -43,7 +43,7 @@ function connect(root) {
     if (list) {
         url.searchParams.set('screen', list.dataset.liveList);
         const query = new URLSearchParams(location.search);
-        const filters = list.dataset.liveList === 'actions' ? ['kind', 'page'] : ['folder', 'unread', 'page'];
+        const filters = ['actions', 'candidate-actions'].includes(list.dataset.liveList) ? ['kind', 'page'] : ['folder', 'unread', 'page'];
         for (const name of filters) {
             if (query.has(name)) url.searchParams.set(name, query.get(name));
         }

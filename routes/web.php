@@ -57,6 +57,7 @@ use App\Http\Controllers\EmployerFollowController;
 use App\Http\Controllers\FeatureIdeaController;
 use App\Http\Controllers\FoundingEmployerController;
 use App\Http\Controllers\HelpCenterController;
+use App\Http\Controllers\InterviewAvailabilityController;
 use App\Http\Controllers\InterviewController;
 use App\Http\Controllers\InterviewManagementController;
 use App\Http\Controllers\InterviewScorecardController;
@@ -71,6 +72,7 @@ use App\Http\Controllers\ListingImpressionController;
 use App\Http\Controllers\LiveJobOutboundController;
 use App\Http\Controllers\MessageReportController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OfferComparisonController;
 use App\Http\Controllers\PortalAppController;
 use App\Http\Controllers\PortalUpdateController;
 use App\Http\Controllers\PricingController;
@@ -224,6 +226,18 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         ->where(['entry' => '[0-9]+', 'offer' => '[0-9]+', 'source' => 'application|pipeline|revision'])
         ->controller(JobOfferController::class)->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::middleware('can:candidate-portal')->controller(OfferComparisonController::class)
+                ->prefix('compare')->where(['item' => '[0-9]+'])->group(function () {
+                    Route::get('/', 'index')->name('compare');
+                    Route::middleware('can:applications.own.update')->name('compare.')->group(function () {
+                        Route::post('letter', 'addLetter')->name('letter');
+                        Route::get('add', 'create')->name('create');
+                        Route::post('/', 'store')->name('store');
+                        Route::get('{item}/edit', 'edit')->name('edit');
+                        Route::patch('{item}', 'update')->name('update');
+                        Route::delete('{item}', 'destroy')->name('destroy');
+                    });
+                });
             Route::get('{offer}', 'show')->name('show');
             Route::patch('{offer}', 'respond')->middleware(['can:applications.own.update', 'throttle:20,1,offers-respond-'])->name('respond');
             Route::middleware(['can:employer-portal', 'can:jobs.own.view', 'can:applications.own.update'])->group(function () {
@@ -236,6 +250,10 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     Route::middleware(['auth', 'verified', 'can:use-interviews'])->prefix('interviews')->name('interviews.')
         ->where(['entry' => '[0-9]+', 'interview' => '[0-9]+'])->controller(InterviewController::class)->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::middleware('can:applications.own.update')->group(function () {
+                Route::get('availability', [InterviewAvailabilityController::class, 'edit'])->name('availability');
+                Route::put('availability', [InterviewAvailabilityController::class, 'update'])->name('availability.update');
+            });
             Route::middleware(['can:employer-portal', 'can:jobs.own.view'])->group(function () {
                 Route::get('scorecards', [InterviewScorecardController::class, 'index'])->name('scorecards.index');
                 Route::get('{interview}/scorecard', [InterviewScorecardController::class, 'show'])->name('scorecards.show');
@@ -377,6 +395,10 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                     Route::delete('{id}', 'destroy')->name('destroy');
                 });
             });
+        Route::get('applications/insights', [CandidateController::class, 'insights'])
+            ->middleware('can:applications.own.view')->name('insights.index');
+        Route::get('applications/actions', [CandidateController::class, 'actions'])
+            ->middleware('can:applications.own.view')->name('actions.index');
         Route::prefix('submitted-applications')->controller(SubmissionController::class)
             ->middleware('can:applications.own.view')->name('submissions.')->group(function () {
                 Route::get('/', 'index')->name('index');
@@ -395,6 +417,13 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             });
         Route::prefix('applications')->controller(ApplicationController::class)->middleware('can:applications.own.view')->name('applications.')->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('board', 'board')->name('board');
+            Route::get('board/add', 'editor')->middleware('can:applications.own.create')->name('add');
+            Route::post('board/add', 'saveCard')->middleware(['can:applications.own.create', 'throttle:30,1,track-'])->name('create-card');
+            Route::middleware('can:applications.own.update')->where(['source' => 'submission|tracker', 'id' => '[0-9]+'])->group(function () {
+                Route::get('board/{source}/{id}', 'editor')->name('editor');
+                Route::patch('board/{source}/{id}', 'saveCard')->name('save-card');
+            });
             Route::get('track/{kind}/{id}', 'track')->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('track');
             Route::post('track/{kind}/{id}', 'store')->whereIn('kind', ['direct', 'partner'])->whereNumber('id')
                 ->middleware(['can:applications.own.create', 'throttle:30,1,track-'])->name('store');

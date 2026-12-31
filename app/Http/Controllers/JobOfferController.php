@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\PortalChanged;
 use App\Models\JobOffer;
 use App\Models\User;
 use App\Services\CompleteHire;
@@ -119,6 +120,7 @@ final class JobOfferController
             $letter->resolved_at = now();
             $letter->saveOrFail();
             $letter->sendNotice();
+            PortalChanged::notify($viewer);
         }, 3);
 
         return to_route('offers.show', $offer)->with('notice', 'Job offer '.$status.'.');

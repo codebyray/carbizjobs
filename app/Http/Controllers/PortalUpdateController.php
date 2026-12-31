@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Events\PortalChanged;
 use App\Models\User;
+use App\Services\CandidateActions;
 use App\Services\EmployerActions;
 use App\Services\PortalInbox;
 use Illuminate\Http\JsonResponse;
@@ -29,13 +30,15 @@ final class PortalUpdateController
         $user = $request->user();
         abort_unless(PortalChanged::eligible($user) && hash_equals(PortalChanged::channel($user), $channel), 403);
         $request->validate([
-            'screen' => 'sometimes|in:messages,notifications,actions,action-preview',
+            'screen' => 'sometimes|in:messages,notifications,actions,action-preview,candidate-actions,candidate-preview',
             'page' => 'sometimes|integer|min:1|max:100000',
-            'kind' => 'nullable|in:'.implode(',', array_keys(EmployerActions::FILTERS)),
+            'kind' => 'nullable|in:'.implode(',', array_keys($request->input('screen') === 'candidate-actions' ? CandidateActions::FILTERS : EmployerActions::FILTERS)),
         ]);
         $messages = $user->can('use-messages');
         $bell = PortalInbox::bell($user);
         $list = match ($request->input('screen')) {
+            'candidate-actions' => view('candidate.actions.list', app(CandidateActions::class)->queue($user, $request->input('kind'), $request->integer('page', 1)))->render(),
+            'candidate-preview' => view('candidate.actions.list', app(CandidateActions::class)->queue($user, preview: true))->render(),
             'actions' => view('employer.actions.list', app(EmployerActions::class)->queue($user, $request->input('kind'), $request->integer('page', 1)))->render(),
             'action-preview' => view('employer.actions.list', app(EmployerActions::class)->queue($user, preview: true))->render(),
             'notifications' => view('notifications.list', PortalInbox::notifications($request))->render(),

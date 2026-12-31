@@ -9,6 +9,8 @@ import './support';
 import './contacts';
 import './messages';
 import './pipeline';
+import './interview-slot';
+import './application-workspace';
 import './message-reports';
 import './quality';
 import './posting-guide';

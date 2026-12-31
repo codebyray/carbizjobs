@@ -4,12 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Enums\NoticeTopic;
 use App\Models\ExternalJob;
+use App\Models\JobApplication;
 use App\Models\JobListing;
 use App\Models\SavedJob;
 use App\Models\User;
+use App\Services\CandidateActions;
+use App\Services\CandidateInsights;
 use App\Services\JobRecommendations;
 use App\Support\CandidateOnboarding;
 use App\Support\JobFacets;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,10 +26,7 @@ final class CandidateController
         $saved = $user->can('jobs.saved.view') ? $this->savedQuery($user)->limit(4)->get() : collect();
         $alerts = $user->can('job-alerts.own.view') ? $user->jobAlerts()->latest('id')->limit(3)->get() : collect();
         $follows = $user->can('job-alerts.own.view') ? $user->employerFollows()->withPublicEmployer()->latest('id')->limit(3)->get() : collect();
-        $followUps = $user->can('applications.own.view')
-            ? $user->applications()->active()->whereNotNull('follow_up_on')->withListing()
-                ->orderBy('follow_up_on')->orderBy('id')->limit(3)->get()
-            : collect();
+        $actionCenter = $user->can('applications.own.view') ? app(CandidateActions::class)->queue($user, preview: true) : null;
         $facets = new JobFacets([]);
 
         $recommendations = $user->can('jobs.view') ? new JobRecommendations($user, $facets) : null;
@@ -35,7 +36,36 @@ final class CandidateController
 
         $setup = NoticeTopic::Onboarding->allowed($user) ? CandidateOnboarding::forUser($user) : null;
 
-        return view('candidate.dashboard', compact('setup', 'recommendations', 'preview', 'nextGoal', 'user', 'saved', 'alerts', 'follows', 'followUps', 'facets'));
+        return view('candidate.dashboard', compact('setup', 'recommendations', 'preview', 'nextGoal', 'user', 'saved', 'alerts', 'follows', 'actionCenter', 'facets'));
+    }
+
+    public function insights(Request $request): View
+    {
+        $lastWeek = CandidateInsights::lastWeek();
+        $request->validate([
+            'days' => 'sometimes|required|integer|in:7,30,90|prohibits:week',
+            'week' => ['sometimes', 'bail', 'required', 'date_format:Y-m-d', 'after:2000-01-01', 'before_or_equal:'.$lastWeek->toDateString(),
+                function ($attribute, $value, $fail) {
+                    if (! CarbonImmutable::parse($value, JobApplication::TIMEZONE)->isMonday()) {
+                        $fail('Choose a week starting on Monday.');
+                    }
+                }],
+        ]);
+        $week = $request->filled('week') ? CarbonImmutable::parse($request->input('week'), JobApplication::TIMEZONE) : null;
+        $topic = NoticeTopic::JobSearchDigest;
+
+        return view('candidate.insights', CandidateInsights::report($request->user(), $request->integer('days', 30), $week)
+            + compact('lastWeek', 'topic'));
+    }
+
+    public function actions(Request $request, CandidateActions $actions): View
+    {
+        $request->validate([
+            'kind' => 'nullable|in:'.implode(',', array_keys(CandidateActions::FILTERS)),
+            'page' => 'sometimes|integer|min:1|max:100000',
+        ]);
+
+        return view('candidate.actions.index', $actions->queue($request->user(), $request->input('kind'), $request->integer('page', 1)));
     }
 
     private function savedQuery(User $user)

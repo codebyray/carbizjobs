@@ -108,7 +108,7 @@ test('application statuses, dates, reminder filters and dashboard links stay in 
     $this->get(route('dashboard'))->assertOk()->assertSee('Application follow-ups')->assertSee($edit)->assertDontSee($entry->notes);
     $this->get($this->index.'?status=saved')->assertDontSee($entry->label);
     $this->get($this->index.'?reminders=1')->assertSee($entry->label)->assertSee('Today');
-    foreach (['interviewing', 'offer', 'rejected', 'archived'] as $status) {
+    foreach (['interviewing', 'offer', 'hired', 'rejected', 'archived'] as $status) {
         $this->patch($edit, ['status' => $status, 'applied_on' => '2026-12-20'])->assertSessionHasNoErrors();
         $this->get($this->index.'?status='.$status)->assertSee($entry->label);
         expect($entry->refresh()->status->value)->toBe($status);
@@ -118,7 +118,7 @@ test('application statuses, dates, reminder filters and dashboard links stay in 
     $this->get(route('dashboard'))->assertDontSee('Application follow-ups');
     $this->patch($edit, ['status' => 'saved'])->assertRedirect($this->index);
     expect($entry->refresh()->applied_on)->toBeNull();
-    $this->patch($edit, ['status' => 'hired', 'notes' => str_repeat('n', 5001), 'label' => str_repeat('x', 151),
+    $this->patch($edit, ['status' => 'unknown', 'notes' => str_repeat('n', 5001), 'label' => str_repeat('x', 151),
         'applied_on' => '2026-12-22', 'follow_up_on' => '2026-12-20'])
         ->assertSessionHasErrors(['status', 'notes', 'label', 'applied_on', 'follow_up_on']);
 });

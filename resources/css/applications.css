@@ -1,4 +1,33 @@
 .application-select { display: none }
+
+.portal .workspace .pipeline-filters { grid-template-columns: minmax(180px,2fr) 1fr 1fr auto auto }
+.portal .workspace .pipeline-filters label { grid-column: auto }
+.workspace .pipeline-board { grid-auto-columns: minmax(240px,1fr) }
+.workspace .pipeline-lane[data-stage="saved"] { --lane: var(--secondary) }
+.workspace .pipeline-lane[data-stage="applied"] { --lane: var(--action) }
+.workspace .pipeline-lane[data-stage="archived"] { --lane: var(--secondary) }
+.workspace .pipeline-card { display: grid; gap: 14px }
+.workspace .pipeline-card .pipeline-job strong { font-size: 16px; line-height: 1.3 }
+.workspace .pipeline-job > span, .workspace .pipeline-job small, .workspace-dates { color: var(--secondary) }
+.workspace-source { color: var(--action); font-weight: 650 }
+.workspace-dates { display: grid; gap: 6px; font-size: 13px }
+.workspace-dates:not(:has(span)) { display: none }
+.workspace-dates span { display: flex; align-items: center; gap: 6px }
+.workspace-card .pipeline-meta:last-child { padding-top: 12px; border-top: 1px solid var(--stroke) }
+.workspace-card .em-btn { min-height: 36px }
+.workspace .pipeline-arrows[hidden], .workspace dialog [hidden] { display: none }
+.workspace .dialog-content input { width: 100%; min-width: 0; padding: 9px 12px; border: 1px solid var(--stroke); border-radius: 8px; background: var(--panel) }
+.workspace .pipeline-lane { scroll-snap-align: start }
+.workspace .pipeline-lane header { margin-bottom: 4px }
+@media (max-width: 850px), (min-width: 1024px) and (max-width: 1150px) {
+    .portal .workspace .pipeline-filters { grid-template-columns: repeat(2,minmax(0,1fr)) }
+    .portal .workspace .pipeline-filters label:first-of-type { grid-column: 1/-1 }
+    .workspace .pipeline-board { grid-auto-columns: min(300px,90%); scroll-snap-type: x proximity }
+    .workspace .pipeline-toolbar { gap: 12px }
+    .workspace .pipeline-switch { max-width: 100%; flex-wrap: wrap }
+    .workspace .pipeline-arrows:not([hidden]) { display: flex }
+    .workspace .pipeline-dialog input { font-size: 16px }
+}
 .application-tabs a { display: inline-flex; align-items: center; gap: 6px }
 .application-tabs a span {
     font-size: 12px; line-height: 1.5; min-width: 22px; text-align: center; border-radius: 6px;

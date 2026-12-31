@@ -36,9 +36,7 @@ final class InterviewManagement
 
     public static function checkConflict(Interview $meeting, User $person, CarbonImmutable $time): void
     {
-        $overlap = Interview::when($meeting->exists, fn ($q) => $q->whereKeyNot($meeting->id))
-            ->where('starts_at', '<', $time->addMinutes($meeting->duration))->where('active_until', '>', $time);
-        if ((clone $overlap)->visibleTo($person)->exists() || $overlap->assignedTo($person)->exists()) {
+        if (InterviewScheduling::conflicts($meeting, $person, $time)) {
             throw ValidationException::withMessages(['slots' => 'This time conflicts with a confirmed interview. Choose another time.']);
         }
     }

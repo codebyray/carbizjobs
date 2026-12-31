@@ -29,17 +29,7 @@
     @if ($isOwner && $canEdit && ($card->submission || $conversation) && ! in_array($card->stage, \App\Models\PipelineEntry::CLOSED, true) && ! $card->submission?->rejected_at)
         <a class="em-btn" href="{{ route('offers.create', ['pipeline', $card]) }}"><flux:icon.document-text class="size-4"/> Manage job offer</a>
     @endif
-    @if ($interview)
-        <a class="em-btn" href="{{ route('interviews.show', $interview) }}"><flux:icon.calendar-days class="size-4"/> Interview · {{ $interview->label() }}</a>
-    @elseif ($isOwner && $card->submission)
-        <a class="em-btn" href="{{ route('employer.applicants.index', ['application' => $card->application_submission_id]) }}"><flux:icon.calendar-days class="size-4"/> Manage interview in Applicants</a>
-    @elseif ($card->profile && $isOwner && $canEdit && !in_array($card->stage, [\App\Enums\HiringStage::Hired, \App\Enums\HiringStage::Rejected]))
-        @if ($conversation)
-            <a class="em-btn primary" href="{{ route('interviews.create', $card) }}"><flux:icon.calendar-days class="size-4"/> Schedule interview</a>
-        @else
-            <p class="dialog-help">To schedule an interview, the candidate must accept a contact request from this company.</p>
-        @endif
-    @endif
+    @include('employer.pipeline.interview', ['activeId' => $interview?->id, 'editableCard' => $canEdit && !$card->confirmed_hire_exists, 'connected' => $conversation])
     @if ($canEdit)
         @if (! $card->application_submission_id && ($recruiters->isNotEmpty() || $card->assigned_to))
             <form data-follow="{{ route('employer.pipeline.show', $card) }}" method="post" action="{{ route('employer.pipeline.assign', $card) }}">

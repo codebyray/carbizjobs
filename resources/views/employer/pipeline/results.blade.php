@@ -1,3 +1,4 @@
+@include('contacts.composer')
 <nav class="em-tabs pipeline-tabs" aria-label="Recruiting follow-ups">
     @foreach ([''=>'All candidates', 'scheduled'=>'Follow-ups', 'due'=>'Due now', 'overdue'=>'Overdue'] as $key=>$label)
         <a href="{{ route('employer.pipeline.index', array_filter(['follow'=>$key] + ($key === '' ? Arr::except($filters, 'mine') : $filters), fn ($value) => filled($value))) }}" @if (($filters['follow'] ?? '') === $key && ($key !== '' || empty($filters['mine']))) aria-current="page" @endif>{{ $label }}</a>

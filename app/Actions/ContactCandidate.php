@@ -27,7 +27,7 @@ final class ContactCandidate
             $company = $sender->employers()->where('status', EmployerStatus::Active)->lockForUpdate()->findOrFail($data['employer_id']);
             $profile = CandidateProfile::visibleTo($sender)->where('handle', $handle)->where('user_id', '!=', $sender->id)
                 ->where('accepts_contact', true)->lockForUpdate()->firstOrFail();
-            if ($profile->contactRequests()->preventsContact($sender)->exists()) {
+            if ($profile->contactRequests()->preventsContact($sender, $company->id)->exists()) {
                 throw ValidationException::withMessages(['candidate' => 'Another request is unavailable for this candidate.']);
             }
             if (! empty($data['job_listing_id']) && ! $company->publicOpenings()->whereKey($data['job_listing_id'])->lockForUpdate()->first()) {
@@ -59,7 +59,8 @@ final class ContactCandidate
         DB::transaction(function () use ($candidate, $id, $action) {
             $profile = CandidateProfile::where('user_id', $candidate->id)->lockForUpdate()->firstOrFail();
             $contact = $profile->contactRequests()->lockForUpdate()->findOrFail($id);
-            $latest = $profile->contactRequests()->where('sender_id', $contact->sender_id)->latest('id')->value('id');
+            $latest = $profile->contactRequests()->where('sender_id', $contact->sender_id)
+                ->orderByRaw("CASE WHEN status = 'blocked' THEN 0 ELSE 1 END")->latest('id')->value('id');
             $next = match ($action) {
                 'accept' => $contact->canAccept() ? 'accepted' : null,
                 'decline' => $contact->status === 'pending' ? 'declined' : null,
@@ -67,8 +68,13 @@ final class ContactCandidate
                 'unblock' => $contact->status === 'blocked' ? 'closed' : null,
                 default => null,
             };
-            if ($latest !== $contact->id || ! $next) {
+            $blockingThread = $action === 'block' && $contact->status === 'accepted';
+            if (($latest !== $contact->id && ! $blockingThread) || ! $next) {
                 throw ValidationException::withMessages(['action' => 'This request has changed or is no longer available. Refresh and try again.']);
+            }
+            if ($action === 'block') {
+                $profile->contactRequests()->where('sender_id', $contact->sender_id)->whereKeyNot($contact->id)
+                    ->whereIn('status', ['accepted', 'pending'])->update(['status' => 'closed', 'responded_at' => now()]);
             }
             $contact->status = $next;
             $contact->responded_at = now();

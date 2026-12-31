@@ -26,6 +26,10 @@ final class NoticeCenter
         }
 
         $inbox = $topic->enabled($user, 'inbox');
+        // Refresh actionable requests even when the member has silenced their inbox.
+        if (! $inbox && in_array($topic, [NoticeTopic::Interviews, NoticeTopic::Offers, NoticeTopic::ApplicationUpdates], true)) {
+            PortalChanged::notify($user);
+        }
         // Saved searches and employer follows use their own digest and signed unsubscribe link.
         $mail = ! in_array($topic, [NoticeTopic::Matches, NoticeTopic::Following], true) && $topic->enabled($user, 'mail');
         if (! $inbox && ! $mail) {

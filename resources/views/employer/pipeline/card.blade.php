@@ -51,12 +51,9 @@
         <button type="button" data-details="{{ route('employer.pipeline.show', $card) }}" aria-haspopup="dialog" class="em-btn compact">
             <flux:icon.clock class="size-4"/> Activity @if ($card->notes_count) · {{ $card->notes_count }} {{ Str::plural('note', $card->notes_count) }} @endif
         </button>
-        @if ($card->interview_id)
-            <a class="em-link inline-flex items-center gap-1" href="{{ route('interviews.show', $card->interview_id) }}"><flux:icon.calendar-days class="size-4"/> Interview</a>
-        @elseif ($card->application_submission_id && $card->user_id === auth()->id())
+        @include('employer.pipeline.interview', ['activeId' => $card->interview_id, 'editableCard' => $mayEdit, 'connected' => $card->connection_id])
+        @if ($card->application_submission_id && $card->user_id === auth()->id())
             <a class="em-link inline-flex items-center gap-1" href="{{ route('employer.applicants.index', ['application' => $card->application_submission_id]) }}"><flux:icon.inbox class="size-4"/> Application</a>
-        @elseif ($card->connection_id && $mayEdit && !in_array($card->stage, [\App\Enums\HiringStage::Hired, \App\Enums\HiringStage::Rejected]))
-            <a class="em-link inline-flex items-center gap-1" href="{{ route('interviews.create', $card) }}"><flux:icon.calendar-days class="size-4"/> Schedule</a>
         @endif
         <small title="{{ $card->updated_at->format('M j, Y H:i T') }}">{{ $card->updated_at->isCurrentMinute() ? 'Just now' : $card->updated_at->diffForHumans(short: true) }}</small>
     </div>

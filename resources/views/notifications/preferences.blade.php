@@ -31,6 +31,8 @@
                                 <small class="block mt-1">Get one alert when a shared application is still unreviewed 24 hours after the recruiter’s deadline or assignment, whichever came later.</small>
                             @elseif ($topic === \App\Enums\NoticeTopic::RecruitingDigest)
                                 <small class="block mt-1">Mondays at 8:30 a.m. Eastern, when you have Quick Apply reviews, responses, interviews to schedule or hiring decisions pending.</small>
+                            @elseif ($topic === \App\Enums\NoticeTopic::JobSearchDigest)
+                                <small class="block mt-1">Mondays at 9:15 a.m. Eastern when you had activity last week. Includes counts only. <a class="em-link" href="{{ route('candidate.insights.index') }}">View job search insights</a></small>
                             @elseif ($topic === \App\Enums\NoticeTopic::CareerDigest)
                                 <small class="block mt-1">On the first of each month, get a summary of progress, training hours and upcoming renewals. Names of goals, courses and certifications stay private.</small>
                             @elseif ($topic === \App\Enums\NoticeTopic::WeeklyPerformance)

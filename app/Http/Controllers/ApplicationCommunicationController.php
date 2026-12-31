@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ApplicationTemplate;
+use App\Events\PortalChanged;
 use App\Models\ApplicationResponseTemplate;
 use App\Models\JobOffer;
 use App\Services\ApplicationMessenger;
@@ -31,29 +32,44 @@ final class ApplicationCommunicationController
     public function compose(Request $request, ApplicationMessenger $messenger): View
     {
         $data = $request->validate([
+            'interview' => 'sometimes|boolean',
             'applications' => 'required|array|list|min:1|max:12',
             'applications.*' => 'required|integer|min:1|distinct',
         ]);
         $owner = $request->user();
         $entries = $messenger->recipients($owner, $data['applications']);
         $choices = $messenger->choices($entries);
+        $interview = $request->boolean('interview');
+        if ($interview) {
+            $choices = array_values(array_filter($choices, fn ($type) => in_array($type, [
+                ApplicationTemplate::Phone, ApplicationTemplate::Video, ApplicationTemplate::InPerson,
+            ], true)));
+            if (! $choices || $entries->count() !== 1) {
+                throw ValidationException::withMessages(['applications' => 'An interview invitation is no longer available. Refresh Applicants to check the current status.'])
+                    ->redirectTo(route('employer.applicants.index'));
+            }
+        }
         $templates = ApplicationResponseTemplate::where('user_id', $owner->id)->whereIn('kind', $choices)->orderBy('name')->get();
         $review = [];
         if ($request->isMethod('post')) {
             try {
-                $draft = $request->validate($this->messageRules() + [
+                $rules = $this->messageRules();
+                if ($interview) {
+                    $rules['kind'][] = Rule::in($choices);
+                }
+                $draft = $request->validate($rules + [
                     'next_steps' => ['prohibited_if:kind,rejection', 'nullable', 'string', 'max:500', 'not_regex:/[{}]/'],
                     'expected_response_on' => ['prohibited_if:kind,rejection', 'nullable', 'date_format:Y-m-d',
                         'after_or_equal:'.now('America/New_York')->toDateString()],
                 ], ['next_steps.not_regex' => 'Enter next steps without placeholders. Each recipient sees the same instructions.']);
             } catch (ValidationException $error) {
-                throw $error->redirectTo(route('employer.applicants.compose', ['applications' => $entries->modelKeys()]));
+                throw $error->redirectTo(route('employer.applicants.compose', ['applications' => $entries->modelKeys(), 'interview' => $interview ? 1 : null]));
             }
             $review = $messenger->preview($owner, $entries, ApplicationTemplate::from($draft['kind']), $draft['communication_body'],
                 $draft['next_steps'] ?? null, $draft['expected_response_on'] ?? null);
         }
 
-        return view('employer.communications.compose', compact('entries', 'choices', 'templates') + $review + ['draft' => $draft ?? null]);
+        return view('employer.communications.compose', compact('entries', 'choices', 'templates', 'interview') + $review + ['draft' => $draft ?? null]);
     }
 
     public function send(Request $request, ApplicationMessenger $messenger): RedirectResponse
@@ -80,6 +96,7 @@ final class ApplicationCommunicationController
             $latest->answered_at = now();
             $latest->saveOrFail();
             ApplicationNotices::communication($entry, $latest, true);
+            PortalChanged::notify($request->user());
         }, 3);
 
         return to_route('candidate.submissions.show', $id)->with('notice', 'Your reply was sent to the listing owner.');

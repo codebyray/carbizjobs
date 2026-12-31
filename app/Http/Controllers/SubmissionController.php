@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\PortalChanged;
 use App\Models\ApplicationSubmission;
 use App\Models\CandidateResume;
 use App\Models\ContactRequest;
@@ -215,6 +216,7 @@ final class SubmissionController
             }
             $appointments->update(['status' => 'cancelled', 'active_until' => now(), 'revision' => DB::raw('revision + 1')]);
             JobOffer::forApplication($entry)->pending()->update(['status' => 'withdrawn', 'resolved_at' => now()]);
+            PortalChanged::notify($request->user());
             $entry->withdrawn_at = now();
             $entry->save();
             $card = $entry->pipelineEntry()->lockForUpdate()->first();

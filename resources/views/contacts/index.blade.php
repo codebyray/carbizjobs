@@ -39,7 +39,7 @@
         @php
             $company = $contact->company;
             $subtitle = $incoming ? implode(', ', array_filter([$company?->city, $company?->state_code])) : 'From '.$company->name;
-            $latest = $incoming && $latestIds->contains($contact->id);
+            $latest = $incoming && ($latestIds->contains($contact->id) || $contact->status === 'accepted');
             $pending = $contact->status === 'pending';
             $active = !$incoming || $contact->senderEligible();
             $job = $contact->job?->employer_id === $company?->id && $active ? $contact->job : null;

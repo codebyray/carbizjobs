@@ -1,4 +1,4 @@
-<x-employer.layout title="Application update">
+<x-employer.layout :title="$interview ? 'Invite to interview' : 'Message applicants'">
     @php
         $amount = $entries->count();
         $options = collect($choices)->map(fn ($type) => ['name' => $type->label(), 'kind' => $type->value, 'body' => $type->message()])
@@ -9,7 +9,12 @@
         <a class="em-link" href="{{ route('employer.applicants.index', $amount === 1 ? ['application' => $entries->first()->id] : []) }}">← Applicants</a>
         <div class="em-heading">
             <div>
-                <h1 x-text="reviewing ? 'Review updates' : 'Write an update'">Write an update</h1>
+                @if ($interview)
+                    <h1 x-text="reviewing ? 'Review interview invitation' : 'Invite to interview'">Invite to interview</h1>
+                    <p>Choose the interview format and send an invitation. Once the candidate accepts, select Schedule interview to offer times.</p>
+                @else
+                    <h1 x-text="reviewing ? 'Review updates' : 'Message applicants'">Message applicants</h1>
+                @endif
                 <p>{{ $amount }} {{ Str::plural('application', $amount) }} · Each message is private to that application.</p>
             </div>
         </div>
@@ -32,13 +37,13 @@
                         </article>
                     @endforeach
                     <form class="em-row" method="POST" action="{{ route('employer.applicants.send') }}"
-                        data-confirm="Send {{ $amount }} private {{ Str::plural('update', $amount) }}? {{ $decision ? 'This is a final rejection for each selected application.' : 'These messages cannot be recalled.' }}">
+                        data-confirm="{{ $interview ? 'Send this interview invitation?' : 'Send '.$amount.' private '.Str::plural('update', $amount).'?' }} {{ $decision ? 'This is a final rejection for each selected application.' : 'These messages cannot be recalled.' }}">
                         @csrf
                         <input type="hidden" name="communication_preview" value="{{ $preview }}"/>
                         <input type="hidden" name="confirmed" value="1"/>
                         <button type="button" class="em-btn" @click="reviewing = false"><flux:icon.pencil-square class="size-4"/> Edit message</button>
                         <button class="em-btn {{ $decision ? 'danger' : 'primary' }}">
-                            <flux:icon.paper-airplane class="size-4"/> Send {{ $amount }} {{ Str::plural($decision ? 'rejection' : 'update', $amount) }}
+                            <flux:icon.paper-airplane class="size-4"/> {{ $interview ? 'Send interview invitation' : 'Send '.$amount.' '.Str::plural($decision ? 'rejection' : 'update', $amount) }}
                         </button>
                     </form>
                     <small>Preview expires in 15 minutes. If a selection changes, no messages will be sent.</small>
@@ -48,8 +53,9 @@
         <form x-show="!reviewing" x-cloak class="em-card em-fields" method="POST" action="{{ route('employer.applicants.preview') }}"
             x-data="{ options: @js($options), kind: @js($draft['kind'] ?? ''), body: @js($draft['communication_body'] ?? '') }">
             @csrf
+            @if ($interview)<input type="hidden" name="interview" value="1">@endif
             <div>
-                <h2>Recipients</h2>
+                <h2>{{ $interview ? 'Candidate' : 'Recipients' }}</h2>
                 @foreach ($entries as $entry)
                     <input type="hidden" name="applications[]" value="{{ $entry->id }}"/>
                     <p class="mt-2 text-sm"><strong>{{ $entry->applicant['name'] }}</strong> · {{ $entry->job_title }} · {{ $entry->company_name }} · #{{ $entry->id }}</p>
@@ -58,9 +64,9 @@
             @if (count($choices) === 1)
                 <p>An invitation or question is already open for a selection. Only a final decision is available for this group.</p>
             @endif
-            <label>Message template
+            <label>{{ $interview ? 'Interview format' : 'Message template' }}
                 <select name="choice" @change="if ($el.value !== '') { kind = options[$el.value].kind; body = options[$el.value].body }" :required="!kind">
-                    <option value="">{{ $draft ? 'Keep current message' : 'Choose a template' }}</option>
+                    <option value="">{{ $draft ? 'Keep current message' : ($interview ? 'Choose interview format' : 'Choose a template') }}</option>
                     @foreach ($options as $option)
                         <option value="{{ $loop->index }}">{{ $option['name'] }}</option>
                     @endforeach
@@ -85,7 +91,7 @@
             </fieldset>
             <p x-show="kind === 'rejection'" class="font-bold text-[var(--danger)]">A rejection is final and cannot be undone.</p>
             <div class="em-row">
-                <button class="em-btn primary" :disabled="!kind || body.trim().length < 10"><flux:icon.eye class="size-4"/> Preview messages</button>
+                <button class="em-btn primary" :disabled="!kind || body.trim().length < 10"><flux:icon.eye class="size-4"/> {{ $interview ? 'Preview invitation' : 'Preview messages' }}</button>
                 <a class="em-link" href="{{ route('employer.applicants.templates') }}">Manage templates →</a>
             </div>
         </form>

@@ -1,3 +1,54 @@
+.oc-editor { display: grid; gap: 20px }
+.oc-editor .em-fields { margin: 0; grid-template-columns: minmax(0,1fr) }
+.oc-private, .oc-actions, .oc-source, .oc-caption, .oc-add, .oc-guide { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.oc-private { color: var(--blue); font-size: 13px; font-weight: 650; background: var(--surface); border-radius: 20px; padding: 8px 14px }
+.oc-add { padding: 18px 20px; gap: 14px; justify-content: space-between; align-items: end; margin-bottom: 22px }
+.oc-add .em-fields { display: grid; grid-template-columns: minmax(0,1fr) auto; padding: 0; gap: 12px; align-items: end; flex: 1 1 410px }
+.oc-add p, .oc-caption p, .oc-guide p { margin-top: 5px; font-size: 14px }
+.oc-caption { justify-content: space-between; margin-bottom: 12px }
+.oc-scroll { overflow: auto; max-height: 76dvh; overscroll-behavior-x: contain; isolation: isolate; scrollbar-color: var(--muted) var(--soft) }
+.oc-table { table-layout: fixed; width: 100%; border-spacing: 0; border-collapse: separate; font-size: 14px; text-align: left; font-variant-numeric: tabular-nums }
+.oc-count-3 { min-width: 925px }
+.oc-count-2 { min-width: 662px }
+.oc-table :is(th,td) { padding: 13px 17px; vertical-align: top; background: var(--surface); border-bottom: 1px solid var(--line) }
+.oc-table tr > :first-child { width: 175px; position: sticky; left: 0; z-index: 1; background: var(--soft); color: var(--muted); font-weight: 600 }
+.oc-table tr > :not(:first-child) { border-left: 1px solid var(--line) }
+.oc-table thead th { position: sticky; z-index: 2; top: 0; padding-block: 18px; box-shadow: inset 0 -2px var(--line) }
+.oc-table thead th:first-child { z-index: 3; color: var(--blue) }
+.oc-table thead th:first-child svg { margin-bottom: 8px }
+.oc-table thead th > strong { display: block; font-size: 18px; margin-block: 8px 4px }
+.oc-source { gap: 6px; font-size: 13px }
+.oc-actions { margin-top: 12px; gap: 6px }
+.oc-table td { font-weight: 500 }
+.oc-table .oc-text { white-space: pre-line }
+.oc-table thead th > :is(strong, p) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
+.oc-table .oc-total > * { background: color-mix(in srgb, var(--blue) 8%, var(--surface)); color: var(--blue); vertical-align: middle }
+.oc-total td { font-size: 22px; font-weight: 750; letter-spacing: -.03em }
+.oc-missing { font-size: 14px; letter-spacing: 0 }
+.oc-break > * { border-top: 3px solid var(--soft) }
+.oc-guide { flex-wrap: nowrap; align-items: start; margin-top: 20px; padding: 20px; gap: 14px; line-height: 1.6 }
+.oc-guide svg { flex: none; color: var(--blue) }
+.oc-guide h2 { font-size: 17px }
+.oc-jump { display: none }
+@media (max-width: 1250px) {
+    .oc-jump { display: flex; gap: 6px }
+}
+@media (max-width: 640px) {
+    .oc-add .em-fields { grid-template-columns: minmax(0,1fr) }
+    .oc-add > a { width: 100% }
+    .oc-table tr > :first-child { width: 100px; font-size: 12px }
+    .oc-table :is(th,td) { padding: 10px }
+    .oc-table thead th > strong { font-size: 16px }
+    .oc-actions .em-btn { padding-inline: 8px; font-size: 13px }
+    .oc-count-3 { min-width: 760px }
+    .oc-count-2 { min-width: 540px }
+    .oc-source { font-size: 12px }
+    .oc-scroll { max-height: 70dvh }
+}
+@media (max-height: 560px) {
+    .oc-table thead th { position: static }
+    .oc-table thead th:first-child { top: auto }
+}
 .offer-grid { display: grid; grid-template-columns: minmax(0,1.9fr) minmax(320px,1fr); align-items: start; gap: 22px }
 .offer-grid > *, .offer-grid .em-fields { min-width: 0; grid-template-columns: minmax(0,1fr) }
 .offer-grid h2 { display: flex; gap: 9px; align-items: center }

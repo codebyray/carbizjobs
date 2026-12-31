@@ -37,6 +37,7 @@ enum NoticeTopic: string
     case CertificationQueue = 'certification_queue';
     case CertificationDecision = 'certification_decision';
     case Certifications = 'certification_expiry';
+    case JobSearchDigest = 'job_search_digest';
     case CareerDigest = 'career_digest';
     case Inquiries = 'employer_inquiries';
     case InquiryResponses = 'inquiry_responses';
@@ -85,6 +86,7 @@ enum NoticeTopic: string
             self::CertificationQueue => 'Certification review queue',
             self::CertificationDecision => 'Certification review decisions',
             self::Certifications => 'Certification expiration reminders',
+            self::JobSearchDigest => 'Weekly job search summary',
             self::CareerDigest => 'Monthly career development digest',
             self::Inquiries => 'Employer contact requests',
             self::InquiryResponses => 'Candidate responses to contact requests',
@@ -133,7 +135,7 @@ enum NoticeTopic: string
             self::CertificationQueue => $user->can(['admin.access', 'certifications.review']),
             self::Inquiries, self::CertificationDecision, self::Certifications, self::CareerDigest => $user->can(['candidate-portal', 'profile.own.view']),
             self::InquiryResponses, self::Upgrades => $user->can('employer-portal'),
-            self::ApplicationUpdates, self::FollowUp => $user->can(['candidate-portal', 'applications.own.view']),
+            self::JobSearchDigest, self::ApplicationUpdates, self::FollowUp => $user->can(['candidate-portal', 'applications.own.view']),
             self::Matches, self::Following => $user->can(['candidate-portal', 'job-alerts.own.view']),
             self::Prospects => $user->can(['admin.access', 'prospects.manage']),
             self::FoundingQueue => $user->can(['admin.access', 'employers.view', 'subscriptions.manage']),
@@ -153,7 +155,7 @@ enum NoticeTopic: string
             return true;
         }
 
-        if (in_array($this, [self::CareerDigest, self::ApplicantReminder, self::RecruitingEscalation, self::RecruitingDigest], true)) {
+        if (in_array($this, [self::JobSearchDigest, self::CareerDigest, self::ApplicantReminder, self::RecruitingEscalation, self::RecruitingDigest], true)) {
             return $user->notification_preferences[$this->value][$channel] ?? false;
         }
 

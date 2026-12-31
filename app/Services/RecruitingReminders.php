@@ -118,7 +118,7 @@ final class RecruitingReminders
 
     private static function awaitingResponse(Interview $meeting): bool
     {
-        return $meeting->status === 'requested' || $meeting->availableSlots() !== [];
+        return $meeting->status === 'requested' || $meeting->openForBooking() || $meeting->availableSlots() !== [];
     }
 
     private function interview(Interview $meeting, NoticeTopic $topic): int

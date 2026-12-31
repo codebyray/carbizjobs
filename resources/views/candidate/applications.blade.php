@@ -4,7 +4,10 @@
             <h1>Application tracker</h1>
             <p>Saved jobs and notes are private. To see applications you sent here, visit <a class="em-link" href="{{ route('candidate.submissions.index') }}">Submitted applications</a>.</p>
         </div>
-        <a class="em-btn primary" href="{{ route('jobs.index') }}"><flux:icon.magnifying-glass class="size-4"/> Find jobs</a>
+        <div class="em-row">
+            <a class="em-btn" href="{{ route('candidate.applications.board') }}"><flux:icon.view-columns class="size-4"/> Job workspace</a>
+            <a class="em-btn primary" href="{{ route('jobs.index') }}"><flux:icon.magnifying-glass class="size-4"/> Find jobs</a>
+        </div>
     </div>
     <nav class="em-tabs application-tabs" aria-label="Filter applications by status">
         <a href="{{ route('candidate.applications.index') }}" @if ($filter === 'active') aria-current="page" @endif>Active <span>{{ $active }}</span></a>

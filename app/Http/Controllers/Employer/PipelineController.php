@@ -3,14 +3,18 @@
 namespace App\Http\Controllers\Employer;
 
 use App\Enums\HiringStage;
+use App\Models\ApplicationSubmission;
 use App\Models\ContactRequest;
 use App\Models\Employer;
 use App\Models\HiringMember;
 use App\Models\Interview;
 use App\Models\JobListing;
+use App\Models\JobOffer;
 use App\Models\PipelineEntry;
 use App\Models\User;
+use App\Support\ContactOptions;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -32,6 +36,29 @@ final class PipelineController
     private function relations(User $viewer): array
     {
         return [...self::RELATIONS, 'submission' => fn ($q) => $q->readableByEmployer($viewer)->select('id', 'user_id', 'applicant', 'rejected_at', 'hired_at')];
+    }
+
+    private function interviewApplications(User $viewer, array $ids): Collection
+    {
+        if (! $ids || ! $viewer->can('applications.own.update')) {
+            return new Collection;
+        }
+
+        return ApplicationSubmission::receivedBy($viewer)->contactable()->whereKey($ids)
+            ->whereNull('hired_at')->whereNull('rejected_at')
+            ->whereNotExists(JobOffer::undecidedOrAccepted()->whereNull('superseded_at')
+                ->whereColumn('owner_id', 'application_submissions.owner_id')
+                ->whereColumn('candidate_id', 'application_submissions.user_id')
+                ->whereColumn('job_listing_id', 'application_submissions.job_listing_id'))
+            ->withVisibleInterview($viewer)->with(['latestCommunication' => fn ($query) => $query
+            ->select('application_communications.id', 'application_communications.application_submission_id', 'kind', 'answered_at')])
+            ->get(['id', 'invited_at', 'interview_reply', 'replied_at'])->keyBy('id');
+    }
+
+    private function contactInterviewStatus(User $viewer): Builder
+    {
+        return Interview::visibleTo($viewer)->select('status')
+            ->whereColumn('pipeline_entry_id', 'pipeline_entries.id')->latest('id')->limit(1);
     }
 
     public function index(Request $request): View|JsonResponse|RedirectResponse
@@ -79,6 +106,7 @@ final class PipelineController
         $query->withExists('confirmedHire')->withCount(['activities as notes_count' => fn ($q) => $q->readableBy($viewer)->whereNotNull('note')])->latest('updated_at')->latest('id');
 
         $query->addSelect([
+            'last_contact_interview' => $this->contactInterviewStatus($viewer),
             'interview_id' => Interview::visibleTo($viewer)->select('id')
                 ->where(fn ($meeting) => $meeting->whereColumn('pipeline_entry_id', 'pipeline_entries.id')
                     ->orWhereColumn('interviews.application_submission_id', 'pipeline_entries.application_submission_id'))
@@ -104,7 +132,15 @@ final class PipelineController
             }
         }
 
-        $results = compact('editable', 'filters', 'counts', 'stages', 'entries', 'board');
+        $owned = $entries->where('user_id', $viewer->id)->whereIn('employer_id', $editable);
+        $interviewApplications = $this->interviewApplications($viewer, $owned->pluck('application_submission_id')->filter()->all());
+        $unconnected = $owned->whereNull('connection_id')->pluck('candidate_profile_id')->filter()->all();
+        $contactOptions = ContactOptions::forProfiles($viewer, $unconnected, companyCard: true);
+        $existingContacts = $unconnected ? ContactRequest::sentBy($viewer)
+            ->whereIn('candidate_profile_id', $unconnected)->whereIn('status', ['accepted', 'pending'])
+            ->with('company:id,name')->latest('id')->get(['id', 'candidate_profile_id', 'employer_id', 'status'])
+            ->groupBy('candidate_profile_id') : collect();
+        $results = compact('existingContacts', 'editable', 'filters', 'counts', 'stages', 'entries', 'board', 'interviewApplications', 'contactOptions');
         if ($request->expectsJson()) {
             return response()->json(['html' => view('employer.pipeline.results', $results)->render()]);
         }
@@ -123,7 +159,8 @@ final class PipelineController
     public function show(Request $request, int $entry): View
     {
         $viewer = $request->user();
-        $card = PipelineEntry::forTeam($viewer)->withExists('confirmedHire')->with($this->relations($viewer))->findOrFail($entry);
+        $card = PipelineEntry::forTeam($viewer)->withExists('confirmedHire')->with($this->relations($viewer))
+            ->addSelect(['last_contact_interview' => $this->contactInterviewStatus($viewer)])->findOrFail($entry);
         $isOwner = $card->user_id === $viewer->id;
         $canEdit = $viewer->can('applications.own.update') && Employer::hiringFor($viewer, true)->whereKey($card->employer_id)->exists();
         $recruiters = $canEdit && ! $card->application_submission_id ? HiringMember::recruiters()->where('employer_id', $card->employer_id)->where('owner_id', $card->user_id)
@@ -138,7 +175,9 @@ final class PipelineController
                 ->when($card->application_submission_id, fn ($q, $id) => $q->orWhere('application_submission_id', $id)))
             ->where('active_until', '>', now())->first();
 
-        return view('employer.pipeline.details', compact('canEdit', 'isOwner', 'recruiters', 'card', 'history', 'conversation', 'interview'));
+        $interviewApplications = $this->interviewApplications($viewer, $isOwner && $card->application_submission_id ? [$card->application_submission_id] : []);
+
+        return view('employer.pipeline.details', compact('interviewApplications', 'canEdit', 'isOwner', 'recruiters', 'card', 'history', 'conversation', 'interview'));
     }
 
     public function store(Request $request): RedirectResponse|JsonResponse

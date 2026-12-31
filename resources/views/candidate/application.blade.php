@@ -15,6 +15,8 @@
                 @if ($job)
                     <p>{{ $kind === 'direct' ? $job->publicCompanyName() : $job->company_name }} · {{ $job->city ? $job->city.', '.$job->state_code : 'Remote' }}</p>
                     @if ($kind === 'partner')<small>via {{ $job->source->attribution ?: $job->source->name }}</small>@endif
+                @elseif ($application->private_company)
+                    <p>{{ $application->private_company }} · Outside job</p>
                 @else
                     <p>This job is no longer on the board. Your private record is still available.</p>
                 @endif
@@ -46,7 +48,17 @@
                         <small x-show="status === 'applied'">Leave blank to use today’s date.</small>
                     </label>
                 </div>
-                <label>Private label <span class="font-normal">(optional)</span>
+                <label>Priority
+                    <select name="priority">
+                        @foreach (JobApplication::PRIORITIES as $value => $name)
+                            <option value="{{ $value }}" @selected(old('priority', $application->priority) === $value)>{{ $name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                @if ($application->private_company)
+                    <label>Company<input name="private_company" value="{{ old('private_company', $application->private_company) }}" required maxlength="150"></label>
+                @endif
+                <label>{{ $application->private_company ? 'Job title' : 'Private label (optional)' }}
                     <input name="label" maxlength="150" value="{{ old('label', $application->label) }}" placeholder="e.g. Seattle parts team">
                     <small>Use a name you’ll recognize after the listing closes.</small>
                 </label>
@@ -71,7 +83,7 @@
         @if ($editing)
             @can('applications.own.withdraw')
                 <form method="POST" action="{{ route('candidate.applications.destroy', $application) }}"
-                    onsubmit="return confirm('Remove this entry, its notes and reminder? This cannot be undone. Any bookmark stays saved.')">
+                    data-confirm="Remove this private entry, its notes and reminder? This cannot be undone. Any bookmark or Quick Apply receipt stays saved.">
                     @csrf @method('DELETE')
                     <button class="em-btn danger">Remove from tracker</button>
                 </form>
