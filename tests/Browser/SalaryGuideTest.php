@@ -16,6 +16,7 @@ test('visitors can browse salary guides and compare flagged hours with clock hou
         ->press('View pay')->assertPathIs('/salaries/automotive-technician/california')
         ->assertSee('$29 – $41')->assertSee('$37 – $48')
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
+        ->assertSeeIn('.salary-result', 'Enter both rates and weekly hours to compare.')
         ->fill('hourlyRate', '32.50')->fill('flatRate', '40')->fill('flatHours', '30')
         ->assertSee('Hourly pays $100.00 more this week.')
         ->fill('flatHours', '35')->assertSee('Flat rate pays $100.00 more this week.')
@@ -30,6 +31,7 @@ test('annual, flat rate and hourly cards fit the desktop guide', function () {
     }
     visit('/salaries/automotive-technician')->assertSee('$70,000 – $87,500')
         ->assertSee('per clock hour')->assertSee('per flagged hour')
+        ->assertSeeIn('.salary-result', 'Enter both rates and weekly hours to compare.')
         ->fill('hourlyRate', '32.50')->fill('flatRate', '40')->fill('flatHours', '35')
         ->assertSee('Flat rate pays $100.00 more this week.')
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
