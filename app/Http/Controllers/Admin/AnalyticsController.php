@@ -11,6 +11,7 @@ use App\Services\LaunchReadiness;
 use App\Services\ListingHealthTrends;
 use App\Services\PlatformAnalytics;
 use App\Services\PlatformHealth;
+use App\Services\PortfolioAnalytics;
 use App\Services\RevenueAnalytics;
 use App\Services\SearchIntelligence;
 use App\Services\SocialAnalytics;
@@ -58,6 +59,11 @@ final class AnalyticsController
     public function social(Request $request): View
     {
         return view('admin.social-analytics', SocialAnalytics::report($this->days($request)));
+    }
+
+    public function portfolios(Request $request): View
+    {
+        return view('admin.portfolios', PortfolioAnalytics::platform($this->days($request)));
     }
 
     public function verification(Request $request): View

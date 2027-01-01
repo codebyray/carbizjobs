@@ -41,7 +41,13 @@ final class TalentPoolController
                         'profile' => 'candidate_profile_id', 'general' => 'general_application_id', 'application' => 'application_submission_id',
                     }))
                     ->when(filled($filters['tag'] ?? null), fn ($q) => $q->whereJsonContains('tags', Str::lower($filters['tag'])))
-                    ->with(['profile:id,display_name,handle,headline,city,state_code', 'submission:id,applicant,job_title', 'generalApplication:id,applicant']);
+                    ->with([
+                        'profile' => fn ($q) => $q->select('id', 'user_id', 'display_name', 'handle', 'headline', 'city', 'state_code')
+                            ->withCount(['portfolioProjects' => fn ($projects) => $projects->readableBy($viewer)]),
+                        'submission' => fn ($q) => $q->select('id', 'applicant', 'job_title')
+                            ->withCount(['portfolioProjects' => fn ($projects) => $projects->readableBy($viewer)]),
+                        'generalApplication:id,applicant',
+                    ]);
                 if (filled($filters['q'] ?? null)) {
                     // Quick Apply names are encrypted. Never copy them into a pool index.
                     $ids = (clone $query)->lazyById(100)->filter(fn ($entry) => Str::contains(

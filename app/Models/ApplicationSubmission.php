@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -23,6 +24,11 @@ final class ApplicationSubmission extends Model
             'invited_at' => 'datetime', 'invitation' => ApplicationTemplate::class,
             'replied_at' => 'datetime', 'rejected_at' => 'datetime',
         ];
+    }
+
+    public function portfolioProjects(): BelongsToMany
+    {
+        return $this->belongsToMany(PortfolioProject::class, 'application_portfolio_projects');
     }
 
     public function candidate(): BelongsTo

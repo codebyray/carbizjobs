@@ -87,6 +87,7 @@ final class ApplicantController
         }
 
         $submissions = $query->withVisibleInterview($viewer)
+            ->withCount(['portfolioProjects' => fn ($projects) => $projects->readableBy($viewer)])
             ->with(['listing.employer:id,name', 'pipelineEntry.assignee:id,name'])
             ->when(($filters['sort'] ?? '') === 'unread', fn ($q) => $q->orderByRaw('case when reviewed_at is null then 0 else 1 end'))
             ->orderBy('id', ($filters['sort'] ?? '') === 'oldest' ? 'asc' : 'desc')

@@ -22,10 +22,10 @@ final class ApplicantComparison
         $criteria = JobQualifications::criteria($items->first()['listing']);
         $people = $this->details($viewer, $items, $criteria);
         $sections = [];
-        $row = function (string $section, string $label, callable $value, string $missing) use ($people, &$sections) {
+        $row = function (string $section, string $label, callable $value, string $missing, array $links = []) use ($people, &$sections) {
             $cells = $people->map($value)->map(fn ($cell) => filled($cell) ? $cell : null);
             $different = $cells->map(fn ($cell) => $cell === null ? null : Str::squish($cell))->uniqueStrict()->count() > 1;
-            $sections[$section][] = compact('label', 'cells', 'different', 'missing');
+            $sections[$section][] = compact('label', 'cells', 'different', 'missing', 'links');
         };
 
         if ($people->contains(fn ($person) => $person['finalist'] !== null)) {
@@ -48,6 +48,15 @@ final class ApplicantComparison
         foreach ($criteria as $index => $criterion) {
             $row($criterion['required'] ? 'Required qualifications' : 'Preferred qualifications',
                 JobQualifications::label($criterion), fn ($p) => $p['qualifications'][$index], 'Unknown');
+        }
+
+        if ($people->contains(fn ($p) => $p['projects']->isNotEmpty())) {
+            $row('Project portfolio', 'Work samples', fn ($p) => $p['projects']->pluck('title')->join("\n"), 'Not shared',
+                $items->map(fn ($item) => $item['url'].'#portfolio')->all());
+            foreach (['skills' => 'Project skills', 'tools' => 'Tools used'] as $field => $label) {
+                $row('Project portfolio', $label, fn ($p) => $p['projects']->flatMap(fn ($project) => $project->details[$field] ?? [])
+                    ->unique()->join(', '), 'Not listed');
+            }
         }
 
         $row('Experience and skills', 'Application experience', fn ($p) => $p['snapshot']['experience'] ?? null, 'Not provided');
@@ -118,6 +127,8 @@ final class ApplicantComparison
             $applications = $applications->union(ApplicationSubmission::receivedBy($viewer)
                 ->where('job_listing_id', $listing->id)->whereIn('user_id', $candidates)->get()->keyBy('user_id'));
         }
+        (new \Illuminate\Database\Eloquent\Collection($applications->all()))
+            ->load(['portfolioProjects' => fn ($projects) => $projects->readableBy($viewer)->latest('portfolio_projects.id')]);
         $cards = PipelineEntry::forTeam($viewer)->where('job_listing_id', $listing->id)
             ->where('user_id', $listing->employer->user_id)
             ->where(fn ($q) => $q->whereIn('application_submission_id', $applications->pluck('id'))
@@ -128,7 +139,12 @@ final class ApplicantComparison
         $approved = CandidateProfile::approvedEmployer($viewer);
         $profiles = CandidateProfile::readableBy($viewer)->whereIn('user_id', $candidates)
             ->where(fn ($q) => $q->where('discoverable', true)->orWhereIn('id', $cards->pluck('profile.id')->filter()))
-            ->with(['certifications' => fn ($q) => $q->forDisplay($approved)])->get()->keyBy('user_id');
+            ->with([
+                'certifications' => fn ($q) => $q->forDisplay($approved),
+                // Only a comparison made from a sourced profile includes its wider portfolio.
+                'portfolioProjects' => fn ($projects) => $projects->sharedWith($approved)
+                    ->whereIn('portfolio_projects.user_id', $items->whereNull('entry')->pluck('candidate'))->latest('id'),
+            ])->get()->keyBy('user_id');
         $badges = CandidateCertification::forApplicants($viewer, $applications->keys()->diff($profiles->keys()));
         $evaluations = PipelineActivity::readableBy($viewer)->whereIn('id', PipelineActivity::readableBy($viewer)
             ->whereIn('pipeline_entry_id', $cards->pluck('id'))->whereNotNull('recommendation')
@@ -163,6 +179,7 @@ final class ApplicantComparison
                 'qualifications' => JobQualifications::evidence($criteria, $snapshot['qualifications'] ?? [],
                     ($profile ? $profile->certifications->where('document_reviewed', true) : $badges->get($id, collect()))->pluck('shared_label'),
                     $profile),
+                'projects' => collect($entry?->portfolioProjects ?? [])->concat($profile?->portfolioProjects ?? [])->unique('id'),
                 'profile' => $profile, 'snapshot' => $snapshot, 'feedback' => $feedback,
                 'answers' => collect($snapshot['responses'] ?? [])->groupBy(fn ($r) => Str::lower(Str::squish($r['question']))),
                 'certificates' => $profile

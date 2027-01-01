@@ -26,7 +26,10 @@ use App\Models\MessageReport;
 use App\Models\NewHire;
 use App\Models\PipelineEntry;
 use App\Models\PlanBilling;
+use App\Models\ProfessionalReference;
+use App\Models\ProfessionalReferenceShare;
 use App\Models\Referral;
+use App\Models\SkillEndorsement;
 use App\Models\SupportTicket;
 use App\Models\TradeSchool;
 use App\Models\User;
@@ -49,6 +52,25 @@ final class PortalNotice extends Notification
     {
         $parameters = $this->details['parameters'];
         $id = $parameters[0] ?? null;
+
+        if ($this->topic === NoticeTopic::References) {
+            $context = $this->details['context'];
+            if (isset($context['share'])) {
+                return $user->can('employer-portal') && ProfessionalReferenceShare::readableBy($user)->whereKey($context['share'])->exists();
+            }
+
+            return $user->can(['candidate-portal', 'profile.own.view']) && ProfessionalReference::ownedBy($user)
+                ->whereKey($context['reference'])->where('status', $context['status'])->exists();
+        }
+
+        if ($this->topic === NoticeTopic::Endorsements) {
+            $context = $this->details['context'];
+            $incoming = $context['status'] === 'pending';
+
+            return $this->topic->allowed($user) && $user->can($incoming ? 'employer-portal' : ['candidate-portal', 'profile.own.view'])
+                && SkillEndorsement::available()->whereKey($context['id'])->where('status', $context['status'])
+                    ->whereHas('contact', fn ($q) => $incoming ? $q->where('sender_id', $user->id) : $q->receivedBy($user))->exists();
+        }
 
         if ($this->topic === NoticeTopic::HiringTeam && $this->details['route'] === 'employer.finalists.show') {
             $review = $this->details['context']['review'] ?? null;

@@ -42,7 +42,7 @@ final class PushDevice extends Model
     public static function choices(User $user): array
     {
         $topics = [
-            NoticeTopic::Messages, NoticeTopic::Matches, NoticeTopic::Following,
+            NoticeTopic::Messages, NoticeTopic::References, NoticeTopic::Endorsements, NoticeTopic::Matches, NoticeTopic::Following,
             NoticeTopic::ApplicationUpdates, NoticeTopic::ApplicantActivity,
             NoticeTopic::HiringEvents, NoticeTopic::EventInvitations, NoticeTopic::EventReminders,
             NoticeTopic::Interviews, NoticeTopic::InterviewDay, NoticeTopic::InterviewHour,

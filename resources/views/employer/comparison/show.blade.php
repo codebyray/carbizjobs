@@ -65,8 +65,16 @@
                             @foreach ($rows as $row)
                                 <tr @if ($row['different']) class="compare-different" @else x-show="!differences" @endif>
                                     <th scope="row">{{ $row['label'] }}@if ($row['different'])<span class="sr-only"> (differs)</span>@endif</th>
-                                    @foreach ($row['cells'] as $cell)
-                                        <td>@if ($cell === null)<span class="compare-missing">{{ $row['missing'] }}</span>@else{{ $cell }}@endif</td>
+                                    @foreach ($row['cells'] as $key => $cell)
+                                        <td>
+                                            @if ($cell === null)
+                                                <span class="compare-missing">{{ $row['missing'] }}</span>
+                                            @elseif (isset($row['links'][$key]))
+                                                <a class="em-link whitespace-pre-line" href="{{ $row['links'][$key] }}">{{ $cell }}</a>
+                                            @else
+                                                {{ $cell }}
+                                            @endif
+                                        </td>
                                     @endforeach
                                 </tr>
                             @endforeach

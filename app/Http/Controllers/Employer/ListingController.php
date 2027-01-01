@@ -136,6 +136,7 @@ class ListingController
         }
         $submissions = auth()->user()->can('applications.own.view') && $listing->employer->status === EmployerStatus::Active
             ? $listing->submissions()->receivedBy(auth()->user())->withVisibleInterview(auth()->user())
+                ->withCount(['portfolioProjects' => fn ($projects) => $projects->readableBy(auth()->user())])
                 ->latest('id')->paginate(5, pageName: 'applicants')->fragment('applicants')
             : null;
         $listing->loadCount(['clicks', 'saves', 'views']);

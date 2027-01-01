@@ -42,6 +42,11 @@ final class CandidateProfile extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function portfolioProjects(): HasMany
+    {
+        return $this->hasMany(PortfolioProject::class, 'user_id', 'user_id');
+    }
+
     public function certifications(): HasMany
     {
         return $this->hasMany(CandidateCertification::class, 'user_id', 'user_id');

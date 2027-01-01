@@ -9,6 +9,7 @@ use App\Models\Interview;
 use App\Models\JobInvitation;
 use App\Models\JobOffer;
 use App\Models\PipelineEntry;
+use App\Models\PortfolioProject;
 use App\Models\SavedCandidate;
 use App\Models\User;
 use App\Services\HiringCollaboration;
@@ -144,10 +145,16 @@ final class RecruitingRecordController
             canRequest: (bool) $contactOptions, hasPositions: $positions->isNotEmpty(), invitation: $invitation?->status,
         );
 
+        // A Quick Apply submission alone never unlocks the rest of a portfolio.
+        $picked = $entry ? $entry->portfolioProjects()->readableBy($viewer)
+            ->where('portfolio_projects.user_id', $entry->user_id)->get() : collect();
+        $projects = $picked->concat($profile ? PortfolioProject::readableBy($viewer)
+            ->where('user_id', $profile->user_id)->latest('id')->get() : [])->unique('id');
+
         $badges = $entry ? CandidateCertification::forApplicants($viewer, collect([$entry->user_id])) : collect();
 
         return response()->view('employer.records.show', compact(
-            'badges', 'guide', 'visitedStages', 'invitation',
+            'projects', 'picked', 'badges', 'guide', 'visitedStages', 'invitation',
             'owner', 'canEdit', 'name', 'profile', 'saved', 'entry', 'card', 'listing', 'company', 'positions',
             'contacts', 'contact', 'contactOptions', 'contactable', 'meetings', 'active', 'offers', 'currentOffer', 'hasOffer'
         ))->header('Cache-Control', 'private, no-store');

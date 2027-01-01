@@ -11,6 +11,7 @@
         @endif
         <h3><a class="em-link" href="{{ $profile->url().'?origin='.urlencode($origin) }}">{{ $profile->display_name }} <flux:icon.arrow-up-right class="inline size-4"/></a></h3>
         <strong>{{ $profile->headline }}</strong>
+        <x-employer.portfolio-link :count="$profile->portfolio_projects_count" :url="$profile->url().'?origin='.urlencode($origin)"/>
         <p class="text-sm">{{ implode(' · ', array_filter([$profile->location(), \App\Models\CandidateProfile::AVAILABILITY[$profile->availability] ?? null, \App\Models\CandidateProfile::WORKPLACES[$profile->workplace] ?? null])) }}</p>
         @if ($profile->career_stage)
             <div class="mt-3"><x-early-career-summary :profile="$profile"/></div>

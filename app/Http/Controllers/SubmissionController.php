@@ -11,6 +11,7 @@ use App\Models\Interview;
 use App\Models\JobListing;
 use App\Models\JobOffer;
 use App\Models\ListingView;
+use App\Models\PortfolioProject;
 use App\Models\User;
 use App\Services\ApplicationNotices;
 use App\Services\ApplicationTimeline;
@@ -60,7 +61,9 @@ final class SubmissionController
             ? $user->resumes()->orderByDesc('is_default')->latest('uploaded_at')->get(['id', 'label', 'filename', 'format', 'size', 'is_default', 'path'])
             : collect();
 
-        return view('candidate.apply', compact('job', 'user', 'resumes'));
+        $projects = PortfolioProject::choices($user);
+
+        return view('candidate.apply', compact('job', 'user', 'resumes', 'projects'));
     }
 
     public function store(Request $request, int $listing): RedirectResponse
@@ -68,6 +71,8 @@ final class SubmissionController
         $data = $request->validate([
             'experience' => ['required_without:resume', 'nullable', 'string', 'max:2000'],
             'resume' => ['nullable', 'string', 'size:64'],
+            'projects' => ['sometimes', 'array', 'list', 'max:'.PortfolioProject::APPLICATION_LIMIT],
+            'projects.*' => ['required', 'string', 'distinct', 'max:48'],
             'cover_letter' => ['nullable', 'string', 'max:4000'],
             'consent' => ['accepted'],
             'share_with_recruiter' => ['sometimes', 'boolean'],
@@ -126,6 +131,14 @@ final class SubmissionController
                 $submission->has_screening = $job->hasScreening();
                 $submission->applicant = $applicant;
                 $submission->save();
+                if (! empty($data['projects'])) {
+                    $selected = PortfolioProject::choices($user, lock: true)
+                        ->filter(fn ($project) => in_array($project->selectionKey(), $data['projects'], true));
+                    if ($selected->count() !== count($data['projects'])) {
+                        throw ValidationException::withMessages(['projects' => 'A project changed or is no longer shared. Review your selection again.']);
+                    }
+                    $submission->portfolioProjects()->attach($selected->pluck('id'));
+                }
                 InviteCandidate::applied($submission, $user);
                 ApplicationNotices::candidate($submission, 'submitted');
                 ApplicationNotices::employer($submission, 'submitted');
@@ -187,7 +200,19 @@ final class SubmissionController
 
         $timeline = $history->forCandidate($submission, $request->user(), $offer);
 
+        if ($request->user()->can('profile.own.view')) {
+            $submission->load(['portfolioProjects' => fn ($q) => $q->where('portfolio_projects.user_id', $request->user()->id)]);
+        }
+
         return view('candidate.submission', compact('submission', 'canReply', 'canAnswer', 'offer', 'timeline'));
+    }
+
+    public function unlinkProject(Request $request, int $id, int $project): RedirectResponse
+    {
+        $entry = $request->user()->submissions()->findOrFail($id);
+        abort_unless($entry->portfolioProjects()->detach($project), 404);
+
+        return to_route('candidate.submissions.show', $entry)->with('notice', 'Project removed from this application.');
     }
 
     public function withdraw(Request $request, int $id): RedirectResponse
@@ -207,6 +232,7 @@ final class SubmissionController
             $appointments->update(['status' => 'cancelled', 'active_until' => now(), 'revision' => DB::raw('revision + 1')]);
             JobOffer::forApplication($entry)->pending()->update(['status' => 'withdrawn', 'resolved_at' => now()]);
             PortalChanged::notify($request->user());
+            $entry->portfolioProjects()->detach();
             $entry->withdrawn_at = now();
             $entry->save();
             $card = $entry->pipelineEntry()->lockForUpdate()->first();

@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\CandidateProfile;
+use App\Models\PortfolioProject;
+use App\Models\ProfessionalReferenceShare;
+use App\Models\SkillEndorsement;
 use App\Models\State;
 use App\Models\User;
 use App\Rules\PublicWebLink;
@@ -97,6 +100,9 @@ final class CandidateProfileController
                     $model->photo = $new;
                 }
                 $model->saveOrFail();
+                if ($model->wasChanged(['skills', 'specialties', 'practical_skills', 'career_stage'])) {
+                    SkillEndorsement::retireMissing($model);
+                }
             });
         } catch (Throwable $e) {
             if ($new) {
@@ -123,6 +129,10 @@ final class CandidateProfileController
             $profile->visibility = $data['visibility'];
             if ($profile->visibility !== 'private' && (! filled($profile->headline) || ! filled($profile->intro))) {
                 throw ValidationException::withMessages(['visibility' => 'Save a headline and an introduction before sharing your profile.']);
+            }
+            if ($profile->visibility === 'private') {
+                PortfolioProject::unlinkApplications(PortfolioProject::where('user_id', $profile->user_id));
+                ProfessionalReferenceShare::whereIn('contact_request_id', $profile->contactRequests()->select('id'))->delete();
             }
             $profile->discoverable = $profile->visibility !== 'private' && $request->boolean('discoverable');
             $profile->accepts_contact = $profile->visibility !== 'private' && $request->boolean('accepts_contact');
@@ -152,15 +162,22 @@ final class CandidateProfileController
         $profile = $this->own($request);
         $certifications = $profile->certifications()->forDisplay(true)->get();
 
-        return view('candidate.profile.show', compact('profile', 'certifications') + ['preview' => true]);
+        $projects = PortfolioProject::onProfile($profile, true)->latest('id')->get();
+
+        $endorsements = SkillEndorsement::showcase($profile, true);
+
+        return view('candidate.profile.show', compact('profile', 'certifications', 'projects', 'endorsements') + ['preview' => true]);
     }
 
     public function show(Request $request, string $handle): Response
     {
         $profile = CandidateProfile::readableBy($request->user())->withBookmark($request->user())->where('handle', $handle)->firstOrFail();
 
-        $certifications = $profile->certifications()->forDisplay(CandidateProfile::approvedEmployer($request->user()))->get();
-        $response = response()->view('candidate.profile.show', compact('profile', 'certifications') + ['preview' => false]);
+        $employer = CandidateProfile::approvedEmployer($request->user());
+        $certifications = $profile->certifications()->forDisplay($employer)->get();
+        $projects = PortfolioProject::onProfile($profile, $employer)->latest('id')->get();
+        $endorsements = SkillEndorsement::showcase($profile, $employer);
+        $response = response()->view('candidate.profile.show', compact('profile', 'certifications', 'projects', 'endorsements') + ['preview' => false]);
         if (! $profile->canIndex()) {
             $response->header('X-Robots-Tag', 'noindex, nofollow');
         }

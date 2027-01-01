@@ -67,6 +67,9 @@
                     </div>
                 </div>
                 <div class="em-row record-buttons">
+                    @if ($projects->isNotEmpty())
+                        <a class="em-btn compact" href="#portfolio"><flux:icon.photo class="size-4"/> Portfolio ({{ $projects->count() }})</a>
+                    @endif
                     @include('employer.records.actions')
                     @if ($entry)
                         <x-employer.pool-button :submission="$entry" :company-id="$company->id"/>
@@ -83,6 +86,23 @@
 
             <div @class(['record-columns', 'record-contact-first' => $card && !$entry && $owner])>
                 <div>
+                    @if ($projects->isNotEmpty())
+                        <section id="portfolio" class="em-card scroll-mt-28">
+                            <h2><flux:icon.photo/> Project portfolio</h2>
+                            <div class="record-content">
+                                @foreach ($projects as $project)
+                                    @php($selectedProject = $picked->contains('id', $project->id))
+                                    <details @if ($loop->first && $projects->count() === 1) open @endif>
+                                        <summary class="cursor-pointer py-2 font-bold wrap-anywhere">
+                                            {{ $project->title }}
+                                            <span class="em-badge draft">{{ $selectedProject ? 'Selected for this job' : 'Shared profile' }}</span>
+                                        </summary>
+                                        @include('candidate.portfolio.project', ['owner' => false, 'inRecord' => true, 'applicationPortfolio' => $selectedProject ? $entry : null])
+                                    </details>
+                                @endforeach
+                            </div>
+                        </section>
+                    @endif
                     @if ($entry)
                         @php($applicant = $entry->applicant)
                         <section class="em-card" id="submitted-application">

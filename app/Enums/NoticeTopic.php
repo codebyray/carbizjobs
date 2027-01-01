@@ -47,6 +47,8 @@ enum NoticeTopic: string
     case CareerDigest = 'career_digest';
     case JobInvitations = 'job_invitations';
     case InvitationResponses = 'job_invitation_responses';
+    case References = 'professional_references';
+    case Endorsements = 'skill_endorsements';
     case Inquiries = 'employer_inquiries';
     case CandidateMatches = 'candidate_matches';
     case InquiryResponses = 'inquiry_responses';
@@ -103,6 +105,8 @@ enum NoticeTopic: string
             self::CareerDigest => 'Monthly career development digest',
             self::JobInvitations => 'Invitations to apply',
             self::InvitationResponses => 'Candidate responses to job invitations',
+            self::References => 'Professional references and sharing',
+            self::Endorsements => 'Skill endorsement requests and responses',
             self::Inquiries => 'Employer contact requests',
             self::CandidateMatches => 'New and updated candidates in saved searches',
             self::InquiryResponses => 'Candidate responses to contact requests',
@@ -150,7 +154,7 @@ enum NoticeTopic: string
             self::EventReminders => $user->can('candidate-portal') || $user->can(['employer-portal', ...HiringEvent::PERMISSIONS]),
             self::HiringEvents, self::EventInvitations => $user->can('candidate-portal'),
             self::InterviewDay, self::InterviewHour, self::InterviewResponse, self::Interviews => $user->can('use-interviews'),
-            self::MessageSafety, self::Messages => $user->can('use-messages'),
+            self::References, self::Endorsements, self::MessageSafety, self::Messages => $user->can('use-messages'),
             self::CertificationQueue => $user->can(['admin.access', 'certifications.review']),
             self::InvitationResponses => $user->can(['employer-portal', ...JobInvitation::PERMISSIONS]),
             self::JobInvitations, self::Inquiries, self::CertificationDecision, self::Certifications, self::CareerDigest => $user->can(['candidate-portal', 'profile.own.view']),
@@ -177,6 +181,10 @@ enum NoticeTopic: string
 
         if (in_array($this, [self::JobSearchDigest, self::CareerDigest, self::ApplicantReminder, self::RecruitingEscalation, self::RecruitingDigest], true)) {
             return $user->notification_preferences[$this->value][$channel] ?? false;
+        }
+
+        if (in_array($this, [self::Endorsements, self::References], true)) {
+            return $user->notification_preferences[$this->value][$channel] ?? ($channel === 'inbox');
         }
 
         if ($this === self::EventInvitations) {

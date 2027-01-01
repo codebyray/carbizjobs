@@ -26,6 +26,56 @@ Open **Career profile → Students and early careers** and select Student, Recen
 - **Invite to apply** opens an editable message for the selected listing. The employer chooses whether to send it. Accepting an invitation and submitting an application are separate steps.
 - **School and program alerts** are opt-in. Choose a verified [trade school](/trade-schools) or one of its programs from the school page or job alert form. School alerts include all openings the school features. Program alerts include only openings assigned to that program. School names on candidate profiles never create subscriptions or establish enrollment. A suspended school or a removed program stops matching, and the worker pauses affected alerts when it next checks them.
 
+## Professional portfolios
+
+Open **Profile & resumes → Project portfolio** to add up to 12 projects for free. Start with a title and what you did. Add the result, completion month, up to 12 skills and 12 tools, and optional before and after photos. You can start before creating a professional profile.
+
+Each project starts as **Only me**. Once you have a profile, choose **Approved employers** or **Profile audience** and confirm the change. Neither can expand your profile audience. A private profile hides all projects from other people. Sharing the profile again restores the selected audiences. Preview shows both groups of shared projects. Private drafts stay in the portfolio manager. Changes to shared projects take effect immediately.
+
+Use only photos you have permission to share. Cover faces, VINs, plates and customer information first. Each photo can be a JPG, PNG or WebP up to 4 MB and 100–4096 pixels per side. Configure the server to accept a request larger than 8 MB for two full-size photos. The app stores a private JPEG up to 1600 pixels on its longest side and discards the original and camera metadata.
+
+Project text follows the profile’s indexing choice. Photo requests check the current profile audience, project audience and file ID each time. Replacing or deleting an image invalidates its previous link. Removing access cannot recall copies that viewers already saved.
+
+## Portfolios in recruiting
+
+**Candidates** can select up to three shared projects in Quick Apply. Review the selection before submitting. Private profiles and projects are excluded. Applying never enables discovery or shares professional references. The employer and any current assigned recruiter with application access must also qualify for the project's audience.
+
+Open **Submitted applications → What you sent → Remove link** to stop linking a project to one job. The project stays on your profile. A link shows current work, including edits and replacement photos. Making a project or profile private, deleting a project or withdrawing an application permanently removes the affected links. No project files are copied into applications.
+
+**Employers** can open work samples from Applicants, the recruiting pipeline, shortlists and talent pools. Search results and suggestions link to the profile portfolio. Candidate records distinguish projects selected for a job from those available through a separately shared profile. Compare applicants to see work samples, skills and tools side by side. Select a title to view project details and photos. Portfolio content is self-reported and does not affect ranking.
+
+## Portfolio insights
+
+Open **Project portfolio → Portfolio insights** or follow the link from **Job search insights**. Choose 7, 30 or 90 UTC days to compare daily activity with the previous period. The report ranks your projects by views and links back to each project. Only you see your project breakdown.
+
+- **Project views** count once per project, account or guest session and UTC day. A project must stay in view for one second with at least half of the project or half of the viewport visible, whichever is smaller. Enlarging a photo also counts as a view. Loading a thumbnail or leaving a recruiting panel collapsed does not count.
+- **Employer views** include approved employers and readers authorized to open a recruiting record. **Photo enlargements** count views where someone opened at least one photo. Both are subsets of project views.
+- **Where views started** gives credit to the first qualifying view that day. Recruiting views combine shared work opened in candidate records and selected Quick Apply samples. The application count covers submissions sent during the period that still have a linked project, counted once per application.
+- Counts start when tracking is enabled. Browser settings and blocked scripts can reduce counts. Your own visits, previews, administrators and known bots are excluded. Hiding projects preserves earlier counts. Deleting a project removes its activity.
+
+Staff with reporting access can open **Analytics → Portfolios** to see platform totals and trends. Current sharing totals reflect the profile and project audiences in effect today. The report excludes identities, project content and individual activity.
+
+## Skill endorsements
+
+Open **Profile & resumes → Skill endorsements** or use **Request endorsement** on an accepted contact. Candidates with a shared profile can ask an approved employer with an active conversation to endorse one profile skill, automotive specialty or practical skill at a time. Use comma-separated entries up to 80 characters each. Portfolio-only tags are excluded. Directory discovery is optional.
+
+- **Request** — Choose the employer and a skill. A candidate can send three requests per employer account in a rolling seven days across all its companies. Only one request or endorsement can be active per skill and employer account. Closed requests use the recruiting cooldown (30 days by default). Candidates can cancel pending requests.
+- **Review** — The original company owner opens **Find candidates → Endorsement requests**. They can decline or attest that they observed the skill through working together, supervision, training or a practical assessment. They must consent to attribution and can withdraw later, even after losing profile access.
+- **Share** — Each endorsement starts as **Only me**. Choose **Approved employers** or **Profile audience** to show the company name, observation type and month alongside the skill. The profile audience and search indexing settings still apply. An endorsement does not establish employment, verify a credential or affect matching scores.
+- **Access changes** — Making the profile private, losing company approval or a messaging pause hides endorsements while access is unavailable. Ending the conversation or blocking the employer closes affected endorsements. Removing or changing the skill retires the request or endorsement permanently. Changes in letter case or spacing keep the same skill.
+- **Notifications** — In-app alerts are on by default. Email and device push are optional. Notifications omit names and skill details and link to the request. Delivery checks that the request is still current.
+
+## Professional references
+
+Open **Profile & resumes → Professional references**. Save a professional profile first. It can stay private while you collect references. The library holds up to ten requests, including completed references. Ask the person for permission before sending an invitation.
+
+- **Invite** — A writer receives a private email link valid for 14 days. They do not need an account. A candidate can send five invitations in 24 hours. Resend up to twice, at least 48 hours apart. Resending invalidates the old link. Closed requests have a 30-day waiting period before another invitation to that address.
+- **Respond** — Writers can decline, or describe their relationship and give a written reference with explicit consent. The candidate can read the statement but cannot edit it. Submission replaces the invitation link with a withdrawal-only link sent to the same address. Each link opens a 30-minute session. Opening the link alone does not record a decision. Email access does not establish professional credentials or employment.
+- **Share** — References never appear on public profiles. Choose one existing connection per share and confirm the company name. Only the approved company owner on that accepted contact can read the reference under **Find candidates → Shared references**. Access lasts 30 days. No other company owner or hiring teammate inherits it. The writer’s email address is excluded.
+- **Revoke** — The candidate can revoke a share or remove the reference. Making the profile private, blocking a contact or ending the conversation revokes affected shares. Approval, account and messaging restrictions are checked on each read. Withdrawing erases the statement and ends all shares. Copies already saved outside Car Business Jobs cannot be recalled.
+
+Invitations and withdrawal emails use the existing encrypted notification queue. The candidate receives status updates and the selected employer receives a sharing alert. Those alerts use the **Professional references and sharing** notification preference, with inbox enabled by default.
+
 ## Personal information
 
 The candidate chooses a display name and optional city and state. The public view does not use the account email, saved jobs, applications or private work history. Each job has separate visibility and employer-name controls. Work history is encrypted at rest and excluded from directory search. Visible free text and website links can reveal personal details.

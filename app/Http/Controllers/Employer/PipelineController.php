@@ -30,12 +30,16 @@ final class PipelineController
 
     private const RELATIONS = [
         'company:id,name', 'assignee:id,name', 'listing:id,title,status,expires_at,city,state_code,employer_id',
-        'profile:id,user_id,display_name,headline,handle,city,state_code,photo',
     ];
 
     private function relations(User $viewer): array
     {
-        return [...self::RELATIONS, 'submission' => fn ($q) => $q->readableByEmployer($viewer)->select('id', 'user_id', 'applicant', 'rejected_at', 'hired_at')];
+        return [...self::RELATIONS,
+            'profile' => fn ($q) => $q->select('id', 'user_id', 'display_name', 'headline', 'handle', 'city', 'state_code', 'photo')
+                ->withCount(['portfolioProjects' => fn ($projects) => $projects->readableBy($viewer)]),
+            'submission' => fn ($q) => $q->readableByEmployer($viewer)->select('id', 'user_id', 'applicant', 'rejected_at', 'hired_at')
+                ->withCount(['portfolioProjects' => fn ($projects) => $projects->readableBy($viewer)]),
+        ];
     }
 
     private function interviewApplications(User $viewer, array $ids): Collection

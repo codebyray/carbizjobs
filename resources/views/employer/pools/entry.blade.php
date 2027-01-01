@@ -18,6 +18,7 @@
             <p>Applicant · {{ $item->submission->job_title }}</p>
             <small>Restricted to application readers</small>
         @endif
+        <x-employer.portfolio-link :count="$profile?->portfolio_projects_count ?? $item->submission?->portfolio_projects_count ?? 0" :url="$url"/>
         @if ($item->tags)
             <div class="shortlist-tags">
                 @foreach ($item->tags as $tag)

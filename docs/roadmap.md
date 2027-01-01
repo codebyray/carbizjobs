@@ -136,3 +136,13 @@ Keep basic postings free, with optional paid promotion. Use structured listing i
 | 41.3 | Complete | [Trade school partnerships](../README.md#trade-school-partnerships) with verified school profiles, searchable automotive programs, employer requests, school-managed opportunities and campus recruiting events |
 | 41.4 | Complete | [Early career matching and recommendations](candidate-profiles.md#early-career-matching-and-recommendations) with apprenticeship suggestions, graduation and availability filters, invitations to apply and school or program job alerts |
 | 41.5 | Complete | [Workforce development analytics](../README.md#workforce-development-analytics) covering apprenticeship applications and placements, school referrals, training engagement, entry-level hiring and career and certification progress |
+
+## Phase 42 · Candidate portfolios and professional endorsements
+
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 42.1 | Complete | [Professional portfolios](candidate-profiles.md#professional-portfolios) with project descriptions, results, skills, tools, before and after photos and individual sharing controls |
+| 42.2 | Complete | [Skill endorsements](candidate-profiles.md#skill-endorsements) from connected employers with firsthand observations, private responses, candidate-controlled display and withdrawal |
+| 42.3 | Complete | [Professional references](candidate-profiles.md#professional-references) with email invitations, writer consent, candidate-selected employer access, expiration and withdrawal |
+| 42.4 | Complete | [Portfolios in recruiting](candidate-profiles.md#portfolios-in-recruiting) with optional Quick Apply links, work samples in candidate records, sourcing shortcuts and side-by-side comparison |
+| 42.5 | Complete | [Portfolio engagement analytics](candidate-profiles.md#portfolio-insights) with private project trends, photo engagement, recruiting sources and aggregate platform reporting |

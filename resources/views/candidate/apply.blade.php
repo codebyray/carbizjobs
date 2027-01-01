@@ -1,12 +1,17 @@
 @php
+    use App\Models\PortfolioProject;
+
     $version = $job->applicationVersion($user);
     $retry = old('version') === $version;
     $field = fn ($key) => $retry && is_string(old($key)) ? old($key) : '';
     $choice = $retry ? $field('resume') : $resumes->firstWhere('is_default', true)?->selectionKey();
     $selected = $resumes->first(fn ($resume) => $resume->selectionKey() === $choice)?->selectionKey() ?? '';
+    $previous = $retry && is_array(old('projects')) ? old('projects') : [];
+    $work = $projects->map(fn ($project) => $project->selectionKey())
+        ->filter(fn ($key) => in_array($key, $previous, true))->values()->all();
 @endphp
 <x-employer.layout title="Quick Apply">
-    <div class="em-editor quick-apply" x-data="{ reviewing: false, resume: @js($selected) }">
+    <div class="em-editor quick-apply" x-data="{ reviewing: false, resume: @js($selected), work: @js($work) }">
         <a class="em-link" href="{{ $job->publicUrl() }}">← Back to listing</a>
         <div class="em-heading">
             <div>
@@ -86,6 +91,30 @@
                     <p class="whitespace-pre-line" x-text="reviewing ? $refs.letter.value : ''"></p>
                 </div>
             </section>
+            @if ($projects->isNotEmpty())
+                <section class="em-card em-fields" x-show="!reviewing || work.length">
+                    <div class="apply-header">
+                        <h2>Project portfolio <small x-show="!reviewing">(optional)</small></h2>
+                        <span class="em-badge draft" aria-live="polite"><span x-text="work.length">0</span> of {{ PortfolioProject::APPLICATION_LIMIT }} selected</span>
+                    </div>
+                    <p>Link work samples for this job. Readers see current projects and photos only if your sharing settings allow it. You can remove links after applying.</p>
+                    <div class="apply-options">
+                        @foreach ($projects as $project)
+                            <div class="apply-document" x-show="!reviewing || work.includes(@js($project->selectionKey()))">
+                                <strong x-cloak x-show="reviewing" class="wrap-anywhere">{{ $project->title }}</strong>
+                                <label class="em-main wrap-anywhere" x-show="!reviewing">
+                                    <input type="checkbox" name="projects[]" value="{{ $project->selectionKey() }}" x-model="work"
+                                        :disabled="work.length >= {{ PortfolioProject::APPLICATION_LIMIT }} && !work.includes($el.value)">
+                                    <span>
+                                        <strong>{{ $project->title }}</strong>
+                                        <small class="block">{{ PortfolioProject::AUDIENCES[$project->visibility] }} · {{ count($project->photoIds()) }} {{ Str::plural('photo', count($project->photoIds())) }}</small>
+                                    </span>
+                                </label>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
             @include('candidate.qualification-fields')
             @if ($job->application_questions)
                 <section class="em-card em-fields">

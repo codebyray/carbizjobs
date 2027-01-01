@@ -86,6 +86,24 @@
                 <strong>{{ $applicant['name'] }}</strong>
                 <p>{{ $applicant['email'] }}</p>
                 <p>Sharing at submission · {{ $submission->share_with_recruiter ? 'Listing owner and assigned recruiter' : 'Listing owner only' }}</p>
+                @if ($submission->relationLoaded('portfolioProjects') && $submission->portfolioProjects->isNotEmpty())
+                    <div class="grid gap-3">
+                        <h3 class="font-bold">Linked projects</h3>
+                        <p>These links show your current work. Removing a link here leaves your <a class="em-link" href="{{ route('candidate.portfolio.index') }}">profile portfolio</a> unchanged.</p>
+                        @foreach ($submission->portfolioProjects as $project)
+                            <div class="em-row justify-between wrap-anywhere">
+                                <strong>{{ $project->title }}</strong>
+                                @can('applications.own.withdraw')
+                                    <form method="POST" action="{{ route('candidate.submissions.portfolio.remove', [$submission, $project]) }}"
+                                          data-confirm="Remove this link from the application? You won’t be able to add it back.">
+                                        @csrf @method('DELETE')
+                                        <button class="em-btn compact"><flux:icon.x-mark class="size-4"/> Remove link<span class="sr-only"> to {{ $project->title }}</span></button>
+                                    </form>
+                                @endcan
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
                 @include('candidate.application-content', ['fileRoute' => 'candidate.submissions.resume', 'entry' => $submission])
             </div>
         </section>

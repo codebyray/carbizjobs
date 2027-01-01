@@ -73,6 +73,7 @@
                 @include('candidate.application-content', ['fileRoute' => 'employer.applicants.resume', 'entry' => $entry,
                     'qualificationJob' => $inbox ? $entry->listing : $listing, 'reviewed' => $badges->get($entry->user_id)?->pluck('shared_label')])
                 <div class="em-row">
+                    <x-employer.portfolio-link :count="$entry->portfolio_projects_count" :url="route('employer.applicants.record', $entry)"/>
                     <a class="em-link" href="mailto:{{ $applicant['email'] }}">{{ $applicant['email'] }}</a>
                     <x-employer.pool-button :submission="$entry" :company-id="$inbox ? $entry->listing->employer_id : $listing->employer_id"/>
                     @can('applications.own.update')

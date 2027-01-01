@@ -14,6 +14,7 @@
         @endif
         <h3><a class="em-link" href="{{ $profile->url() }}">{{ $profile->display_name }} <flux:icon.arrow-up-right class="inline size-4"/></a></h3>
         <strong>{{ $profile->headline }}</strong>
+        <x-employer.portfolio-link :count="$profile->portfolio_projects_count" :url="route('employer.shortlists.record', $entry)"/>
         <x-credential-badges :certificates="$profile->certifications"/>
         <p class="text-sm">{{ implode(' · ', array_filter([$profile->location(), \App\Models\CandidateProfile::AVAILABILITY[$profile->availability] ?? null, \App\Models\CandidateProfile::WORKPLACES[$profile->workplace] ?? null])) }}</p>
         @if ($profile->skills)<p class="mt-2 text-sm">{{ Str::limit($profile->skills,130) }}</p>@endif

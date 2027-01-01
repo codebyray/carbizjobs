@@ -65,6 +65,44 @@
                 @if ($profile->career_stage)
                     @include('candidate.profile.early-career')
                 @endif
+                @if ($endorsements->isNotEmpty())
+                    <section id="endorsements" class="grid min-w-0 gap-4 rounded-2xl border border-slate-200 bg-white p-5 md:p-8">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <h2 class="text-2xl font-bold">Skill endorsements</h2>
+                            @if ($preview)
+                                <a class="board-button" href="{{ route('candidate.endorsements.index') }}">Manage endorsements</a>
+                            @endif
+                        </div>
+                        <p class="text-sm text-slate-600">Employers describe skills they’ve seen firsthand. These endorsements do not verify employment or certification.</p>
+                        @foreach ($endorsements as $skill => $group)
+                            <div class="grid gap-2 border-t border-slate-200 pt-4">
+                                <h3 class="flex items-center gap-2 font-bold"><flux:icon.hand-thumb-up class="size-5 shrink-0 text-sky-700"/> {{ $skill }}
+                                    <span class="rounded-full bg-sky-50 px-2 text-sm text-sky-800">{{ $group->count() }}</span>
+                                </h3>
+                                @foreach ($group as $row)
+                                    <p class="text-sm text-slate-600"><strong>{{ $row->contact->company->name }}</strong> · {{ \App\Models\SkillEndorsement::BASES[$row->basis] }} · {{ $row->responded_at->format('M Y') }}
+                                        @if ($preview) · {{ \App\Models\SkillEndorsement::AUDIENCES[$row->visibility] }} @endif
+                                    </p>
+                                @endforeach
+                            </div>
+                        @endforeach
+                    </section>
+                @endif
+                @if ($projects->isNotEmpty())
+                    <section id="portfolio" class="grid min-w-0 gap-4 rounded-2xl border border-slate-200 bg-white p-5 md:p-8">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <h2 class="text-2xl font-bold">Project portfolio</h2>
+                            @if ($preview)
+                                <a class="board-button" href="{{ route('candidate.portfolio.index') }}">Manage projects</a>
+                            @endif
+                        </div>
+                        @foreach ($projects as $project)
+                            <article class="min-w-0 border-t border-slate-200 pt-5">
+                                @include('candidate.portfolio.project', ['owner' => $preview])
+                            </article>
+                        @endforeach
+                    </section>
+                @endif
                 @if ($history->isNotEmpty())
                     <section class="rounded-2xl border border-slate-200 bg-white p-6 md:p-8">
                         <h2 class="text-2xl font-bold">Experience</h2>

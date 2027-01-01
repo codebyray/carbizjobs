@@ -89,6 +89,11 @@
                 @elseif ($contact->status === 'accepted')
                     @if ($active && (!$incoming || $profile?->visibility !== 'private'))
                         <a class="em-btn primary" href="{{ route('messages.show', $contact->id) }}"><flux:icon.chat-bubble-left-right class="size-4"/> Open conversation</a>
+                        @if ($incoming && auth()->user()->can('profile.own.update'))
+                            <a class="em-btn" href="{{ route('candidate.endorsements.index', ['contact' => $contact->id]) }}"><flux:icon.hand-thumb-up class="size-4"/> Request endorsement</a>
+                        @elseif (!$incoming)
+                            <a class="em-btn" href="{{ route('employer.endorsements.index') }}">Endorsement requests</a>
+                        @endif
                     @else
                         <p class="text-sm">Messaging is paused while this connection is unavailable.</p>
                     @endif
@@ -100,7 +105,7 @@
                         @foreach ([
                             ['accept','Accept','check','Open a private conversation with this employer? Your account email stays private.', $pending && $active && $profile?->accepts_contact],
                             ['decline','Decline','x-mark','Let the employer know you declined? They cannot send another request for '.config('recruiting.cooldown_days').' days.', $pending],
-                            ['block','Block employer','no-symbol','End any conversation and stop requests from this account across all its companies? We won’t notify the employer. This does not hide a public profile.', $contact->status !== 'blocked'],
+                            ['block','Block employer','no-symbol','End conversations, remove endorsements and shared references and stop requests from this account across all its companies? We won’t notify the employer. This does not hide a public profile.', $contact->status !== 'blocked'],
                             ['unblock','Unblock employer','shield-check','Allow future requests after the cooldown? Previous requests stay closed.', $contact->status === 'blocked'],
                         ] as [$action,$label,$icon,$confirm,$show])
                             @continue(!$show)

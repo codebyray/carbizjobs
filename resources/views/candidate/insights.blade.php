@@ -9,6 +9,9 @@
         <div class="em-heading">
             <div>
                 <h1>Job search insights</h1>
+                @can('profile.own.view')
+                    <a class="em-link text-sm" href="{{ route('candidate.portfolio.analytics', ['days' => $days]) }}">Portfolio insights →</a>
+                @endcan
                 <p>{{ $start->format('M j, Y') }} – {{ $end->format('M j, Y') }} Eastern · Only visible to you</p>
             </div>
             <nav class="analytics-period" aria-label="Reporting period">

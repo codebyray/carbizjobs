@@ -169,8 +169,11 @@
                             </x-portal.nav-section>
                         @endcan
                         @can('profile.own.view')
-                            <x-portal.nav-section label="Profile & resumes" icon="identification" :expanded="request()->routeIs('candidate.profile.*', 'candidate.resumes.*', 'candidate.certifications.*', 'candidate.development.*')">
+                            <x-portal.nav-section label="Profile & resumes" icon="identification" :expanded="request()->routeIs('candidate.profile.*', 'candidate.portfolio.*', 'candidate.endorsements.*', 'candidate.references.*', 'candidate.resumes.*', 'candidate.certifications.*', 'candidate.development.*')">
                                 <flux:sidebar.item :href="route('candidate.profile.edit')" :current="request()->routeIs('candidate.profile.*')">Professional profile</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('candidate.portfolio.index')" :current="request()->routeIs('candidate.portfolio.*')">Project portfolio</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('candidate.endorsements.index')" :current="request()->routeIs('candidate.endorsements.*')">Skill endorsements</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('candidate.references.index')" :current="request()->routeIs('candidate.references.*')">Professional references</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.development.index')" :current="request()->routeIs('candidate.development.*')">Career development</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.certifications.index')" :current="request()->routeIs('candidate.certifications.*')">Certifications</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.resumes.index')" :current="request()->routeIs('candidate.resumes.*')">My resumes</flux:sidebar.item>
@@ -198,7 +201,7 @@
                                 @endunless
                             </x-portal.nav-section>
                         @endif
-                        <x-portal.nav-section label="Find candidates" icon="magnifying-glass" :expanded="request()->routeIs('employer.search.*', 'employer.shortlists.*', 'employer.pools.*', 'employer.invitations.*', 'employer.contacts.*')">
+                        <x-portal.nav-section label="Find candidates" icon="magnifying-glass" :expanded="request()->routeIs('employer.search.*', 'employer.shortlists.*', 'employer.pools.*', 'employer.invitations.*', 'employer.contacts.*', 'employer.endorsements.*', 'employer.references.*')">
                             @if (\App\Models\PlatformSetting::option('candidate_directory'))
                                 <flux:sidebar.item :href="route('employer.search.index')" :current="request()->routeIs('employer.search.*') && !request()->routeIs('employer.search.recommendations')">Candidate search</flux:sidebar.item>
                                 @can('jobs.own.view')
@@ -213,6 +216,8 @@
                                 <flux:sidebar.item :href="route('employer.invitations.index')" :current="request()->routeIs('employer.invitations.*')">Job invitations</flux:sidebar.item>
                             @endif
                             <flux:sidebar.item :href="route('employer.contacts.index')" :current="request()->routeIs('employer.contacts.*')">Sent requests</flux:sidebar.item>
+                            <flux:sidebar.item :href="route('employer.endorsements.index')" :current="request()->routeIs('employer.endorsements.*')">Endorsement requests</flux:sidebar.item>
+                            <flux:sidebar.item :href="route('employer.references.index')" :current="request()->routeIs('employer.references.*')">Shared references</flux:sidebar.item>
                         </x-portal.nav-section>
                         <x-portal.nav-section label="Companies & teams" icon="building-office" :expanded="request()->routeIs('employer.companies.*', 'employer.schools.*', 'employer.teams.*')">
                             @can('company.own.view')

@@ -102,14 +102,18 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OfferComparisonController;
 use App\Http\Controllers\PortalAppController;
 use App\Http\Controllers\PortalUpdateController;
+use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\PricingController;
 use App\Http\Controllers\PrivateMessageController;
+use App\Http\Controllers\ProfessionalReferenceController;
 use App\Http\Controllers\PushDeviceController;
 use App\Http\Controllers\RecommendationController;
+use App\Http\Controllers\ReferenceResponseController;
 use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\ResponsivenessController;
 use App\Http\Controllers\SalaryController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SkillEndorsementController;
 use App\Http\Controllers\SkillGapController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\SubmissionController;
@@ -162,6 +166,12 @@ Route::domain($domain)->group(function () use ($domain) {
         ->middleware(['auth', 'verified', 'can:employer-portal', 'throttle:10,1,contact-send-'])->name('candidates.contact');
     Route::put('candidates/@{handle}/save', [ShortlistController::class, 'save'])->where('handle', '[a-z0-9-]{3,32}')
         ->middleware(['auth', 'verified', 'can:employer-portal', 'throttle:40,1,shortlist-save-'])->name('candidates.save');
+    Route::post('portfolio-activity/{id}/{revision}', [PortfolioController::class, 'activity'])
+        ->whereNumber(['id', 'revision'])->middleware(['signed:relative', 'throttle:120,1,portfolio-activity-'])
+        ->name('candidates.portfolio.activity');
+    Route::get('candidates/@{handle}/portfolio/{id}/{photo}', [PortfolioController::class, 'sharedPhoto'])
+        ->where('handle', '[a-z0-9-]{3,32}')->whereNumber('id')->whereUuid('photo')
+        ->middleware('throttle:240,1,portfolio-image-')->name('candidates.portfolio.photo');
     Route::get('candidates/@{handle}/photo', [CandidateProfileController::class, 'photo'])->where('handle', '[a-z0-9-]{3,32}')->middleware('throttle:120,1,candidate-photo-')->name('candidates.photo');
     Route::get('/j/{code}/{channel}', [JobCampaignController::class, 'open'])
         ->where('code', '[a-z0-9]{16}')->whereIn('channel', array_keys(JobCampaign::CHANNELS))
@@ -189,6 +199,14 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('early-access', [EarlyAccessController::class, 'index'])->middleware('guest')->name('early-access');
     Route::post('early-access', [EarlyAccessController::class, 'store'])->middleware(['guest', 'throttle:5,1,early-access-'])->name('early-access.store');
     Route::view('/trust-and-safety', 'support.safety')->name('safety');
+    Route::prefix('reference-response')->name('reference.')->controller(ReferenceResponseController::class)
+        ->middleware('throttle:30,1,reference-link-')->group(function () {
+            Route::get('open/{token}', 'open')->where('token', '[A-Za-z0-9]{64}')->name('open');
+            Route::view('done', 'references.reply', ['reference' => null])->name('done');
+            Route::get('{id}', 'show')->whereNumber('id')->name('show');
+            Route::post('{id}', 'respond')->whereNumber('id')->middleware('throttle:8,1,reference-reply-')->name('respond');
+        });
+
     Route::prefix('help')->name('guest.support.')->controller(SupportController::class)->group(function () {
         Route::get('contact', 'create')->name('create');
         Route::post('contact', 'store')->middleware('throttle:5,1,support-store-')->name('store');
@@ -426,6 +444,32 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::get('/', 'received')->name('index');
             Route::patch('{id}', 'respond')->whereNumber('id')->middleware(['can:profile.own.update', 'throttle:30,1,contact-review-'])->name('respond');
         });
+        Route::prefix('references')->name('references.')->middleware('can:profile.own.view')->controller(ProfessionalReferenceController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware(['can:profile.own.update', 'throttle:8,1,reference-send-'])->name('store');
+            Route::patch('{id}', 'manage')->whereNumber('id')->middleware(['can:profile.own.update', 'throttle:20,1,reference-manage-'])->name('manage');
+        });
+        Route::prefix('endorsements')->name('endorsements.')->middleware('can:profile.own.view')->controller(SkillEndorsementController::class)->group(function () {
+            Route::get('/', 'candidate')->name('index');
+            Route::post('/', 'store')->middleware(['can:profile.own.update', 'throttle:10,1,endorsement-request-'])->name('store');
+            Route::patch('{id}', 'manage')->whereNumber('id')->middleware(['can:profile.own.update', 'throttle:30,1,endorsement-manage-'])->name('manage');
+        });
+        Route::prefix('portfolio')->name('portfolio.')->controller(PortfolioController::class)
+            ->middleware('can:profile.own.view')->where(['id' => '[1-9][0-9]*'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('analytics', 'analytics')->name('analytics');
+                Route::get('{id}/photos/{photo}', 'photo')->whereUuid('photo')->middleware('throttle:240,1,portfolio-photo-')->name('photo');
+                Route::middleware('can:profile.own.update')->group(function () {
+                    Route::get('create', 'edit')->name('create');
+                    Route::get('{id}/edit', 'edit')->name('edit');
+                    Route::middleware('throttle:30,1,portfolio-write-')->group(function () {
+                        Route::post('/', 'save')->name('store');
+                        Route::put('{id}', 'save')->name('update');
+                        Route::patch('{id}/visibility', 'visibility')->name('visibility');
+                        Route::delete('{id}', 'destroy')->name('destroy');
+                    });
+                });
+            });
         Route::prefix('professional-profile')->middleware('can:profile.own.view')->name('profile.')->controller(CandidateProfileController::class)->group(function () {
             Route::get('/', 'edit')->name('edit');
             Route::get('preview', 'preview')->name('preview');
@@ -516,6 +560,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                     ->middleware(['can:applications.own.update', 'throttle:20,1,application-answer-'])->name('answer');
                 Route::patch('{id}/interview', [SubmissionUpdateController::class, 'reply'])->whereNumber('id')
                     ->middleware(['can:applications.own.update', 'throttle:20,1,application-reply-'])->name('reply');
+                Route::delete('{id}/portfolio/{project}', 'unlinkProject')->whereNumber(['id', 'project'])
+                    ->middleware(['can:applications.own.withdraw', 'throttle:30,1,application-portfolio-'])->name('portfolio.remove');
                 Route::patch('{id}/withdraw', 'withdraw')->whereNumber('id')
                     ->middleware(['can:applications.own.withdraw', 'throttle:20,1,withdraw-'])->name('withdraw');
             });
@@ -607,6 +653,14 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::post('applicants/{id}/pipeline', [ApplicantController::class, 'pipeline'])->whereNumber('id')
             ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'can:applications.own.update', 'throttle:60,1,applicant-pipeline-'])
             ->name('applicants.pipeline');
+        Route::post('recruiting/portfolio-activity/{id}/{revision}', [PortfolioController::class, 'activity'])
+            ->whereNumber(['id', 'revision'])
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'signed:relative', 'throttle:120,1,portfolio-activity-'])
+            ->name('portfolio.activity');
+        Route::get('applicants/{id}/portfolio/{project}/{photo}', [PortfolioController::class, 'applicationPhoto'])
+            ->whereNumber(['id', 'project'])->whereUuid('photo')
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'throttle:120,1,application-photo-'])
+            ->name('applicants.portfolio.photo');
         Route::get('applicants/{id}/resume', [SubmissionController::class, 'employerResume'])->whereNumber('id')
             ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'throttle:60,1,applicant-resume-'])
             ->name('applicants.resume');
@@ -616,6 +670,10 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::post('applicants/{id}/update', [SubmissionUpdateController::class, 'send'])->whereNumber('id')
             ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'can:applications.own.update', 'throttle:30,1,applicant-update-'])
             ->name('applicants.update');
+        Route::get('shared-references', [ProfessionalReferenceController::class, 'shared'])->name('references.index');
+        Route::get('endorsement-requests', [SkillEndorsementController::class, 'employer'])->name('endorsements.index');
+        Route::patch('endorsement-requests/{id}', [SkillEndorsementController::class, 'respond'])->whereNumber('id')
+            ->middleware('throttle:30,1,endorsement-review-')->name('endorsements.respond');
         Route::get('sent-requests', [ContactRequestController::class, 'sent'])->name('contacts.index');
         Route::post('sent-requests/{handle}', [ContactRequestController::class, 'store'])->where('handle', '[a-z0-9-]{3,32}')
             ->middleware('throttle:10,1,contact-send-')->name('contacts.store');
@@ -969,6 +1027,8 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
             ->middleware('can:reports.view')->name('analytics.social');
         Route::get('analytics/workforce', [WorkforceAnalyticsController::class, 'platform'])
             ->middleware('can:reports.view')->name('analytics.workforce');
+        Route::get('analytics/portfolios', [AdminAnalyticsController::class, 'portfolios'])
+            ->middleware('can:reports.view')->name('analytics.portfolios');
         Route::get('analytics/verification', [AdminAnalyticsController::class, 'verification'])
             ->middleware('can:reports.view')->name('analytics.verification');
         Route::get('analytics/growth', [AdminAnalyticsController::class, 'growth'])

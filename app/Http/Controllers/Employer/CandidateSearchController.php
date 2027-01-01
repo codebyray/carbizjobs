@@ -39,6 +39,7 @@ final class CandidateSearchController
         $job = isset($input['job']) ? $active->findOrFail($input['job']) : $active->find($jobs->first()?->id);
         $filters = array_intersect_key(SearchCandidates::filters($request), SearchCandidates::EARLY + SearchCandidates::MONTHS);
         $profiles = $job ? $recommendations->forListing($viewer, $job, $filters) : new Collection;
+        $profiles->loadCount(['portfolioProjects' => fn ($projects) => $projects->readableBy($viewer)]);
         $contactOptions = ContactOptions::forProfiles($viewer, $profiles->modelKeys(), companyId: $company->id);
 
         return view('employer.search.recommendations', compact('tools', 'company', 'jobs', 'job', 'profiles', 'contactOptions', 'filters'));
@@ -58,6 +59,7 @@ final class CandidateSearchController
         $companyId = $tools->company->id;
         $query = ['company' => $companyId] + $filters;
         $profiles = $search->results($viewer, $filters)->paginate(12)->appends($query);
+        $profiles->getCollection()->loadCount(['portfolioProjects' => fn ($projects) => $projects->readableBy($viewer)]);
         $contactOptions = ContactOptions::forProfiles($viewer, $profiles->modelKeys(), companyId: $companyId);
 
         return view('employer.search.index', compact('tools', 'profiles', 'filters', 'query', 'contactOptions') + [
@@ -74,6 +76,7 @@ final class CandidateSearchController
         abort_unless($alerts->allowed($viewer, $saved), 404);
         $company = $viewer->employers()->findOrFail($saved->employer_id);
         $profiles = $alerts->results($saved, $viewer, $batch)->paginate(12);
+        $profiles->getCollection()->loadCount(['portfolioProjects' => fn ($projects) => $projects->readableBy($viewer)]);
         $contactOptions = ContactOptions::forProfiles($viewer, $profiles->modelKeys(), companyId: $company->id);
 
         return view('employer.search.matches', compact('saved', 'profiles', 'company', 'contactOptions'));

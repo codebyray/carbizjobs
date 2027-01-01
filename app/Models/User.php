@@ -89,6 +89,8 @@ class User extends Authenticatable implements MustVerifyEmail
             $user->profilePhotoToDelete = CandidateProfile::where('user_id', $user->id)->value('photo');
         });
         static::deleted(function (User $user) {
+            $portfolio = 'portfolio/'.$user->getKey();
+            DB::afterCommit(fn () => Storage::disk('local')->deleteDirectory($portfolio));
             $certifications = 'certifications/'.$user->getKey();
             DB::afterCommit(fn () => Storage::disk('local')->deleteDirectory($certifications));
             $directory = 'resumes/'.$user->getKey();

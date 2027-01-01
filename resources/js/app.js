@@ -17,6 +17,7 @@ import './quality';
 import './posting-guide';
 import './screening-editor';
 import './platform-analytics';
+import './portfolio-activity';
 import './platform-settings';
 import './alert-preview';
 

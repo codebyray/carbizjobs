@@ -15,6 +15,7 @@
     </button>
     <div class="pipeline-job">
         <strong>{{ $card->listing->title }}</strong>
+        <x-employer.portfolio-link :count="$profile?->portfolio_projects_count ?: $card->submission?->portfolio_projects_count" :url="route('employer.pipeline.record', $card)"/>
         <small>{{ $card->company->name }} · #{{ $card->job_listing_id }}</small>
         @if ($card->auto_advance && $card->user_id === auth()->id() && !in_array($card->stage, \App\Models\PipelineEntry::CLOSED, true))
             <small class="block">Automatic stage updates on</small>

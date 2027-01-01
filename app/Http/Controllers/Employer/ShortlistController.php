@@ -60,7 +60,8 @@ final class ShortlistController
             ->when($filters['availability'] ?? null, fn ($q, $value) => $q->where('availability', $value))
             ->when($filters['workplace'] ?? null, fn ($q, $value) => $q->where('workplace', $value)))
             ->with(['shortlists:id,name', 'profile' => fn ($q) => $q->withBadges($approved)
-                ->select('id', 'user_id', 'handle', 'display_name', 'headline', 'city', 'state_code', 'availability', 'workplace', 'skills', 'photo', 'discoverable')])
+                ->select('id', 'user_id', 'handle', 'display_name', 'headline', 'city', 'state_code', 'availability', 'workplace', 'skills', 'photo', 'discoverable')
+                ->withCount(['portfolioProjects' => fn ($projects) => $projects->sharedWith($approved)])])
             ->orderBy('id', ($filters['sort'] ?? null) === 'oldest' ? 'asc' : 'desc')
             ->paginate(12)->appends($filters);
 

@@ -69,7 +69,8 @@
 .apply-document label, label.apply-document { cursor: pointer }
 label.apply-document { justify-content: start }
 .apply-document:has(:checked) { border-color: var(--blue); background: var(--soft) }
-.employer .apply-document input[type=radio] { width: 17px; height: 17px; margin: 0; accent-color: var(--action); flex: none; cursor: pointer }
+.apply-document:has(input[type=checkbox]:disabled) { opacity: .65 }
+.employer .apply-document :is(input[type=radio], input[type=checkbox]) { width: 17px; height: 17px; margin: 0; accent-color: var(--action); flex: none; cursor: pointer }
 .apply-document .em-badge { margin-left: 4px; vertical-align: middle }
 .quick-apply .em-check { flex-wrap: nowrap; align-items: start }
 .quick-apply .em-check input { margin-top: 2px }

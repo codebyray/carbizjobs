@@ -13,6 +13,7 @@
             <p>{{ $profile->exists ? 'Preview your saved profile and choose who can see it.' : 'Start with a private draft. You decide when to share it.' }}</p>
         </div>
         <div class="em-row">
+            <a class="em-btn" href="{{ route('candidate.portfolio.index') }}"><flux:icon.photo class="size-4"/> Project portfolio</a>
             <a class="em-btn" href="{{ route('candidate.certifications.index') }}"><flux:icon.academic-cap class="size-4"/> Certifications</a>
             <a class="em-btn" href="{{ route('candidate.resumes.index') }}"><flux:icon.document-text class="size-4"/> My resumes</a>
             @if ($profile->exists)
@@ -36,7 +37,7 @@
                 @endif
                 @can('profile.own.update')
                     <form method="POST" action="{{ route('candidate.profile.visibility') }}" class="grid gap-4"
-                        data-confirm="Update your profile visibility and contact preferences? Turning contact off closes pending requests. Going private pauses messaging for both sides. Unsaved edits will be lost. Shared copies may remain elsewhere."
+                        data-confirm="Update your profile visibility and contact preferences? Turning contact off closes pending requests. Going private pauses messaging for both sides and permanently removes Quick Apply project links. Unsaved edits will be lost. Projects shared with your profile audience follow this change. Shared copies may remain elsewhere."
                         x-data="{ audience: @js($profile->visibility) }">
                         @csrf
                         @method('PATCH')
@@ -51,7 +52,7 @@
                         <p x-show="audience === 'private'">Only you can preview your profile.</p>
                         <p x-show="audience === 'employers'" x-cloak>Only signed-in employers with an approved company can access your link.</p>
                         <p x-show="audience === 'public'" x-cloak>Anyone with the link can view and share your profile.</p>
-                        <small x-show="audience !== 'private'" x-cloak>Shared certification names and badges follow this audience. Employer-only entries stay restricted to approved employers.</small>
+                        <small x-show="audience !== 'private'" x-cloak>Shared portfolio projects, certification names and badges follow this audience. Employer-only entries stay restricted to approved employers.</small>
                         <label class="em-check" x-show="audience !== 'private'" x-cloak>
                             <input type="checkbox" name="discoverable" x-ref="discovery" value="1" @checked($profile->discoverable) :disabled="audience === 'private'">
                             List me in the candidate directory for this audience
@@ -61,7 +62,7 @@
                                 <input type="checkbox" name="accepts_contact" x-ref="contact" value="1" @checked($profile->accepts_contact) :disabled="audience === 'private'">
                                 Allow contact requests from approved employers
                             </label>
-                            <small>Directory members can also receive invitations to apply. Turning contact off closes pending requests and invitations. Accepted conversations stay open.</small>
+                            <small>Directory members can also receive invitations to apply. Turning contact off closes pending requests and invitations. Accepted conversations stay open. Making your profile private revokes shared reference access.</small>
                         </div>
                         @unless (\App\Models\PlatformSetting::option('candidate_directory'))
                             <p>The directory is paused. Your preference applies when it reopens.</p>
@@ -131,7 +132,11 @@
                             </label>
                         @endforeach
                     </div>
-                    <p>Separate skills and specialties with commas. Empty sections stay hidden.</p>
+                    <p>Separate skills and specialties with commas. Removing or renaming a skill ends its endorsement requests and removes its endorsements.</p>
+                    <div class="em-row">
+                        <a class="em-link" href="{{ route('candidate.endorsements.index') }}">Manage skill endorsements →</a>
+                        <a class="em-link" href="{{ route('candidate.references.index') }}">Professional references →</a>
+                    </div>
                     @foreach (CandidateProfile::SECTIONS as $key => $label)
                         @if ($key === 'credentials')
                             <p class="text-sm">Your shared certifications appear automatically. Use this field for other licenses. Text entered here follows profile visibility and stays visible until you edit it.</p>

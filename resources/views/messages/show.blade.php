@@ -90,13 +90,13 @@
                 </form>
                 <small>New messages return this conversation to your inbox.</small>
                 @if ($canReply)
-                    <form method="post" action="{{ route('messages.update', $thread->id) }}" data-confirm="Both of you will lose access to this conversation and its interviews. The request will close and cannot be reopened.">
+                    <form method="post" action="{{ route('messages.update', $thread->id) }}" data-confirm="Both of you will lose access to this conversation, interviews, endorsements and shared references. The request will close and cannot be reopened.">
                         @csrf @method('PATCH')
                         <input type="hidden" name="action" value="end">
                         <button class="em-btn danger"><flux:icon.x-circle class="size-4"/> End conversation</button>
                     </form>
                     @unless ($employer)
-                        <form method="post" action="{{ route('candidate.contacts.respond', $thread->id) }}" data-confirm="End this conversation and stop new requests from this account across all its companies? We won’t notify the employer.">
+                        <form method="post" action="{{ route('candidate.contacts.respond', $thread->id) }}" data-confirm="End this conversation, remove endorsements and shared references and stop new requests across all companies on this account? We won’t notify the employer.">
                             @csrf @method('PATCH')
                             <input type="hidden" name="action" value="block">
                             <button class="em-btn danger"><flux:icon.no-symbol class="size-4"/> Block employer</button>

@@ -16,6 +16,22 @@ final class ContactRequest extends Model
 
     protected $hidden = ['introduction'];
 
+    protected static function booted(): void
+    {
+        self::updated(function (self $contact) {
+            if (! $contact->wasChanged('status') || ! in_array($contact->status, ['closed', 'blocked'], true)) {
+                return;
+            }
+
+            // Blocking closes the sender's other company conversations in a bulk update.
+            $closed = self::where('candidate_profile_id', $contact->candidate_profile_id)
+                ->where('sender_id', $contact->sender_id)->whereIn('status', ['closed', 'blocked'])->select('id');
+            ProfessionalReferenceShare::whereIn('contact_request_id', $closed)->delete();
+            SkillEndorsement::whereIn('status', ['pending', 'endorsed'])->whereIn('contact_request_id', $closed)
+                ->update(['status' => 'closed', 'visibility' => 'private']);
+        });
+    }
+
     protected function casts(): array
     {
         return ['introduction' => 'encrypted', 'responded_at' => 'datetime'];
@@ -92,6 +108,14 @@ final class ContactRequest extends Model
             ->whereHas('profile', fn ($p) => $p->shared()->whereColumn('candidate_profiles.user_id', '!=', 'contact_requests.sender_id'))
             ->whereHas('company', fn ($company) => $company->whereColumn('employers.user_id', 'contact_requests.sender_id')->where('status', EmployerStatus::Active))
             ->whereHas('sender', fn ($sender) => $sender->activePortalMember('employer', 'employer.dashboard.view'));
+    }
+
+    #[Scope]
+    protected function professionalConnection(Builder $query): void
+    {
+        $query->activeConversation()
+            ->whereNotIn('sender_id', MessageReport::paused()->select('sender_id'))
+            ->whereHas('profile', fn ($profile) => $profile->whereNotIn('user_id', MessageReport::paused()->select('sender_id')));
     }
 
     #[Scope]

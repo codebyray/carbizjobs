@@ -1,0 +1,75 @@
+.portfolio-privacy, .portfolio-actions, .portfolio-actions > form {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+}
+.portfolio-privacy { padding: 20px 24px }
+.portfolio-privacy > div { flex-basis: 280px }
+.portfolio-privacy > svg { color: var(--blue) }
+.portfolio-actions {
+    padding: 16px 24px; background: var(--soft); border-top: 1px solid var(--line);
+    justify-content: space-between; align-items: end;
+}
+.portfolio-actions > form { align-items: end }
+.portfolio-actions label { display: grid; gap: 5px; font-size: 13px; font-weight: 600 }
+.portfolio-actions select { min-height: 42px; font-size: 14px }
+.portfolio-actions button:disabled { opacity: .55; cursor: default }
+
+.portfolio-project {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; overflow-wrap: anywhere;
+    --tag: #eaf4ff; --accent: #115b9e; --result: #f5f8fc;
+}
+.dark .employer .portfolio-project { --tag: #1c3552; --accent: #8acaff; --result: #0e2037 }
+.portfolio-project p { line-height: 1.65 }
+.board .portfolio-project p, .board .portfolio-project time { color: #425777 }
+.portfolio-project time { font-weight: 500 }
+.portfolio-result { background: var(--result); padding: 12px 16px; border-radius: 9px; border-inline-start: 3px solid #1286de }
+.portfolio-result strong { color: var(--accent); font-size: 14px }
+.portfolio-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size: 14px }
+.portfolio-tags strong { min-width: 48px }
+.portfolio-tags span, .portfolio-audience {
+    border-radius: 7px; padding: 5px 10px; background: var(--tag); color: var(--accent);
+    font-weight: 600; font-size: 13px;
+}
+.portfolio-photos { display: flex; gap: 12px; min-width: 0 }
+.portfolio-photos a {
+    display: block; position: relative; flex: 1; min-width: 0; overflow: hidden;
+    border-radius: 12px; background: #091729; cursor: zoom-in;
+}
+.portfolio-photos a img { display: block; width: 100%; height: clamp(150px, 22vw, 300px); object-fit: contain }
+.portfolio-photos a span, .portfolio-photos a svg {
+    position: absolute; top: 10px; background: #071427de; color: white; padding: 5px 10px;
+    font-size: 13px; font-weight: 600; border-radius: 7px;
+}
+.portfolio-photos a span { left: 10px }
+.portfolio-photos a svg { right: 10px; width: 30px; height: 30px; padding: 7px }
+.portfolio-photos a:hover svg { background: #0676d7 }
+.portfolio-viewer {
+    margin: auto; padding: 0; width: min(1040px, 94vw); max-height: 94dvh; border-radius: 16px;
+    background: #091729; color: white; overflow: auto;
+}
+.portfolio-viewer::backdrop { background: #020c1ddd }
+.portfolio-viewer :is(header, footer) {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: #142743; padding: 14px 18px; color: white;
+}
+.portfolio-viewer footer { justify-content: center }
+.portfolio-viewer button {
+    flex-shrink: 0; padding: 10px 14px; border-radius: 8px; background: #365071;
+    font-weight: 600; font-size: 14px; color: white; cursor: pointer;
+}
+.portfolio-viewer button:hover, .portfolio-viewer button[aria-pressed=true] { background: #066dc4 }
+.portfolio-viewer img { width: 100%; max-height: 68dvh; object-fit: contain }
+.portfolio-upload, .portfolio-upload label { display: grid; gap: 10px; min-width: 0 }
+.portfolio-upload label > span {
+    display: grid; place-items: center; min-height: 112px; border: 1px dashed var(--line); border-radius: 12px;
+    background: var(--soft); color: var(--blue); overflow: hidden; cursor: pointer;
+}
+.portfolio-upload label > span:hover { border-color: var(--blue) }
+.portfolio-upload img { width: 100%; height: 170px; object-fit: contain }
+.portfolio-upload input[type=file] { max-width: 100%; margin: 0; text-overflow: ellipsis }
+.portfolio-upload .em-link { margin-top: 0; cursor: pointer }
+@media (max-width: 540px) {
+    .portfolio-photos { flex-direction: column }
+    .portfolio-photos a img { height: 190px }
+    .portfolio-privacy, .portfolio-actions { padding: 16px }
+    .portfolio-actions > form, .portfolio-actions label { width: 100% }
+}
