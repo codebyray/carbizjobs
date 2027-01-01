@@ -161,7 +161,7 @@ test('owners can type continuously and choose a second date and time from the mo
         ->assertScript('document.querySelector("[name=\"slots[]\"]").value === "'.$first->toDateString().'T13:30"')
         ->click('[aria-label="Choose date and time for option 2"]')
         ->assertSeeIn('dialog[open]', 'Choose date and time')->click('dialog[open] [aria-label="Next month"]')
-        ->click('[data-day="'.$second->toDateString().'"]')
+        ->click('.iv-picker[open] [data-day="'.$second->toDateString().'"]')
         ->select('dialog[open] select[x-model=hour]', '11')->select('dialog[open] select[x-model=minute]', '45')
         ->select('dialog[open] select[x-model=meridiem]', 'AM')
         ->assertScript('document.querySelector(".iv-picker[open]").scrollWidth <= window.innerWidth')
