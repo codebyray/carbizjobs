@@ -90,6 +90,7 @@
             </section>
             <section id="pay" class="em-card em-fields">
                 <h2>Pay (optional)</h2>
+                <p class="text-sm">For apprenticeships and trainee positions, enter the starting pay range. Use pay notes for raises or milestones.</p>
                 @if ($guided)
                     <p class="setup-tip">A pay range helps candidates find the job using pay filters. Choose the pay basis before entering dollar amounts. You can skip this step.</p>
                 @endif

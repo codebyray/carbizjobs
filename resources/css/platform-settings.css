@@ -1,0 +1,77 @@
+.platform-settings {
+    display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 22px; align-items: start;
+}
+.settings-picker { display: none }
+.settings-nav { display: grid; gap: 3px; padding: 10px }
+.settings-nav a {
+    display: flex; align-items: center; gap: 12px; padding: 13px 14px; font-size: 14px;
+    font-weight: 600; color: var(--muted); border-radius: 9px;
+}
+.settings-nav a:hover { color: var(--blue); background: var(--soft) }
+.settings-nav a[aria-current] { color: var(--blue); background: color-mix(in srgb, var(--blue) 11%, var(--surface)) }
+.settings-dot { margin-left: auto; border-radius: 50%; width: 7px; height: 7px; background: var(--blue) }
+.platform-settings .settings-heading, .settings-save {
+    display: flex; align-items: center; gap: 14px; padding: 22px 26px;
+}
+.settings-heading { border-bottom: 1px solid var(--line) }
+.settings-heading p { margin-top: 5px }
+.platform-settings p { font-size: 14px; line-height: 1.55 }
+.platform-settings .em-fields { padding: 24px 26px; gap: 20px; grid-template-columns: minmax(0, 1fr) }
+.settings-group { display: grid; gap: 12px }
+.settings-group h3 { font-weight: 700 }
+.settings-switch, .settings-lifetime {
+    display: flex; align-items: center; justify-content: space-between; gap: 18px;
+}
+.settings-lifetime label { width: 154px; flex: none }
+.settings-lifetime p { margin-top: 4px }
+.settings-switch { padding: 15px 16px; background: var(--soft); border-radius: 10px; cursor: pointer }
+.platform-settings .settings-switch input[type=checkbox] {
+    appearance: none; display: grid; align-items: center; width: 42px; height: 24px;
+    padding: 3px; border: 0; border-radius: 16px; background: #748299;
+}
+.settings-switch input::before {
+    content: ""; width: 18px; height: 18px; background: white; border-radius: 50%; box-shadow: 0 1px 3px #00173540;
+}
+.platform-settings .settings-switch input[type=checkbox]:checked { background: #076fc7 }
+.settings-switch input:checked::before { transform: translateX(18px) }
+.settings-price-row, .settings-price-head {
+    display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)); gap: 20px;
+    align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px;
+}
+.settings-price-head { color: var(--muted); font-size: 13px; font-weight: 600; padding: 0 0 10px }
+.settings-input { position: relative; display: block }
+.settings-input > span { position: absolute; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none }
+.settings-input > span:first-child { left: 13px }
+.settings-input > span:last-child { right: 13px }
+.platform-settings .settings-input span + input[type=number] { padding-left: 29px }
+.platform-settings .settings-input input[type=number]:has(+ span) { padding-right: 54px }
+.platform-settings :is(.settings-price-row, .settings-lifetime) input[type=number] { margin-top: 0 }
+.platform-settings .settings-input input[aria-invalid] { border-color: var(--danger) }
+.settings-error { display: block; font-size: 13px; color: var(--danger); margin-top: 5px }
+.settings-save { border-top: 1px solid var(--line); justify-content: space-between; flex-wrap: wrap }
+.settings-save button:disabled { opacity: .6; cursor: default }
+@media (max-width: 1120px) and (min-width: 1024px), (max-width: 850px) {
+    .platform-settings { grid-template-columns: minmax(0, 1fr); gap: 14px }
+    .settings-nav { display: none }
+    .settings-picker { display: grid; gap: 6px; font-size: 14px; font-weight: 600 }
+    .settings-picker select { width: 100%; border-radius: 9px; background-color: var(--surface); border: 1px solid var(--line); padding-inline: 14px 36px; min-height: 44px }
+}
+@media (max-width: 640px) {
+    .platform-settings :is(.em-fields, .settings-heading, .settings-save) { padding: 16px }
+    .settings-heading { align-items: flex-start }
+    .settings-lifetime { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px }
+    .settings-lifetime label { width: 100% }
+    .settings-price-head { display: none }
+    .settings-price-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+    .settings-price-row strong { grid-column: 1 / -1 }
+    .settings-price-head + .settings-price-row { padding-top: 0 }
+    .settings-price-row input { min-width: 0 }
+    .settings-price-row input[type=number] { appearance: textfield }
+    .settings-price-row input::-webkit-inner-spin-button { appearance: none }
+    .settings-save { gap: 8px }
+    .settings-save p { font-size: 12px }
+}
+@media (forced-colors: active) {
+    .platform-settings .settings-switch input[type=checkbox] { appearance: auto }
+    .settings-switch input::before { display: none }
+}

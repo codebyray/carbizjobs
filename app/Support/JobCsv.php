@@ -27,7 +27,7 @@ final class JobCsv
                 'Diagnose concerns, complete repairs and document results.', 'Paid training', '', 'flat_rate', '25', '38.50', '', 'no', '',
                 'A5|A6', '', 'Ford|Lincoln', 'Brakes|Diagnostics', 'L1', '',
                 'Wiring diagrams', 'Welding', 'Brake repair', 'EV service', 'Scan tools', 'Alignment rack', '2', '35', 'day', 'rotating',
-                '600', '250', '2000', 'yes', 'yes', 'no'],
+                '600', '250', '2000', 'yes', 'yes', 'no', 'yes', '', '', ''],
             ['BDC Representative', 'Business Development', 'Part Time', 'remote', 'quick_apply', '', '',
                 'Schedule customer appointments and follow up on inquiries.', '', '', 'CA|AZ', 'hourly', '22', '26', '', 'no',
                 'Which shifts are you available to work?', ...array_fill(0, count(AutomotiveDetails::FIELDS), '')],

@@ -12,7 +12,7 @@
         @include('employer.search.company', ['action' => route('employer.search.recommendations'), 'keep' => []])
     </div>
     @if ($job)
-        <form class="em-card em-row mb-5 items-end" method="get">
+        <form class="em-card em-fields mb-5" method="get">
             <input type="hidden" name="company" value="{{ $company->id }}">
             <label class="min-w-0 flex-1">Active job listing
                 <select name="job" class="mt-2 w-full">
@@ -21,7 +21,13 @@
                     @endforeach
                 </select>
             </label>
-            <button class="em-btn primary">Show suggestions</button>
+            @include('employer.search.early', ['wide' => true])
+            <div class="em-row">
+                <button class="em-btn primary">Show suggestions</button>
+                @if ($filters)
+                    <a class="em-link" href="{{ route('employer.search.recommendations', ['company' => $company->id, 'job' => $job->id]) }}">Clear filters</a>
+                @endif
+            </div>
         </form>
         <section class="portal-section">
             <header class="portal-section-title"><h2>{{ $job->title }} <span class="shortlist-count">{{ $profiles->count() }}</span></h2></header>

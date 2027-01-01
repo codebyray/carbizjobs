@@ -14,6 +14,21 @@
                 <label>Alert name
                     <input name="name" required maxlength="100" value="{{ old('name',$alert->name ?? $suggested) }}">
                 </label>
+                @php($campus = old('campus', $filters['campus'] ?? ''))
+                @if ($campuses || $campus)
+                    <label>School or program
+                        <select name="campus">
+                            <option value="">All jobs</option>
+                            @if ($campus && (! is_string($campus) || ! isset($campuses[$campus])))
+                                <option value="unavailable" selected>School or program unavailable · choose another</option>
+                            @endif
+                            @foreach ($campuses as $key => $label)
+                                <option value="{{ $key }}" @selected($campus === $key)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <small>Limit alerts to jobs a verified school features. Your subscription stays private.</small>
+                    </label>
+                @endif
                 <label>Job title, keyword or company
                     <input name="q" maxlength="100" placeholder="Service advisor" value="{{ old('q',$filters['q'] ?? '') }}">
                 </label>

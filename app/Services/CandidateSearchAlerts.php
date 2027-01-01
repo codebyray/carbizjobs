@@ -9,6 +9,7 @@ use App\Models\CandidateProfile;
 use App\Models\CandidateSearch;
 use App\Models\PlatformSetting;
 use App\Models\User;
+use App\Support\EarlyCareer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -132,6 +133,9 @@ final class CandidateSearchAlerts
         // Ignore timestamps, hidden edits and the employer's own bookmark activity.
         $fields = $profile->only(['display_name', 'handle', 'headline', 'city', 'state_code',
             'workplace', 'availability', ...array_keys(SearchCandidates::FIELDS)]);
+        if ($profile->career_stage) {
+            $fields += $profile->only([...EarlyCareer::SUMMARY, ...SearchCandidates::TIMING]);
+        }
         $fields['certifications'] = $profile->certifications
             ->map(fn ($cert) => [$cert->shared_label, (bool) $cert->document_reviewed])->sort()->values()->all();
 

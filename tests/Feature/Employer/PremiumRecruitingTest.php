@@ -77,6 +77,28 @@ test('a block removes recommendations and alert matches and workers pick up dire
     expect($saved->refresh()->frequency)->toBe('off');
 });
 
+test('search cards and saved alerts include practical skills and ignore edits to a private school', function () {
+    $this->profile->forceFill([
+        'career_stage' => 'student', 'training_program' => 'Automotive technology', 'school_name' => 'Private Academy',
+        'practical_skills' => 'Wheel alignment', 'opportunity_types' => ['apprenticeship'],
+        'certifications_in_progress' => 'ASE A4',
+    ])->save();
+    $filters = ['company' => $this->company->id, 'skills' => 'alignment'];
+    $this->actingAs($this->owner)->get(route('employer.search.index', $filters))->assertOk()
+        ->assertSee('Alex Rivera')->assertSee('Automotive technology')->assertSee('Wheel alignment')
+        ->assertSee('Apprenticeship')->assertDontSee('Private Academy')->assertDontSee('ASE A4');
+    $this->post($this->search, $filters + ['name' => 'Alignment', 'frequency' => 'instant'])->assertSessionHasNoErrors();
+    $worker = new CheckCandidateSearch(CandidateSearch::sole()->id);
+    $this->profile->forceFill(['school_name' => 'Different Academy'])->save();
+    $this->travel(1)->minute();
+    $worker->handle(app(CandidateSearchAlerts::class));
+    expect($this->owner->notifications()->count())->toBe(0);
+    $this->profile->forceFill(['practical_skills' => 'Wheel alignment, tire rotation'])->save();
+    $this->travel(1)->minute();
+    $worker->handle(app(CandidateSearchAlerts::class));
+    expect($this->owner->notifications()->sole()->data['message'])->toContain('1 updated');
+});
+
 test('saved alerts start off and enabling them baselines existing matches without exposing private edits', function () {
     $this->actingAs($this->owner)->post($this->search, [
         'company' => $this->company->id, 'name' => 'Diesel techs', 'skills' => 'diesel',

@@ -15,7 +15,8 @@ test('mobile visitors can expand the department menu and reach a filtered job bo
         ->assertVisible('.board-header.is-compact')
         ->click('button[aria-label="Toggle navigation"]')
         ->assertVisible('nav[aria-label="Main"]')
-        ->click('.board-header nav button')
+        ->assertVisible('.menu-post')
+        ->click('[aria-controls="department-menu"]')
         ->assertSeeIn('.department-all .department-count', '0')
         ->assertScript('document.querySelector("#public-navigation").scrollWidth <= document.querySelector("#public-navigation").clientWidth')
         ->click('.department-menu a[href$="/jobs/department/sales"]')
@@ -36,6 +37,26 @@ test('desktop visitors can use the compact public header and return to the full 
         ->click('.department-all')
         ->assertPathIs('/jobs')
         ->assertNoJavaScriptErrors();
+});
+
+test('the signed-in public header fits the posting action and groups employer resources', function () {
+    $this->actingAs(User::factory()->create()->assignRole('employer'));
+    $page = visit('/')->assertSeeIn('.board-actions', 'Dashboard');
+    foreach ([1920, 1281, 1161, 1101, 1061, 991] as $width) {
+        $page->resize($width, 850)
+            ->assertScript('getComputedStyle(document.querySelector(".menu-post")).display === "none"')
+            ->assertScript('document.querySelector(".board-nav").scrollWidth <= document.querySelector(".board-nav").clientWidth')
+            ->assertScript('document.querySelector(".board-actions .board-button").offsetHeight <= 45');
+    }
+    $page->resize(1600, 900)
+        ->click('[aria-controls="employer-menu"]')->assertVisible('#employer-menu')
+        ->assertSeeIn('#employer-menu', 'Employer Overview')
+        ->assertSeeIn('#employer-menu', 'Find Candidates')
+        ->assertSeeIn('#employer-menu', 'Plans & Pricing')
+        ->click('[aria-controls="department-menu"]')->assertVisible('#department-menu')
+        ->assertScript('getComputedStyle(document.querySelector("#employer-menu")).display === "none"')
+        ->click('[aria-controls="employer-menu"]')
+        ->click('#employer-menu a[href$="/pricing"]')->assertPathIs('/pricing')->assertNoJavaScriptErrors();
 });
 
 test('selecting a category on the board updates the path and preserves other filters when cleared', function () {

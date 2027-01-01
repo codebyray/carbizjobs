@@ -9,7 +9,7 @@
     <main class="hiring pricing" data-pricing-endpoint="{{ route('pricing.engagement') }}">
         <section class="board-hero" style="--hero-image: url('{{ asset('images/automotive.webp') }}')">
             <div class="board-wrap">
-                <a href="{{ route('employers') }}"><flux:icon.arrow-left class="size-4"/> For employers</a>
+                <a href="{{ route('employers') }}"><flux:icon.arrow-left class="size-4"/> For Employers</a>
                 <h1>Employer plans &amp; pricing</h1>
                 <p>Job listings are free for {{ $days }} days. Every plan includes Quick Apply, applicant tracking and interview scheduling.</p>
                 @if ($hasPaid)

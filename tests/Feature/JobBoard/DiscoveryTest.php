@@ -113,7 +113,7 @@ test('only populated public directories are linked and every sitemap entry resol
     $xml = simplexml_load_string($map->getContent());
     $urls = array_map(fn ($node) => (string) $node->loc, iterator_to_array($xml->url, false));
     $careerUrls = [route('careers.index'), ...Department::pluck('slug')->map(fn ($slug) => route('careers.show', $slug))];
-    expect($urls)->toHaveCount(19 + count($careerUrls))->toContain(route('training.index'))->toContain(...$careerUrls)
+    expect($urls)->toHaveCount(21 + count($careerUrls))->toContain(route('training.index'), route('for-candidates'), route('apprenticeships.index'))->toContain(...$careerUrls)
         ->toContain(route('pricing'), route('info.about'), route('info.contact'), route('info.accessibility'), route('jobs.department', 'technicians'), route('employers'), route('companies.index'), $job->employer->publicUrl(), $second->employer->publicUrl(),
             route('jobs.place', ['california', 'moreno-valley']),
             route('jobs.category.place', ['automotive-technician', 'california', 'moreno-valley']),

@@ -9,9 +9,9 @@ use Illuminate\Support\Arr;
 
 final class AutomotiveFilters
 {
-    public const MULTI = ['certifications', 'compensation', 'schedule', 'weekends', 'benefits'];
+    public const MULTI = ['certifications', 'compensation', 'schedule', 'weekends', 'benefits', 'program'];
 
-    public const FIELDS = ['experience', 'hours', ...self::MULTI];
+    public const FIELDS = ['experience', 'hours', 'campus', ...self::MULTI];
 
     public static function options(): array
     {
@@ -33,7 +33,9 @@ final class AutomotiveFilters
             'compensation' => $compensation,
             'schedule' => AutomotiveDetails::SCHEDULES,
             'weekends' => AutomotiveDetails::WEEKENDS,
+            'program' => AutomotiveDetails::PROGRAMS,
             'benefits' => [
+                'mentorship' => 'Mentorship',
                 'paid_training' => 'Paid training', 'certification_reimbursement' => 'Certification reimbursement',
                 'tool_allowance' => 'Tool allowance', 'uniform_allowance' => 'Uniform allowance',
                 'sign_on_bonus' => 'Sign-on bonus', 'relocation_assistance' => 'Relocation assistance',
@@ -62,7 +64,7 @@ final class AutomotiveFilters
         if ($hours = array_key_first($selected['hours'])) {
             $jobs->where('guaranteed_hours', '>=', $hours);
         }
-        foreach (['schedule' => 'work_schedule', 'weekends' => 'weekends'] as $field => $column) {
+        foreach (['program' => 'program_type', 'schedule' => 'work_schedule', 'weekends' => 'weekends'] as $field => $column) {
             if ($selected[$field]) {
                 $jobs->whereIn($column, array_keys($selected[$field]));
             }

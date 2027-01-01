@@ -13,10 +13,35 @@
         return is_bool($input) ? (int) $input : $input;
     };
 @endphp
+<fieldset class="grid min-w-0 gap-3 rounded-xl border border-[var(--line)] p-4"
+    x-data="{ program: @js($value('program_type') ?: '') }">
+    <legend class="px-1 font-bold">Apprenticeships and trainee roles</legend>
+    <label>Training program
+        <select name="program_type" x-model="program">
+            <option value="">Standard job</option>
+            @foreach (AutomotiveDetails::PROGRAMS as $code => $label)
+                <option value="{{ $code }}" @selected($value('program_type') === $code)>{{ $label }}</option>
+            @endforeach
+        </select>
+        @error('program_type') <small role="alert" class="text-[var(--danger)]">{{ $message }}</small> @enderror
+    </label>
+    <div class="grid gap-3" x-show="program" x-cloak>
+        <p class="text-sm">Candidates can find this job on the apprenticeships page. This selection does not certify a registered program.</p>
+        <label>Program length in months (optional)
+            <input type="number" min="1" max="120" name="program_months" :disabled="!program" value="{{ $value('program_months') }}" placeholder="12">
+            @error('program_months') <small role="alert" class="text-[var(--danger)]">{{ $message }}</small> @enderror
+        </label>
+        <label>Advancement path (optional)
+            <input name="advancement_path" maxlength="255" :disabled="!program" value="{{ $value('advancement_path') }}" placeholder="e.g. Move into a line technician role after completing shop rotations">
+            @error('advancement_path') <small role="alert" class="text-[var(--danger)]">{{ $message }}</small> @enderror
+        </label>
+        <small>Use Automotive details below to specify experience, mentorship, paid training and allowances. Enter starting compensation in Pay when posting the job.</small>
+    </div>
+</fieldset>
 <details class="min-w-0 rounded-xl border border-[var(--line)]" id="automotive-details" @if ($expanded) open @endif>
     <summary class="cursor-pointer rounded-xl bg-[var(--soft)] p-4 font-semibold text-[var(--blue)]">
         Automotive details <span class="text-sm font-normal">(optional)</span>
-        <small class="font-normal">Job qualifications, equipment experience, shifts, guaranteed hours and incentives</small>
+        <small class="font-normal">Qualifications, experience, shifts, guaranteed hours, paid training, mentorship and incentives</small>
     </summary>
     <div class="grid min-w-0 gap-5 p-4">
         <fieldset class="grid gap-4">

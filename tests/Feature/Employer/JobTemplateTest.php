@@ -94,6 +94,7 @@ test('automotive details survive the template round trip and distinguish omitted
         'experience_years' => '0', 'guaranteed_hours' => '35', 'pay_basis' => 'flat_rate',
         'work_schedule' => 'four_tens', 'weekends' => 'none',
         'tool_allowance' => '500', 'uniform_allowance' => '175', 'sign_on_bonus' => '2500',
+        'program_type' => 'trainee', 'mentorship' => 'yes', 'program_months' => '6', 'advancement_path' => 'Become a service advisor',
         'paid_training' => '1', 'certification_reimbursement' => '0', 'relocation_assistance' => null,
     ];
     $this->actingAs($this->owner)->post(route('employer.templates.store'), $this->fields + $details)
@@ -113,11 +114,15 @@ test('automotive details survive the template round trip and distinguish omitted
     expect($job->only(JobTemplate::FIELDS))->toBe($template->only(JobTemplate::FIELDS));
     $this->get(route('employer.templates.create', ['listing' => $job->id]))->assertSee('A5, A6')->assertSee('Ford Senior Master');
     $this->get(route('employer.listings.show', $job))->assertSee('35 per week')->assertSee('No experience required')
+        ->assertSee('Trainee')->assertSee('6 months')->assertSee('Become a service advisor')
         ->assertSee('No weekends')->assertSee('$175 per year')->assertSee('Certification reimbursement')
         ->assertDontSee('Relocation assistance');
-    $this->put(route('employer.listings.update', $job), ['vehicle_brands' => '', 'sign_on_bonus' => '', 'paid_training' => '0'] + $input)
+    $this->put(route('employer.listings.update', $job), ['vehicle_brands' => '', 'sign_on_bonus' => '', 'paid_training' => '0', 'program_type' => '']
+        + Arr::except($input, ['program_months', 'advancement_path']))
         ->assertSessionHasNoErrors();
     expect($job->refresh()->vehicle_brands)->toBeNull()->and($job->sign_on_bonus)->toBeNull()
+        ->and($job->program_type)->toBeNull()->and($job->program_months)->toBeNull()
+        ->and($job->advancement_path)->toBeNull()->and($job->mentorship)->toBeTrue()
         ->and($job->paid_training)->toBeFalse()->and($template->refresh()->sign_on_bonus)->toBe(2500);
 });
 
@@ -130,6 +135,7 @@ test('job and template validation reject malformed automotive details without sa
         'required_specialties' => ['<b>'], 'preferred_specialties' => str_repeat('x', 81),
         'vehicle_brands' => range(1, 21), 'specialties' => '<script>bad</script>', 'experience_years' => -1,
         'guaranteed_hours' => 169, 'work_schedule' => 'bad', 'weekends' => 'bad', 'paid_training' => 'maybe',
+        'program_type' => 'registered', 'program_months' => 121, 'advancement_path' => '<script>', 'mentorship' => 'unsure',
         'tool_allowance' => 0, 'uniform_allowance' => '100.75', 'sign_on_bonus' => '1e9',
     ];
     $this->actingAs($this->owner)->post(route('employer.templates.store'), $this->fields + $invalid)

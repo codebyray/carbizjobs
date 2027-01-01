@@ -37,10 +37,11 @@ final class CandidateSearchController
         $active = JobListing::visible()->where('employer_id', $company->id);
         $jobs = (clone $active)->orderBy('title')->orderBy('id')->get(['id', 'title', 'city', 'state_code']);
         $job = isset($input['job']) ? $active->findOrFail($input['job']) : $active->find($jobs->first()?->id);
-        $profiles = $job ? $recommendations->forListing($viewer, $job) : new Collection;
+        $filters = array_intersect_key(SearchCandidates::filters($request), SearchCandidates::EARLY + SearchCandidates::MONTHS);
+        $profiles = $job ? $recommendations->forListing($viewer, $job, $filters) : new Collection;
         $contactOptions = ContactOptions::forProfiles($viewer, $profiles->modelKeys(), companyId: $company->id);
 
-        return view('employer.search.recommendations', compact('tools', 'company', 'jobs', 'job', 'profiles', 'contactOptions'));
+        return view('employer.search.recommendations', compact('tools', 'company', 'jobs', 'job', 'profiles', 'contactOptions', 'filters'));
     }
 
     public function index(Request $request, SearchCandidates $search): View

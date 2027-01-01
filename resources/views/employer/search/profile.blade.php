@@ -12,6 +12,18 @@
         <h3><a class="em-link" href="{{ $profile->url().'?origin='.urlencode($origin) }}">{{ $profile->display_name }} <flux:icon.arrow-up-right class="inline size-4"/></a></h3>
         <strong>{{ $profile->headline }}</strong>
         <p class="text-sm">{{ implode(' · ', array_filter([$profile->location(), \App\Models\CandidateProfile::AVAILABILITY[$profile->availability] ?? null, \App\Models\CandidateProfile::WORKPLACES[$profile->workplace] ?? null])) }}</p>
+        @if ($profile->career_stage)
+            <div class="mt-3"><x-early-career-summary :profile="$profile"/></div>
+            <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                @foreach (['graduation_month'=>'Graduation', 'available_from'=>'Available from'] as $field=>$label)
+                    @if ($profile->$field)<span>{{ $label }} · {{ \Carbon\CarbonImmutable::createFromFormat('!Y-m', $profile->$field)->format('M Y') }}</span>@endif
+                @endforeach
+                @if ($profile->schedule_preferences)
+                    <span>{{ implode(' · ', Arr::only(\App\Support\EarlyCareer::SCHEDULES, $profile->schedule_preferences)) }}</span>
+                @endif
+            </div>
+            @if ($profile->practical_skills)<p class="mt-2 text-sm"><strong>Practical skills</strong> · {{ Str::limit($profile->practical_skills, 140) }}</p>@endif
+        @endif
         @isset($profile->match_reasons)
             <div class="mt-3 rounded-lg bg-[var(--subtle)] p-3 text-sm">
                 <strong>Why this match</strong>

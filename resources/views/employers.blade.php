@@ -24,11 +24,12 @@
         <link rel="preload" href="{{ asset('images/automotive.webp') }}" as="image">
     </x-slot:head>
 
-    <main class="hiring employer-landing">
+    <main class="hiring account-landing">
         <section class="board-hero" style="--hero-image: url('{{ asset('images/automotive.webp') }}')">
             <div class="board-wrap">
+                <div class="overview-label"><flux:icon.briefcase class="size-5"/> Free employer account</div>
                 <h1>Hire for your dealership <span>or repair shop.</span></h1>
-                <p>Reach technicians, service advisors and sales professionals across the US. Collect resumes with Quick Apply or link to your application or job details page.</p>
+                <p>Post as many standard jobs as you need, free for {{ $days }} days each. Collect resumes with Quick Apply or link to your application or job details page.</p>
                 <div class="hiring-actions">
                     @if ($paused)
                         <p>{{ $registrationPaused ? 'Employer registration is temporarily paused.' : 'New job postings are temporarily paused.' }}</p>
@@ -40,7 +41,7 @@
                     <a class="board-button hiring-secondary" href="{{ route('pricing') }}">Compare plans</a>
                 </div>
                 <ul class="hiring-benefits">
-                    <li><flux:icon.check-circle class="size-4"/> Free for {{ $days }} days</li>
+                    <li><flux:icon.check-circle class="size-4"/> No subscription required</li>
                     <li><flux:icon.check-circle class="size-4"/> No credit card required</li>
                 </ul>
             </div>
@@ -68,11 +69,24 @@
 
         <x-board.hiring-tour :directory="PlatformSetting::option('candidate_directory')"/>
 
+        <section class="board-wrap hiring-section">
+            <h2>From your first job post to day one</h2>
+            <p>Free accounts include job posting, Quick Apply, applicant tracking, interview scheduling and hiring events.</p>
+            <ul class="overview-tools">
+                <li><flux:icon.document-duplicate/><h3>Post across locations</h3><p>Save a job template, reuse screening questions and post to multiple locations. Import openings by CSV or keep them current with an approved feed.</p></li>
+                <li><flux:icon.building-storefront/><h3>Build a career page</h3><p>Show candidates your shop, team and benefits. Embed live openings on your website and accept general applications between openings.</p><a class="hiring-help" href="{{ route('companies.index') }}">See companies hiring →</a></li>
+                <li><flux:icon.megaphone/><h3>Promote a hiring event</h3><p>Create flyers and QR codes for an open house. Manage RSVPs, interview slots, walk-ins and follow-ups from the event desk.</p><a class="hiring-help" href="{{ route('events.index') }}">Browse hiring events →</a></li>
+                <li><flux:icon.user-group/><h3>Build a talent pool</h3><p>Keep in touch with people who opt in to your talent community.@if (PlatformSetting::option('candidate_directory')) Find candidates by specialty and invite them to apply for a specific opening.@endif</p></li>
+                <li><flux:icon.scale/><h3>Compare finalists</h3><p>Compare up to four applicants for the same job. Review qualifications, screening answers and interview scorecards before making an offer.</p></li>
+                <li><flux:icon.clipboard-document-check/><h3>Get ready for day one</h3><p>Send an offer, share arrival instructions and assign onboarding tasks. Confirm the start with your new hire.</p></li>
+            </ul>
+        </section>
+
         <section class="hiring-team">
             <div class="board-wrap">
                 <div>
                     <h2><flux:icon.user-group class="size-6"/> Hire as a team</h2>
-                    <p>Invite a service manager to view your pipeline or let a recruiter move candidates and add team notes. Teammates can’t see your private messages or billing details.</p>
+                    <p>Invite a service manager to review your pipeline or let a recruiter add team notes. Compare plans for hiring team seats, monthly candidate contacts and advanced analytics that show which channels lead to hires.</p>
                 </div>
                 <div>
                     @if ($paidPlan)
@@ -176,7 +190,12 @@
             <div>
                 <details>
                     <summary>Do I need a credit card to post?</summary>
-                    <p>No. A standard listing is free for {{ $days }} days. You can hire without a subscription.</p>
+                    <p>No. A standard listing is free for {{ $days }} days. You can hire without a subscription.@if ($upgrades) Paid placements are optional.@endif</p>
+                </details>
+                <details>
+                    <summary>Can I post an apprenticeship for free?</summary>
+                    <p>Yes. Choose Apprenticeship or Trainee under Training program when posting a job. Include starting pay, program length and advancement opportunities. In Automotive details, enter zero years if no experience is required and select the training benefits you offer.</p>
+                    <a class="hiring-help" href="{{ route('apprenticeships.index') }}">Browse training jobs →</a>
                 </details>
                 <details>
                     <summary>When does my listing go live?</summary>
@@ -214,7 +233,7 @@
                     <a class="board-button" href="{{ route('info.contact') }}">Contact support</a>
                 @elseif ($postingUrl)
                     <div>
-                        <h2>Ready to hire?</h2>
+                        <h2>Ready to start hiring for free?</h2>
                         @guest
                             <p>Already have an employer account? <a href="{{ route('login') }}">Sign in</a></p>
                         @else

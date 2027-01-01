@@ -108,7 +108,7 @@ Use PHP 8.5 for PHP-FPM, Composer, queue workers and scheduled tasks. Install th
 
 ## Early access and invitations
 
-After running `php artisan migrate`, open **Admin → System → Platform settings**. Candidate and employer registration remain open by default. Configure the roles independently.
+After running `php artisan migrate`, open **Admin → System → Platform settings → Registration & access**. Candidate and employer registration remain open by default. Configure the roles independently.
 
 - Leave registration enabled and require an invitation to open that role’s waitlist at `/early-access` on the public site. Existing accounts can still sign in.
 - Disable registration to pause new accounts, invitations and waitlist submissions for a role. Existing links keep their original expiration time.
@@ -528,7 +528,7 @@ Run `php artisan migrate` to install the plan catalog, grant history and monthly
 - **Admin → Subscription plans** requires `subscriptions.manage`. Edit prices, limits and recruiting features. Plan changes apply immediately to companies on that plan. Hiding a paid plan prevents new grants and removes it from comparisons. Existing grants continue. Free stays available at zero cost.
 - **Company access** also requires `employers.view`. Grant an approved company complimentary access, replace a grant or return the company to Free. The optional last day is inclusive in UTC. Access is resolved on demand without a scheduler. Each change records an internal reason in the administrator audit log.
 - **Employer → Plan and usage** is available to the owner with `subscription.own.view` and `company.own.view`. Shared hiring team membership does not grant access to the owner's plan.
-- **Admin → Platform settings** controls enforcement. Leave it off during evaluation. Usage is recorded either way. Enabling limits checks recruiting tools, new contacts, invitations and invitation acceptance. It never removes existing members.
+- **Admin → System → Platform settings → Subscription plans** controls enforcement. Leave it off during evaluation. Usage is recorded either way. Enabling limits checks recruiting tools, new contacts, invitations and invitation acceptance. It never removes existing members.
 - Each successful candidate introduction counts once against that company. Existing requests in the current month initialize its first count. Changing plans preserves usage. Counters reset on the first day of each month at 00:00 UTC. Existing sender rate limits and candidate contact preferences always apply.
 - Seats exclude the owner. Pending, unexpired invitations reserve seats. If capacity falls while invitations are outstanding, acceptance checks the remaining capacity against accepted members.
 
@@ -1123,7 +1123,35 @@ Open [Training & education](/training) from the public footer or candidate sideb
 
 - Maintain the provider catalog in `config/training.php`. Use a unique HTTPS program URL, one or more types from `TrainingDirectory::TYPES`, and job category slugs. Check the provider page before adding a campus as `[city, state code, ZIP string]`. For a locator or multi-site course, use a short `format` label instead. Rebuild cached configuration after editing.
 - City or ZIP searches default to 25 miles using the job board’s ZIP coordinates. Choose Exact for a specific city or ZIP. A state search includes remote jobs eligible in that state. Search nationwide to include online courses and provider locators. The directory is a starting list. Providers manage costs, enrollment and availability.
-- Training jobs come from live direct listings. Employer-sponsored matches either the paid training or certification reimbursement field. Apprenticeships match “apprentice” in the job title. This does not indicate a registered apprenticeship. A job that meets both criteria appears once. Sample listings follow the existing development environment rules.
+- Training jobs come from live direct listings. Employer-sponsored matches either paid training or certification reimbursement. Apprenticeships and trainee roles use the employer’s program selection. A job that meets multiple criteria appears once. Sample listings follow the existing development environment rules.
+
+### Apprenticeships and training opportunities
+
+Run `php artisan migrate` to add optional program details to listings and reusable templates. Existing jobs keep their original details. Employers can edit them to select **Apprenticeship** or **Trainee**. A title alone never assigns program status. Program labels describe the employer’s offering and do not certify registration.
+
+- Use the regular free posting workflow, including review, Quick Apply or external applications. Enter the starting range under Pay and any scheduled increases in pay notes. Templates carry the pay basis, while dollar amounts belong to individual postings.
+- CSV imports and employer XML/JSON feeds accept `program_type` (`apprenticeship` or `trainee`), optional `program_months` (1–120), `advancement_path` (up to 255 characters) and `mentorship` (yes/no). A duration or advancement path requires a program. Mentorship is available on any job.
+- Browse [apprenticeships and training jobs](/apprenticeships) by program, keyword and location. Combine paid training, mentorship, annual tool allowance and certification reimbursement filters. Only an explicit zero for `experience_years` matches **No experience required**. The regular board and saved alerts support the same filters, for example [beginner apprenticeships with mentorship](/jobs?program=apprenticeship&experience=0&benefits=mentorship).
+
+### Trade school partnerships
+
+* **School representatives** use an employer account. Add the school under Companies, choose Trade school as the business type and wait for organization approval. Open Companies & teams → School partnerships, choose the organization and submit the campus profile, website and private evidence of authority.
+* **Administrators** open Job board → Trade schools. Check the official website and verify the representative through an independent school contact. Staff with company review access can verify, decline with feedback, suspend or reinstate a school. Decisions appear in the audit log. Verification covers identity and authority only. It makes no claim about accreditation, registration or training outcomes.
+* **Students** can search `/trade-schools` by school, city, program or credential and filter by state. The directory lists verified schools separately from the curated resources at `/training`. A profile change requires another review. A suspended school or inactive organization disappears from the directory and sitemap.
+* **Employers** open a school profile and choose Request partnership. The school can accept or decline, the sender can withdraw, and either party can end an accepted partnership. Only the two organizations’ owners see the request. This grants no access to student records or private applications.
+* **Verified schools** publish programs and select live public jobs and upcoming recruiting events from their organization and accepted partners. Posting, moderation, applications, event registration and waitlists use the existing workflows. Ending a partnership removes its placements from the school page without changing the originals. Verification and partnership notices use existing company notification preferences.
+
+* **School and program alerts** cover jobs featured by a verified school. Leave a job school-wide or assign it to one program on the school board. Candidates can subscribe from the public school page or their job alert form. Newly featured openings can trigger an alert even if published earlier. Featuring the same publication again does not repeat a delivery on the same channel. See [early career matching and recommendations](docs/candidate-profiles.md#early-career-matching-and-recommendations).
+
+### Workforce development analytics
+
+Open **Analytics → Workforce** on the admin or employer portal. Compare 7, 30 or 90 days in UTC with the previous period. Administrators need reporting access. Approved company owners with listing access, application access and advanced analytics can filter by company and position.
+
+- Opportunity types use the current listing fields. A paid apprenticeship with an explicit zero years of experience contributes to all three rows and only once to the summary. Titles and graduation dates never determine eligibility. Changes to a listing can change its historical classification.
+- Views count once per browser session, listing and UTC day. Saves and outbound clicks count when recorded. Quick Apply counts eligible submissions by submission date and excludes withdrawals. External clicks cannot establish an application or hire.
+- Recorded hires include accepted offers marked hired during the period, including direct recruiting. Confirmed starts use the scheduled start date and require both parties to confirm. An earlier application can produce a hire or start this period. These counts are independent.
+- School referrals require a verified school featuring an eligible public listing at visit time. School totals include all such jobs. The training directory and apprenticeship page share a separate channel. A tagged visit shows a referral and establishes no enrollment. Quick Apply uses the last eligible visit to the same publication in the session within seven days, subject to existing alert and campaign attribution. Hires and starts inherit the recorded application origin while retained. The existing 180-day pruning schedule applies. Earlier untagged visits remain unattributed.
+- Only admins see the top ten currently verified referring schools and platform-wide progress totals. Training counts use completion dates and reported hours. Goals use creation and completion dates separately. Credentials use self-reported issue dates and document approvals use decision dates. These figures never join private learning records to companies, applications or schools.
 
 ### Skills gap analysis
 

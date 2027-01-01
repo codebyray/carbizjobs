@@ -7,6 +7,7 @@ use App\Models\State;
 use App\Models\User;
 use App\Rules\PublicWebLink;
 use App\Services\CandidatePhoto;
+use App\Support\EarlyCareer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,6 +56,7 @@ final class CandidateProfileController
             'availability' => ['nullable', Rule::in(array_keys(CandidateProfile::AVAILABILITY))],
             'workplace' => ['nullable', Rule::in(array_keys(CandidateProfile::WORKPLACES))],
             'website' => ['nullable', 'string', 'max:500', new PublicWebLink],
+            ...EarlyCareer::rules(),
             'experience' => 'nullable|array|max:12',
             'experience.*' => 'array:title,company,period,description,visible,show_company',
             'experience.*.title' => 'required|string|max:100',
@@ -86,6 +88,7 @@ final class CandidateProfileController
                 foreach (['display_name', 'headline', 'intro', 'city', 'state_code', 'workplace', 'availability', 'website', ...array_keys(CandidateProfile::SECTIONS)] as $field) {
                     $model->$field = $data[$field] ?? null;
                 }
+                EarlyCareer::apply($model, $data);
                 $model->experience = array_values($data['experience'] ?? []);
                 if ($new || $request->boolean('remove_photo')) {
                     if ($old = $model->photo) {

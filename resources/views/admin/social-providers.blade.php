@@ -95,7 +95,7 @@
     <section class="em-card em-fields mt-5">
         <h2>How these policies work</h2>
         <div class="grid gap-5 md:grid-cols-3">
-            <div><strong>Enabled</strong><p>Members can sign in and connect accounts. New members can register under your <a class="em-link" href="{{ route('admin.platform.edit') }}">registration rules</a>.</p></div>
+            <div><strong>Enabled</strong><p>Members can sign in and connect accounts. New members can register under your <a class="em-link" href="{{ route('admin.platform.edit') }}#registration">registration rules</a>.</p></div>
             <div><strong>Sign-in only</strong><p>Existing connections keep working. New registrations and connections stop.</p></div>
             <div><strong>Paused</strong><p>Stops all new sign-ins, registrations and links through this provider. Existing connections, sessions and interview calendars stay intact.</p></div>
         </div>

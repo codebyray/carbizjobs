@@ -31,8 +31,9 @@ test('public pages share the board navigation and highlight the current section'
         route('companies.index') => 'Companies',
         route('events.index') => 'Events',
         $job->employer->publicUrl() => 'Companies',
-        route('employers') => 'For employers',
-        route('pricing') => 'For employers',
+        route('for-candidates') => 'For Candidates',
+        route('employers') => 'For Employers',
+        route('pricing') => 'For Employers',
     ] as $url => $section) {
         Livewire::flushState();
         $response = $this->get($url)->assertOk();
@@ -41,10 +42,16 @@ test('public pages share the board navigation and highlight the current section'
             ->and($page->querySelectorAll('.board-header')->length)->toBe(1);
         $header = $page->querySelector('.board-header');
         expect($header->querySelectorAll('nav[aria-label="Main"] [aria-current]')->length)->toBe(1)
-            ->and($header->querySelector('[aria-current]')->textContent)->toBe($section)
+            ->and(trim($header->querySelector('[aria-current]')->textContent))->toBe($section)
             ->and($header->querySelector('[aria-label="Toggle navigation"]'))->not->toBeNull()
             ->and($header->querySelector('.board-button')->getAttribute('href'))->toBe(route('employers'));
-        foreach (['companies.index', 'employers', 'login', 'register'] as $route) {
+        $role = match ($section) {
+            'For Employers' => ['role' => 'employer'],
+            'For Candidates' => ['role' => 'candidate'],
+            default => [],
+        };
+        expect($header->querySelector('a[href="'.route('register', $role).'"]'))->not->toBeNull();
+        foreach (['companies.index', 'employers', 'login'] as $route) {
             expect($header->querySelector('a[href="'.route($route).'"]'))->not->toBeNull();
         }
         expect($header->querySelector('.department-menu a[href="'.route('jobs.department', 'sales').'"]'))->not->toBeNull();

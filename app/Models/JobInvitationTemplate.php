@@ -9,6 +9,8 @@ final class JobInvitationTemplate extends Model
 {
     public const DEFAULT_MESSAGE = 'Hi {first_name}, your experience caught my attention. Would you be interested in applying for {job} at {company}?';
 
+    public const EARLY_CAREER_MESSAGE = 'Hi {first_name}, I’d like to invite you to apply for {job} at {company}. We’d love to hear about your training, hands-on projects and what you’d like to learn next.';
+
     protected $hidden = ['message'];
 
     protected function casts(): array

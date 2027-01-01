@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CandidateProfile;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\User;
@@ -27,6 +28,8 @@ final class JobRecommendations
 
     private array $searches = [];
 
+    private ?CandidateProfile $early = null;
+
     public readonly JobLocation $area;
 
     public readonly bool $personalized;
@@ -35,6 +38,10 @@ final class JobRecommendations
     {
         $this->preferences = $user->recommendation_preferences ?? [];
         $this->automotive = AutomotiveMatch::forCandidate($user);
+        if ($user->can('profile.own.view')) {
+            $this->early = CandidateProfile::where('user_id', $user->id)->whereNotNull('career_stage')
+                ->first(['opportunity_types', 'schedule_preferences']);
+        }
         $this->area = new JobLocation($this->preferences['location'] ?? '', (string) ($this->preferences['radius'] ?? JobLocation::DEFAULT_MILES));
 
         if ($user->can('jobs.saved.view')) {
@@ -56,7 +63,12 @@ final class JobRecommendations
             $this->addSearches('Matches a recent search', $user->recommendation_searches ?? []);
         }
 
-        $this->personalized = $this->hasFilters() || $this->automotive || $this->follows || $this->categories || $this->zips || $this->searches;
+        $this->personalized = $this->early || $this->hasFilters() || $this->automotive || $this->follows || $this->categories || $this->zips || $this->searches;
+    }
+
+    public function earlyCareer(): bool
+    {
+        return $this->early !== null;
     }
 
     private function hasFilters(): bool
@@ -109,7 +121,7 @@ final class JobRecommendations
         $jobs->select([
             "$table.id", 'title', 'city', 'state_code', 'workplace', 'eligible_states',
             'employment_type_id', 'published_at', 'pay_min_cents', 'pay_max_cents', 'pay_basis', 'pay_notes',
-            ...($direct ? ['employer_id', 'is_confidential', ...($this->automotive ? AutomotiveDetails::FIELDS : [])] : ['company_name', 'job_source_id']),
+            ...($direct ? ['employer_id', 'is_confidential', ...($this->automotive ? AutomotiveDetails::FIELDS : ['program_type', 'experience_years'])] : ['company_name', 'job_source_id']),
         ]);
         foreach (['saved_jobs', 'job_applications', 'dismissed_jobs'] as $excluded) {
             $jobs->whereNotIn("$table.id", DB::table($excluded)->select($key)
@@ -132,6 +144,9 @@ final class JobRecommendations
             $jobs->selectRaw("CASE WHEN $condition THEN $weight ELSE 0 END AS $column", $bindings);
         };
 
+        if ($direct && $this->early) {
+            (new EarlyCareerMatch)->forCandidate($this->early, $signal);
+        }
         if ($direct && $this->follows) {
             $follows = $this->user->employerFollows()->select('employer_id')->toBase();
             $signal('Employer you follow', 8, 'is_confidential = ? AND employer_id IN ('.$follows->toSql().')',

@@ -71,6 +71,8 @@ class DemoJobs extends Command
         ],
         'detailing' => [
             'experience_years' => 0, 'guaranteed_hours' => 20, 'work_schedule' => 'evening',
+            'program_type' => 'trainee', 'program_months' => 3, 'mentorship' => true,
+            'advancement_path' => 'Train alongside a senior detailer, then take on your own vehicles.',
             'weekends' => 'occasional', 'uniform_allowance' => 150, 'paid_training' => true,
         ],
         'customer-relations' => [

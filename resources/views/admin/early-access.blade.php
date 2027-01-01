@@ -9,7 +9,7 @@
             <p>Review requests and invite people to join Car Business Jobs.</p>
         </div>
         @can('settings.manage')
-            <a class="em-btn" href="{{ route('admin.platform.edit') }}"><flux:icon.adjustments-horizontal class="size-4"/> Platform settings</a>
+            <a class="em-btn" href="{{ route('admin.platform.edit') }}#registration"><flux:icon.adjustments-horizontal class="size-4"/> Platform settings</a>
         @endcan
     </div>
     <div class="portal-metrics">

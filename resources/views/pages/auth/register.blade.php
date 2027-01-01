@@ -2,7 +2,7 @@
     <div class="flex flex-col gap-4">
         <x-auth-header
             :title="$signup ? __('Finish signing up') : ($open ? __('Create your account') : __('Registration'))"
-            :description="$invitation ? 'Your '.$invitation->role.' invitation is ready.' : ($open ? 'Enter your details to get started.' : ($waiting ? 'Signups are by invitation. Join a waitlist below.' : 'Please check back later.'))"
+            :description="$invitation ? 'Your '.$invitation->role.' invitation is ready.' : ($open ? 'Registration is free. No credit card required.' : ($waiting ? 'Signups are by invitation. Join a waitlist below.' : 'Please check back later.'))"
         />
 
         <x-auth-session-status class="text-center" :status="session('status')" />
@@ -44,7 +44,7 @@
             <fieldset>
                 <legend class="sr-only">{{ __('Account type') }}</legend>
                 <div @class(['grid gap-3', 'grid-cols-2' => count($open) > 1])>
-                    @foreach (['candidate' => __('Find a job'), 'employer' => __('Hire for my team')] as $role => $goal)
+                    @foreach (['candidate' => __('Save jobs, get alerts and apply for free.'), 'employer' => __('Post jobs for free and manage applicants.')] as $role => $goal)
                         @continue(! in_array($role, $open, true))
                         <label class="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-300 p-3 transition hover:border-blue-400 has-checked:border-[#0676d7] has-checked:bg-sky-50 has-checked:ring-1 has-checked:ring-[#0676d7] sm:gap-3 sm:p-4">
                             <input type="radio" name="role" value="{{ $role }}"

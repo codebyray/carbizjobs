@@ -17,11 +17,11 @@ final class CandidateRecommendations
 {
     public const LIMIT = 24;
 
-    public function __construct(private SearchCandidates $search) {}
+    public function __construct(private SearchCandidates $search, private EarlyCareerMatch $earlyCareer) {}
 
-    public function forListing(User $owner, JobListing $job): Collection
+    public function forListing(User $owner, JobListing $job, array $filters = []): Collection
     {
-        $profiles = $this->search->results($owner, ['contactable' => true])
+        $profiles = $this->search->results($owner, ['contactable' => true] + $filters)
             ->addSelect('experience')->reorder()
             ->whereDoesntHave('jobInvitations', fn ($invitations) => $invitations->where('job_listing_id', $job->id))
             ->whereNotIn('user_id', ApplicationSubmission::where('job_listing_id', $job->id)->whereNotNull('user_id')->select('user_id'))
@@ -52,7 +52,7 @@ final class CandidateRecommendations
 
     private function rank(JobListing $job, CandidateProfile $profile): array
     {
-        $signals = [];
+        $signals = $this->earlyCareer->forEmployer($job, $profile);
         $title = $this->terms($job->title);
         $experience = collect($profile->experience)->where('visible', true)->pluck('title')->implode(' ');
         foreach ([
@@ -60,6 +60,8 @@ final class CandidateRecommendations
             'Desired role' => [$profile->target_roles, 16],
             'Headline' => [$profile->headline, 12],
             'Skills' => [$profile->skills.' '.$profile->specialties, 10],
+            'Training program' => [$profile->training_program, 10],
+            'Practical skills' => [$profile->practical_skills, 10],
         ] as $label => [$text, $weight]) {
             $common = array_intersect($title, $this->terms($text));
             if ($common) {
@@ -86,6 +88,9 @@ final class CandidateRecommendations
         // Logistics alone cannot qualify someone. Hidden history and personal search preferences never count.
         if (! $signals) {
             return [0, []];
+        }
+        if ($profile->career_stage && $this->earlyCareer->scheduleMatches($job, $profile)) {
+            $signals['Preferred schedule'] = 4;
         }
         if ($job->workplace !== Workplace::Remote && $job->state_code === $profile->state_code) {
             if ($job->city && Str::lower($job->city) === Str::lower((string) $profile->city)) {

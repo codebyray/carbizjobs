@@ -22,7 +22,7 @@
         <p class="demo-note">A verified candidate account is required to apply here.</p>
     @endif
 @else
-    <a class="board-button" href="{{ $preview ? $job->apply_url : route('jobs.out', [$kind, $job->id, 'via' => ($kind === 'direct' && $via !== 'direct') || $via === 'comparison' ? $via : null]) }}" rel="nofollow noopener noreferrer{{ $kind === 'partner' && $job->source->isAffiliate() ? ' sponsored' : '' }}" target="_blank">
+    <a class="board-button" href="{{ $preview ? $job->apply_url : route('jobs.out', [$kind, $job->id, 'via' => ($kind === 'direct' && $via !== 'direct') || $via === 'comparison' ? $via : null, 'school' => $via === 'school' ? request()->query('school') : null]) }}" rel="nofollow noopener noreferrer{{ $kind === 'partner' && $job->source->isAffiliate() ? ' sponsored' : '' }}" target="_blank">
         {{ $job->link_type === \App\Enums\LinkType::Details ? 'View job details' : 'Apply now' }}
         <flux:icon.arrow-up-right class="size-4"/>
     </a>

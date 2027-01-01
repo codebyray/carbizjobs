@@ -60,7 +60,7 @@
                 <section class="regional-card regional-hiring">
                     <h2>Hiring in your area?</h2>
                     <p>Reach local automotive professionals with a free job listing.</p>
-                    <a href="{{ route('employers') }}" class="board-button mt-4">For employers <flux:icon.arrow-right class="size-4"/></a>
+                    <a href="{{ route('employers') }}" class="board-button mt-4">For Employers <flux:icon.arrow-right class="size-4"/></a>
                 </section>
             </aside>
         </div>

@@ -6,7 +6,7 @@ use App\Models\User;
 
 beforeEach(function () {
     JobListing::factory()->remote()->published()->create([
-        'title' => 'Entry technician', 'experience_years' => 0, 'pay_basis' => 'flat_rate',
+        'title' => 'Entry technician', 'program_type' => 'apprenticeship', 'experience_years' => 0, 'pay_basis' => 'flat_rate',
         'work_schedule' => 'day', 'weekends' => 'none', 'paid_training' => true,
     ]);
     JobListing::factory()->remote()->published()->create(['title' => 'Other opening']);
@@ -32,6 +32,7 @@ test('advanced selections survive the journey from the home board to a saved ale
         ->click('.advanced-trigger')
         ->assertVisible('#advanced-filters')
         ->select('experience', '0')
+        ->check('input[value="apprenticeship"]')
         ->check('input[value="flat_rate"]')
         ->check('input[value="paid_training"]')
         ->click('#advanced-filters button[type=submit]')
@@ -44,6 +45,7 @@ test('advanced selections survive the journey from the home board to a saved ale
         ->assertSeeIn('.search-summary', 'Flat rate')
         ->click('Get alerts for this search')
         ->assertSelected('experience', '0')
+        ->assertChecked('input[value="apprenticeship"]')
         ->assertChecked('input[value="paid_training"]')
         ->assertSee('1 job matches now')
         ->check('input[value="relocation_assistance"]')
@@ -54,7 +56,7 @@ test('advanced selections survive the journey from the home board to a saved ale
         ->assertSee('View matches')
         ->assertNoJavaScriptErrors();
 
-    expect(JobAlert::sole()->filters)->toEqual(['experience' => '0', 'compensation' => 'flat_rate', 'benefits' => 'paid_training']);
+    expect(JobAlert::sole()->filters)->toEqual(['experience' => '0', 'compensation' => 'flat_rate', 'benefits' => 'paid_training', 'program' => 'apprenticeship']);
 });
 
 test('mobile users can cancel, apply, remove and reset the advanced filters independently', function () {

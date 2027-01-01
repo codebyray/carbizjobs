@@ -17,7 +17,7 @@ test('employer information is discoverable on the public host and links to emplo
     $this->get('https://app.carbizjobs.test/employers')->assertNotFound();
     $this->get('https://admin.carbizjobs.test/employers')->assertNotFound();
     foreach (['home', 'jobs.index', 'companies.index'] as $page) {
-        $this->get(route($page))->assertOk()->assertSee('href="'.$this->url.'"', false)->assertSee('For employers')
+        $this->get(route($page))->assertOk()->assertSee('href="'.$this->url.'"', false)->assertSee('For Employers')
             ->assertDontSee('hiring.showModal');
     }
 

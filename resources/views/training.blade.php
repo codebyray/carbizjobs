@@ -54,20 +54,18 @@
                 </p>
             @endif
 
+            <a class="regional-row mb-3 w-fit" href="{{ route('schools.index', array_filter(['q' => $q])) }}">
+                <flux:icon.academic-cap class="size-5 shrink-0"/> Verified trade schools <flux:icon.arrow-right class="size-4 shrink-0"/>
+            </a>
+            <a class="regional-row mb-6 w-fit" href="{{ route('apprenticeships.index', Arr::only($filters, ['location', 'radius']) + ['program' => isset(\App\Support\AutomotiveDetails::PROGRAMS[$type]) ? $type : null]) }}">
+                Find apprenticeships and filter training jobs by experience and benefits <flux:icon.arrow-right class="size-4"/>
+            </a>
             @if ($jobs?->isNotEmpty())
                 <section id="training-jobs" aria-labelledby="jobs-heading">
                     <h2 id="jobs-heading">Jobs with training <span>{{ number_format($jobs->total()) }}</span></h2>
                     <div class="company-grid">
                         @foreach ($jobs as $job)
-                            <a class="regional-card training-job" href="{{ $job->publicUrl() }}">
-                                <h3>{{ $job->title }} <flux:icon.arrow-right class="size-4 shrink-0"/></h3>
-                                <p>{{ $job->publicCompanyName() }} · {{ $job->workplace === \App\Enums\Workplace::Remote ? 'Remote · '.implode(', ', $job->eligible_states ?: ['US']) : $job->city.', '.$job->state_code }}</p>
-                                <div class="regional-tags">
-                                    @if (Str::contains(strtolower($job->title), 'apprentice'))<span>Apprenticeship</span>@endif
-                                    @if ($job->paid_training)<span class="regional-pay">Paid training</span>@endif
-                                    @if ($job->certification_reimbursement)<span class="regional-pay">Certification reimbursement</span>@endif
-                                </div>
-                            </a>
+                            <x-board.training-job :job="$job"/>
                         @endforeach
                     </div>
                     {{ $jobs->links('pagination::tailwind') }}
@@ -86,6 +84,7 @@
                                     'school' => ['Trade school', 'academic-cap'],
                                     'certification' => ['Course or certification', 'book-open'],
                                     'apprenticeship' => ['Apprenticeship', 'wrench-screwdriver'],
+                                    'trainee' => ['Trainee', 'briefcase'],
                                     'sponsored' => ['Employer-sponsored', 'briefcase'],
                                 };
                             @endphp

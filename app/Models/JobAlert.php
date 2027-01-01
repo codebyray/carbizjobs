@@ -69,14 +69,18 @@ class JobAlert extends Model
     #[Scope]
     protected function dueBy(Builder $query, CarbonInterface $cutoff): void
     {
-        // Two indexed lookups keep a quiet board from queueing every instant search every minute.
+        // Indexed lookups keep a quiet board from queueing every instant search every minute.
         $published = DB::table('job_listings')->where('published_at', '<', $cutoff)->max('published_at');
         $imported = DB::table('external_jobs')->where('created_at', '<', $cutoff)->max('created_at');
+        $featured = DB::table('school_job_listings')->where('featured_at', '<', $cutoff)->max('featured_at');
         $latest = max($published, $imported);
         $query->where('is_enabled', true)->whereRelation('user', 'status', UserStatus::Active)
             ->where('next_check_at', '<=', $cutoff)
-            ->where(function ($due) use ($published, $latest) {
+            ->where(function ($due) use ($published, $latest, $featured) {
                 $due->where('frequency', '!=', 'instant')->orWhereNull('last_checked_at');
+                if ($featured) {
+                    $due->orWhere(fn ($campus) => $campus->whereNotNull('filters->campus')->where('last_checked_at', '<=', $featured));
+                }
                 if ($latest) {
                     $due->orWhere(fn ($search) => $search->whereNull('employer_id')->where('last_checked_at', '<=', $latest));
                 }

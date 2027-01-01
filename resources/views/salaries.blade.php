@@ -134,7 +134,7 @@
                 <section class="regional-card regional-hiring">
                     <h2>Hiring for your shop?</h2>
                     <p>Enter a pay range in your listing to compare it with other employers before you publish.</p>
-                    <a class="board-button mt-4" href="{{ route('employers') }}">For employers <flux:icon.arrow-right class="size-4"/></a>
+                    <a class="board-button mt-4" href="{{ route('employers') }}">For Employers <flux:icon.arrow-right class="size-4"/></a>
                 </section>
             </aside>
         </div>

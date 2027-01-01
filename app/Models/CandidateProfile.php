@@ -26,11 +26,15 @@ final class CandidateProfile extends Model
 
     protected $attributes = ['visibility' => 'private', 'discoverable' => false, 'indexable' => false, 'revision' => 1];
 
-    protected $hidden = ['experience', 'photo', 'user_id'];
+    protected $hidden = ['experience', 'photo', 'user_id', 'school_name'];
 
     protected function casts(): array
     {
-        return ['experience' => 'encrypted:array', 'discoverable' => 'boolean', 'accepts_contact' => 'boolean', 'indexable' => 'boolean', 'revision' => 'integer'];
+        return [
+            'experience' => 'encrypted:array', 'school_name' => 'encrypted', 'show_school' => 'boolean',
+            'opportunity_types' => 'array', 'schedule_preferences' => 'array',
+            'discoverable' => 'boolean', 'accepts_contact' => 'boolean', 'indexable' => 'boolean', 'revision' => 'integer',
+        ];
     }
 
     public function user(): BelongsTo
@@ -111,7 +115,7 @@ final class CandidateProfile extends Model
         foreach (preg_split('/\s+/u', $search, 8, PREG_SPLIT_NO_EMPTY) as $term) {
             $query->where(function ($q) use ($term, $employer) {
                 $q->matchingCredential($term, $employer);
-                foreach (['display_name', 'headline', 'city', 'state_code', 'skills', 'specialties', 'target_roles', 'handle'] as $column) {
+                foreach (['display_name', 'headline', 'city', 'state_code', 'skills', 'practical_skills', 'training_program', 'specialties', 'target_roles', 'handle'] as $column) {
                     $value = $column === 'handle' ? ltrim($term, '@') : $term;
                     if ($value !== '') {
                         $q->orWhereRaw("$column LIKE ? ESCAPE '!'", ['%'.strtr($value, ['!' => '!!', '%' => '!%', '_' => '!_']).'%']);

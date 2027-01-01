@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CandidateProfile;
 use App\Models\PlatformSetting;
 use App\Models\State;
+use App\Support\EarlyCareer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -36,7 +37,7 @@ final class CandidateDirectoryController
             ->when($workplace !== '', fn ($q) => $q->where('workplace', $workplace));
 
         return view('candidate.profile.directory', [
-            'profiles' => $profiles->matching($search, $approved)->select('id', 'user_id', 'handle', 'display_name', 'headline', 'city', 'state_code', 'skills', 'photo', 'visibility', 'availability', 'workplace')
+            'profiles' => $profiles->matching($search, $approved)->select('id', 'user_id', 'handle', 'display_name', 'headline', 'city', 'state_code', 'skills', 'photo', 'visibility', 'availability', 'workplace', ...EarlyCareer::SUMMARY)
                 ->withBookmark($request->user())->orderBy('display_name')->orderBy('id')->paginate(12)->withQueryString(),
             'states' => State::orderBy('name')->pluck('name', 'code'),
             'approved' => $approved,

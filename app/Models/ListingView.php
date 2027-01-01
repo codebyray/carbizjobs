@@ -23,6 +23,7 @@ class ListingView extends Model
             $job->views()->firstOrCreate(['visitor_id' => ListingEvents::visitor()]);
         }
         $source ??= ListingEvents::source($request, $job);
+        $school = $source === 'school' ? $request->attributes->get('verified_school.'.$job->id) : null;
         if ($source === 'campaign' && $job instanceof JobListing) {
             JobCampaignAttribution::remember($request, $job);
         }
@@ -34,7 +35,7 @@ class ListingView extends Model
                 $request->session()->forget('campaign_visits.'.$job->id);
                 $visits = $request->session()->get('job_origins', []);
                 unset($visits[$job->id]);
-                $visits[$job->id] = ['source' => $source, 'published' => $job->published_at->timestamp, 'at' => now()->timestamp];
+                $visits[$job->id] = ['source' => $source, 'school' => $school, 'published' => $job->published_at->timestamp, 'at' => now()->timestamp];
                 $request->session()->put('job_origins', array_slice($visits, -30, null, true));
             }
         }

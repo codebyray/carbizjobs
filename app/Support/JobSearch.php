@@ -31,7 +31,14 @@ final class JobSearch
 
     public static function criteria(array $input): array
     {
-        $facets = new JobFacets([]);
+        $campus = $input['campus'] ?? '';
+        if (! is_string($campus)) {
+            throw ValidationException::withMessages(['campus' => 'Choose a school or program.']);
+        }
+        $facets = new JobFacets(compact('campus'));
+        if ($campus !== '' && ! $facets->campus) {
+            throw ValidationException::withMessages(['campus' => 'This school or program is no longer available.']);
+        }
         $basic = Validator::make($input, [
             'q' => ['nullable', 'string', 'max:100'],
             'location' => ['nullable', 'string', 'max:100'],
@@ -64,6 +71,9 @@ final class JobSearch
     public static function describe(array $filters, JobFacets $facets): string
     {
         $labels = [];
+        if (isset($filters['campus']) && ! isset($facets->options['campus'][$filters['campus']])) {
+            $facets = $facets->forSearch($filters);
+        }
         if (isset($filters['q'])) {
             $labels[] = $filters['q'];
         }
@@ -104,6 +114,14 @@ final class JobSearch
                     // Search the public details too, even when a credential or brand only appears in a list.
                     foreach (AutomotiveDetails::JOB_LISTS as $column) {
                         $query->orWhereRaw("lower($column) LIKE lower(?) ESCAPE '!'", [$like]);
+                    }
+                    $program = match (strtolower($term)) {
+                        'apprentice', 'apprentices', 'apprenticeship', 'apprenticeships' => 'apprenticeship',
+                        'trainee', 'trainees' => 'trainee',
+                        default => null,
+                    };
+                    if ($program) {
+                        $query->orWhere('program_type', $program);
                     }
                     if (strtolower($term) === 'ase') {
                         $query->orWhereJsonLength('ase_certifications', '>', 0)

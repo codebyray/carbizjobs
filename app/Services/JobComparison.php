@@ -16,6 +16,7 @@ final class JobComparison
     public const SECTIONS = [
         'Pay and benefits' => ['Compensation', 'Pay notes', 'Guaranteed hours', 'Sign-on bonus', 'Tool allowance',
             'Uniform allowance', 'Paid training', 'Certification reimbursement', 'Relocation assistance', 'Benefits'],
+        'Training and growth' => ['Training program', 'Program length', 'Mentorship', 'Advancement'],
         'Location and schedule' => ['Location', 'Distance', 'Workplace', 'Employment', 'Schedule', 'Weekends'],
         'Qualifications' => ['Experience', 'Required ASE certifications', 'Required manufacturer certifications',
             'Required skills', 'Required specialties', 'Required equipment experience',

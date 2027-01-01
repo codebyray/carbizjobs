@@ -87,6 +87,7 @@ final class AuditLog
             'help-category-created' => 'Help category created', 'help-category-updated' => 'Help category updated',
         ],
         'Companies' => [
+            'school-verified' => 'Trade school verified', 'school-declined' => 'School verification declined', 'school-suspended' => 'School verification suspended',
             'company-approve' => 'Company approved', 'company-reject' => 'Company changes requested',
             'company-suspend' => 'Company suspended', 'company-reinstate' => 'Company reinstated',
         ],
@@ -233,6 +234,7 @@ final class AuditLog
             $event->subject instanceof EmployerProspect => route('admin.prospects.show', $event->subject_id),
             $event->subject instanceof MarketingCampaign => route('admin.analytics.campaigns', ['campaign' => $event->subject_id]),
             $event->subject instanceof SubscriptionPlan => route('admin.plans.edit', $event->subject_id),
+            str_starts_with($event->action, 'school-') => route('admin.schools.index', ['company' => $event->subject_id]),
             str_starts_with($event->action, 'founding-') && $event->subject instanceof Employer => route('admin.founding.index', ['company' => $event->subject_id]),
             in_array($event->action, ['plan-granted', 'plan-revoked'], true) && $event->subject instanceof Employer => route('admin.plans.company', $event->subject_id),
             $event->action === 'social-provider' => route('admin.platform.social'),

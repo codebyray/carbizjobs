@@ -124,3 +124,15 @@ Keep hiring decisions human-controlled. No automatic rejection. Respect existing
 | 40.3 | Complete | [Event promotion and reminders](../README.md#event-promotion-and-reminders), shareable graphics, QR codes and invitations |
 | 40.4 | Complete | [Event check-in and follow-up](../README.md#event-check-in-and-follow-up), walk-ins, interviews and recruiting pipeline integration |
 | 40.5 | Complete | [Hiring event analytics](../README.md#hiring-event-analytics), attendance and recruiting outcomes |
+
+## Phase 41 · Apprenticeships and early career recruitment
+
+Keep basic postings free, with optional paid promotion. Use structured listing information to identify training opportunities. An apprenticeship title alone does not establish registered program status.
+
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 41.1 | Complete | [Apprenticeships and training opportunities](../README.md#apprenticeships-and-training-opportunities) with trainee listings, paid training, starting compensation, program length, advancement, mentorship, tool allowances, certification reimbursement, no-experience filters and a public landing page |
+| 41.2 | Complete | [Student and entry-level profiles](candidate-profiles.md#students-and-early-careers) with school, program, expected graduation, certifications in progress, practical skills, internship and apprenticeship preferences and availability |
+| 41.3 | Complete | [Trade school partnerships](../README.md#trade-school-partnerships) with verified school profiles, searchable automotive programs, employer requests, school-managed opportunities and campus recruiting events |
+| 41.4 | Complete | [Early career matching and recommendations](candidate-profiles.md#early-career-matching-and-recommendations) with apprenticeship suggestions, graduation and availability filters, invitations to apply and school or program job alerts |
+| 41.5 | Complete | [Workforce development analytics](../README.md#workforce-development-analytics) covering apprenticeship applications and placements, school referrals, training engagement, entry-level hiring and career and certification progress |

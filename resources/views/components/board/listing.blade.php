@@ -42,7 +42,7 @@
                 </div>
                 @if ($pay)
                     <div>
-                        <dt><flux:icon.banknotes class="size-4"/> Pay</dt>
+                        <dt><flux:icon.banknotes class="size-4"/> {{ ($job->program_type ?? null) && $job->pay_min_cents !== null ? 'Starting pay' : 'Pay' }}</dt>
                         <dd class="listing-salary">{{ $pay }}</dd>
                     </div>
                 @endif
@@ -88,7 +88,7 @@
             @include('components.board.job-actions')
             @if (isset($job->is_saved))
                 @can($job->is_saved ? 'jobs.saved.delete' : 'jobs.saved.create')
-                    <form action="{{ route('candidate.bookmark', [$kind, $job->id]) }}" method="POST">
+                    <form action="{{ route('candidate.bookmark', [$kind, $job->id, 'school' => $via === 'school' ? request()->query('school') : null]) }}" method="POST">
                         @csrf @method($job->is_saved ? 'DELETE' : 'PUT')
                         <input type="hidden" name="return_to" value="listing">
                         <input type="hidden" name="via" value="{{ $via }}">

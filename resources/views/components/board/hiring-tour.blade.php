@@ -113,7 +113,7 @@
                             </div>
                             <small>All times in Mountain Time</small>
                         </div>
-                        <p>Offer up to three times for a phone, video or in-person interview. Review the confirmed time in your calendar and record feedback on a scorecard.</p>
+                        <p>Offer specific times or let candidates book from your weekly availability. Check connected calendars for conflicts and record feedback on a scorecard.</p>
                     </section>
 
                     <section id="tour-analytics" aria-label="Analytics">

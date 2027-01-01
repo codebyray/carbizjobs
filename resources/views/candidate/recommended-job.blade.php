@@ -14,6 +14,9 @@
         <div class="em-main">
             <a class="em-link" href="{{ $job->publicUrl('recommendations') }}"><strong>{{ $job->title }}</strong></a>
             <p>{{ $directJob ? $job->publicCompanyName() : $job->company_name }} · {{ $place }}</p>
+            @if ($directJob && $job->program_type)
+                <span class="em-badge active">{{ \App\Support\AutomotiveDetails::PROGRAMS[$job->program_type] }}</span>
+            @endif
             @unless ($directJob)
                 <small>via {{ $job->source->attribution ?: $job->source->name }}</small>
             @endunless

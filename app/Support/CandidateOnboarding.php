@@ -10,7 +10,7 @@ final readonly class CandidateOnboarding
     // Each group requires at least one saved value, regardless of visibility.
     public const REQUIRED_GROUPS = [
         'handle' => ['handle'], 'name' => ['display_name'], 'headline' => ['headline'], 'intro' => ['intro'],
-        'skills' => ['skills', 'specialties'], 'goals' => ['target_roles', 'dream_job'],
+        'skills' => ['skills', 'specialties', 'practical_skills'], 'goals' => ['target_roles', 'dream_job', 'opportunity_types'],
     ];
 
     public array $checks;
@@ -43,11 +43,11 @@ final readonly class CandidateOnboarding
             ],
             'skills' => [
                 'label' => 'Skills', 'done' => $saved['skills'],
-                'tip' => 'List skills or automotive specialties, such as diagnostics, customer service or parts sales.',
+                'tip' => 'List practical skills, general skills or automotive specialties, such as diagnostics or parts sales.',
             ],
             'target_roles' => [
                 'label' => 'Career goals', 'done' => $saved['goals'],
-                'tip' => 'Add a role to Interested in or describe your dream job.',
+                'tip' => 'Choose early career opportunities, add a role to Interested in or describe your dream job.',
             ],
         ];
 

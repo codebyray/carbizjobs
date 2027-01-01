@@ -13,6 +13,9 @@
             this.changes = Array.from(form.querySelectorAll('[data-grant]'))
                 .filter(input => input.checked !== (input.dataset.original === 'yes'))
                 .map(input => (input.checked ? 'Grant ' : 'Remove ') + '“' + input.dataset.grant + '”')
+            if (form.hasAttribute('data-settings')) {
+                this.changes = Array.from(form.querySelectorAll('[data-setting-change]'), field => field.dataset.settingChange)
+            }
             if (form.hasAttribute('data-listings')) {
                 this.changes = Array.from(form.querySelectorAll('[data-listing]:checked'), input => input.dataset.listing)
             }

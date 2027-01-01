@@ -54,7 +54,13 @@ final class JobOffer extends Model
             $candidate = $viewer->can(['candidate-portal', 'applications.own.view']);
             $people->whereIn('owner_id', $owner ? [$viewer->id] : [])
                 ->orWhereIn('candidate_id', $candidate ? [$viewer->id] : []);
-        })->whereHas('listing', fn ($job) => $job->whereColumn('job_listings.employer_id', 'job_offers.employer_id')
+        })->eligibleForHiring();
+    }
+
+    #[Scope]
+    protected function eligibleForHiring(Builder $query): void
+    {
+        $query->whereHas('listing', fn ($job) => $job->whereColumn('job_listings.employer_id', 'job_offers.employer_id')
             ->whereHas('employer', fn ($company) => $company->whereColumn('employers.user_id', 'job_offers.owner_id')
                 ->where('status', EmployerStatus::Active)))
             ->where(fn ($source) => $source

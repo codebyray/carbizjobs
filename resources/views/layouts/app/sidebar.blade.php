@@ -65,12 +65,13 @@
                 @can('admin.access')
                     <div class="portal-nav-group">
                         <h2>Administration</h2>
-                        <x-portal.nav-section label="Job board" icon="briefcase" :expanded="request()->routeIs('admin.dashboard', 'admin.listings.*', 'admin.companies.*', 'admin.feeds.*', 'admin.employer-feeds.*')">
+                        <x-portal.nav-section label="Job board" icon="briefcase" :expanded="request()->routeIs('admin.dashboard', 'admin.listings.*', 'admin.companies.*', 'admin.schools.*', 'admin.feeds.*', 'admin.employer-feeds.*')">
                             @if ($user->can(['employers.view', 'jobs.moderate', 'jobs.view']))
                                 <flux:sidebar.item :href="route('admin.listings.index')" :current="request()->routeIs('admin.listings.*')">Review jobs</flux:sidebar.item>
                             @endif
                             @can('employers.view')
                                 <flux:sidebar.item :href="route('admin.companies.index')" :current="request()->routeIs('admin.companies.*')">Companies</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('admin.schools.index')" :current="request()->routeIs('admin.schools.*')">Trade schools</flux:sidebar.item>
                             @endcan
                             @if ($user->can(['settings.manage', 'jobs.moderate']))
                                 <flux:sidebar.item :href="route('admin.feeds.index')" :current="request()->routeIs('admin.feeds.*')">Partner feeds</flux:sidebar.item>
@@ -213,9 +214,12 @@
                             @endif
                             <flux:sidebar.item :href="route('employer.contacts.index')" :current="request()->routeIs('employer.contacts.*')">Sent requests</flux:sidebar.item>
                         </x-portal.nav-section>
-                        <x-portal.nav-section label="Companies & teams" icon="building-office" :expanded="request()->routeIs('employer.companies.*', 'employer.teams.*')">
+                        <x-portal.nav-section label="Companies & teams" icon="building-office" :expanded="request()->routeIs('employer.companies.*', 'employer.schools.*', 'employer.teams.*')">
                             @can('company.own.view')
                                 <flux:sidebar.item :href="route('employer.companies.index')" :current="request()->routeIs('employer.companies.*')">Companies</flux:sidebar.item>
+                                @can('company.own.update')
+                                    <flux:sidebar.item :href="route('employer.schools.index')" :current="request()->routeIs('employer.schools.*')">School partnerships</flux:sidebar.item>
+                                @endcan
                             @endcan
                             @if ($user->can(['jobs.own.view', 'applications.own.view']))
                                 <flux:sidebar.item :href="route('employer.teams.index')" :current="request()->routeIs('employer.teams.*')">Hiring teams</flux:sidebar.item>

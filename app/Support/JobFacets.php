@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\EmploymentType;
+use App\Models\JobListing;
 use Illuminate\Database\Eloquent\Builder;
 
 final class JobFacets
@@ -19,6 +20,8 @@ final class JobFacets
         'annual-100000' => '$100,000+ per year',
         'annual-125000' => '$125,000+ per year',
     ];
+
+    public ?CampusJobs $campus = null;
 
     public array $options;
 
@@ -75,6 +78,12 @@ final class JobFacets
 
     private function selectFilters(array $values): void
     {
+        $key = is_string($values['campus'] ?? null) ? $values['campus'] : '';
+        if ($key !== '' && ! preg_match('/^(school|program)-[1-9][0-9]{0,17}$/D', $key)) {
+            $values['campus'] = $key = 'unavailable';
+        }
+        $this->campus = $key !== '' ? CampusJobs::resolve($key) : null;
+        $this->options['campus'] = $key === '' ? [] : [$key => $this->campus?->label() ?? 'School or program unavailable'];
         foreach ($this->options as $field => $options) {
             $keys = in_array($field, self::MULTI, true) ? explode(',', $values[$field] ?? '') : [$values[$field] ?? ''];
             $this->selected[$field] = array_intersect_key($options, array_flip($keys));
@@ -106,6 +115,13 @@ final class JobFacets
         }
 
         AutomotiveFilters::apply($jobs, $this->advanced());
+        if ($filters['campus'] && $jobs->getModel() instanceof JobListing) {
+            if ($this->campus) {
+                $this->campus->apply($jobs);
+            } else {
+                $jobs->whereRaw('1 = 0');
+            }
+        }
 
         // Count each source once before narrowing groups with alternative counts.
         if ($counts) {

@@ -19,7 +19,7 @@ beforeEach(function () {
     $this->freezeSecond();
     $this->seed([RolesAndPermissionsSeeder::class, JobBoardSeeder::class]);
     $this->shop = [
-        'title' => 'Shop technician', 'experience_years' => 2, 'guaranteed_hours' => 35,
+        'program_type' => 'trainee', 'title' => 'Shop technician', 'experience_years' => 2, 'guaranteed_hours' => 35,
         'ase_certifications' => ['A5', 'A6'], 'manufacturer_certifications' => ['Ford Senior Master'],
         'vehicle_brands' => ['Ford', 'Lincoln'], 'specialties' => ['Electrical diagnostics'],
         'work_schedule' => 'day', 'weekends' => 'none', 'pay_basis' => 'flat_rate',
@@ -107,7 +107,7 @@ test('keywords search public automotive lists with literal wildcard characters',
 test('an advanced alert uses the same selections for preview, delivery, edit and return links', function () {
     Notification::fake();
     $candidate = User::factory()->create()->assignRole('candidate');
-    $filters = ['q' => 'Lincoln', 'department' => 'technicians'] + $this->filters;
+    $filters = ['q' => 'Lincoln', 'department' => 'technicians', 'program' => 'trainee'] + $this->filters;
     $response = $this->actingAs($candidate)->get(JobSearch::url($filters))->assertOk();
     $link = str($response->getContent())->after('href="'.route('candidate.alerts.create').'?')->before('"')->toString();
     parse_str(html_entity_decode($link), $query);
@@ -139,7 +139,7 @@ test('an advanced alert uses the same selections for preview, delivery, edit and
 test('invalid advanced alert filters cannot silently widen the search', function () {
     $this->actingAs(User::factory()->create()->assignRole('candidate'));
     foreach (['experience' => '1,2', 'hours' => '-1', 'certifications' => 'unknown', 'schedule' => 'day,bad',
-        'benefits' => ['is_confidential'], 'weekends' => ['bad'], 'compensation' => 'salary'] as $key => $value) {
+        'benefits' => ['is_confidential'], 'weekends' => ['bad'], 'compensation' => 'salary', 'program' => 'unknown'] as $key => $value) {
         $this->postJson(route('candidate.alerts.preview'), [$key => $value])->assertJsonValidationErrors($key);
     }
 });

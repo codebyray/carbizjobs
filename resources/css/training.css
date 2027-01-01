@@ -1,3 +1,8 @@
+.company-search.school-search { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; max-width: 900px }
+@media (max-width: 760px) {
+    .company-search.school-search { grid-template-columns: minmax(0, 1fr) }
+    .school-search label + label { border: 0; border-top: 1px solid var(--line) }
+}
 .training-types, .training-program header, .training-program footer, .training-program footer :is(span, a),
 .training-job h3 { display: flex; align-items: center; gap: 8px }
 .training-types { flex-wrap: wrap; margin-bottom: 28px }
@@ -11,6 +16,8 @@
 .training .regional-card { padding: 21px }
 .training h3 { font-size: 19px; font-weight: 700; line-height: 1.25; letter-spacing: -.02em }
 .training-job h3, .training-program footer { justify-content: space-between; color: #0566b9 }
+.training-job .regional-tags:not(:has(span)) { display: none }
+.training-job .regional-tags + p { margin-top: 16px }
 .training-job:hover { border-color: var(--blue) }
 #training-jobs { margin-bottom: 32px; scroll-margin-top: 20px }
 .training-program { display: flex; flex-direction: column }

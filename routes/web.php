@@ -63,6 +63,8 @@ use App\Http\Controllers\Employer\PipelineController;
 use App\Http\Controllers\Employer\PlanController;
 use App\Http\Controllers\Employer\RecruitingAnalyticsController;
 use App\Http\Controllers\Employer\RecruitingRecordController;
+use App\Http\Controllers\Employer\SchoolController;
+use App\Http\Controllers\Employer\SchoolPartnershipController;
 use App\Http\Controllers\Employer\ScreeningAnalyticsController;
 use App\Http\Controllers\Employer\ScreeningSetController;
 use App\Http\Controllers\Employer\ShortlistController;
@@ -113,7 +115,9 @@ use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\SubmissionController;
 use App\Http\Controllers\SubmissionUpdateController;
 use App\Http\Controllers\SupportController;
+use App\Http\Controllers\TradeSchoolController;
 use App\Http\Controllers\TrainingDirectoryController;
+use App\Http\Controllers\WorkforceAnalyticsController;
 use App\Http\Middleware\RequireStaffTwoFactor;
 use App\Models\EmployerFeed;
 use App\Models\HiringEvent;
@@ -136,6 +140,9 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
     Route::get('/sitemaps/jobs-{page}.xml', SitemapController::class)->where('page', '[1-9][0-9]{0,6}')->name('sitemap.jobs');
     Route::get('/career-paths', CareerPathController::class)->name('careers.index');
+    Route::get('/apprenticeships', [TrainingDirectoryController::class, 'apprenticeships'])->name('apprenticeships.index');
+    Route::get('/trade-schools', [TradeSchoolController::class, 'directory'])->name('schools.index');
+    Route::get('/trade-schools/{slug}-{id}', [TradeSchoolController::class, 'show'])->where('slug', '[a-z0-9-]+')->whereNumber('id')->name('schools.show');
     Route::get('/training', TrainingDirectoryController::class)->name('training.index');
     Route::get('/career-paths/{department}', CareerPathController::class)->where('department', '[a-z][a-z0-9-]*')->name('careers.show');
     Route::get('/salaries', SalaryController::class)->name('salaries.index');
@@ -200,6 +207,7 @@ Route::domain($domain)->group(function () use ($domain) {
         Route::post('articles/{slug}/feedback', 'feedback')->where('slug', '[a-z0-9-]+')
             ->middleware('throttle:20,1,article-feedback-')->name('feedback');
     });
+    Route::view('/for-candidates', 'for-candidates')->name('for-candidates');
     Route::view('/employers', 'employers')->name('employers');
     Route::get('/pricing', PricingController::class)->name('pricing');
     Route::post('/pricing/engagement', [PricingController::class, 'engagement'])
@@ -677,6 +685,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('analytics', AnalyticsController::class)->middleware('can:jobs.own.view')->name('analytics');
         Route::get('analytics/responsiveness', ResponsivenessController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.responsiveness');
+        Route::get('analytics/workforce', [WorkforceAnalyticsController::class, 'employer'])
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.workforce');
         Route::get('analytics/screening', ScreeningAnalyticsController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.screening');
         Route::get('analytics/events', EventAnalyticsController::class)
@@ -702,6 +712,16 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         });
         Route::post('companies/{company}/founding', [FoundingEmployerController::class, 'apply'])->whereNumber('company')
             ->middleware(['can:company.own.view', 'can:company.own.update', 'throttle:10,1,founding-apply-'])->name('companies.founding');
+        Route::prefix('school-partnerships')->name('schools.')->middleware(['can:company.own.view', 'can:company.own.update'])
+            ->where(['id' => '[0-9]+', 'company' => '[0-9]+', 'program' => '[0-9]+', 'partnership' => '[0-9]+'])->group(function () {
+                Route::get('/', [SchoolController::class, 'index'])->name('index');
+                Route::post('company/{company}', [SchoolController::class, 'submit'])->middleware('throttle:8,1,school-submit-')->name('submit');
+                Route::post('{id}/programs', [SchoolController::class, 'program'])->name('programs.store');
+                Route::match(['put', 'delete'], '{id}/programs/{program}', [SchoolController::class, 'program'])->name('programs.manage');
+                Route::match(['post', 'delete'], '{id}/board/{kind}', [SchoolController::class, 'feature'])->whereIn('kind', ['jobs', 'events'])->name('feature');
+                Route::post('{id}/requests', [SchoolPartnershipController::class, 'apply'])->middleware('throttle:10,1,school-request-')->name('apply');
+                Route::patch('{id}/requests/{partnership}', [SchoolPartnershipController::class, 'decide'])->name('decide');
+            });
         Route::get('companies', [CompanyController::class, 'index'])->middleware('can:company.own.view')->name('companies.index');
         Route::get('companies/{company}/career-photos/{photo}', [CareerPageController::class, 'previewPhoto'])
             ->whereUuid('photo')->middleware('can:company.own.view')->name('companies.photo');
@@ -837,6 +857,9 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
                 Route::put('companies/{company}', [CompanySubscriptionController::class, 'update'])->whereNumber('company')->name('assign');
             });
         });
+        Route::get('school-verification', [TradeSchoolController::class, 'queue'])->middleware('can:employers.view')->name('schools.index');
+        Route::patch('school-verification/{id}', [TradeSchoolController::class, 'review'])->whereNumber('id')
+            ->middleware(['can:employers.view', 'can:employers.update'])->name('schools.review');
         Route::prefix('founding-employers')->name('founding.')->middleware(['can:subscriptions.manage', 'can:employers.view'])
             ->controller(FoundingEmployerController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
@@ -944,6 +967,8 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
             ->middleware('can:reports.view')->name('analytics.responsiveness');
         Route::get('analytics/social-sign-in', [AdminAnalyticsController::class, 'social'])
             ->middleware('can:reports.view')->name('analytics.social');
+        Route::get('analytics/workforce', [WorkforceAnalyticsController::class, 'platform'])
+            ->middleware('can:reports.view')->name('analytics.workforce');
         Route::get('analytics/verification', [AdminAnalyticsController::class, 'verification'])
             ->middleware('can:reports.view')->name('analytics.verification');
         Route::get('analytics/growth', [AdminAnalyticsController::class, 'growth'])

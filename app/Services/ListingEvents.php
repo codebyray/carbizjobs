@@ -7,6 +7,8 @@ use App\Models\ExternalJob;
 use App\Models\HiringEvent;
 use App\Models\JobListing;
 use App\Models\ListingView;
+use App\Models\TradeSchool;
+use App\Support\AutomotiveDetails;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,6 +21,8 @@ final class ListingEvents
         'company' => 'Company profiles',
         'widget' => 'Embedded job listings',
         'event' => 'Hiring events',
+        'school' => 'Trade schools',
+        'training' => 'Training and apprenticeship pages',
         'campaign' => 'Recruitment campaigns',
         'shared' => 'Shared jobs',
         'directory' => 'Employer directory',
@@ -33,6 +37,27 @@ final class ListingEvents
     public static function source(Request $request, JobListing|ExternalJob $job): string
     {
         $source = $request->input('via');
+        if ($source === 'school') {
+            $id = $request->query('school');
+            if (! ($job instanceof JobListing) || $job->is_confidential || ! is_string($id) || ! preg_match('/^[1-9][0-9]{0,17}$/D', $id)) {
+                return 'direct';
+            }
+            // Both the visit recorder and the listing actions resolve the same link.
+            $key = 'verified_school.'.$job->id;
+            if (! $request->attributes->has($key)) {
+                $school = TradeSchool::verified()->find($id);
+                $eligible = $school && in_array($job->employer_id, $school->sourceIds(), true)
+                    && $school->jobs()->publiclyAttributed()->forHiring()->whereKey($job)->exists();
+                $request->attributes->set($key, $eligible ? $school->id : null);
+            }
+
+            return $request->attributes->get($key) === (int) $id ? 'school' : 'direct';
+        }
+        if ($source === 'training') {
+            return $job instanceof JobListing && ! $job->previewOnly()
+                && (isset(AutomotiveDetails::PROGRAMS[$job->program_type]) || $job->paid_training || $job->certification_reimbursement)
+                ? 'training' : 'direct';
+        }
         if ($source === 'campaign') {
             return $job instanceof JobListing && JobCampaignAttribution::resolve($request, $job) ? 'campaign' : 'direct';
         }
@@ -77,10 +102,16 @@ final class ListingEvents
     public static function submitted(Request $request, JobListing $job, ApplicationSubmission $submission): void
     {
         $source = self::applicationSource($request, $job, submitted: true);
-        self::record($job, 'apply_submit', $source);
+        // Credit the verified placement visited, never a school supplied by the application form.
+        $school = $source === 'school' ? $request->session()->get('job_origins.'.$job->id.'.school') : null;
+        if ($school && ! TradeSchool::whereKey($school)->exists()) {
+            $school = null;
+        }
+        self::record($job, 'apply_submit', $source, $school);
         $campaign = $source === 'campaign' ? JobCampaignAttribution::resolve($request, $job) : null;
         DB::table('application_origins')->insert([
             'application_submission_id' => $submission->id,
+            'trade_school_id' => $school,
             'source' => $source,
             'job_campaign_id' => $campaign['id'] ?? null,
             'share_channel' => $campaign['channel'] ?? null,
@@ -93,9 +124,13 @@ final class ListingEvents
         return session()->remember('job_visitor', fn () => (string) Str::uuid());
     }
 
-    public static function record(JobListing|ExternalJob $job, string $event, string $source): void
+    public static function record(JobListing|ExternalJob $job, string $event, string $source, ?int $school = null): void
     {
-        DB::table($job instanceof ExternalJob ? 'external_job_events' : 'listing_events')->insertOrIgnore(self::row($job, $event, $source));
+        $row = self::row($job, $event, $source);
+        if ($source === 'school' && $job instanceof JobListing) {
+            $row['trade_school_id'] = $school ?? request()->attributes->get('verified_school.'.$job->id);
+        }
+        DB::table($job instanceof ExternalJob ? 'external_job_events' : 'listing_events')->insertOrIgnore($row);
     }
 
     public static function impressions(Request $request, array $ids, string $source, bool $partner = false): void

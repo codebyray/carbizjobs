@@ -150,6 +150,7 @@ test('JSON automotive changes follow review and a failed snapshot leaves every f
         'ase_certifications' => ['A5', 'A6'], 'preferred_manufacturer_certifications' => ['Ford Master'],
         'vehicle_brands' => ['Ford', 'Lincoln'], 'guaranteed_hours' => 35,
         'required_equipment' => ['Scan tools'], 'preferred_specialties' => ['Diesel'],
+        'program_type' => 'trainee', 'program_months' => 3, 'mentorship' => true,
         'sign_on_bonus' => 2000, 'paid_training' => false, 'experience_years' => 0, 'work_schedule' => 'night',
     ];
     $full = ($this->snapshot)([$row]);
@@ -161,11 +162,13 @@ test('JSON automotive changes follow review and a failed snapshot leaves every f
     expect($job->ase_certifications)->toBe(['A5', 'A6'])->and($job->experience_years)->toBe(0)
         ->and($job->preferred_manufacturer_certifications)->toBe(['Ford Master'])
         ->and($job->required_equipment)->toBe(['Scan tools'])->and($job->preferred_specialties)->toBe(['Diesel'])
+        ->and($job->program_type)->toBe('trainee')->and($job->program_months)->toBe(3)
         ->and($job->paid_training)->toBeFalse()->and(($this->sync)()->unchanged)->toBe(1);
     $job->forceFill(['status' => ListingStatus::Published])->save();
     expect(($this->sync)()->error)->toContain('guaranteed_hours')
         ->and($job->refresh()->sign_on_bonus)->toBe(2000)->and($job->status)->toBe(ListingStatus::Published);
     expect(($this->sync)()->changed)->toBe(1)->and($job->refresh()->experience_years)->toBe(3)
+        ->and($job->program_type)->toBeNull()->and($job->mentorship)->toBeNull()
         ->and($job->paid_training)->toBeNull()->and($job->vehicle_brands)->toBeNull()
         ->and($job->preferred_manufacturer_certifications)->toBeNull()
         ->and($job->sign_on_bonus)->toBeNull()->and($job->status)->toBe(ListingStatus::Pending);

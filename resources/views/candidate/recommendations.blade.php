@@ -15,6 +15,22 @@
             </a>
         </div>
     </div>
+    @if ($feed->earlyCareer())
+        <section class="em-card em-fields mb-5">
+            <div class="em-row justify-between">
+                <div>
+                    <h2>Early career matches</h2>
+                    <p>Your training goals and preferred schedule help rank opportunities. Check requirements with the employer.</p>
+                </div>
+                <div class="em-row">
+                    @can('profile.own.update')
+                        <a class="em-btn compact" href="{{ route('candidate.profile.edit') }}#early-career">Edit goals</a>
+                    @endcan
+                    <a class="em-btn compact primary" href="{{ route('apprenticeships.index') }}">Browse training jobs</a>
+                </div>
+            </div>
+        </section>
+    @endif
     @if ($feed->area->summary || !empty($preferences['categories']) || !empty($preferences['workplace']))
         <div class="recommendation-filters">
             @if ($feed->area->summary)<span>Jobs {{ $feed->area->summary }}</span>@endif

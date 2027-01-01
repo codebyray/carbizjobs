@@ -33,6 +33,7 @@
     </span></div>
     <div class="job-meta">
         <span>{{ $job->employmentType->name }}</span>
+        @if ($job->program_type ?? null)<span>{{ \App\Support\AutomotiveDetails::PROGRAMS[$job->program_type] }}</span>@endif
         @if ($job->workplace === \App\Enums\Workplace::Hybrid) <span>Hybrid</span> @endif
         @if ($pay) <span class="job-pay">{{ $pay }}</span> @endif
     </div>

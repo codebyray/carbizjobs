@@ -23,11 +23,13 @@ final class AutomotiveDetails
 
     public const AMOUNTS = ['tool_allowance', 'uniform_allowance', 'sign_on_bonus'];
 
-    public const FLAGS = ['paid_training', 'certification_reimbursement', 'relocation_assistance'];
+    public const PROGRAMS = ['apprenticeship' => 'Apprenticeship', 'trainee' => 'Trainee'];
+
+    public const FLAGS = ['paid_training', 'certification_reimbursement', 'relocation_assistance', 'mentorship'];
 
     public const FIELDS = [
         ...self::JOB_LISTS, 'experience_years', 'guaranteed_hours', 'work_schedule', 'weekends',
-        ...self::AMOUNTS, ...self::FLAGS,
+        ...self::AMOUNTS, ...self::FLAGS, 'program_type', 'program_months', 'advancement_path',
     ];
 
     public const SCHEDULES = [
@@ -45,7 +47,7 @@ final class AutomotiveDetails
         return [
             ...array_fill_keys(self::JOB_LISTS, 'array'),
             ...array_fill_keys(self::FLAGS, 'boolean'),
-            ...array_fill_keys([...self::AMOUNTS, 'experience_years', 'guaranteed_hours'], 'integer'),
+            ...array_fill_keys([...self::AMOUNTS, 'experience_years', 'guaranteed_hours', 'program_months'], 'integer'),
         ];
     }
 
@@ -68,10 +70,15 @@ final class AutomotiveDetails
                     false, 0, '0', 'no', 'false' => false,
                     default => $value,
                 };
-            } elseif (! is_string($value) && ! is_int($value)) {
+            } elseif ($key !== 'advancement_path' && ! is_string($value) && ! is_int($value)) {
                 // Laravel's integer rule alone also accepts JSON true.
                 $fields[$key] = 'invalid';
             }
+        }
+
+        // Disabled program inputs are omitted when switching back to a standard job.
+        if (array_key_exists('program_type', $fields) && $fields['program_type'] === null) {
+            $fields += ['program_months' => null, 'advancement_path' => null];
         }
 
         return $fields;
@@ -119,6 +126,9 @@ final class AutomotiveDetails
 
         return [
             ...array_fill_keys(self::JOB_LISTS, $list),
+            'program_type' => ['nullable', 'required_with:program_months,advancement_path', 'string', Rule::in(array_keys(self::PROGRAMS))],
+            'program_months' => ['nullable', 'integer', 'between:1,120'],
+            'advancement_path' => ['nullable', 'string', 'max:255', 'not_regex:/[<>\p{C}]/u'],
             'experience_years' => ['nullable', 'integer', 'between:0,60'],
             'guaranteed_hours' => ['nullable', 'integer', 'between:1,168'],
             'work_schedule' => ['nullable', 'string', Rule::in(array_keys(self::SCHEDULES))],
@@ -132,6 +142,9 @@ final class AutomotiveDetails
     {
         $years = $job->experience_years;
         $facts = [
+            'Training program' => self::PROGRAMS[$job->program_type] ?? null,
+            'Program length' => $job->program_months ? $job->program_months.' '.Str::plural('month', $job->program_months) : null,
+            'Advancement' => $job->advancement_path,
             'Experience' => match ($years) {
                 null => null,
                 0 => 'No experience required',

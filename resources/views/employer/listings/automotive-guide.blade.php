@@ -7,6 +7,7 @@
         <p>For work_schedule use {{ implode(', ', array_keys(\App\Support\AutomotiveDetails::SCHEDULES)) }}.</p>
         <p>For weekends use {{ implode(', ', array_keys(\App\Support\AutomotiveDetails::WEEKENDS)) }}.</p>
         <p>Enter annual tool_allowance and uniform_allowance plus any one-time sign_on_bonus in whole dollars.</p>
-        <p>Use yes or no for paid_training, certification_reimbursement and relocation_assistance. Leave unknown values blank.</p>
+        <p>Set program_type to apprenticeship or trainee for a training program. Optionally add program_months (1–120) and advancement_path (up to 255 characters). Use the pay fields for starting compensation and 0 for experience_years if no experience is required.</p>
+        <p>Use yes or no for mentorship, paid_training, certification_reimbursement and relocation_assistance. Leave unknown values blank.</p>
     </div>
 </details>

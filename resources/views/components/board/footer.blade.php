@@ -11,6 +11,8 @@
                 <a href="{{ App\Support\JobSearch::url($boardQuery) }}">Find jobs</a>
                 <a href="{{ route('jobs.locations') }}">Jobs by location</a>
                 <a href="{{ route('careers.index') }}">Career paths</a>
+                <a href="{{ route('apprenticeships.index') }}">Apprenticeships &amp; trainee jobs</a>
+                <a href="{{ route('schools.index') }}">School directory</a>
                 <a href="{{ route('training.index') }}">Training &amp; education</a>
                 <a href="{{ route('salaries.index') }}">Salary guide</a>
                 <a href="{{ route('companies.index') }}">Companies</a>
@@ -18,16 +20,11 @@
                 @if (\App\Models\PlatformSetting::option('candidate_directory'))
                     <a href="{{ route('candidates.index') }}">Candidates</a>
                 @endif
-                <a href="{{ route('employers') }}">For employers</a>
+                <a href="{{ route('for-candidates') }}">For Candidates</a>
+                <a href="{{ route('employers') }}">For Employers</a>
                 <a href="{{ route('pricing') }}">Employer pricing</a>
                 @guest
-                    @php($modes = \App\Models\PlatformSetting::registrationModes())
-                    @if (in_array('invite', $modes, true))
-                        <a href="{{ route('early-access') }}">Join the waitlist</a>
-                    @endif
-                    @if (in_array('open', $modes, true))
-                        <a href="{{ route('register', request()->routeIs('employers', 'pricing') && $modes['employer'] === 'open' ? ['role' => 'employer'] : []) }}">Create account</a>
-                    @endif
+                    <x-board.signup-link/>
                 @endguest
             </nav>
             <nav class="grid content-start justify-items-start gap-3" aria-label="Support">

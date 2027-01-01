@@ -93,6 +93,12 @@ class JobBoard extends Component
     public string $benefits = '';
 
     #[Url]
+    public string $program = '';
+
+    #[Url]
+    public string $campus = '';
+
+    #[Url]
     public string $sort = 'newest';
 
     public function mount(?string $departmentSlug = null, ?string $categorySlug = null, array $breadcrumbs = []): void
@@ -191,7 +197,7 @@ class JobBoard extends Component
     {
         if (in_array($field, JobSearch::FILTERS, true)) {
             $this->measureSearch = true;
-            $this->$field = implode(',', array_diff(explode(',', $this->$field), [$value]));
+            $this->$field = $field === 'campus' ? '' : implode(',', array_diff(explode(',', $this->$field), [$value]));
         } elseif (in_array($field, ['keywords', 'location'], true)) {
             $this->measureSearch = true;
             $this->reset($field);

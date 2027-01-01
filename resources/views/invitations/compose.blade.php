@@ -6,7 +6,10 @@
     ]]);
     $first = Str::before(trim($candidate->display_name), ' ');
     $messages = $templates->pluck('message', 'id')->put(0, \App\Models\JobInvitationTemplate::DEFAULT_MESSAGE);
-    $draft = old('message', $messages[0]);
+    if ($candidate->career_stage) {
+        $messages->put('training', \App\Models\JobInvitationTemplate::EARLY_CAREER_MESSAGE);
+    }
+    $draft = old('message', $messages[$candidate->career_stage ? 'training' : 0]);
 @endphp
 <x-employer.layout title="Invite to apply">
     <div class="em-heading">
@@ -49,11 +52,15 @@
                         @endforeach
                     </select>
                 </label>
-                @if ($templates->isNotEmpty())
+                @if ($candidate->career_stage)
+                    <x-early-career-summary :profile="$candidate"/>
+                @endif
+                @if ($templates->isNotEmpty() || $candidate->career_stage)
                     <label>Start from a template
                         <select aria-label="Invitation template" @change="if ($event.target.value) draft = messages[$event.target.value]">
                             <option value="">Choose a template to replace the draft</option>
                             <option value="0">Standard invitation</option>
+                            @if ($candidate->career_stage)<option value="training">Early career invitation</option>@endif
                             @foreach ($templates as $template)
                                 <option value="{{ $template->id }}">{{ $template->name }}</option>
                             @endforeach

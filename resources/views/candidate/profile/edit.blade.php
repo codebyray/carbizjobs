@@ -116,6 +116,7 @@
                     <label>Profile photo<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
                     <p>JPG, PNG or WebP up to 5 MB. Use a photo between 100 and 4,096 pixels per side. We crop it to a square.</p>
                 </section>
+                @include('candidate.profile.early-career-fields')
                 <section class="em-card em-fields">
                     <h2>Skills and career goals</h2>
                     <div class="em-pair">

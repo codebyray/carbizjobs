@@ -17,6 +17,7 @@ import './quality';
 import './posting-guide';
 import './screening-editor';
 import './platform-analytics';
+import './platform-settings';
 import './alert-preview';
 
 function setupJobKit() {

@@ -6,6 +6,7 @@ use App\Models\JobAlert;
 use App\Notifications\JobAlertMatches;
 use App\Services\CandidateDigest;
 use App\Support\AlertSchedule;
+use App\Support\CampusJobs;
 use App\Support\JobFacets;
 use App\Support\JobLocation;
 use App\Support\JobSearch;
@@ -33,7 +34,7 @@ final class JobAlertController
         $facets = new JobFacets($filters);
 
         return view('candidate.form', [
-            'alert' => $alert, 'filters' => $filters, 'facets' => $facets, 'distances' => JobLocation::JOB_DISTANCES,
+            'campuses' => CampusJobs::options(), 'alert' => $alert, 'filters' => $filters, 'facets' => $facets, 'distances' => JobLocation::JOB_DISTANCES,
             'suggested' => str(JobSearch::describe($filters, $facets))->limit(78)->toString(),
         ]);
     }

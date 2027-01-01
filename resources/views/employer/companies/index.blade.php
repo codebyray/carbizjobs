@@ -65,6 +65,9 @@
                         <a class="quality-next" href="{{ route('employer.companies.edit', $company) }}#{{ $first['anchor'] }}">Next step · {{ $first['label'] }} →</a>
                     @endif
                     <div class="em-row mt-2 text-sm">
+                        @if ($company->business_type === \App\Enums\BusinessType::School && $company->status === \App\Enums\EmployerStatus::Active && auth()->user()->can('company.own.update'))
+                            <a class="em-btn primary compact" href="{{ route('employer.schools.index', ['company'=>$company->id]) }}"><flux:icon.academic-cap class="size-4"/> School profile</a>
+                        @endif
                         @if ($company->status->value !== 'suspended' && auth()->user()->can('company.own.update'))
                             <a class="em-btn primary compact" href="{{ route('employer.companies.careers', $company) }}"><flux:icon.building-office class="size-4"/> Career page</a>
                         @endif

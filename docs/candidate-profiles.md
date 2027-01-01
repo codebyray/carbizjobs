@@ -10,6 +10,22 @@ Candidates can create one private draft under **Professional profile**. Handles 
 
 The directory at `/candidates` uses the same audience restrictions as the page and photo. Only visible, opted-in profiles contribute to results or counts. Disabling the directory in Platform settings leaves shared links active. Only active, verified candidates with profile access are eligible. Only public profiles with an indexing opt-in enter the sitemap. Search engines and social networks may retain previous copies.
 
+## Students and early careers
+
+Open **Career profile → Students and early careers** and select Student, Recent graduate, Entry-level candidate or Career changer. This optional section uses the existing profile and sharing settings. An early career profile needs no work history or school. Choosing **Leave this section off my profile** and saving removes all details in this section.
+
+- Add a program, graduation month, practical skills, certifications in progress, start month and preferred schedules. Choose any combination of internships, apprenticeships, trainee roles and entry-level jobs. Practical skills count toward the skills checklist and opportunity choices count toward career goals.
+- The school name is encrypted and hidden by default. Select **Show my school name on my profile** to share it with the profile audience. The school name stays out of search, directory cards and alerts. Other early career fields follow profile visibility. Avoid repeating private information in public fields.
+- Discoverable profiles can appear in keyword searches by program or practical skill. Employer skills searches also include practical skills. Directory cards summarize career stage, program, opportunities and skills. The full profile shows availability and certifications in progress. In-progress entries carry no verification badges and never count as earned credentials.
+- The [training jobs page](/apprenticeships) links candidates to this section. Editing a profile does not submit an application, enable contact, change visibility or opt into indexing.
+
+## Early career matching and recommendations
+
+- **Candidates** can open **Recommended jobs** after saving a career stage, even with a private profile. Choose opportunities in **Students and early careers** to prioritize those types. Leaving the choices empty considers all four types. Matches use the listing’s apprenticeship or trainee designation, internship employment type or explicit zero years of required experience. A compatible schedule, mentorship or paid training can raise a match. Your existing job preferences still apply.
+- **Employers** can open **Students & early careers** in candidate search or suggested candidates for a job. Filter by career stage, opportunity, schedule, graduation range and availability. Month limits are inclusive and require a shared date. Save a search to reuse these filters in candidate alerts. Suggestions can explain shared practical skills, goals and schedule matches. Existing plan, visibility and contact restrictions apply.
+- **Invite to apply** opens an editable message for the selected listing. The employer chooses whether to send it. Accepting an invitation and submitting an application are separate steps.
+- **School and program alerts** are opt-in. Choose a verified [trade school](/trade-schools) or one of its programs from the school page or job alert form. School alerts include all openings the school features. Program alerts include only openings assigned to that program. School names on candidate profiles never create subscriptions or establish enrollment. A suspended school or a removed program stops matching, and the worker pauses affected alerts when it next checks them.
+
 ## Personal information
 
 The candidate chooses a display name and optional city and state. The public view does not use the account email, saved jobs, applications or private work history. Each job has separate visibility and employer-name controls. Work history is encrypted at rest and excluded from directory search. Visible free text and website links can reveal personal details.

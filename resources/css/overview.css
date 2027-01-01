@@ -1,0 +1,41 @@
+.overview-label {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
+    color: #9fdaff; font-size: 15px; font-weight: 650;
+}
+.overview-tools {
+    display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px; margin-top: 28px;
+}
+.overview-tools li {
+    background: white; border: 1px solid var(--line); border-radius: 16px; padding: 24px;
+    display: flex; flex-direction: column; align-items: flex-start;
+}
+.overview-tools li > svg { color: var(--blue); background: #edf6ff; padding: 10px; width: 44px; height: 44px; border-radius: 12px }
+.overview-tools h3 { font-weight: 700; font-size: 19px; letter-spacing: -.025em; color: var(--ink); margin: 16px 0 6px }
+.overview-tools p { line-height: 1.6; flex: 1 }
+.hiring-resource { color: #0668bc; text-decoration: underline }
+.candidate-preview:has([value=matches]:checked) #preview-matches,
+.candidate-preview:has([value=applications]:checked) #preview-applications,
+.candidate-preview:has([value=interviews]:checked) #preview-interviews,
+.candidate-preview:has([value=offers]:checked) #preview-offers { display: block }
+.candidate-preview ul { display: grid; gap: 10px; padding: 18px 22px }
+.candidate-preview li {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    border: 1px solid var(--line); border-radius: 10px; background: white; padding: 14px 16px;
+}
+.candidate-preview li small { display: block; font-size: 14px; color: var(--muted); margin-top: 3px }
+.candidate-preview li span { padding: 5px 9px; font-size: 13px; font-weight: 650; background: #e4f7f0; color: #096044; border-radius: 7px; flex: none }
+@media (max-width: 960px) {
+    .overview-tools { grid-template-columns: repeat(2, minmax(0,1fr)) }
+}
+@media (max-width: 840px) {
+    .candidate-preview fieldset { grid-template-columns: repeat(2, minmax(0,1fr)) }
+}
+@media (max-width: 640px) {
+    .overview-tools { grid-template-columns: minmax(0,1fr); gap: 12px; margin-top: 18px }
+    .overview-tools li { padding: 18px }
+    .overview-tools h3 { margin-top: 10px }
+    .candidate-preview ul { padding: 12px }
+    .candidate-preview li { padding: 12px; flex-wrap: wrap; gap: 6px }
+    .candidate-preview li small { font-size: 13px }
+    .candidate-preview .tour-job > svg { display: none }
+}

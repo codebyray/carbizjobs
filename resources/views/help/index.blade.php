@@ -51,7 +51,7 @@
                 </div>
             @else
                 @if ($categories->isEmpty())
-                    <div class="help-empty">We’re preparing our first guides. Visit <a href="{{ route('jobs.index') }}">Find jobs</a> or <a href="{{ route('employers') }}">For employers</a> to get started.</div>
+                    <div class="help-empty">We’re preparing our first guides. Visit <a href="{{ route('jobs.index') }}">Find jobs</a> or <a href="{{ route('employers') }}">For Employers</a> to get started.</div>
                 @else
                     <h2>Browse by topic</h2>
                     <div class="help-topics">

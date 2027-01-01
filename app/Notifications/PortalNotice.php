@@ -28,6 +28,7 @@ use App\Models\PipelineEntry;
 use App\Models\PlanBilling;
 use App\Models\Referral;
 use App\Models\SupportTicket;
+use App\Models\TradeSchool;
 use App\Models\User;
 use App\Services\ApplicantReminders;
 use App\Services\ApplicationNotices;
@@ -227,7 +228,9 @@ final class PortalNotice extends Notification
             NoticeTopic::Companies => ! isset($this->details['context']['founding']) || $user->employers()
                 ->whereKey($this->details['context']['founding'])
                 ->whereHas('foundingMembership', fn ($q) => $q->where('status', $this->details['context']['status']))->exists(),
-            NoticeTopic::CompanyQueue => Employer::whereKey($id)->where('status', EmployerStatus::Pending)->exists(),
+            NoticeTopic::CompanyQueue => $this->details['route'] === 'admin.schools.index'
+                ? TradeSchool::whereKey($parameters['school'])->where('status', 'pending')->exists()
+                : Employer::whereKey($id)->where('status', EmployerStatus::Pending)->exists(),
             NoticeTopic::JobQueue => JobListing::where('status', ListingStatus::Pending)->has('employer')
                 ->when($this->details['route'] === 'admin.listings.index',
                     fn ($q) => $q->whereNotNull('employer_feed_id'), fn ($q) => $q->whereKey($id))->exists(),

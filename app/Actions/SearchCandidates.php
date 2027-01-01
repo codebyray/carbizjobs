@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Models\CandidateProfile;
 use App\Models\User;
 use App\Support\AutomotiveDetails;
+use App\Support\EarlyCareer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,9 +19,30 @@ final class SearchCandidates
         'target_roles' => 'Desired roles',
     ];
 
+    public const EARLY = [
+        'career_stage' => ['Career stage', EarlyCareer::STAGES],
+        'opportunity' => ['Seeking', EarlyCareer::OPPORTUNITIES],
+        'schedule' => ['Preferred schedule', EarlyCareer::SCHEDULES],
+    ];
+
+    public const MONTHS = [
+        'graduating_from' => 'Graduation from',
+        'graduating_by' => 'Graduation through',
+        'available_by' => 'Available by',
+    ];
+
+    public const TIMING = ['graduation_month', 'available_from', 'schedule_preferences'];
+
     public static function filters(Request $request): array
     {
-        $data = $request->validate([
+        $early = array_fill_keys(array_keys(self::MONTHS), ['nullable', 'string', 'date_format:Y-m', 'regex:/^(19|20)\d{2}-\d{2}$/D']);
+        foreach (self::EARLY as $key => [, $options]) {
+            $early[$key] = ['nullable', 'string', Rule::in(array_keys($options))];
+        }
+        if ($request->filled('graduating_from')) {
+            $early['graduating_by'][] = 'after_or_equal:graduating_from';
+        }
+        $data = $request->validate($early + [
             'q' => 'nullable|string|max:100',
             'city' => 'nullable|string|max:80',
             'state' => 'nullable|string|size:2|alpha:ascii',
@@ -49,6 +71,22 @@ final class SearchCandidates
         $approved = CandidateProfile::approvedEmployer($viewer);
         $profiles = self::directory($viewer)->matching($filters['q'] ?? '', $approved)
             ->with(['certifications' => fn ($certs) => $certs->forDisplay($approved)]);
+        if (array_intersect_key($filters, self::EARLY + self::MONTHS)) {
+            $profiles->whereNotNull('career_stage');
+            if (isset($filters['career_stage'])) {
+                $profiles->where('career_stage', $filters['career_stage']);
+            }
+            foreach (['opportunity' => 'opportunity_types', 'schedule' => 'schedule_preferences'] as $key => $column) {
+                if (isset($filters[$key])) {
+                    $profiles->whereJsonContains($column, $filters[$key]);
+                }
+            }
+            foreach (['graduating_from' => ['graduation_month', '>='], 'graduating_by' => ['graduation_month', '<='], 'available_by' => ['available_from', '<=']] as $key => [$column, $operator]) {
+                if (isset($filters[$key])) {
+                    $profiles->where($column, $operator, $filters[$key]);
+                }
+            }
+        }
         if ($filters['reviewed'] ?? false) {
             // Each requested code must carry its own badge. Profile text cannot satisfy this filter.
             $codes = array_filter(array_map('trim', explode(',', $filters['credentials'] ?? '')), 'strlen');
@@ -75,7 +113,13 @@ final class SearchCandidates
 
                     continue;
                 }
-                $profiles->whereRaw("$column LIKE ? ESCAPE '!'", ['%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%']);
+                $pattern = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+                $profiles->where(function ($query) use ($column, $pattern) {
+                    $query->whereRaw("$column LIKE ? ESCAPE '!'", [$pattern]);
+                    if ($column === 'skills') {
+                        $query->orWhereRaw("practical_skills LIKE ? ESCAPE '!'", [$pattern]);
+                    }
+                });
             }
         }
         if ($filters['contactable'] ?? false) {
@@ -87,7 +131,7 @@ final class SearchCandidates
 
         return $profiles->when($filters['updated'] ?? null, fn ($q, $days) => $q->where('updated_at', '>=', now()->subDays((int) $days)))
             ->select(['id', 'user_id', 'handle', 'display_name', 'headline', 'city', 'state_code', 'photo',
-                'availability', 'workplace', 'updated_at', ...array_keys(self::FIELDS)])
+                'availability', 'workplace', 'updated_at', ...EarlyCareer::SUMMARY, ...self::TIMING, ...array_keys(self::FIELDS)])
             ->withBookmark($viewer)
             ->when(($filters['sort'] ?? 'updated') === 'updated', fn ($q) => $q->latest('updated_at'))
             ->orderBy('display_name')->orderBy('id');

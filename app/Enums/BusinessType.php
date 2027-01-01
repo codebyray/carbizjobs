@@ -12,6 +12,7 @@ enum BusinessType: string
     case Detailing = 'detailing';
     case Fleet = 'fleet';
     case Manufacturing = 'manufacturing';
+    case School = 'school';
     case Other = 'other';
 
     public function label(): string
@@ -25,6 +26,7 @@ enum BusinessType: string
             self::Detailing => 'Detailing & car wash',
             self::Fleet => 'Fleet & transportation',
             self::Manufacturing => 'Manufacturing',
+            self::School => 'Trade school',
             self::Other => 'Other automotive',
         };
     }

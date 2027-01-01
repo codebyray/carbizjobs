@@ -14,6 +14,7 @@ final class TrainingDirectory
         'school' => 'Trade schools',
         'certification' => 'Courses & certifications',
         'apprenticeship' => 'Apprenticeships',
+        'trainee' => 'Trainee roles',
         'sponsored' => 'Employer-sponsored',
     ];
 
@@ -66,9 +67,9 @@ final class TrainingDirectory
         });
     }
 
-    public function openings(int $page): ?LengthAwarePaginator
+    public function openings(int $page, int $perPage = 3): ?LengthAwarePaginator
     {
-        if (! in_array($this->type, ['', 'apprenticeship', 'sponsored'], true)) {
+        if (! in_array($this->type, ['', ...array_keys(AutomotiveDetails::PROGRAMS), 'sponsored'], true)) {
             return null;
         }
 
@@ -76,11 +77,15 @@ final class TrainingDirectory
             ->whereHas('category', fn ($category) => $category->where('is_active', true)
                 ->whereHas('department', fn ($department) => $department->where('is_active', true)))
             ->where(function (Builder $eligible) {
-                if ($this->type !== 'sponsored') {
-                    $eligible->whereLike('title', '%apprentice%');
+                if (isset(AutomotiveDetails::PROGRAMS[$this->type])) {
+                    $eligible->where('program_type', $this->type);
+
+                    return;
                 }
-                if ($this->type !== 'apprenticeship') {
-                    $eligible->orWhere('paid_training', true)->orWhere('certification_reimbursement', true);
+
+                $eligible->where('paid_training', true)->orWhere('certification_reimbursement', true);
+                if ($this->type === '') {
+                    $eligible->orWhereIn('program_type', array_keys(AutomotiveDetails::PROGRAMS));
                 }
             });
 
@@ -95,6 +100,6 @@ final class TrainingDirectory
         }
 
         return JobSearch::filter($jobs, $this->area, $this->facets, $keywords, counts: false)
-            ->paginate(3, page: $page)->fragment('training-jobs');
+            ->paginate($perPage, page: $page)->fragment('training-jobs');
     }
 }

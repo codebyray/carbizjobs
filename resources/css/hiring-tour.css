@@ -1,9 +1,9 @@
-.employer-landing .board-hero { padding-block: clamp(42px, 4.5vw, 68px) }
-.employer-landing h1 { font-size: clamp(42px, 4.35vw, 64px) }
-.employer-landing .board-hero p { max-width: 510px; line-height: 1.6 }
-.employer-landing .hiring-actions { gap: 12px; flex-direction: row; align-items: center }
-.employer-landing .hiring-actions .board-button { min-height: 48px; padding-inline: 24px; font-size: 16px }
-.employer-landing .hiring-actions p { margin: 0 }
+.account-landing .board-hero { padding-block: clamp(42px, 4.5vw, 68px) }
+.account-landing h1 { font-size: clamp(42px, 4.35vw, 64px) }
+.account-landing .board-hero p { max-width: 510px; line-height: 1.6 }
+.account-landing .hiring-actions { gap: 12px; flex-direction: row; align-items: center }
+.account-landing .hiring-actions .board-button { min-height: 48px; padding-inline: 24px; font-size: 16px }
+.account-landing .hiring-actions p { margin: 0 }
 .hiring-actions .hiring-secondary { --button-primary: #304b6c }
 .hiring-benefits, .hiring-benefits li, .hiring-help { display: flex; align-items: center; gap: 7px }
 .hiring-benefits { flex-wrap: wrap; gap: 6px 20px; font-size: 14px; margin-top: 18px; color: #dbeafb }
@@ -104,8 +104,8 @@
     .hiring-team .board-wrap > div + div { flex: none; text-align: left }
 }
 @media (max-width: 640px) {
-    .employer-landing h1 { font-size: clamp(34px, 8vw, 46px); text-wrap: balance }
-    .employer-landing .hiring-actions .board-button { padding-inline: 14px; min-height: 44px; font-size: 14px }
+    .account-landing h1 { font-size: clamp(34px, 8vw, 46px); text-wrap: balance }
+    .account-landing .hiring-actions .board-button { padding-inline: 14px; min-height: 44px; font-size: 14px }
     .hiring-benefits { font-size: 12px; gap: 6px 12px }
     .tour-layout fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)) }
     .tour-layout label { font-size: 13px; justify-content: start; line-height: 1.25 }
@@ -127,7 +127,7 @@
     #tour-analytics dt { font-size: 12px; min-height: 36px }
 }
 @media (max-width: 370px) {
-    .employer-landing .hiring-actions .board-button { flex: 1; font-size: 13px; padding-inline: 5px; gap: 4px }
+    .account-landing .hiring-actions .board-button { flex: 1; font-size: 13px; padding-inline: 5px; gap: 4px }
     .hiring-benefits li { gap: 4px }
     .hiring-tour h2 { text-wrap: balance }
     .tour-layout label { font-size: 12px; padding: 8px; gap: 6px }

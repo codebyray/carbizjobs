@@ -22,7 +22,10 @@ final class CandidateDigest
         // A follow starts after the current second, excluding openings already on the profile.
         $direct = JobListing::visible()->forHiring()->with('employer');
         if ($until) {
-            $direct->where('published_at', $alert->employer_id ? '>' : '>=', $since)->where('published_at', '<', $until);
+            $direct->where('published_at', '<', $until);
+            if (! isset($criteria['campus'])) {
+                $direct->where('published_at', $alert->employer_id ? '>' : '>=', $since);
+            }
         }
         if ($alert->employer_id !== null) {
             $this->queries = [$direct->where('employer_id', $alert->employer_id)
@@ -33,6 +36,18 @@ final class CandidateDigest
 
         $facets = new JobFacets($criteria);
         $location = new JobLocation($criteria['location'] ?? '', $criteria['radius'] ?? JobLocation::DEFAULT_MILES);
+        if (isset($criteria['campus'])) {
+            if ($until && $facets->campus) {
+                // Schools can feature an existing opening after the alert was created.
+                $direct->where(fn ($jobs) => $jobs->where('published_at', '>=', $since)
+                    ->orWhereIn('job_listings.id', DB::table('school_job_listings')->select('job_listing_id')
+                        ->where('trade_school_id', $facets->campus->school->id)
+                        ->where('featured_at', '>=', $since)->where('featured_at', '<', $until)));
+            }
+            $this->queries = [JobSearch::filter($direct, $location, $facets, $criteria['q'] ?? '', counts: false)];
+
+            return;
+        }
         $feeds = array_keys(array_filter(config('job-feeds'), fn ($feed) => ($feed['alerts'] ?? false) && $feed['driver'] !== 'live'));
         // Imports can bring older openings to the board for the first time.
         $partners = ExternalJob::visible()->withoutSamples()->with('source')->whereHas('source', fn ($q) => $q->whereIn('slug', $feeds));

@@ -76,9 +76,10 @@
                             </div>
                         </header>
                         <p class="font-semibold">{{ $profile->headline }}</p>
+                        <x-early-career-summary :profile="$profile"/>
                         <x-credential-badges :certificates="$profile->certifications"/>
                         <div class="flex flex-wrap gap-2">
-                            @foreach (array_slice($profile->tags('skills'),0,4) as $skill)
+                            @foreach (array_slice(array_unique([...$profile->tags('practical_skills'), ...$profile->tags('skills')]), 0, 4) as $skill)
                                 <span class="rounded-md bg-sky-50 px-2 py-1 text-sm text-sky-800">{{ Str::limit($skill,40) }}</span>
                             @endforeach
                         </div>

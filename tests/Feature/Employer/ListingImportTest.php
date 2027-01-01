@@ -63,13 +63,15 @@ test('the downloaded sample imports as two independent private drafts with the n
 
 test('invalid automotive entries skip just their CSV row', function () {
     $this->actingAs($this->owner);
-    $csv = trim($this->header).",experience_years,paid_training,vehicle_brands\n"
-        .trim($this->advisor).",0,no,Toyota|Lexus\n"
-        .trim($this->advisor).",-1,unknown,Ford||Honda\n";
+    $csv = trim($this->header).",experience_years,paid_training,vehicle_brands,program_type,program_months,advancement_path,mentorship\n"
+        .trim($this->advisor).",0,no,Toyota|Lexus,apprenticeship,12,Move to service,yes\n"
+        .trim($this->advisor).",-1,unknown,Ford||Honda,,12,,no\n";
     $preview = ($this->upload)($csv)->assertOk()->assertSee('Import 1 draft')->assertSee('Toyota, Lexus')
         ->assertSee('No experience required')->assertSee('vehicle brands')->assertSee('paid training');
     $this->post(route('employer.imports.store', $preview->viewData('token')))->assertSessionHasNoErrors();
-    expect(JobListing::sole()->paid_training)->toBeFalse();
+    expect(JobListing::sole()->paid_training)->toBeFalse()
+        ->and(JobListing::sole()->program_type)->toBe('apprenticeship')
+        ->and(JobListing::sole()->program_months)->toBe(12)->and(JobListing::sole()->mentorship)->toBeTrue();
 });
 
 test('mixed CSV rows preserve leading zeros, escaped quotes and line breaks and only ready rows import', function () {

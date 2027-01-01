@@ -20,6 +20,17 @@
                     <h1>Find your next <span>automotive job.</span></h1>
                     <p>Explore openings at dealerships and auto shops across the U.S.</p>
                     <x-board.search :distances="$distances" :radius="$radius"/>
+                    @guest
+                        @php $modes = \App\Models\PlatformSetting::registrationModes(); @endphp
+                        <div class="board-join">
+                            <a href="{{ route('for-candidates') }}">
+                                <flux:icon.user-circle class="size-5"/> {{ $modes['candidate'] === 'open' ? 'Free candidate account' : 'Candidate benefits' }} <flux:icon.arrow-right class="size-4"/>
+                            </a>
+                            <a href="{{ route('employers') }}">
+                                <flux:icon.briefcase class="size-5"/> {{ $modes['employer'] === 'open' && \App\Models\PlatformSetting::option('posting') ? 'Post jobs for free' : 'Employer tools' }} <flux:icon.arrow-right class="size-4"/>
+                            </a>
+                        </div>
+                    @endguest
                 </div>
             </section>
         @else
@@ -114,6 +125,9 @@
                         <a href="{{ route('training.index', ['specialty' => $salaryRole] + Arr::only($boardQuery, ['location', 'radius'])) }}">
                             <flux:icon.academic-cap class="size-5"/> Training
                         </a>
+                        <a href="{{ route('apprenticeships.index', Arr::only($boardQuery, ['location', 'radius'])) }}">
+                            <flux:icon.wrench-screwdriver class="size-5"/> Apprenticeships
+                        </a>
                         @can('jobs.saved.view')
                             <a href="{{ route('candidate.saved') }}"><flux:icon.bookmark class="size-5"/> Saved jobs</a>
                         @endcan
@@ -188,7 +202,7 @@
                             <button class="board-clear" wire:click="clearFilters">Clear search and filters</button>
                         @else
                             <p>Hiring for your team? Post your first opening for free.</p>
-                            <a class="board-button" href="{{ route('employers') }}">For employers</a>
+                            <a class="board-button" href="{{ route('employers') }}">For Employers</a>
                         @endif
                     </section>
                 @endif

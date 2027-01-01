@@ -62,6 +62,9 @@
                         @endif
                     @endforeach
                 </section>
+                @if ($profile->career_stage)
+                    @include('candidate.profile.early-career')
+                @endif
                 @if ($history->isNotEmpty())
                     <section class="rounded-2xl border border-slate-200 bg-white p-6 md:p-8">
                         <h2 class="text-2xl font-bold">Experience</h2>
