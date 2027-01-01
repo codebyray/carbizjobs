@@ -187,11 +187,20 @@
                                 @endunless
                             </x-portal.nav-section>
                         @endif
-                        <x-portal.nav-section label="Find candidates" icon="magnifying-glass" :expanded="request()->routeIs('employer.search.*', 'employer.shortlists.*', 'employer.contacts.*')">
+                        <x-portal.nav-section label="Find candidates" icon="magnifying-glass" :expanded="request()->routeIs('employer.search.*', 'employer.shortlists.*', 'employer.pools.*', 'employer.invitations.*', 'employer.contacts.*')">
                             @if (\App\Models\PlatformSetting::option('candidate_directory'))
-                                <flux:sidebar.item :href="route('employer.search.index')" :current="request()->routeIs('employer.search.*')">Candidate search</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('employer.search.index')" :current="request()->routeIs('employer.search.*') && !request()->routeIs('employer.search.recommendations')">Candidate search</flux:sidebar.item>
+                                @can('jobs.own.view')
+                                    <flux:sidebar.item :href="route('employer.search.recommendations')" :current="request()->routeIs('employer.search.recommendations')">Suggested candidates</flux:sidebar.item>
+                                @endcan
                             @endif
                             <flux:sidebar.item :href="route('employer.shortlists.index')" :current="request()->routeIs('employer.shortlists.*')">Candidate shortlists</flux:sidebar.item>
+                            @if ($user->can(['jobs.own.view', 'applications.own.view']))
+                                <flux:sidebar.item :href="route('employer.pools.index')" :current="request()->routeIs('employer.pools.*')">Talent pools</flux:sidebar.item>
+                            @endif
+                            @if ($user->can(\App\Models\JobInvitation::PERMISSIONS))
+                                <flux:sidebar.item :href="route('employer.invitations.index')" :current="request()->routeIs('employer.invitations.*')">Job invitations</flux:sidebar.item>
+                            @endif
                             <flux:sidebar.item :href="route('employer.contacts.index')" :current="request()->routeIs('employer.contacts.*')">Sent requests</flux:sidebar.item>
                         </x-portal.nav-section>
                         <x-portal.nav-section label="Companies & teams" icon="building-office" :expanded="request()->routeIs('employer.companies.*', 'employer.teams.*')">
@@ -215,6 +224,7 @@
                     <div class="portal-nav-group">
                         <h2>Account</h2>
                         @if ($candidate && $user->can('profile.own.view'))
+                            <flux:sidebar.item icon="envelope" :href="route('candidate.invitations.index')" :current="request()->routeIs('candidate.invitations.*')">Job invitations</flux:sidebar.item>
                             <flux:sidebar.item icon="inbox" :href="route('candidate.contacts.index')" :current="request()->routeIs('candidate.contacts.*')">Contact requests</flux:sidebar.item>
                         @endif
                         @can('use-messages')

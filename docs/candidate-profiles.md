@@ -131,6 +131,8 @@ Open **Hiring → Hiring teams** at `/hiring-teams` on the app host. Each approv
 | Recruiter | All viewer access plus add candidates from their own shortlist or contacts, change stages, write notes, assign recruiters and manage follow-ups. |
 | Owner | Manage the team, delete pipeline entries and handle interviews with their own accepted contacts. |
 
+[Talent pools](candidate-sourcing.md#talent-pools) also use these roles. Viewers can read shared prospects. Recruiters and owners can create pools and manage entries. Only owners can rename or delete pools. Quick Apply entries always require permission to read the specific application.
+
 Roles apply per company. They never grant platform permissions, company editing, billing, listing management, private conversations, interview details or access to another person's shortlists. Company owners need `company.own.update` to manage membership. The hiring team shares all current and future cards at that company. Losing company approval, changing ownership or losing the original owner’s recruiting access stops sharing. A private profile disappears from the pipeline for the entire team.
 
 - Open **Activity** to assign a card to an accepted recruiter. Choose **Assigned to me** to filter the board or list. The owner retains the card when the person who added it leaves. Removing a member, leaving or switching a recruiter to Viewer clears their assignments.

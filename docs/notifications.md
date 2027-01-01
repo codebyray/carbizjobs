@@ -187,6 +187,7 @@ Apply migrations, set `QUEUE_CONNECTION=redis` and configure the mail transport.
 | `php artisan notifications:remind` | Hourly. Process candidate follow-ups and create listing reminders near seven days, one day and expiration, plus timed placement end notices. Skip one-time bumps. Include direct samples only in local, dev and staging. |
 | `php artisan notifications:deliver` | Every minute. Queue pending messages. Workers check verification, topic access and email preferences again. |
 | `php artisan notifications:deliver --retry` | Include failed deliveries after correcting the cause. Add `--dry-run` first to see the count. |
+| `php artisan candidates:search-alerts --dry-run` | Count due [employer searches](candidate-sourcing.md#saved-search-alerts) without queueing checks. The scheduler runs the command without this flag every minute. |
 | `php artisan jobs:alerts --dry-run` | Count candidate searches due for their independent digest check. |
 
 The notifications table is also the pending email queue. The row participates in the originating database transaction. Reminder keys include the listing and expiry, and payment updates use the order and cumulative refund amount. A worker retries up to three attempts and records sent, skipped or failed status. Monitor failed jobs and pending mail age. A transport failure after a provider accepted mail can still cause a duplicate. The hourly deadline checks use 24-hour windows. Check missed deadlines manually after longer outages.

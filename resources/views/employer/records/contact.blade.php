@@ -43,6 +43,7 @@
                     <p>Request contact to discuss other positions. This application already allows job-specific updates.</p>
                 @endif
                 <button class="em-btn primary compact" type="button" aria-haspopup="dialog"
+                    data-origin="{{ \App\Services\SourcingAttribution::origin($profile->id, $company?->id, $listing?->id) }}"
                     data-contact-url="{{ route('employer.contacts.store', $profile->handle) }}" data-contact-name="{{ $profile->display_name }}"
                     @if ($listing) data-employer="{{ $company->id }}" data-job="{{ $listing->id }}" @endif>
                     <flux:icon.paper-airplane class="size-4"/> Request contact

@@ -43,6 +43,11 @@ final class CandidateProfile extends Model
         return $this->hasMany(CandidateCertification::class, 'user_id', 'user_id');
     }
 
+    public function jobInvitations(): HasMany
+    {
+        return $this->hasMany(JobInvitation::class);
+    }
+
     public function contactRequests(): HasMany
     {
         return $this->hasMany(ContactRequest::class);
@@ -72,6 +77,7 @@ final class CandidateProfile extends Model
 
         $query->where('accepts_contact', true)->where('user_id', '!=', $viewer->id)
             ->whereDoesntHave('contactRequests', fn ($requests) => $requests->preventsContact($viewer))
+            ->whereDoesntHave('jobInvitations', fn ($invitations) => $invitations->preventsContact($viewer))
             ->unless($companyCard, fn ($profiles) => $profiles->whereDoesntHave('contactRequests', fn ($requests) => $requests
                 ->where('sender_id', $viewer->id)->where('status', 'accepted')));
     }
@@ -129,7 +135,8 @@ final class CandidateProfile extends Model
         }
 
         return self::query()->shared()->where(fn ($q) => $q->where('visibility', 'public')
-            ->orWhereIn('id', PipelineEntry::forTeam($viewer)->select('candidate_profile_id')));
+            ->orWhereIn('id', PipelineEntry::forTeam($viewer)->select('candidate_profile_id'))
+            ->orWhereIn('id', TalentPoolEntry::sharedProspects($viewer)->select('candidate_profile_id')));
     }
 
     public static function visibleTo(?User $viewer): Builder

@@ -1,4 +1,5 @@
 @php
+    $inviteTargets = \App\Models\JobInvitation::targets(auth()->user(), isset($profiles) ? $profiles->pluck('id')->all() : []);
     use App\Actions\SearchCandidates;
     use App\Models\CandidateProfile;
     $company = $tools->company;
@@ -11,7 +12,14 @@
             <h1>Candidate search</h1>
             <p>Find automotive professionals by specialty, credentials and career interests.</p>
         </div>
-        <a class="em-btn primary" href="{{ $shortlists }}"><flux:icon.bookmark-square class="size-4"/> Candidate shortlists</a>
+        <div class="em-row">
+            @can('jobs.own.view')
+                @if ($tools->allows('advanced_search'))
+                    <a class="em-btn" href="{{ route('employer.search.recommendations', ['company' => $company->id]) }}"><flux:icon.sparkles class="size-4"/> Suggested candidates</a>
+                @endif
+            @endcan
+            <a class="em-btn primary" href="{{ $shortlists }}"><flux:icon.bookmark-square class="size-4"/> Candidate shortlists</a>
+        </div>
     </div>
     <div class="em-row mb-5 justify-between">
         @include('employer.search.company', ['action' => route('employer.search.index'), 'keep' => $filters ?? []])
@@ -22,7 +30,7 @@
             <flux:icon.lock-closed class="size-7"/>
             @if ($company)
                 <h2>Advanced search is outside this company’s plan</h2>
-                <p>Choose a plan with advanced search to combine professional filters and save searches.</p>
+                <p>Choose a plan with advanced search for candidate suggestions, saved searches and alerts.</p>
                 @if (auth()->user()->can(['subscription.own.view','company.own.view']))
                     <a class="em-btn primary" href="{{ route('employer.plan', ['company' => $company->id]) }}">Compare plans</a>
                 @endif
@@ -101,36 +109,7 @@
                         @include('employer.shortlists.bulk', ['items' => $profiles, 'source' => 'search'])
                     @endif
                     @forelse ($profiles as $profile)
-                        <article class="shortlist-entry">
-                            @if ($profile->photo)
-                                <img class="size-14 rounded-full" src="{{ route('candidates.photo', $profile->handle) }}" alt="" loading="lazy">
-                            @else
-                                <span class="shortlist-initials">{{ $profile->initials() }}</span>
-                            @endif
-                            <div class="min-w-0">
-                                @if ($bulk)
-                                    <label class="talent-select"><input type="checkbox" form="bulk-shortlist" name="picked[]" value="{{ $profile->id }}" x-model="picked"> Select<span class="sr-only">{{ $profile->display_name }}</span></label>
-                                @endif
-                                <h3><a class="em-link" href="{{ $profile->url() }}">{{ $profile->display_name }} <flux:icon.arrow-up-right class="inline size-4"/></a></h3>
-                                <strong>{{ $profile->headline }}</strong>
-                                <p class="text-sm">{{ implode(' · ', array_filter([$profile->location(), CandidateProfile::AVAILABILITY[$profile->availability] ?? null, CandidateProfile::WORKPLACES[$profile->workplace] ?? null])) }}</p>
-                                <x-credential-badges :certificates="$profile->certifications->where('document_reviewed', true)"/>
-                                @php($reported = $profile->certifications->where('document_reviewed', false))
-                                @if ($reported->isNotEmpty())
-                                    <p class="mt-2 text-sm"><strong>Self-reported certifications</strong> · {{ Str::limit($reported->pluck('shared_label')->join(', '), 140) }}</p>
-                                @endif
-                                @foreach (SearchCandidates::FIELDS as $key => $label)
-                                    @if ($profile->$key)
-                                        <p class="mt-2 text-sm"><strong>{{ $label }}</strong> · {{ Str::limit($profile->$key, 140) }}</p>
-                                    @endif
-                                @endforeach
-                            </div>
-                            <div class="shortlist-actions">
-                                <x-board.save-candidate :profile="$profile" :company-id="$company->id" compact/>
-                                @include('contacts.trigger')
-                                <small>Updated {{ $profile->updated_at->diffForHumans() }}</small>
-                            </div>
-                        </article>
+                        @include('employer.search.profile')
                     @empty
                         <div class="em-empty">
                             <flux:icon.magnifying-glass class="size-7"/>

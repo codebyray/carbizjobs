@@ -3,7 +3,7 @@
     @isset($by)<input type="hidden" name="by" value="{{ $by }}">@endisset
     <label>Company
         <select name="company" x-model="company" @change="$refs.position.value = ''">
-            <option value="">All companies</option>
+            @unless ($singleCompany ?? false)<option value="">All companies</option>@endunless
             @foreach ($companies as $option)
                 <option value="{{ $option->id }}" @selected($option->is($company))>{{ $option->name }}</option>
             @endforeach

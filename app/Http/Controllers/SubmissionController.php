@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\InviteCandidate;
 use App\Events\PortalChanged;
 use App\Models\ApplicationSubmission;
 use App\Models\CandidateResume;
@@ -122,6 +123,7 @@ final class SubmissionController
                 $submission->share_with_recruiter = $request->boolean('share_with_recruiter');
                 $submission->applicant = $applicant;
                 $submission->save();
+                InviteCandidate::applied($submission, $user);
                 ApplicationNotices::candidate($submission, 'submitted');
                 ApplicationNotices::employer($submission, 'submitted');
                 if (ListingView::countable($request, $job)) {

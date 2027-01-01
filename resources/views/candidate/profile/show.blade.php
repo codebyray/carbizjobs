@@ -1,4 +1,5 @@
 @php
+    $inviteTargets = \App\Models\JobInvitation::targets(auth()->user(), $preview ? [] : [$profile->id]);
     use App\Models\CandidateProfile;
     $photo = $profile->photo ? ($preview ? route('candidate.profile.photo') : route('candidates.photo', $profile->handle)) : null;
     $history = collect($profile->experience)->filter(fn ($job) => $job['visible'] ?? false);
@@ -35,6 +36,7 @@
                 </div>
                 @unless ($preview)
                     <div class="flex flex-wrap gap-3">
+                        <x-employer.invite-button :profile="$profile" :targets="$inviteTargets" public/>
                         @include('contacts.trigger')
                         <x-board.save-candidate :profile="$profile"/>
                         @if ($public)

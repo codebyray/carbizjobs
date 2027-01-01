@@ -46,7 +46,7 @@ final class PushDevice extends Model
             NoticeTopic::ApplicationUpdates, NoticeTopic::ApplicantActivity,
             NoticeTopic::Interviews, NoticeTopic::InterviewDay, NoticeTopic::InterviewHour,
             NoticeTopic::InterviewResponse, NoticeTopic::Offers, NoticeTopic::Inquiries,
-            NoticeTopic::InquiryResponses, NoticeTopic::Listings, NoticeTopic::Expiration,
+            NoticeTopic::JobInvitations, NoticeTopic::InvitationResponses, NoticeTopic::InquiryResponses, NoticeTopic::CandidateMatches, NoticeTopic::Listings, NoticeTopic::Expiration,
             NoticeTopic::ApplicantReminder, NoticeTopic::RecruitingEscalation,
             NoticeTopic::RecruitingFollowUp, NoticeTopic::FollowUp, NoticeTopic::Support,
             NoticeTopic::Certifications, NoticeTopic::CertificationDecision,

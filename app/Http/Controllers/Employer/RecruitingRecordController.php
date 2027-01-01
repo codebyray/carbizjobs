@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employer;
 use App\Models\ApplicationSubmission;
 use App\Models\ContactRequest;
 use App\Models\Interview;
+use App\Models\JobInvitation;
 use App\Models\JobOffer;
 use App\Models\PipelineEntry;
 use App\Models\SavedCandidate;
@@ -132,15 +133,18 @@ final class RecruitingRecordController
         $hasOffer = in_array($currentOffer?->state(), ['pending', 'accepted', 'hired'], true);
 
         $visitedStages = $card?->activities()->whereNotNull('stage')->distinct()->pluck('stage') ?? collect();
+        $invitation = $owner && $canEdit && ! $entry && $listing && $candidate
+            ? JobInvitation::forPosition($viewer, $candidate, $listing->id)->actionable()->first()
+            : null;
         $guide = RecruitingGuide::recommend(
             entry: $entry, card: $card, meeting: $active ?? $meetings->first(), offer: $currentOffer,
             owner: $owner, canEdit: $canEdit, contactable: $contactable,
             contactStatus: $contact?->status ?? ($contacts->contains('status', 'pending') ? 'pending' : null),
-            canRequest: (bool) $contactOptions, hasPositions: $positions->isNotEmpty(),
+            canRequest: (bool) $contactOptions, hasPositions: $positions->isNotEmpty(), invitation: $invitation?->status,
         );
 
         return response()->view('employer.records.show', compact(
-            'guide', 'visitedStages',
+            'guide', 'visitedStages', 'invitation',
             'owner', 'canEdit', 'name', 'profile', 'saved', 'entry', 'card', 'listing', 'company', 'positions',
             'contacts', 'contact', 'contactOptions', 'contactable', 'meetings', 'active', 'offers', 'currentOffer', 'hasOffer'
         ))->header('Cache-Control', 'private, no-store');

@@ -14,6 +14,7 @@ use App\Models\EmployerFeed;
 use App\Models\EmployerProspect;
 use App\Models\HiringMember;
 use App\Models\Interview;
+use App\Models\JobInvitation;
 use App\Models\JobListing;
 use App\Models\JobOffer;
 use App\Models\JobReport;
@@ -25,6 +26,7 @@ use App\Models\SupportTicket;
 use App\Models\User;
 use App\Services\ApplicantReminders;
 use App\Services\ApplicationNotices;
+use App\Services\CandidateSearchAlerts;
 use App\Services\ListingMaintenance;
 use App\Services\OnboardingReminders;
 use App\Services\RecruitingReminders;
@@ -139,7 +141,12 @@ final class PortalNotice extends Notification
                 ->whereHas('latestReview', fn ($review) => $review->whereKey($this->details['context']['review'])
                     ->whereNotNull('reviewed_at')->whereNull('superseded_at'))->exists(),
             NoticeTopic::Certifications => CandidateCertification::reminderCurrent($user, $this->details['context'], $forDelivery),
+            NoticeTopic::JobInvitations => $this->topic->allowed($user) && JobInvitation::receivedBy($user)
+                ->whereKey($parameters['invitation'])->where('status', 'pending')->actionable()->exists(),
+            NoticeTopic::InvitationResponses => $this->topic->allowed($user) && JobInvitation::sentBy($user)
+                ->whereKey($parameters['invitation'])->where('status', $this->details['context']['status'])->exists(),
             NoticeTopic::Inquiries => ContactRequest::receivedBy($user)->find($parameters['request'])?->canAccept() ?? false,
+            NoticeTopic::CandidateMatches => app(CandidateSearchAlerts::class)->current($user, $parameters['search'], $parameters['batch']),
             NoticeTopic::InquiryResponses => ContactRequest::sentBy($user)->whereKey($parameters['request'])
                 ->where('status', $this->details['context']['status'])->exists(),
             NoticeTopic::FollowUp => $user->applications()->active()->whereKey($parameters['id'])

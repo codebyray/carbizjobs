@@ -7,7 +7,10 @@
             <h1>Hiring teams</h1>
             <p>Work together on candidates, follow-ups and recruiting results for each company.</p>
         </div>
-        <a class="em-btn" href="{{ route('employer.pipeline.index') }}"><flux:icon.view-columns class="size-4"/> Recruiting pipeline</a>
+        <div class="em-row">
+            <a class="em-btn" href="{{ route('employer.pools.index', ['company' => $company?->id]) }}"><flux:icon.folder-open class="size-4"/> Talent pools</a>
+            <a class="em-btn" href="{{ route('employer.pipeline.index') }}"><flux:icon.view-columns class="size-4"/> Recruiting pipeline</a>
+        </div>
     </div>
     @if ($teams->isNotEmpty())
         <section class="portal-section mb-6">
@@ -137,10 +140,10 @@
         <aside class="portal-section">
             <header class="portal-section-title"><h2><flux:icon.shield-check class="size-5"/> Team access</h2></header>
             <div class="hiring-access">
-                <div><strong>Viewer</strong><p>See all company pipeline candidates, stage history, team notes, assignments, follow-ups and recruiting analytics.</p></div>
-                <div><strong>Recruiter</strong><p>Everything a viewer can do, plus add candidates, move stages, write notes, assign recruiters and manage follow-ups.</p></div>
+                <div><strong>Viewer</strong><p>See shared prospects in talent pools, company pipeline candidates, stage history, team notes, assignments, follow-ups and recruiting analytics.</p></div>
+                <div><strong>Recruiter</strong><p>Everything a viewer can do, plus create pools, organize candidates, move stages, write notes, assign recruiters and manage follow-ups.</p></div>
                 <div><strong>Owner</strong><p>Manage invitations, roles and membership. Only the owner can remove a candidate from a position or schedule an interview.</p></div>
-                <div><strong>What stays private</strong><p>Personal notes, shortlists, contact requests and messages stay private. Only a named interviewer approved by the candidate can see a confirmed meeting brief. Joining a team gives no access to billing or company settings.</p></div>
+                <div><strong>What stays private</strong><p>Personal notes, shortlists, contact requests and messages stay private. Applicant pool entries require access to the original application. Only a named interviewer approved by the candidate can see a confirmed meeting brief. Joining a team gives no access to billing or company settings.</p></div>
             </div>
         </aside>
     </div>

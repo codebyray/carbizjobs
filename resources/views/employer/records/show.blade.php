@@ -68,6 +68,16 @@
                 </div>
                 <div class="em-row record-buttons">
                     @include('employer.records.actions')
+                    @if ($entry)
+                        <x-employer.pool-button :submission="$entry" :company-id="$company->id"/>
+                    @elseif ($profile?->discoverable && \App\Models\PlatformSetting::option('candidate_directory'))
+                        <x-employer.pool-button :profile="$profile" :company-id="$company?->id"/>
+                        @if ($invitation)
+                            <a class="em-btn primary" href="{{ route('employer.invitations.index', ['invitation' => $invitation->id]) }}"><flux:icon.envelope class="size-4"/> View invitation</a>
+                        @elseif ($owner && $canEdit && (!$card || !in_array($card->stage, \App\Models\PipelineEntry::CLOSED, true)))
+                            <x-employer.invite-button :profile="$profile" :targets="\App\Models\JobInvitation::targets(auth()->user(), [$profile->id], $listing)" :company-id="$company?->id" :job-id="$listing?->id ?? null"/>
+                        @endif
+                    @endif
                 </div>
             </section>
 

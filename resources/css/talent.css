@@ -1,8 +1,8 @@
 .talent-layout { display: grid; align-items: start; gap: 22px; grid-template-columns: minmax(285px, 26%) minmax(0, 1fr) }
 .talent-saved { padding: 15px 20px }
-.talent-saved-item { display: flex; align-items: center; padding-left: 12px; border-radius: 9px; background: var(--subtle); font-size: 14px }
+.talent-saved-item { display: flex; flex-wrap: wrap; max-width: 100%; align-items: center; padding: 6px 4px 6px 12px; border-radius: 9px; background: var(--subtle); font-size: 14px }
 .talent-saved-item button { cursor: pointer }
-.talent-saved-item button:hover { color: var(--danger) }
+.talent-saved-item > form button:hover { color: var(--danger) }
 .employer .talent-filters { padding: 20px; gap: 14px }
 .employer .talent-filters .em-link { margin: 0 }
 .employer .talent-filters > .em-btn { width: 100% }

@@ -7,14 +7,32 @@ use App\Enums\NoticeTopic;
 use App\Events\PortalChanged;
 use App\Models\CandidateProfile;
 use App\Models\ContactRequest;
+use App\Models\Employer;
+use App\Models\JobInvitation;
 use App\Models\User;
 use App\Services\CompanyEntitlements;
 use App\Services\NoticeCenter;
+use App\Services\SourcingAttribution;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class ContactCandidate
 {
+    public const MESSAGE_RULES = ['required', 'string', 'min:20', 'max:1500', 'not_regex:~(?:https?://|www\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|co|io|biz|us|info|jobs|me|ly|app)\b|[\w.+-]+@[\w.-]+\.\w+|(?:\d[ .()+-]*){10})~iu'];
+
+    // Both outreach paths hold the sender and company locks before reserving a contact.
+    public static function reserve(User $sender, Employer $company): void
+    {
+        foreach (['hourly_limit' => now()->subHour(), 'daily_limit' => now()->subDay()] as $limit => $since) {
+            $requests = ContactRequest::where('sender_id', $sender->id)->where('created_at', '>', $since)->count();
+            $invites = JobInvitation::where('sender_id', $sender->id)->where('created_at', '>', $since)->count();
+            if ($requests + $invites >= config('recruiting.'.$limit)) {
+                throw ValidationException::withMessages(['limit' => 'You reached the contact request limit. Try again later.'])->status(429);
+            }
+        }
+        (new CompanyEntitlements($company))->consumeContact();
+    }
+
     public function send(User $sender, string $handle, array $data): ContactRequest
     {
         return DB::transaction(function () use ($sender, $handle, $data) {
@@ -27,22 +45,20 @@ final class ContactCandidate
             $company = $sender->employers()->where('status', EmployerStatus::Active)->lockForUpdate()->findOrFail($data['employer_id']);
             $profile = CandidateProfile::visibleTo($sender)->where('handle', $handle)->where('user_id', '!=', $sender->id)
                 ->where('accepts_contact', true)->lockForUpdate()->firstOrFail();
-            if ($profile->contactRequests()->preventsContact($sender, $company->id)->exists()) {
+            if ($profile->contactRequests()->preventsContact($sender, $company->id)->exists()
+                || $profile->jobInvitations()->preventsContact($sender)->exists()) {
                 throw ValidationException::withMessages(['candidate' => 'Another request is unavailable for this candidate.']);
             }
             if (! empty($data['job_listing_id']) && ! $company->publicOpenings()->whereKey($data['job_listing_id'])->lockForUpdate()->first()) {
                 throw ValidationException::withMessages(['job_listing_id' => 'Choose a live, non-confidential job at this company.']);
             }
-            $recent = ContactRequest::where('sender_id', $sender->id);
-            if ((clone $recent)->where('created_at', '>', now()->subHour())->count() >= config('recruiting.hourly_limit')
-                || $recent->where('created_at', '>', now()->subDay())->count() >= config('recruiting.daily_limit')) {
-                throw ValidationException::withMessages(['limit' => 'You reached the contact request limit. Try again later.'])->status(429);
-            }
-            (new CompanyEntitlements($company))->consumeContact();
+            self::reserve($sender, $company);
             $contact = new ContactRequest;
             $contact->sender_id = $sender->id;
             $contact->employer_id = $company->id;
             $contact->job_listing_id = $data['job_listing_id'] ?? null;
+            $origin = SourcingAttribution::engage($data['origin'] ?? null, $sender, $profile->id, 'contacted', $company, $contact->job_listing_id);
+            $contact->sourcing_channel = $origin['channel'] ?? null;
             $contact->introduction = $data['introduction'];
             $profile->contactRequests()->save($contact);
 
@@ -73,6 +89,8 @@ final class ContactCandidate
                 throw ValidationException::withMessages(['action' => 'This request has changed or is no longer available. Refresh and try again.']);
             }
             if ($action === 'block') {
+                $profile->jobInvitations()->where('sender_id', $contact->sender_id)->where('status', 'pending')
+                    ->update(['status' => 'closed', 'responded_at' => now()]);
                 $profile->contactRequests()->where('sender_id', $contact->sender_id)->whereKeyNot($contact->id)
                     ->whereIn('status', ['accepted', 'pending'])->update(['status' => 'closed', 'responded_at' => now()]);
             }

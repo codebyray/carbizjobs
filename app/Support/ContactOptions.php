@@ -8,7 +8,7 @@ use App\Models\User;
 
 final class ContactOptions
 {
-    public static function forProfiles(?User $viewer, array $ids, bool $companyCard = false): array
+    public static function forProfiles(?User $viewer, array $ids, bool $companyCard = false, ?int $companyId = null): array
     {
         if (! $ids || ! CandidateProfile::approvedEmployer($viewer)) {
             return [];
@@ -19,6 +19,7 @@ final class ContactOptions
             return [];
         }
         $companies = $viewer->employers()->where('status', EmployerStatus::Active)
+            ->when($companyId, fn ($query) => $query->whereKey($companyId))
             ->with(['publicOpenings' => fn ($jobs) => $jobs->select('id', 'title', 'employer_id', 'city', 'state_code')->orderBy('title')])
             ->orderBy('name')->get(['id', 'name']);
 

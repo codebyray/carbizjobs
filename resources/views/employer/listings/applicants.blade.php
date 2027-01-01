@@ -65,6 +65,7 @@
                 @include('candidate.application-content', ['fileRoute' => 'employer.applicants.resume', 'entry' => $entry])
                 <div class="em-row">
                     <a class="em-link" href="mailto:{{ $applicant['email'] }}">{{ $applicant['email'] }}</a>
+                    <x-employer.pool-button :submission="$entry" :company-id="$inbox ? $entry->listing->employer_id : $listing->employer_id"/>
                     @can('applications.own.update')
                         @unless ($entry->reviewed_at)
                             <form method="POST" action="{{ route('employer.applicants.review', $entry) }}"

@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Models\JobInvitation;
 use App\Models\User;
 use App\Services\EmployerActions;
 
@@ -39,7 +40,10 @@ enum NoticeTopic: string
     case Certifications = 'certification_expiry';
     case JobSearchDigest = 'job_search_digest';
     case CareerDigest = 'career_digest';
+    case JobInvitations = 'job_invitations';
+    case InvitationResponses = 'job_invitation_responses';
     case Inquiries = 'employer_inquiries';
+    case CandidateMatches = 'candidate_matches';
     case InquiryResponses = 'inquiry_responses';
     case Following = 'following';
     case Matches = 'matches';
@@ -88,7 +92,10 @@ enum NoticeTopic: string
             self::Certifications => 'Certification expiration reminders',
             self::JobSearchDigest => 'Weekly job search summary',
             self::CareerDigest => 'Monthly career development digest',
+            self::JobInvitations => 'Invitations to apply',
+            self::InvitationResponses => 'Candidate responses to job invitations',
             self::Inquiries => 'Employer contact requests',
+            self::CandidateMatches => 'New and updated candidates in saved searches',
             self::InquiryResponses => 'Candidate responses to contact requests',
             self::Following => 'New jobs at followed employers',
             self::Matches => 'New matches for saved searches',
@@ -133,8 +140,9 @@ enum NoticeTopic: string
             self::InterviewDay, self::InterviewHour, self::InterviewResponse, self::Interviews => $user->can('use-interviews'),
             self::MessageSafety, self::Messages => $user->can('use-messages'),
             self::CertificationQueue => $user->can(['admin.access', 'certifications.review']),
-            self::Inquiries, self::CertificationDecision, self::Certifications, self::CareerDigest => $user->can(['candidate-portal', 'profile.own.view']),
-            self::InquiryResponses, self::Upgrades => $user->can('employer-portal'),
+            self::InvitationResponses => $user->can(['employer-portal', ...JobInvitation::PERMISSIONS]),
+            self::JobInvitations, self::Inquiries, self::CertificationDecision, self::Certifications, self::CareerDigest => $user->can(['candidate-portal', 'profile.own.view']),
+            self::CandidateMatches, self::InquiryResponses, self::Upgrades => $user->can('employer-portal'),
             self::JobSearchDigest, self::ApplicationUpdates, self::FollowUp => $user->can(['candidate-portal', 'applications.own.view']),
             self::Matches, self::Following => $user->can(['candidate-portal', 'job-alerts.own.view']),
             self::Prospects => $user->can(['admin.access', 'prospects.manage']),
@@ -157,6 +165,12 @@ enum NoticeTopic: string
 
         if (in_array($this, [self::JobSearchDigest, self::CareerDigest, self::ApplicantReminder, self::RecruitingEscalation, self::RecruitingDigest], true)) {
             return $user->notification_preferences[$this->value][$channel] ?? false;
+        }
+
+        if ($this === self::JobInvitations || $this === self::InvitationResponses) {
+            $previous = $this === self::JobInvitations ? self::Inquiries : self::InquiryResponses;
+
+            return $user->notification_preferences[$this->value][$channel] ?? $previous->enabled($user, $channel);
         }
 
         if (in_array($this, [self::InterviewDay, self::InterviewHour, self::InterviewResponse], true)) {

@@ -18,7 +18,8 @@ final class ContactRequestController
         $data = $request->validate([
             'employer_id' => 'required|integer|min:1',
             'job_listing_id' => 'nullable|integer|min:1',
-            'introduction' => ['required', 'string', 'min:20', 'max:1500', 'not_regex:~(?:https?://|www\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|co|io|biz|us|info|jobs|me|ly|app)\b|[\w.+-]+@[\w.-]+\.\w+|(?:\d[ .()+-]*){10})~iu'],
+            'introduction' => ContactCandidate::MESSAGE_RULES,
+            'origin' => 'nullable|string|max:2048',
         ], ['introduction.not_regex' => 'Leave out links, phone numbers and email addresses. Attach an active listing instead.']);
         $contact = $action->send($request->user(), $handle, $data);
         VerificationEngagement::interaction($request->user(), 'contact', [$contact->candidate_profile_id]);

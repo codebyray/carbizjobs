@@ -6,6 +6,7 @@ use App\Enums\ApplicationTemplate;
 use App\Models\ApplicationSubmission;
 use App\Models\ContactRequest;
 use App\Models\InterviewScorecard;
+use App\Models\JobInvitation;
 use App\Models\PipelineEntry;
 use App\Models\PrivateMessage;
 use App\Models\SavedCandidate;
@@ -41,6 +42,9 @@ final class RecruitingTimeline
         }
         if ($owner) {
             $types['contact'] = 'Contact requests';
+            if (! $saved && $viewer->can(JobInvitation::PERMISSIONS)) {
+                $types['invitations'] = 'Job invitations';
+            }
             if ($viewer->can('use-messages')) {
                 $types['messages'] = 'Messages';
             }
@@ -71,6 +75,14 @@ final class RecruitingTimeline
         }
         if ($owner) {
             $candidate = $entry?->user_id ?? $saved?->profile->user_id ?? $card?->profile?->user_id;
+            if ($candidate && isset($types['invitations']) && $this->includes('invitations')) {
+                $invite = JobInvitation::forPosition($viewer, $candidate, $entry?->job_listing_id ?? $card->job_listing_id)->first();
+                if ($invite) {
+                    $url = route('employer.invitations.index', ['invitation' => $invite->id]);
+                    $this->add($invite->created_at, 'invitations', 'Invitation to apply sent', 'Job #'.$invite->job_listing_id, $url, 'View invitation');
+                    $this->add($invite->responded_at, 'invitations', 'Job invitation '.$invite->status, 'Job #'.$invite->job_listing_id, $url, 'View invitation');
+                }
+            }
             if ($candidate && $this->includes('contact', 'messages')) {
                 $this->contacts($viewer, $candidate, $entry?->listing->employer_id ?? $card?->employer_id);
             }

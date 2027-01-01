@@ -1,5 +1,7 @@
 <?php
 
+use App\Jobs\CheckCandidateSearch;
+use App\Jobs\DeliverNotice;
 use App\Models\ApplicationSubmission;
 use App\Models\CandidateProfile;
 use App\Models\CandidateSearch;
@@ -7,17 +9,23 @@ use App\Models\Employer;
 use App\Models\JobListing;
 use App\Models\PipelineEntry;
 use App\Models\PlatformSetting;
+use App\Models\State;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Models\ZipCode;
+use App\Services\CandidateSearchAlerts;
 use Carbon\CarbonImmutable;
 use Database\Seeders\JobTaxonomySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2027-01-04 14:00:00 UTC'));
     $this->seed([RolesAndPermissionsSeeder::class, JobTaxonomySeeder::class]);
     Notification::fake();
+    State::insert([['code' => 'CA', 'name' => 'California'], ['code' => 'NY', 'name' => 'New York']]);
+    ZipCode::insert(['code' => '92555', 'state_code' => 'CA', 'city' => 'Moreno Valley', 'aliases' => '[]']);
     $this->owner = User::factory()->create()->assignRole('employer');
     $this->company = Employer::factory()->active()->for($this->owner)->create(['name' => 'Summit Motors']);
     $this->profile = CandidateProfile::forceCreate([
@@ -42,6 +50,214 @@ beforeEach(function () {
     $this->bulk = route('employer.shortlists.bulk');
     $this->pick = ['company' => $this->company->id, 'source' => 'search', 'operation' => 'save', 'picked' => [$this->profile->id]];
     $this->analytics = route('employer.analytics.recruiting', ['company' => $this->company->id]);
+});
+
+test('a block removes recommendations and alert matches and workers pick up directory shutdown', function () {
+    JobListing::factory()->remote()->published()->for($this->company)->create(['title' => 'Shop foreman']);
+    $this->actingAs($this->owner)->post($this->search, [
+        'company' => $this->company->id, 'name' => 'Foremen', 'frequency' => 'instant',
+    ])->assertSessionHasNoErrors();
+    $saved = CandidateSearch::sole();
+    $this->assertDatabaseCount('candidate_search_matches', 1);
+    $this->postJson(route('candidates.contact', $this->profile->handle), [
+        'employer_id' => $this->company->id, 'introduction' => 'We are looking for a shop foreman to lead our team.',
+    ])->assertCreated();
+    $contact = $this->profile->contactRequests()->sole();
+    $this->actingAs($this->profile->user)->patch(route('candidate.contacts.respond', $contact), ['action' => 'block'])
+        ->assertSessionHasNoErrors();
+    $this->actingAs($this->owner)->get(route('employer.search.recommendations'))->assertOk()->assertDontSee('Alex Rivera');
+    $this->travel(1)->minutes();
+    $worker = new CheckCandidateSearch($saved->id);
+    $worker->handle(app(CandidateSearchAlerts::class));
+    $this->assertDatabaseCount('candidate_search_matches', 0);
+    expect($saved->refresh()->frequency)->toBe('instant');
+    PlatformSetting::findOrFail(1)->forceFill(['options' => ['candidate_directory' => false]])->save();
+    $this->travel(1)->minutes();
+    $worker->handle(app(CandidateSearchAlerts::class));
+    expect($saved->refresh()->frequency)->toBe('off');
+});
+
+test('saved alerts start off and enabling them baselines existing matches without exposing private edits', function () {
+    $this->actingAs($this->owner)->post($this->search, [
+        'company' => $this->company->id, 'name' => 'Diesel techs', 'skills' => 'diesel',
+    ])->assertSessionHasNoErrors();
+    $saved = CandidateSearch::sole();
+    expect($saved->frequency)->toBe('off')->and($saved->next_check_at)->toBeNull();
+    $settings = route('employer.search.frequency', $saved);
+    $this->patchJson($settings, ['frequency' => 'hourly'])->assertUnprocessable();
+    $this->patch($settings, ['frequency' => 'instant'])->assertSessionHasNoErrors();
+    expect($saved->refresh()->next_check_at->equalTo(now()->addMinute()))->toBeTrue();
+    $this->assertDatabaseCount('candidate_search_matches', 1);
+    $this->travel(1)->minutes();
+    $this->profile->forceFill(['experience' => [['title' => 'Hidden role', 'visible' => false]]])->save();
+    $worker = new CheckCandidateSearch($saved->id);
+    $worker->handle(app(CandidateSearchAlerts::class));
+    expect($this->owner->notifications()->count())->toBe(0);
+
+    $this->profile->forceFill(['skills' => 'Diesel, Electrical'])->save();
+    $second = $this->profile->replicate()->forceFill([
+        'user_id' => User::factory()->create()->assignRole('candidate')->id,
+        'handle' => 'second-tech', 'display_name' => 'Second Tech',
+    ]);
+    $second->save();
+    $worker->handle(app(CandidateSearchAlerts::class));
+    expect($this->owner->notifications()->count())->toBe(0);
+    $this->travel(1)->minutes();
+    $worker->handle(app(CandidateSearchAlerts::class));
+    $worker->handle(app(CandidateSearchAlerts::class));
+    $notice = $this->owner->notifications()->sole();
+    expect($notice->mail_status)->toBe('pending')->and($notice->topic)->toBe('candidate_matches')
+        ->and($notice->data['message'])->toContain('1 new and 1 updated')
+        ->and(json_encode($notice->data))->not->toContain('Alex', 'Second Tech', 'Diesel', 'Electrical');
+    $link = route($notice->data['route'], $notice->data['parameters']);
+    $this->post(route('notifications.open', $notice->id))->assertRedirect($link);
+    $this->get($link)->assertOk()->assertSee('Alex Rivera')->assertSee('Second Tech')->assertDontSee('Hidden role');
+    $this->travel(1)->minutes();
+    $worker->handle(app(CandidateSearchAlerts::class));
+    expect($this->owner->notifications()->count())->toBe(1);
+    $this->profile->forceFill(['visibility' => 'private'])->save();
+    $second->forceFill(['skills' => 'Brakes'])->save();
+    $this->get($link)->assertOk()->assertDontSee('Alex Rivera')->assertDontSee('Second Tech');
+    (new DeliverNotice($notice->id))->handle();
+    expect($notice->refresh()->mail_status)->toBe('skipped');
+    $this->travel(1)->minutes();
+    $worker->handle(app(CandidateSearchAlerts::class));
+    $this->assertDatabaseCount('candidate_search_matches', 0);
+});
+
+test('only due enabled searches queue and delivery honors channel choices and deletion', function (string $frequency, int $days) {
+    Queue::fake();
+    $this->owner->forceFill(['notification_preferences' => ['candidate_matches' => ['mail' => false, 'inbox' => true]]])->save();
+    $this->actingAs($this->owner)->post($this->search, [
+        'company' => $this->company->id, 'name' => 'New people', 'frequency' => $frequency, 'skills' => 'Welding',
+    ])->assertSessionHasNoErrors();
+    $saved = CandidateSearch::sole();
+    expect($saved->next_check_at->equalTo(now()->addDays($days)))->toBeTrue();
+    $this->profile->forceFill(['skills' => 'Welding'])->save();
+    $this->artisan('candidates:search-alerts')->assertSuccessful();
+    Queue::assertNotPushed(CheckCandidateSearch::class);
+    $this->travel($days)->days();
+    $this->artisan('candidates:search-alerts --dry-run')->expectsOutput('1 searches due.')->assertSuccessful();
+    Queue::assertNotPushed(CheckCandidateSearch::class);
+    $this->artisan('candidates:search-alerts')->assertSuccessful();
+    Queue::assertPushed(CheckCandidateSearch::class, fn ($job) => $job->searchId === $saved->id);
+    $worker = new CheckCandidateSearch($saved->id);
+    $worker->handle(app(CandidateSearchAlerts::class));
+    $notice = $this->owner->notifications()->sole();
+    expect($notice->mail_status)->toBeNull()->and($notice->data['message'])->toContain('1 new and 0 updated');
+    $this->delete(route('employer.search.destroy', $saved))->assertSessionHasNoErrors();
+    $this->assertDatabaseCount('candidate_search_matches', 0);
+    $this->get(route($notice->data['route'], $notice->data['parameters']))->assertNotFound();
+    $worker->handle(app(CandidateSearchAlerts::class));
+})->with([['daily', 1], ['weekly', 7]]);
+
+test('candidate alerts stay owner-only and recheck plan and privacy before sending', function () {
+    ($this->settings)(['enforce_plans' => true]);
+    ($this->grant)('Pro');
+    $this->actingAs($this->owner)->post($this->search, [
+        'company' => $this->company->id, 'name' => 'Mechanics', 'frequency' => 'instant',
+    ])->assertSessionHasNoErrors();
+    $saved = CandidateSearch::sole();
+    $settings = route('employer.search.frequency', $saved);
+    $this->profile->forceFill(['headline' => 'New headline'])->save();
+    $this->travel(1)->minutes();
+    $worker = new CheckCandidateSearch($saved->id);
+    $worker->handle(app(CandidateSearchAlerts::class));
+    $notice = $this->owner->notifications()->sole();
+    $url = route($notice->data['route'], $notice->data['parameters']);
+    $other = User::factory()->create()->assignRole('employer');
+    $this->actingAs($other)->patch($settings, ['frequency' => 'off'])->assertNotFound();
+    $this->get($url)->assertNotFound();
+    $this->actingAs($this->owner)->get($url)->assertOk();
+    $this->travel(2)->days();
+    $this->get($url)->assertNotFound();
+    $this->patch($settings, ['frequency' => 'weekly'])->assertForbidden();
+    (new DeliverNotice($notice->id))->handle();
+    expect($notice->refresh()->mail_status)->toBe('skipped');
+    $worker->handle(app(CandidateSearchAlerts::class));
+    expect($saved->refresh()->frequency)->toBe('off')->and($saved->next_check_at)->toBeNull();
+    $this->assertDatabaseCount('candidate_search_matches', 0);
+});
+
+test('only current shared credentials trigger suggestions and candidate alerts', function () {
+    JobListing::factory()->remote()->published()->for($this->company)->create([
+        'title' => 'Mechanic', 'ase_certifications' => ['A1'],
+    ]);
+    $cert = $this->profile->user->certifications()->forceCreate([
+        'kind' => 'ase', 'name' => 'A1', 'shared_label' => 'ASE A1', 'visibility' => 'private',
+        'use_for_matching' => true, 'expires_on' => today()->addDay(),
+    ]);
+    $url = route('employer.search.recommendations');
+    $this->actingAs($this->owner)->get($url)->assertOk()->assertDontSee('Alex Rivera');
+    $this->post($this->search, ['company' => $this->company->id, 'name' => 'ASE', 'frequency' => 'instant']);
+    $saved = CandidateSearch::sole();
+    $cert->forceFill(['visibility' => 'employers'])->save();
+    $this->get($url)->assertOk()->assertSee('Alex Rivera')->assertSee('Listed credential · A1');
+    $this->travel(1)->minutes();
+    (new CheckCandidateSearch($saved->id))->handle(app(CandidateSearchAlerts::class));
+    $notice = $this->owner->notifications()->sole();
+    expect($notice->data['message'])->toContain('0 new and 1 updated');
+    $this->travel(2)->days();
+    $this->get($url)->assertOk()->assertDontSee('Alex Rivera');
+    $this->patch(route('employer.search.frequency', $saved), ['frequency' => 'off'])->assertSessionHasNoErrors();
+    $this->assertDatabaseCount('candidate_search_matches', 0);
+    $this->get(route($notice->data['route'], $notice->data['parameters']))->assertNotFound();
+});
+
+test('listing suggestions rank visible professional matches and only explain shared evidence', function () {
+    $job = JobListing::factory()->published()->for($this->company)->create([
+        'title' => 'Diesel Technician', 'city' => 'Oakland', 'specialties' => ['Trucks'], 'ase_certifications' => ['A1'],
+    ]);
+    $this->profile->forceFill(['experience' => [
+        ['title' => 'Diesel tech', 'visible' => true, 'company' => 'Private shop'],
+        ['title' => 'Secret job', 'visible' => false],
+    ], 'credentials' => 'ASE A1'])->save();
+    $other = $this->profile->replicate()->forceFill([
+        'user_id' => User::factory()->create()->assignRole('candidate')->id,
+        'handle' => 'second-tech', 'display_name' => 'Another Tech', 'credentials' => 'ASE A10',
+        'experience' => [], 'availability' => 'exploring', 'city' => 'Fresno',
+    ]);
+    $other->save();
+    $url = route('employer.search.recommendations', ['job' => $job->id]);
+    $this->actingAs($this->owner)->get($url)->assertOk()->assertSeeInOrder(['Alex Rivera', 'Another Tech'])
+        ->assertSee('Experience · diesel, technician')->assertSee('Specialty · Trucks')
+        ->assertSee('Same city')->assertDontSee('Private shop')->assertDontSee('Secret job')
+        ->assertViewHas('profiles', fn ($rows) => in_array('Listed credential · A1', $rows[0]->match_reasons)
+            && ! in_array('Listed credential · A1', $rows[1]->match_reasons));
+    $job->update(['title' => 'Secret job', 'specialties' => [], 'ase_certifications' => []]);
+    $this->get($url)->assertOk()->assertSee('No suggestions yet');
+});
+
+test('suggestions require an active owned listing and current search and discovery permission', function () {
+    ($this->settings)(['enforce_plans' => true]);
+    $url = route('employer.search.recommendations');
+    $this->actingAs($this->profile->user)->get($url)->assertForbidden();
+    $this->actingAs($this->owner)->get($url)->assertOk()->assertSee('Compare plans');
+    ($this->grant)('Pro');
+    $this->get($url)->assertOk()->assertSee('No active listings');
+    $this->get($url.'?job='.JobListing::factory()->published()->create()->id)->assertNotFound();
+    $this->get($url.'?job='.JobListing::factory()->for($this->company)->create()->id)->assertNotFound();
+    $job = JobListing::factory()->published()->remote()->for($this->company)->create([
+        'title' => 'Service Advisor', 'eligible_states' => ['NY'],
+    ]);
+    $this->get($url)->assertDontSee('Alex Rivera');
+    $this->get(route('employer.listings.show', $job))->assertOk()
+        ->assertSee(route('employer.search.recommendations', ['company' => $this->company->id, 'job' => $job->id]));
+    $job->update(['eligible_states' => ['CA']]);
+    $this->get($url)->assertSee('Alex Rivera');
+    foreach (['visibility' => 'private', 'discoverable' => false, 'accepts_contact' => false] as $field => $value) {
+        $original = $this->profile->$field;
+        $this->profile->forceFill([$field => $value])->save();
+        $this->get($url)->assertOk()->assertDontSee('Alex Rivera');
+        $this->profile->forceFill([$field => $original])->save();
+    }
+    ApplicationSubmission::forceCreate([
+        'user_id' => $this->profile->user_id, 'job_listing_id' => $job->id, 'owner_id' => $this->owner->id,
+        'applicant' => ['name' => 'Private applicant'], 'job_title' => $job->title, 'company_name' => $this->company->name,
+    ]);
+    $this->get($url)->assertOk()->assertDontSee('Alex Rivera');
+    ($this->settings)(['candidate_directory' => false]);
+    $this->get($url)->assertNotFound();
 });
 
 test('company entitlements protect search and reports without removing the free directory or basic analytics', function () {

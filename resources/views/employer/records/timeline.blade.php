@@ -1,6 +1,6 @@
 @php
     $icons = [
-        'application' => 'inbox', 'contact' => 'user-plus', 'messages' => 'chat-bubble-left-right',
+        'invitations' => 'envelope', 'application' => 'inbox', 'contact' => 'user-plus', 'messages' => 'chat-bubble-left-right',
         'interviews' => 'calendar-days', 'feedback' => 'clipboard-document-check', 'decisions' => 'document-text',
         'tasks' => 'clipboard-document-check', 'evaluations' => 'chat-bubble-left-right', 'pipeline' => 'view-columns', 'team' => 'user-group', 'private' => 'lock-closed', 'shortlist' => 'bookmark',
     ];

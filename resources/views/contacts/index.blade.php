@@ -1,4 +1,5 @@
 @php
+    $inviteTargets = $incoming ? [] : \App\Models\JobInvitation::targets(auth()->user(), $requests->where('status', 'accepted')->pluck('candidate_profile_id')->all());
     $title = $incoming ? 'Contact requests' : 'Sent requests';
     $route = $incoming ? 'candidate.contacts.index' : 'employer.contacts.index';
     $tabs = ['' => 'All', 'pending' => 'Pending', 'accepted' => 'Accepted', 'closed' => 'Closed'];
@@ -79,6 +80,9 @@
                 @endif
                 @if (!$incoming && in_array($contact->status, ['pending', 'accepted'], true) && auth()->user()->can(['jobs.own.view', 'applications.own.view', 'applications.own.update']))
                     <a class="em-btn" href="{{ route('employer.pipeline.index', ['candidate' => $contact->candidate_profile_id, 'listing' => $job?->id]) }}"><flux:icon.view-columns class="size-4"/> Add to pipeline</a>
+                @endif
+                @if (!$incoming && $contact->status === 'accepted')
+                    <x-employer.invite-button :profile="$contact->profile" :targets="$inviteTargets" :company-id="$company->id"/>
                 @endif
                 @if ($incoming && $pending && !$active)
                     <p class="text-sm">This employer can no longer receive an acceptance.</p>

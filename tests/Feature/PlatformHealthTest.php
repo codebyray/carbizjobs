@@ -98,7 +98,7 @@ test('the actual schedule updates its heartbeat and task failure clears after a 
     $task->exitCode = 0;
     event(new ScheduledTaskFinished($task, 0.8));
     expect($this->health->snapshot()['tasks'][$name]['state'])->toBe('Healthy');
-})->with(['jobs:alerts', 'plans:sync', 'onboarding:remind']);
+})->with(['jobs:alerts', 'candidates:search-alerts', 'plans:sync', 'onboarding:remind']);
 
 test('ready queue backlog, delayed jobs, failures and late email are monitored without revealing payloads', function () {
     $timestamp = now()->timestamp;
@@ -186,6 +186,7 @@ test('new incidents on the same day alert independently and use the correct deli
     PlatformSignals::record('scheduler');
     PlatformSignals::record('notifications:deliver');
     PlatformSignals::record('accounts:reinstate');
+    PlatformSignals::record('candidates:search-alerts');
     $this->health->notify();
     $this->health->notify();
 

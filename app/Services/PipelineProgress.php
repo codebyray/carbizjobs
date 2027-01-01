@@ -5,11 +5,17 @@ namespace App\Services;
 use App\Enums\HiringStage;
 use App\Models\ApplicationSubmission;
 use App\Models\Interview;
+use App\Models\JobInvitation;
 use App\Models\JobOffer;
 use App\Models\PipelineEntry;
 
 final class PipelineProgress
 {
+    public static function invitation(JobInvitation $invite, HiringStage $stage): void
+    {
+        self::advance($invite->sender_id, $invite->job_listing_id, $stage, null, profile: $invite->candidate_profile_id);
+    }
+
     public static function contacted(ApplicationSubmission $entry): void
     {
         self::advance($entry->owner_id, $entry->job_listing_id, HiringStage::Contacted, $entry->id);

@@ -39,8 +39,10 @@ document.addEventListener('click', (event) => {
         send.disabled = true;
         error.hidden = true;
         try {
+            const body = new URLSearchParams(new FormData(form));
+            if (trigger.dataset.origin) body.set('origin', trigger.dataset.origin);
             const response = await fetch(form.action, {
-                method: 'POST', body: new URLSearchParams(new FormData(form)), headers: {Accept: 'application/json'},
+                method: 'POST', body, headers: {Accept: 'application/json'},
             });
             const result = await response.json();
             if (!response.ok || !result.url) {

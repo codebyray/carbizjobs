@@ -29,6 +29,9 @@ Schedule::call(fn () => SupportTicket::purgeUnverified())->name('support:purge-u
 
 Schedule::command('auth:clear-resets')->hourly()->withoutOverlapping();
 
+Schedule::call(fn () => DB::table('candidate_suggestion_days')->where('shown_on', '<', today('UTC')->subDays(364))->delete())
+    ->dailyAt('03:35')->name('candidate-suggestions:prune')->withoutOverlapping();
+
 Schedule::call(fn () => LoginActivity::pruneHistory())->name('accounts:prune-history')->daily()->withoutOverlapping();
 
 Schedule::command('admins:weekly-digest')->name('admins:weekly-digest')->timezone('America/New_York')->weeklyOn(1, '08:00')->withoutOverlapping();
@@ -53,6 +56,8 @@ Schedule::call(fn () => app(ModerateAccount::class)->expireDue())
 Schedule::command('notifications:deliver')->name('notifications:deliver')->everyMinute()->withoutOverlapping(5);
 
 Schedule::command('plans:sync')->everyFifteenMinutes()->name('plans:sync')->withoutOverlapping(30);
+
+Schedule::command('candidates:search-alerts')->name('candidates:search-alerts')->everyMinute()->withoutOverlapping(10);
 
 Schedule::command('jobs:alerts')->name('jobs:alerts')->everyMinute()->withoutOverlapping(10);
 

@@ -6,6 +6,9 @@
             <h1>Listing preview</h1>
             <span class="em-badge {{ $status->value }}">{{ $status->label() }}</span>
         </div>
+        @if ($status->value === 'published' && $listing->published_at?->lte(now()) && $listing->employer->status->value === 'active' && $listing->employer->user_id === auth()->id() && \App\Models\PlatformSetting::option('candidate_directory'))
+            <a class="em-btn primary mb-4" href="{{ route('employer.search.recommendations', ['company' => $listing->employer_id, 'job' => $listing->id]) }}"><flux:icon.sparkles class="size-4"/> Suggested candidates</a>
+        @endif
         @if ($listing->employer_feed_id)
             <div class="message flex-wrap">
                 <flux:icon.rss class="size-5"/>

@@ -123,6 +123,9 @@ final class CandidateProfileController
             }
             $profile->discoverable = $profile->visibility !== 'private' && $request->boolean('discoverable');
             $profile->accepts_contact = $profile->visibility !== 'private' && $request->boolean('accepts_contact');
+            if (! $profile->accepts_contact || ! $profile->discoverable) {
+                $profile->jobInvitations()->where('status', 'pending')->update(['status' => 'closed', 'responded_at' => now()]);
+            }
             if (! $profile->accepts_contact) {
                 $profile->contactRequests()->where('status', 'pending')->update(['status' => 'closed', 'responded_at' => now()]);
             }

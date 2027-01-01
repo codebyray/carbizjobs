@@ -35,6 +35,10 @@
         @if (auth()->user()->can(['jobs.own.view', 'applications.own.view']))
             <x-employer.record-link source="shortlists" :record="$entry"/>
         @endif
+        @if ($directory && $profile->discoverable)
+            <x-employer.pool-button :profile="$profile"/>
+        @endif
+        <x-employer.invite-button :profile="$profile" :targets="$inviteTargets"/>
         @include('contacts.trigger')
         @if (auth()->user()->can(['jobs.own.view', 'applications.own.view', 'applications.own.update']))
             <a class="em-btn" href="{{ route('employer.pipeline.index', ['candidate' => $profile->id]) }}"><flux:icon.view-columns class="size-4"/> Add to pipeline</a>

@@ -1,4 +1,5 @@
 @php
+    $inviteTargets = \App\Models\JobInvitation::targets(auth()->user(), $candidates->pluck('candidate_profile_id')->all());
     use App\Models\CandidateProfile;
     use App\Models\PlatformSetting;
     $query = array_filter($filters, fn ($value) => filled($value));

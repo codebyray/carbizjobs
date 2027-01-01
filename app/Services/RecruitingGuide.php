@@ -13,7 +13,7 @@ final readonly class RecruitingGuide
 
     public static function recommend(
         ?ApplicationSubmission $entry, ?PipelineEntry $card, ?Interview $meeting, ?JobOffer $offer,
-        bool $owner, bool $canEdit, bool $contactable, ?string $contactStatus, bool $canRequest, bool $hasPositions,
+        bool $owner, bool $canEdit, bool $contactable, ?string $contactStatus, bool $canRequest, bool $hasPositions, ?string $invitation = null,
     ): self {
         if (! $entry && ! $card) {
             return $hasPositions
@@ -56,6 +56,11 @@ final readonly class RecruitingGuide
         }
         if ($entry && ! $contactable) {
             return new self('Updates unavailable', 'This application cannot receive updates right now. You can still review the submission.', 'application');
+        }
+        if ($invitation && ! $meeting && $contactStatus !== 'accepted') {
+            return $invitation === 'pending'
+                ? new self('Waiting for an invitation response', 'The candidate has been invited to apply for this job.', 'invitation')
+                : new self('Invitation accepted', 'The candidate expressed interest. Wait for their application or request contact before scheduling.', 'invitation');
         }
         if (! $entry && $contactStatus !== 'accepted') {
             return match (true) {

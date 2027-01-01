@@ -61,7 +61,7 @@
                                 <input type="checkbox" name="accepts_contact" x-ref="contact" value="1" @checked($profile->accepts_contact) :disabled="audience === 'private'">
                                 Allow contact requests from approved employers
                             </label>
-                            <small>Turning this off closes pending requests. Accepted conversations stay open.</small>
+                            <small>Directory members can also receive invitations to apply. Turning contact off closes pending requests and invitations. Accepted conversations stay open.</small>
                         </div>
                         @unless (\App\Models\PlatformSetting::option('candidate_directory'))
                             <p>The directory is paused. Your preference applies when it reopens.</p>

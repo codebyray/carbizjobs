@@ -1,4 +1,5 @@
 @php
+    $inviteTargets = \App\Models\JobInvitation::targets(auth()->user(), $profiles->pluck('id')->all());
     use App\Models\CandidateProfile;
     $contactOptions = \App\Support\ContactOptions::forProfiles(auth()->user(), $profiles->pluck('id')->all());
 @endphp
@@ -84,7 +85,8 @@
                         <footer class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 text-sm font-semibold">
                             <span class="text-emerald-700">{{ CandidateProfile::AVAILABILITY[$profile->availability] ?? '' }}</span>
                             <div class="flex flex-wrap items-center gap-3">
-                                @include('contacts.trigger')
+                                <x-employer.invite-button :profile="$profile" :targets="$inviteTargets" public/>
+                        @include('contacts.trigger')
                                 <x-board.save-candidate :profile="$profile" compact/>
                                 <a class="text-blue-700" href="{{ $profile->url() }}">View profile →</a>
                             </div>

@@ -10,6 +10,7 @@ use App\Models\PlatformSetting;
 use App\Models\SavedCandidate;
 use App\Models\User;
 use App\Services\RecruitingTools;
+use App\Services\SourcingAttribution;
 use App\Services\VerificationEngagement;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -59,7 +60,7 @@ final class ShortlistController
             ->when($filters['availability'] ?? null, fn ($q, $value) => $q->where('availability', $value))
             ->when($filters['workplace'] ?? null, fn ($q, $value) => $q->where('workplace', $value)))
             ->with(['shortlists:id,name', 'profile' => fn ($q) => $q->withBadges($approved)
-                ->select('id', 'user_id', 'handle', 'display_name', 'headline', 'city', 'state_code', 'availability', 'workplace', 'skills', 'photo')])
+                ->select('id', 'user_id', 'handle', 'display_name', 'headline', 'city', 'state_code', 'availability', 'workplace', 'skills', 'photo', 'discoverable')])
             ->orderBy('id', ($filters['sort'] ?? null) === 'oldest' ? 'asc' : 'desc')
             ->paginate(12)->appends($filters);
 
@@ -85,6 +86,7 @@ final class ShortlistController
         $entry = $viewer->savedCandidates()->firstOrCreate(['candidate_profile_id' => $profile->id]);
         if ($entry->wasRecentlyCreated) {
             VerificationEngagement::interaction($viewer, 'save', [$profile->id]);
+            rescue(fn () => SourcingAttribution::engage($request->input('origin'), $viewer, $profile->id, 'saved'));
         }
         $message = $entry->wasRecentlyCreated ? 'Candidate saved to your shortlists.' : 'Candidate already saved.';
 

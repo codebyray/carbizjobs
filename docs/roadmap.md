@@ -75,8 +75,8 @@ Consider public response indicators only once there is enough reliable data.
 
 | Phase | Status | Scope |
 | --- | --- | --- |
-| 36.1 | Planned | Intelligent candidate recommendations for active listings with reasons, using visible experience, certifications, specialties, location and availability |
-| 36.2 | Planned | Saved candidate search alerts for new and updated matches with instant, daily or weekly delivery and configurable preferences |
-| 36.3 | Planned | Company talent pools with authorized team access, tags, internal notes, prospects and previous applicants |
-| 36.4 | Planned | Job-specific invitations to apply, templates, responses, contact permissions and limits, Quick Apply and pipeline integration |
-| 36.5 | Planned | Sourcing analytics for recommendations, invitations, applications, interviews, hires and talent pools |
+| 36.1 | Complete | [Intelligent candidate recommendations](candidate-sourcing.md#suggested-candidates) for active listings with reasons, using visible experience, certifications, specialties, location and availability |
+| 36.2 | Complete | [Saved candidate search alerts](candidate-sourcing.md#saved-search-alerts) for new and updated matches with instant, daily or weekly delivery and configurable preferences |
+| 36.3 | Complete | [Company talent pools](candidate-sourcing.md#talent-pools) with authorized team access, tags, internal notes, prospects and previous applicants |
+| 36.4 | Complete | [Job-specific invitations to apply](candidate-sourcing.md#invitations-to-apply), templates, responses, contact permissions and limits, Quick Apply and pipeline integration |
+| 36.5 | Complete | [Sourcing analytics](candidate-sourcing.md#sourcing-analytics) for recommendations, invitations, applications, interviews, hires and talent pools |
