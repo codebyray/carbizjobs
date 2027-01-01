@@ -50,6 +50,7 @@ final class PortalNavigation
             'insights' => $applied ? ['candidate.insights.index', 'Job search insights', 'chart-bar'] : null,
             'tracker' => $applied ? ['candidate.applications.index', 'Private tracker', 'clipboard-document-list'] : null,
             'interviews' => $user->can('use-interviews') ? ['interviews.index', 'Interviews', 'calendar-days'] : null,
+            'hires' => $user->can('use-offers') ? ['hires.index', 'New hire workspace', 'clipboard-document-check'] : null,
             'offers' => $user->can('use-offers') ? ['offers.index', 'Job offers', 'briefcase'] : null,
             'resumes' => $profile ? ['candidate.resumes.index', 'Resumes', 'document-text'] : null,
             'profile' => $profile ? ['candidate.profile.edit', 'Career profile', 'identification'] : null,

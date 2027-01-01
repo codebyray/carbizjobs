@@ -21,6 +21,7 @@ final class PlatformSignals
         'jobs:alerts' => ['Job alerts', 'Every minute', 5],
         'listings:maintain' => ['Listing maintenance', 'Hourly', 125],
         'notifications:remind' => ['Reminders', 'Hourly', 125],
+        'hires:remind' => ['New hire reminders', 'Hourly', 125],
         'onboarding:remind' => ['Getting started reminders', 'Daily', 26 * 60],
         'jobs:sync' => ['Partner imports', 'Every 6 hours', 735],
         'admins:weekly-digest' => ['Administrator digest', 'Weekly', 8 * 1440],

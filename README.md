@@ -796,6 +796,61 @@ Two independent options start unchecked. **Close this listing** archives a live 
 
 The manual Hired stage remains available for offline hires and does not send notices or close jobs. A confirmed hire retains its original offer and cannot be moved or removed from the pipeline by routine stage edits. See [recruiting analytics](docs/candidate-profiles.md#recruiting-analytics) for the reporting periods and definitions.
 
+### New hire workspace
+
+Run `php artisan migrate` and rebuild assets. Confirming a hire on an accepted offer creates a private workspace for the listing owner and candidate. The migration adds one for each current, previously confirmed hire without sending notices. Accepting an offer alone or manually moving a pipeline card to Hired leaves onboarding untouched.
+
+Open **Recruiting → New hire workspace** as the employer or **Applications → New hire workspace** as the candidate. On mobile, use **Shortcuts**. You can also open the workspace from a confirmed offer. Filter by **Needs you**, **Waiting**, **Complete** or **Withdrawn**. A hire moves to Complete when start details are confirmed, every assigned task is complete, any shared first-day plan is acknowledged and all questions have answers. From the start date onward, both people must also confirm the start.
+
+1. **Hire confirmed** starts the plan with the date and location from the accepted offer.
+2. **Employer shares start details** after checking the date, reporting location and hiring contact. Provide a work email or phone number. Sharing a changed plan reopens candidate review.
+3. **Candidate confirms details** or requests a correction to the date, location or contact. A correction returns the next step to the employer. Confirmation records review of the plan only. It leaves offer terms unchanged and does not establish that the employee started work.
+
+The same visibility checks as private offers apply. Hiring team access alone does not grant access. Shared details are encrypted at rest. The scheduler uses an indexed UTC timestamp for midnight on the local start date. Changes use existing job offer notification preferences and omit contact and reporting details from notices. Keep employee records, payroll, banking and tax information in your HR system.
+
+### Onboarding checklists
+
+Open **New hire workspace → Checklist templates** as the owner of an approved company. Choose the company, then start with a blank template or customize the dealership, sales, service, technician or parts starter. A company-wide template works across departments. Department templates are available for jobs in the corresponding department only.
+
+- Give each task a distinct title, assign it to the employer or candidate, and set the number of calendar days from the start date. A value of −2 means two days before, 0 means the start day and 3 means three days after. Each template holds up to 20 tasks.
+- Open a confirmed hire and choose **Use template**. Review the assignments and dates, then confirm **Apply template**. Reuse several templates if needed. Matching titles are skipped, including completed tasks. Editing or deleting a template leaves existing tasks intact.
+- Use **Add task** for an individual assignment with a calendar date. The listing owner can edit, reassign and remove open tasks. Each hire can have up to 60 tasks. Deadlines can fall up to 90 days before or after the start date.
+- The listing owner and candidate both see the checklist. Only the assignee can complete or reopen their tasks. Outstanding dates follow changes to the start date in the offer’s time zone. Completed tasks retain their original deadlines until reopened.
+- **Needs you** includes assignments and pending start plan actions. The workspace shows the next due date and flags overdue tasks. Progress counts the three start steps, each checklist item, the first-day plan once added and each first-day question. A completed checklist does not confirm attendance.
+
+Task titles and saved template items are encrypted at rest. Use general template names. Keep employee records, credentials and payment information out of the checklist.
+
+### First-day preparation
+
+Open a confirmed hire in **New hire workspace**. The listing owner can select **First-day plan → Prepare first-day plan** after sharing start details. Enter arrival and end times in the offer’s time zone, arrival instructions and the day’s schedule. For overnight shifts, select **Shift ends the next day**. Add dress requirements, tools to bring and equipment the company provides as needed.
+
+- The candidate can review the plan immediately and acknowledge it after confirming start details. Acknowledgment records that the candidate has read the plan. Attendance is separate.
+- Sharing a changed plan requires a fresh acknowledgment. Changing start details or requesting a correction hides the previous instructions and pauses calendar downloads until the employer reviews and shares the plan again.
+- **Add to calendar (.ics)** downloads the current shift with the job title, company, reporting location and a link to the private workspace. Import it again after changes. A downloaded file does not sync automatically.
+- **Questions** is available even before the schedule is shared. Candidates can ask about logistics and the listing owner can answer each question once. Outstanding replies and acknowledgments appear under **Needs you** for the responsible person.
+- Instructions, questions and answers are encrypted at rest. Notices use job offer preferences and direct the recipient to the workspace without quoting private content.
+
+### Automated onboarding reminders
+
+In **Notifications → Preferences**, choose inbox and email for **New hire start dates, checklists and first-day reminders**. Both channels initially follow your job offer preferences. Device push is optional. Each person receives at most one scheduled reminder per hire per local day.
+
+- The listing owner and candidate get a reminder one week and one day before the start. If details still need review, the reminder identifies the next step. Candidates receive reminders only after the owner shares details, and a correction request pauses their reminders until the owner reshares.
+- Only the person responsible for an open task receives reminders a day before its deadline, on the deadline and two and seven days later.
+- Once the candidate has confirmed start details, **First-day confirmation** opens at midnight on the start date in the job’s time zone. Each person gets a prompt that day and two days later if they have yet to confirm. The dashboard shows both responses under the hire.
+- Select **Confirm I started** or **Confirm new hire started** only after work begins. Each participant can undo their own confirmation. The timestamps show when each person responded. Nothing automatically records attendance. Changing the start date resets both responses.
+
+The hourly scheduler checks from 9 a.m. until 6 p.m. in the job’s time zone. Use `php artisan hires:remind --dry-run` to count new notices without sending. See [notification operations](docs/notifications.md) for delivery and monitoring.
+
+### Hiring outcomes and analytics
+
+Run `php artisan migrate` and rebuild the assets. Open **New hire workspace → Hiring outcomes** or **Analytics → Recruiting**. The company, position and reporting period filters apply. Only the listing owner sees private offer and placement metrics. Shared team access does not grant access to another person’s offers.
+
+- **Confirmed starts** counts starts dated in the selected period once both people confirm the agreed date. The report uses the UTC instant of midnight on that date in the job’s time zone. Correct a changed date in start details before confirming. Changing the date resets both confirmations and follow-ups.
+- **Avg. acceptance to start** uses local calendar days from acceptance to the confirmed start date. Late responses do not extend the interval. A same-day start counts as zero. Missing acceptance dates and negative intervals are excluded from the average.
+- **Candidate withdrawals** counts pre-start withdrawals recorded in the period. In the workspace, the candidate can choose **Withdraw before starting** until either person confirms the start. Confirmation closes onboarding permanently, stops reminders and leaves the accepted letter and hire history intact. It does not reopen a listing or change decisions for other applicants.
+- **Offer to start** divides confirmed starts by all offers first sent in the period. Each person counts once per position, including revised letters. Accepted offers are split into confirmed starts, withdrawals and outstanding starts. Recent periods may include future start dates.
+- **Optional follow-ups** open after both people confirm the start. Each person can request a private reminder for day 7 or day 30 in advance. On or after each date either person can share **Going well** or **Let’s talk** once. Responses are encrypted and visible only to both participants. Skipping a follow-up leaves progress unchanged. Follow-ups do not establish continued employment.
+
 ### Quick Apply analytics
 
 Under **Analytics → Quick Apply**, applications received counts submissions in the selected period, including later withdrawals. Rates use tracked sessions from deployment forward. Each session counts once per job in the period. Conversion measures an on-site job view followed by submission. Completion measures a form open followed by submission. Both events must occur during the selected period in the same session. Incomplete starts can include device changes and applications finished outside the period. Off-site applications are excluded. A dash indicates no eligible views or starts.

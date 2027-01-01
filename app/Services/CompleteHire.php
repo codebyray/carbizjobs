@@ -9,6 +9,7 @@ use App\Models\CandidateProfile;
 use App\Models\Interview;
 use App\Models\JobListing;
 use App\Models\JobOffer;
+use App\Models\NewHire;
 use App\Models\PipelineEntry;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -87,6 +88,7 @@ final class CompleteHire
             $offer->closed_listing = $close;
             $offer->other_decisions = count($ids);
             $offer->saveOrFail();
+            NewHire::forceCreate(['job_offer_id' => $offer->id]);
             if ($entry) {
                 $entry->reviewed_at ??= now();
                 $entry->hired_at = $offer->hired_at;

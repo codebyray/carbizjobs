@@ -19,6 +19,7 @@ use App\Models\JobListing;
 use App\Models\JobOffer;
 use App\Models\JobReport;
 use App\Models\MessageReport;
+use App\Models\NewHire;
 use App\Models\PipelineEntry;
 use App\Models\PlanBilling;
 use App\Models\Referral;
@@ -28,6 +29,7 @@ use App\Services\ApplicantReminders;
 use App\Services\ApplicationNotices;
 use App\Services\CandidateSearchAlerts;
 use App\Services\ListingMaintenance;
+use App\Services\NewHireReminders;
 use App\Services\OnboardingReminders;
 use App\Services\RecruitingReminders;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -74,9 +76,40 @@ final class PortalNotice extends Notification
         }
 
         if ($this->topic === NoticeTopic::Offers) {
+            if ($this->details['route'] === 'hires.show') {
+                $workspace = NewHire::visibleTo($user)->whereKey($parameters['offer']);
+                $context = $this->details['context'];
+                if (! $forDelivery) {
+                    return $workspace->exists();
+                }
+                if (isset($context['withdrawal'])) {
+                    return $workspace->whereNotNull('candidate_withdrew_at')->exists();
+                }
+                $workspace->ongoing();
+                if (isset($context['follow_up'])) {
+                    $hire = $workspace->where('version', $context['version'])->first();
+
+                    return $hire?->started() && isset($hire->follow_ups[$context['role']][$context['follow_up']]['response']);
+                }
+                if (isset($context['check_in_revision'])) {
+                    return $workspace->where('version', $context['version'])
+                        ->where($context['by_owner'] ? 'employer_check_in_revision' : 'candidate_check_in_revision', $context['check_in_revision'])->exists();
+                }
+                if (isset($context['first_day_revision'])) {
+                    return $workspace->where('first_day_revision', $context['first_day_revision'])
+                        ->whereNotNull('first_day_shared_at')->whereNull('first_day_acknowledged_at', 'and', $context['acknowledged'])->exists();
+                }
+                if (isset($context['question'])) {
+                    return $workspace->whereHas('questions', fn ($q) => $q->whereKey($context['question'])
+                        ->whereNull('answered_at', 'and', $context['answered']))->exists();
+                }
+
+                return $workspace->where('version', $context['version'])->exists();
+            }
             $offer = JobOffer::visibleTo($user)->whereNull('superseded_at')->find($parameters['offer']);
 
-            return $offer && (! $forDelivery || $offer->state() === $this->details['context']['state']);
+            return $offer && (! $forDelivery || ($offer->state() === $this->details['context']['state']
+                && ! $offer->newHire?->candidate_withdrew_at));
         }
 
         if ($this->topic === NoticeTopic::Interviews) {
@@ -113,6 +146,7 @@ final class PortalNotice extends Notification
             NoticeTopic::Prospects => $this->topic->allowed($user)
                 && EmployerProspect::due()->whereKey($parameters['prospect'])->where('owner_id', $user->id)
                     ->where('reminder_version', $this->details['context']['version'])->exists(),
+            NoticeTopic::HireReminder => NewHireReminders::current($user, $parameters['offer'], $this->details, $forDelivery),
             NoticeTopic::Onboarding => OnboardingReminders::current($user, $this->details['context'], $forDelivery),
             NoticeTopic::Support => SupportTicket::where('reference', $id)->where('user_id', $user->id)->exists(),
             NoticeTopic::SupportQueue => SupportTicket::where('reference', $id)->whereNotNull('verified_at')->exists(),

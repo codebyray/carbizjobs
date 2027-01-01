@@ -33,6 +33,7 @@ enum NoticeTopic: string
     case RecruitingDigest = 'recruiting_digest';
     case RecruitingFollowUp = 'recruiting_follow_up';
     case Offers = 'job_offers';
+    case HireReminder = 'new_hire_reminders';
     case Interviews = 'interviews';
     case Messages = 'private_messages';
     case CertificationQueue = 'certification_queue';
@@ -84,7 +85,8 @@ enum NoticeTopic: string
             self::RecruitingEscalation => 'Recruiter delays at companies I own',
             self::RecruitingDigest => 'Weekly outstanding applications',
             self::RecruitingFollowUp => 'Recruiting follow-ups',
-            self::Offers => 'Job offers and responses',
+            self::Offers => 'Job offers, responses and new hires',
+            self::HireReminder => 'New hire start dates, checklists and first-day reminders',
             self::Interviews => 'Interview invitations and schedule changes',
             self::Messages => 'Private messages',
             self::CertificationQueue => 'Certification review queue',
@@ -137,6 +139,7 @@ enum NoticeTopic: string
             self::ApplicantReminder, self::RecruitingEscalation, self::RecruitingDigest => EmployerActions::allowed($user),
             self::ApplicantActivity, self::HiringTeam, self::RecruitingFollowUp => $user->can(['employer-portal', 'jobs.own.view', 'applications.own.view']),
             self::Offers => $user->can('use-offers'),
+            self::HireReminder => $user->can(['use-offers', 'applications.own.update']),
             self::InterviewDay, self::InterviewHour, self::InterviewResponse, self::Interviews => $user->can('use-interviews'),
             self::MessageSafety, self::Messages => $user->can('use-messages'),
             self::CertificationQueue => $user->can(['admin.access', 'certifications.review']),
@@ -165,6 +168,10 @@ enum NoticeTopic: string
 
         if (in_array($this, [self::JobSearchDigest, self::CareerDigest, self::ApplicantReminder, self::RecruitingEscalation, self::RecruitingDigest], true)) {
             return $user->notification_preferences[$this->value][$channel] ?? false;
+        }
+
+        if ($this === self::HireReminder) {
+            return $user->notification_preferences[$this->value][$channel] ?? self::Offers->enabled($user, $channel);
         }
 
         if ($this === self::JobInvitations || $this === self::InvitationResponses) {

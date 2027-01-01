@@ -49,6 +49,31 @@
     .oc-table thead th { position: static }
     .oc-table thead th:first-child { top: auto }
 }
+.hire-template-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(145px, 1fr) 130px auto; gap: 14px; align-items: end; border-top: 1px solid var(--line); padding-top: 14px }
+.hire-template-row button { margin-bottom: 4px }
+.hire-task { border-top: 1px solid var(--line); padding: 18px 20px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) }
+.hire-task p { margin: 4px 0 }
+.hire-expander { min-width: 0 }
+.hire-expander[open] { width: 100% }
+.hire-expander summary { cursor: pointer }
+.hire-expander summary.em-btn::-webkit-details-marker { display: none }
+@media (max-width: 850px) {
+    .hire-template-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+    .hire-template-row label:first-child { grid-column: 1/-1 }
+}
+.hire-date { display: grid; place-items: center; flex: none; width: 56px; padding: 7px; border-radius: 12px; background: var(--soft); color: var(--blue); font-size: 12px; font-weight: 700; text-transform: uppercase }
+.hire-date strong { font-size: 22px }
+.hire-summary { display: grid; gap: 5px; min-width: 225px; font-size: 14px }
+.hire-summary strong { color: var(--blue) }
+.hire-summary progress, .offer-grid progress { display: block; height: 8px; appearance: none; background: var(--line); border: 0; border-radius: 10px; overflow: hidden }
+.hire-summary progress::-webkit-progress-bar, .offer-grid progress::-webkit-progress-bar { background: var(--line) }
+.hire-summary progress::-webkit-progress-value, .offer-grid progress::-webkit-progress-value { background: var(--blue) }
+.hire-summary progress::-moz-progress-bar, .offer-grid progress::-moz-progress-bar { background: var(--blue) }
+@media (max-width: 740px) {
+    .employer .hire-row { display: grid; grid-template-columns: auto minmax(0,1fr) auto; padding: 16px; gap: 10px }
+    .hire-summary { grid-column: 1/-1; min-width: 0 }
+    .hire-row > svg { grid-column: 3; grid-row: 1 }
+}
 .offer-grid { display: grid; grid-template-columns: minmax(0,1.9fr) minmax(320px,1fr); align-items: start; gap: 22px }
 .offer-grid > *, .offer-grid .em-fields { min-width: 0; grid-template-columns: minmax(0,1fr) }
 .offer-grid h2 { display: flex; gap: 9px; align-items: center }

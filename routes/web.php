@@ -59,8 +59,12 @@ use App\Http\Controllers\Employer\TalentPoolController;
 use App\Http\Controllers\EmployerFeedController;
 use App\Http\Controllers\EmployerFollowController;
 use App\Http\Controllers\FeatureIdeaController;
+use App\Http\Controllers\FirstDayController;
 use App\Http\Controllers\FoundingEmployerController;
 use App\Http\Controllers\HelpCenterController;
+use App\Http\Controllers\HireChecklistController;
+use App\Http\Controllers\HireOutcomeController;
+use App\Http\Controllers\HireTaskController;
 use App\Http\Controllers\InterviewAvailabilityController;
 use App\Http\Controllers\InterviewCalendarController;
 use App\Http\Controllers\InterviewController;
@@ -77,6 +81,7 @@ use App\Http\Controllers\JobReportController;
 use App\Http\Controllers\ListingImpressionController;
 use App\Http\Controllers\LiveJobOutboundController;
 use App\Http\Controllers\MessageReportController;
+use App\Http\Controllers\NewHireController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OfferComparisonController;
 use App\Http\Controllers\PortalAppController;
@@ -227,6 +232,36 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::post('{ticket}/reply', 'reply')->middleware('throttle:10,1,support-reply-')->name('reply');
         Route::get('{ticket}/files/{message}/{file}', 'file')->whereNumber(['message', 'file'])->middleware('throttle:60,1,support-file-')->name('file');
     });
+
+    Route::middleware(['auth', 'verified', 'can:use-offers'])->prefix('new-hires')->name('hires.')
+        ->where(['offer' => '[0-9]+'])->controller(NewHireController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('{offer}', 'show')->name('show');
+            Route::get('{offer}/first-day.ics', [FirstDayController::class, 'calendar'])->name('calendar');
+            Route::patch('{offer}', 'update')->middleware(['can:applications.own.update', 'throttle:15,1,new-hires-'])->name('update');
+            Route::middleware('can:applications.own.update')->group(function () {
+                Route::patch('{offer}/outcome', [HireOutcomeController::class, 'update'])
+                    ->middleware('throttle:12,1,hire-outcome-')->name('outcome');
+                Route::patch('{offer}/check-in', [FirstDayController::class, 'checkIn'])->middleware('throttle:10,1,hire-check-in-')->name('check-in');
+                Route::patch('{offer}/first-day', [FirstDayController::class, 'update'])->middleware('throttle:15,1,hire-plan-')->name('first-day');
+                Route::post('{offer}/questions', [FirstDayController::class, 'question'])->middleware('throttle:6,1,hire-question-')->name('questions.store');
+                Route::post('{offer}/questions/{question}', [FirstDayController::class, 'question'])->whereNumber('question')
+                    ->middleware('throttle:20,1,hire-answer-')->name('questions.answer');
+                Route::post('{offer}/tasks', [HireTaskController::class, 'update'])->middleware('throttle:30,1,hire-add-')->name('tasks.store');
+                Route::patch('{offer}/tasks/{task}', [HireTaskController::class, 'update'])->whereNumber('task')
+                    ->middleware('throttle:60,1,hire-task-')->name('tasks.update');
+
+                Route::middleware(['can:employer-portal', 'can:jobs.own.view'])->prefix('templates')->name('templates.')
+                    ->where(['company' => '[1-9][0-9]*', 'template' => '[1-9][0-9]*'])->controller(HireChecklistController::class)
+                    ->group(function () {
+                        Route::get('/', 'index')->name('index');
+                        Route::get('{company}/create', 'form')->name('create');
+                        Route::get('{company}/{template}/edit', 'form')->name('edit');
+                        Route::post('{company}', 'save')->middleware('throttle:30,1,hire-template-add-')->name('store');
+                        Route::match(['patch', 'delete'], '{company}/{template}', 'save')->middleware('throttle:30,1,hire-template-edit-')->name('update');
+                    });
+            });
+        });
 
     Route::middleware(['auth', 'verified', 'can:use-offers'])->prefix('offers')->name('offers.')
         ->where(['entry' => '[0-9]+', 'offer' => '[0-9]+', 'source' => 'application|pipeline|revision'])

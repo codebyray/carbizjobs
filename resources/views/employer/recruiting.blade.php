@@ -1,7 +1,7 @@
 @php
     use App\Services\RecruitingAnalytics as Analytics;
     $pipeline = route('employer.pipeline.index', Arr::only($filters,['company','listing']));
-    $hasHiring = $hiring['hires'] || $hiring['sent'] || $hiring['interviewed'];
+    $hasHiring = $hiring['starts'] || $hiring['withdrawals'] || $hiring['hires'] || $hiring['sent'] || $hiring['interviewed'];
     $active = $totals['entries'] - $totals['hired'] - $totals['rejected'];
     $outcomes = ['accepted'=>'Accepted', 'pending'=>'Awaiting a time', 'declined'=>'Declined', 'expired'=>'Expired', 'withdrawn'=>'Withdrawn'];
 @endphp
@@ -43,7 +43,7 @@
                 @endforeach
             </div>
             @if ($hasHiring)
-                <div class="em-heading">
+                <div id="outcomes" class="em-heading scroll-mt-28">
                     <div>
                         <h2>Hiring outcomes</h2>
                         <p>Only positions you own. Each candidate counts once per position.</p>
@@ -63,6 +63,36 @@
                         </div>
                     @endforeach
                 </div>
+                <div class="em-heading">
+                    <div>
+                        <h2>From offer to start</h2>
+                        <p>Starts require confirmation from both people. A late check-in still counts on the agreed start date.</p>
+                    </div>
+                    @can('use-offers')
+                        <a href="{{ route('hires.index') }}" class="em-btn compact"><flux:icon.clipboard-document-check class="size-4"/> New hire workspace</a>
+                    @endcan
+                </div>
+                <div class="analytics-metrics recruiting-summary">
+                    @foreach ([
+                        ['check-circle','green','Confirmed starts',$hiring['starts'],'Start date in this period'],
+                        ['user-minus','amber','Candidate withdrawals',$hiring['withdrawals'],'Withdrew in this period'],
+                        ['clock','blue','Avg. acceptance to start',$hiring['averageStartDays'] === null ? '—' : $hiring['averageStartDays'].($hiring['averageStartDays'] == 1 ? ' day' : ' days'),$hiring['measuredStarts'].' measured '.Str::plural('start', $hiring['measuredStarts'])],
+                        ['chart-bar','purple','Offer to start',Analytics::rate($hiring['offerStarts'], $hiring['sent']),$hiring['offerStarts'].' '.Str::plural('start', $hiring['offerStarts']).' from '.$hiring['sent'].' '.Str::plural('offer', $hiring['sent']).' sent'],
+                    ] as [$icon,$tone,$label,$value,$detail])
+                        <div class="portal-metric">
+                            <span class="metric-symbol {{ $tone }}"><flux:icon :icon="$icon" class="size-5"/></span>
+                            <span>{{ $label }}<strong>{{ $value }}</strong><small>{{ $detail }}</small></span>
+                        </div>
+                    @endforeach
+                </div>
+                @if ($hiring['sent'])
+                    <section class="em-card em-fields">
+                        <h2>Offers first sent in this period</h2>
+                        <p>{{ $hiring['accepted'] }} accepted · {{ $hiring['offerStarts'] }} started · {{ $hiring['offerWithdrawals'] }} withdrew before starting · {{ $hiring['pendingStarts'] }} awaiting a confirmed start</p>
+                        <progress class="w-full" aria-label="Offers converted to confirmed starts" value="{{ $hiring['offerStarts'] }}" max="{{ $hiring['sent'] }}"></progress>
+                        <p>Offer to start includes all offers first sent in this period, even when a start is still ahead. Revised offers count once.</p>
+                    </section>
+                @endif
             @endif
             <div class="analytics-panels">
                 <section class="portal-section" x-data="{ current: false }">

@@ -16,6 +16,7 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\JobTaxonomySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Dom\HTMLDocument;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
@@ -76,6 +77,75 @@ beforeEach(function () {
             'job_title' => $this->job->title, 'company_name' => 'Confidential', 'applicant' => ['name' => $user->name, 'email' => $user->email],
         ]);
     };
+});
+
+test('confirming a hire opens one private workspace and moves the next step between participants', function () {
+    $letter = ($this->send)();
+    $page = route('hires.show', $letter);
+    $list = route('hires.index');
+    ($this->accept)($letter);
+    $this->get($page)->assertNotFound();
+    $this->get($list)->assertOk()->assertSee('No confirmed hires yet');
+    $confirmation = ($this->confirmation)($letter);
+    $this->post(route('offers.hire', $letter), ['close' => 1] + $confirmation)->assertSessionHasNoErrors();
+    $this->postJson(route('offers.hire', $letter), $confirmation)->assertJsonValidationErrors('offer');
+    $this->assertDatabaseCount('new_hires', 1);
+    $this->get(route('offers.show', $letter))->assertSee($page);
+    $this->get($list.'?view=action')->assertOk()->assertSee($page)->assertSee('Casey Candidate');
+    $this->get($page)->assertOk()->assertSee('1 of 3 steps complete')->assertSee('Denver, CO')->assertDontSee('Paid training');
+    $this->actingAs($this->candidate)->get($list.'?view=waiting')->assertOk()->assertSee($page);
+    $this->get($page)->assertOk()->assertDontSee('Confirm start details')->assertDontSee('name="contact"', false);
+    $this->patchJson($page, ['version' => 1, 'action' => 'confirm'])->assertConflict();
+
+    $plan = ['start' => '2027-01-19', 'location' => '2400 Service Drive', 'contact' => 'Jordan Smith',
+        'email' => 'jordan@example.com', 'phone' => '(303) 555-0108', 'action' => 'share', 'version' => 1];
+    $this->patchJson($page, $plan)->assertJsonValidationErrors('action');
+    $this->actingAs($this->owner)->patchJson($page, ['phone' => null, 'email' => null] + $plan)->assertJsonValidationErrors('email');
+    $this->patch($page, $plan)->assertRedirect($page)->assertSessionHasNoErrors();
+    $row = DB::table('new_hires')->sole();
+    expect($row->details)->not->toContain('2400 Service Drive', 'jordan@example.com');
+    $this->get($list.'?view=waiting')->assertSee($page);
+    $notice = $this->candidate->notifications()->get()->firstWhere('data.route', 'hires.show');
+    expect(json_encode($notice->data))->not->toContain('2400 Service Drive', 'Jordan Smith');
+    $this->actingAs($this->candidate)->get($list.'?view=action')->assertSee($page);
+    $this->get($page)->assertOk()->assertSee('2 of 3 steps complete')->assertSee('2400 Service Drive')
+        ->assertSee('jordan@example.com')->assertSee('Confirm start details');
+    $this->patch($page, ['version' => 2, 'action' => 'correct', 'correction' => 'location'])->assertSessionHasNoErrors();
+    (new DeliverNotice($notice->id))->handle();
+    expect($notice->refresh()->mail_status)->toBe('skipped');
+    $this->actingAs($this->owner)->get($page)->assertSee('Reporting location needs review');
+    $this->get($list.'?view=action')->assertSee($page);
+    $this->patch($page, ['version' => 3, 'location' => 'North entrance'] + $plan)->assertSessionHasNoErrors();
+    $this->actingAs($this->candidate)->patch($page, ['version' => 2, 'action' => 'confirm'])->assertSessionHasErrors('version');
+    $this->patch($page, ['version' => 4, 'action' => 'confirm'])->assertSessionHasNoErrors();
+    $this->get($list.'?view=ready')->assertOk()->assertSee($page);
+    $this->get($page)->assertOk()->assertSee('3 of 3 steps complete')->assertSee('North entrance');
+    $this->actingAs($this->owner)->patch($page, ['version' => 5, 'location' => 'North entrance'] + $plan)->assertSessionHasErrors('details');
+    $this->patch($page, ['version' => 5] + $plan)->assertSessionHasNoErrors();
+    $this->get($page)->assertOk()->assertSee('Waiting for candidate review');
+    expect($letter->refresh()->terms['fields']['start'])->toBe('2027-01-18');
+});
+
+test('only current offer participants can access start details and role checks survive direct requests', function () {
+    $letter = ($this->send)();
+    ($this->accept)($letter);
+    $this->post(route('offers.hire', $letter), ($this->confirmation)($letter))->assertSessionHasNoErrors();
+    $url = route('hires.show', $letter);
+    $this->patchJson($url, ['version' => 1, 'action' => 'confirm'])->assertJsonValidationErrors('action');
+    $this->patch($url, ['version' => 1, 'action' => 'share', 'start' => '2027-01-20', 'location' => 'Remote',
+        'contact' => 'Service lead', 'phone' => '303-555-0123'])->assertSessionHasNoErrors();
+    $recruiter = User::factory()->create()->assignRole('employer');
+    $this->company->hiringMembers()->forceCreate(['owner_id' => $this->owner->id, 'user_id' => $recruiter->id,
+        'role' => 'recruiter', 'accepted_at' => now(), 'expires_at' => now()->addDay()]);
+    foreach ([$recruiter, User::factory()->create()->assignRole('candidate')] as $other) {
+        $this->actingAs($other)->get(route('hires.index'))->assertOk()->assertDontSee('Summit Motors');
+        $this->get($url)->assertNotFound();
+        $this->patchJson($url, ['version' => 2, 'action' => 'confirm'])->assertNotFound();
+    }
+    $this->company->forceFill(['status' => 'suspended'])->save();
+    $this->actingAs($this->candidate)->get($url)->assertNotFound();
+    $this->actingAs($this->owner)->get($url)->assertNotFound();
+    $this->assertDatabaseHas('new_hires', ['stage' => 'review', 'version' => 2]);
 });
 
 test('recruiting timeline shows the offer response and a single confirmed hire without letter terms', function () {
@@ -280,10 +350,17 @@ test('a pipeline offer requires an accepted connection and respects subsequent b
     $url = route('offers.show', $letter);
     expect($letter->contact_request_id)->toBe($contact->id)->and($card->refresh()->stage->value)->toBe('interested');
     $this->actingAs($this->candidate)->get($url)->assertOk()->assertSee('Commission only')->assertSee('10% of gross profit');
+    $notice = $this->candidate->notifications()->where('topic', 'job_offers')->sole();
+    ($this->accept)($letter);
+    $this->post(route('offers.hire', $letter), ($this->confirmation)($letter))->assertSessionHasNoErrors();
+    $workspace = route('hires.show', $letter);
+    $this->get($workspace)->assertOk()->assertSee('Sam Hill');
+    $this->actingAs($this->candidate)->get($workspace)->assertOk();
     $contact->forceFill(['status' => 'blocked'])->save();
     $this->get($url)->assertNotFound();
+    $this->get($workspace)->assertNotFound();
     $this->actingAs($this->owner)->get($url)->assertNotFound();
-    $notice = $this->candidate->notifications()->where('topic', 'job_offers')->sole();
+    $this->get($workspace)->assertNotFound();
     (new DeliverNotice($notice->id))->handle();
     expect($notice->refresh()->mail_status)->toBe('skipped');
 });

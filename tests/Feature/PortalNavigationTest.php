@@ -37,6 +37,8 @@ test('portal navigation opens the current section and highlights its link', func
     ['candidate', 'candidate.applications.board', 'Applications'],
     ['candidate', 'interviews.index', 'Applications'],
     ['employer', 'offers.index', 'Recruiting'],
+    ['employer', 'hires.index', 'Recruiting'],
+    ['candidate', 'hires.index', 'Applications'],
     ['employer', 'employer.shortlists.index', 'Find candidates'],
     ['employer', 'employer.companies.index', 'Companies & teams'],
     ['employer', 'employer.orders.index', 'Billing'],
@@ -60,7 +62,7 @@ test('shared recruiting links appear once for accounts with both portal roles', 
     $page = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
     $nav = $page->querySelector('nav[aria-label="Main navigation"]');
 
-    foreach (['interviews.index', 'offers.index', 'messages.index', 'candidate.saved', 'employer.pipeline.index'] as $route) {
+    foreach (['interviews.index', 'offers.index', 'hires.index', 'messages.index', 'candidate.saved', 'employer.pipeline.index'] as $route) {
         expect($nav->querySelectorAll('a[href="'.route($route).'"]')->length)->toBe(1);
     }
 

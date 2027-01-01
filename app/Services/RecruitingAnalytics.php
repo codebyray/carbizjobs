@@ -104,8 +104,22 @@ final class RecruitingAnalytics
         $current = (clone $offers)->whereNull('superseded_at')
             ->joinSub($first->toBase(), 'original', fn ($join) => $join->on('candidate_id', 'original.person')
                 ->on('job_listing_id', 'original.position_id'))->whereBetween('original.sent_at', $range)
-            ->selectRaw("count(*) as sent, count(case when status = 'accepted' then 1 end) as accepted")
+            ->leftJoin('new_hires as placement', 'placement.job_offer_id', '=', 'job_offers.id')
+            ->selectRaw("count(*) as sent, count(case when status = 'accepted' then 1 end) as accepted,
+                count(case when placement.candidate_confirmed_at is not null and placement.employer_confirmed_at is not null
+                    and placement.candidate_withdrew_at is null then 1 end) as starts,
+                count(placement.candidate_withdrew_at) as withdrawals")
             ->toBase()->first();
+
+        // Starts in the reporting window can come from offers first sent in an earlier period.
+        $placements = (clone $offers)->whereNull('superseded_at')->where('status', 'accepted')->whereNotNull('hired_at')
+            ->join('new_hires as placement', 'placement.job_offer_id', '=', 'job_offers.id');
+        $starts = (clone $placements)->whereBetween('placement.check_in_opens_at', $range)
+            ->whereNull('placement.candidate_withdrew_at')->whereNotNull('placement.candidate_confirmed_at')
+            ->whereNotNull('placement.employer_confirmed_at')
+            ->selectRaw('count(*) as total, count(placement.days_to_start) as measured, avg(placement.days_to_start) as days')
+            ->toBase()->first();
+        $withdrawals = $placements->whereBetween('placement.candidate_withdrew_at', $range)->count();
 
         $hires = $seconds = 0;
         (clone $offers)->whereBetween('hired_at', $range)->select('id', 'hired_at', 'hiring_started_at')
@@ -139,6 +153,11 @@ final class RecruitingAnalytics
             'sent' => (int) $current->sent, 'accepted' => (int) $current->accepted,
             'interviewed' => (int) $interviews->interviewed, 'offered' => (int) $interviews->offered,
             'hires' => $hires, 'seconds' => $seconds,
+            'starts' => (int) $starts->total, 'withdrawals' => $withdrawals,
+            'measuredStarts' => (int) $starts->measured,
+            'averageStartDays' => $starts->days === null ? null : round((float) $starts->days, 1),
+            'offerStarts' => (int) $current->starts, 'offerWithdrawals' => (int) $current->withdrawals,
+            'pendingStarts' => (int) $current->accepted - $current->starts - $current->withdrawals,
         ];
     }
 

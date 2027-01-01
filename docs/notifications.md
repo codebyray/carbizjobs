@@ -161,7 +161,9 @@ The scheduler uses the existing notification queue. Repeating a check skips noti
 
 **Job offers and responses** controls inbox and email notices. The candidate receives notices when the owner sends, revises or withdraws an offer. Accepting or declining alerts the owner. Each notice links to the private version and omits the names, position and terms. The delivery worker rechecks access and skips mail for replaced versions or changed states, including expired offers. Expiration uses the selected deadline time zone and requires no scheduled task.
 
-When an owner confirms a hire, the candidate’s **Job offers and responses** preferences apply to the private confirmation. Optional decisions for other applicants use **Quick Apply confirmations and updates**. A decision remains visible on the receipt even if the recipient has muted notifications. Neither closing a listing nor moving a pipeline card by itself sends these decisions.
+When an owner confirms a hire, the candidate’s **Job offers, responses and new hires** preferences apply to the private confirmation. Optional decisions for other applicants use **Quick Apply confirmations and updates**. A decision remains visible on the receipt even if the recipient has muted notifications. Neither closing a listing nor moving a pipeline card by itself sends these decisions.
+
+Scheduled [new hire reminders](../README.md#automated-onboarding-reminders) have their own preferences. Notifications link to the private workspace and omit names, task titles, instructions and contacts. Email and push recheck access, the current plan, the local reminder window and outstanding actions before delivery. Confirming or undoing a start, withdrawing before starting and sharing a follow-up are separate workspace updates under the job offer preferences. Withdrawal stops pending onboarding notices. Each participant can request a private reminder for day 7 or 30 after a confirmed start. The reminder runs on that local calendar day, shares the daily limit and stops if a response is already recorded. Follow-up notices omit the response.
 
 Only eligible Quick Apply applicants for the same listing receive a decision. The hire, other hires, applicants with active interviews or pending or accepted offers, withdrawn or rejected applications and unavailable contacts are excluded. The employer reviews the count and message before confirming. The notice omits the person hired and the offer terms.
 
@@ -179,6 +181,8 @@ Apply migrations, set `QUEUE_CONNECTION=redis` and configure the mail transport.
 | `php artisan recruiting:remind-applicants --weekly` | Mondays at 8:30 a.m. Eastern. Summarize outstanding applications. Also supports `--dry-run`. |
 | `php artisan recruiting:remind --dry-run` | Count unprocessed reminder windows before access and preference checks. One record can have multiple recipients. |
 | `php artisan recruiting:remind` | Every five minutes. Process interview reminders, unanswered invitations and employer follow-ups. |
+| `php artisan hires:remind --dry-run` | Count eligible new hire reminders after checking permissions, preferences and duplicate events. |
+| `php artisan hires:remind` | Hourly. Combine upcoming starts, assigned deadlines and first-day prompts into one notice per participant, hire and local day. Monitor **New hire reminders** in platform health. |
 | `php artisan onboarding:remind --dry-run` | Count eligible recipients before deduplication without creating notices. |
 | `php artisan onboarding:remind` | Daily at 15:00 UTC. Create at most one notice per user and signup window. |
 | `php artisan notifications:remind --dry-run` | Count deadline events in the current windows before deduplication and recipient preferences. |

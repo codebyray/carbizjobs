@@ -46,6 +46,7 @@ Schedule::command('recruiting:remind-applicants --weekly')->name('recruiting:wee
     ->weeklyOn(1, '08:30')->timezone('America/New_York')->withoutOverlapping(30);
 Schedule::command('recruiting:remind')->name('recruiting:remind')->everyFiveMinutes()->withoutOverlapping(10);
 
+Schedule::command('hires:remind')->name('hires:remind')->hourly()->withoutOverlapping(55);
 Schedule::command('onboarding:remind')->name('onboarding:remind')->timezone('UTC')->dailyAt('15:00')->withoutOverlapping(30);
 
 Schedule::command('listings:maintain')->name('listings:maintain')->hourly()->withoutOverlapping(45);

@@ -21,9 +21,11 @@ final class JobOfferController
         $viewer = $request->user();
         $filter = $request->validate(['view' => 'sometimes|in:all,pending,accepted,hired'])['view'] ?? 'all';
         $offers = JobOffer::visibleTo($viewer)->whereNull('superseded_at')
+            ->with('newHire:job_offer_id,candidate_withdrew_at,candidate_confirmed_at,employer_confirmed_at')
             ->when($filter === 'pending', fn ($q) => $q->pending())
             ->when($filter === 'accepted', fn ($q) => $q->where('status', 'accepted')->whereNull('hired_at'))
-            ->when($filter === 'hired', fn ($q) => $q->whereNotNull('hired_at'))
+            ->when($filter === 'hired', fn ($q) => $q->whereNotNull('hired_at')
+                ->whereDoesntHave('newHire', fn ($hire) => $hire->whereNotNull('candidate_withdrew_at')))
             ->orderByRaw("case when status = 'pending' and expires_at > ? then 0 else 1 end", [now()])
             ->latest('id')->paginate(12)->withQueryString();
 

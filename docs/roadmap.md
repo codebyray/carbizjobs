@@ -80,3 +80,27 @@ Consider public response indicators only once there is enough reliable data.
 | 36.3 | Complete | [Company talent pools](candidate-sourcing.md#talent-pools) with authorized team access, tags, internal notes, prospects and previous applicants |
 | 36.4 | Complete | [Job-specific invitations to apply](candidate-sourcing.md#invitations-to-apply), templates, responses, contact permissions and limits, Quick Apply and pipeline integration |
 | 36.5 | Complete | [Sourcing analytics](candidate-sourcing.md#sourcing-analytics) for recommendations, invitations, applications, interviews, hires and talent pools |
+
+## Phase 37 · New hire onboarding and placement success
+
+Keep onboarding focused on the transition from a confirmed hire to a successful start. Payroll, tax documents, banking information and sensitive employee records belong in dedicated HR systems.
+
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 37.1 | Complete | [New hire workspace](../README.md#new-hire-workspace) with automatic creation on confirmed hire, private employer and candidate dashboards, start dates, reporting locations, hiring contacts, progress and outstanding steps |
+| 37.2 | Complete | [Onboarding checklists](../README.md#onboarding-checklists) with reusable company and department templates, assigned responsibilities, deadlines and automotive-specific tasks |
+| 37.3 | Complete | [First-day preparation](../README.md#first-day-preparation) with arrival instructions, schedules, dress code, tools, equipment, acknowledgment, questions and add-to-calendar |
+| 37.4 | Complete | [Automated onboarding reminders](../README.md#automated-onboarding-reminders) for upcoming starts and assigned tasks, with independent first-day confirmations |
+| 37.5 | Complete | [Hiring outcomes and analytics](../README.md#hiring-outcomes-and-analytics) with confirmed starts, withdrawals, offer-to-start conversion, time from acceptance to start and optional 7-day and 30-day follow-ups |
+
+## Phase 38 · Applicant screening and hiring decisions
+
+Keep hiring decisions human-controlled. No automatic rejection. Respect existing consent and recruiter access on every comparison and team review.
+
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 38.1 | Planned | Side-by-side comparison of up to four applicants for the same position from Applicants or Recruiting pipeline. Compare experience, skills, certifications, screening responses and authorized interview feedback and evaluations. Highlight differences and missing information. |
+| 38.2 | Planned | Extend the existing Quick Apply questions with multiple choice, yes/no, numeric and written responses, required or optional answers, reusable automotive question libraries and filtering by responses |
+| 38.3 | Planned | Job-specific required and preferred qualifications, ASE credentials, specialties, equipment experience, supporting evidence and clear labels for unknown or unconfirmed criteria |
+| 38.4 | Planned | Position-specific finalists, collaborative hiring reviews, outstanding evaluation reminders, consolidated recommendations, decision history and direct offer preparation |
+| 38.5 | Planned | Application-to-interview conversion, screening completion and abandonment, time in each stage, finalist-to-hire conversion and screening effectiveness by position |

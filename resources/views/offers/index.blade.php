@@ -5,6 +5,7 @@
             <p>Review private offer letters, response deadlines and decisions.</p>
         </div>
         <div class="em-row">
+            <a class="em-btn" href="{{ route('hires.index') }}"><flux:icon.clipboard-document-check class="size-4"/> New hire workspace</a>
             @can('candidate-portal')
                 <a class="em-btn primary" href="{{ route('offers.compare') }}"><flux:icon.scale class="size-4"/> Compare offers</a>
             @endcan
@@ -31,10 +32,16 @@
                     <p>{{ $sent ? 'To '.$terms['candidate'].' · ' : '' }}{{ $terms['company'] }} · Version {{ $offer->revision }}</p>
                 </div>
                 <div class="iv-summary">
-                    @include('offers.status', ['state' => $offer->state()])
+                    @if ($offer->newHire?->candidate_withdrew_at)
+                        <span class="em-badge rejected">Withdrew before starting</span>
+                    @elseif ($offer->newHire?->started())
+                        <span class="em-badge active">Start confirmed</span>
+                    @else
+                        @include('offers.status', ['state' => $offer->state()])
+                    @endif
                     <small>{{ match ($offer->state()) {
                         'pending' => 'Respond by '.\Carbon\CarbonImmutable::parse($terms['fields']['deadline'])->format('M j, Y'),
-                        'hired' => 'Hired '.$offer->hired_at->setTimezone($terms['fields']['zone'])->format('M j, Y'),
+                        'hired' => $offer->newHire?->candidate_withdrew_at ? 'Onboarding closed' : 'Hired '.$offer->hired_at->setTimezone($terms['fields']['zone'])->format('M j, Y'),
                         'accepted' => $sent ? 'Review hire →' : 'Awaiting employer confirmation',
                         default => 'Sent '.$offer->created_at->format('M j, Y'),
                     } }}</small>

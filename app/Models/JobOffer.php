@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 final class JobOffer extends Model
 {
@@ -23,6 +24,11 @@ final class JobOffer extends Model
             'hired_at' => 'immutable_datetime', 'hiring_started_at' => 'immutable_datetime', 'closed_listing' => 'boolean',
             'resolved_at' => 'immutable_datetime', 'superseded_at' => 'immutable_datetime',
         ];
+    }
+
+    public function newHire(): HasOne
+    {
+        return $this->hasOne(NewHire::class);
     }
 
     public function listing(): BelongsTo

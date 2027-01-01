@@ -2,7 +2,13 @@
 <x-employer.layout title="Job offer">
     <div class="em-heading">
         <a class="em-link" href="{{ route('offers.index') }}">← Job offers</a>
-        @include('offers.status')
+        @if ($letter->newHire?->candidate_withdrew_at)
+            <span class="em-badge rejected">Withdrew before starting</span>
+        @elseif ($letter->newHire?->started())
+            <span class="em-badge active">Start confirmed</span>
+        @else
+            @include('offers.status')
+        @endif
     </div>
     <div class="offer-grid">
         @include('offers.letter')
@@ -39,6 +45,7 @@
                         <strong>{{ ucfirst($letter->status) }} · {{ $letter->resolved_at->setTimezone($letter->terms['fields']['zone'])->format('M j, Y · g:i A T') }}</strong>
                     @endif
                     @if ($letter->hired_at)
+                        <a class="em-btn primary" href="{{ route('hires.show', $letter) }}"><flux:icon.clipboard-document-check class="size-4"/> Open new hire workspace</a>
                         <p>Hire confirmed {{ $letter->hired_at->setTimezone($letter->terms['fields']['zone'])->format('M j, Y · g:i A T') }}.</p>
                         @if ($owner)
                             <p>{{ $letter->closed_listing ? 'Listing closed at confirmation.' : 'Listing left unchanged.' }} {{ $letter->other_decisions }} other {{ Str::plural('application', $letter->other_decisions) }} marked not selected.</p>
