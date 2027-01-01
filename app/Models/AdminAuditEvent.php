@@ -95,6 +95,21 @@ final class AdminAuditEvent extends Model
         ])->saveOrFail();
     }
 
+    public static function socialConnection(User $user, ConnectedAccount $connection, bool $linked, bool $recovery = false): void
+    {
+        if (! $connection->staff && ! $user->usesStaffSignIn()) {
+            return;
+        }
+
+        $event = self::begin($recovery ? null : $user, $user, $linked ? 'staff-connected' : 'staff-disconnected');
+        $field = [$connection->provider->label() => $connection->staff ? 'Staff' : 'Member'];
+        $event->compare($linked ? [] : $field, $linked ? $field : []);
+        if ($recovery) {
+            $event->comment = 'Disconnected during password recovery.';
+        }
+        $event->finish('completed');
+    }
+
     public function finish(string $outcome): void
     {
         $this->outcome = $outcome;

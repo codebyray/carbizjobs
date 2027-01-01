@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\NoticeTopic;
+use App\Models\AdminAuditEvent;
 use App\Models\LoginActivity;
 use App\Models\PushDevice;
 use App\Models\User;
@@ -71,8 +72,7 @@ final class AccountSecurity
         return $user && $challenge['expires'] > now()->timestamp
             && session('login.version') === (int) $user->moderation_version
             && $user->hasEnabledTwoFactorAuthentication()
-            && $user->can('social-sign-in')
-            && $user->connectedAccounts()->find($challenge['id'])?->provider->available();
+            && $user->connectedAccounts()->find($challenge['id'])?->permitsLogin($user);
     }
 
     public static function changePassword(User $user, string $password, bool $keepCurrent, bool $disconnectProviders = false): void
@@ -97,7 +97,11 @@ final class AccountSecurity
             $account->moderation_version++;
             $account->setRememberToken(null);
             $account->saveOrFail();
-            if ($disconnectProviders && $account->connectedAccounts()->delete()) {
+            if ($disconnectProviders && ($links = $account->connectedAccounts()->lockForUpdate()->get())->isNotEmpty()) {
+                foreach ($links as $link) {
+                    AdminAuditEvent::socialConnection($account, $link, false, recovery: true);
+                    $link->delete();
+                }
                 NoticeCenter::send($account, NoticeTopic::Security, 'Social sign-ins disconnected',
                     'Your connected sign-in methods were removed during password recovery. You can reconnect them in Account security.', 'security.edit');
             }

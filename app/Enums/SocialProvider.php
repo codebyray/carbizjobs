@@ -30,9 +30,9 @@ enum SocialProvider: string
         'paused' => 'Paused',
     ];
 
-    public function setting(): string
+    public function setting(bool $staff = false): string
     {
-        return 'social_'.$this->value;
+        return ($staff ? 'staff_social_' : 'social_').$this->value;
     }
 
     public function environmentIssue(): ?string
@@ -46,13 +46,19 @@ enum SocialProvider: string
         };
     }
 
-    public function available(string $intent = 'login'): bool
+    // A guest's role is unknown until the provider returns a linked identity.
+    public function canStart(string $intent, bool $staff = false): bool
     {
-        if ($this->environmentIssue()) {
+        return $this->available($intent, $staff) || ($intent === 'login' && $this->available('login', true));
+    }
+
+    public function available(string $intent = 'login', bool $staff = false): bool
+    {
+        if ($this->environmentIssue() || ($staff && $intent === 'register')) {
             return false;
         }
 
-        return match (PlatformSetting::option($this->setting())) {
+        return match (PlatformSetting::option($this->setting($staff))) {
             'enabled' => true,
             'login' => $intent === 'login',
             default => false,

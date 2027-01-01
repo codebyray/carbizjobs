@@ -2,13 +2,14 @@
     <div class="em-heading">
         <div>
             <h1>Social sign-in</h1>
-            <p>Manage sign-in, registration and account linking for candidates and employers.</p>
+            <p>Manage candidate and employer access separately from <a class="em-link" href="#staff-policies">administrator sign-in</a>.</p>
         </div>
         @can('reports.view')
             <a class="em-btn" href="{{ route('admin.analytics.social') }}"><flux:icon.chart-bar class="size-4"/> Adoption analytics</a>
         @endcan
     </div>
 
+    <h2 class="mb-3">Candidates and employers</h2>
     <div class="grid gap-5 xl:grid-cols-3">
         @foreach ($providers as $provider)
             @php
@@ -31,7 +32,7 @@
                     </span>
                 </div>
                 <dl class="grid gap-2 text-sm">
-                    <div class="flex justify-between gap-2"><dt>Connected members</dt><dd class="font-bold">{{ number_format($connections[$provider->value] ?? 0) }}</dd></div>
+                    <div class="flex justify-between gap-2"><dt>Connected members</dt><dd class="font-bold">{{ number_format(($connections[$provider->value] ?? 0) - ($staffLinks[$provider->value] ?? 0)) }}</dd></div>
                     <div class="flex justify-between gap-2"><dt>No backup sign-in</dt><dd class="font-bold">{{ number_format($dependent) }}</dd></div>
                 </dl>
                 <label>{{ $provider->label() }} policy
@@ -55,6 +56,41 @@
             </form>
         @endforeach
     </div>
+
+    <section class="mt-7 scroll-mt-28" id="staff-policies">
+        <h2>Administrators and staff</h2>
+        <p class="mt-1 mb-4">Existing staff must verify their email, keep a local password and complete CarBizJobs two-factor authentication. Staff sign-in never creates accounts or grants roles.</p>
+        <div class="grid gap-5 xl:grid-cols-3">
+            @foreach ($providers as $provider)
+                @php
+                    $policy = \App\Models\PlatformSetting::option($provider->setting(true));
+                    $active = $provider->available('login', true);
+                @endphp
+                <form class="em-card em-fields content-start" method="post" action="{{ route('admin.platform.social.update', $provider) }}"
+                    x-data="{ mode: @js($policy), labels: @js($modes) }"
+                    data-confirm="Change the {{ $provider->label() }} staff policy?"
+                    :data-confirm="'Change {{ $provider->label() }} staff access from {{ $modes[$policy] }} to ' + labels[mode] + '? Member policies and existing sessions stay unchanged.'">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="audience" value="staff">
+                    <input type="hidden" name="revision" value="{{ $revision }}">
+                    <div class="em-row justify-between">
+                        <h3 class="font-bold">{{ $provider->label() }}</h3>
+                        <span class="em-badge {{ $active ? 'active' : 'pending' }}">{{ $provider->environmentIssue() ?? $modes[$policy] }}</span>
+                    </div>
+                    <p>{{ number_format($staffLinks[$provider->value] ?? 0) }} staff connections</p>
+                    <label>{{ $provider->label() }} staff policy
+                        <select name="mode" id="staff-policy-{{ $provider->value }}" x-model="mode" required>
+                            @foreach ($modes as $value => $label)
+                                <option value="{{ $value }}" @selected($policy === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <button class="em-btn primary" :disabled="mode === @js($policy)">Save {{ $provider->label() }} staff policy</button>
+                </form>
+            @endforeach
+        </div>
+    </section>
 
     <section class="em-card em-fields mt-5">
         <h2>How these policies work</h2>

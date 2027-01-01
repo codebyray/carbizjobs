@@ -41,6 +41,7 @@ final class AuditLog
             'password-reset' => 'Password reset link', 'verification' => 'Verification email',
         ],
         'Account security' => [
+            'staff-connected' => 'Staff provider connected', 'staff-disconnected' => 'Staff provider disconnected',
             'session-revoked' => 'Session revoked', 'sessions-revoked' => 'All sessions revoked',
             'two-factor-required' => 'Staff 2FA required', 'two-factor-optional' => 'Staff 2FA made optional',
         ],

@@ -135,12 +135,21 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('use-messages', fn (User $user) => $user->hasVerifiedEmail() && ($user->can('employer-portal') || $user->can(['candidate-portal', 'profile.own.view'])));
 
-        Gate::define('social-sign-in', fn (User $user) => $user->status === UserStatus::Active
-            && ! $user->hasRole('admin') && ! $user->can('admin.access') && ! $user->staff_two_factor_required
-            && ($user->hasVerifiedEmail() || ! $user->hasPassword())
-            && (($user->hasRole('candidate') && $user->can('candidate.dashboard.view')) || $user->can('employer-portal')));
+        Gate::define('social-sign-in', function (User $user) {
+            if ($user->status !== UserStatus::Active) {
+                return false;
+            }
+            if ($user->usesStaffSignIn()) {
+                return $user->can('admin.access') && $user->hasVerifiedEmail() && $user->hasPassword()
+                    && $user->hasEnabledTwoFactorAuthentication();
+            }
 
-        Gate::define('manage-connected-accounts', fn (User $user) => $user->hasVerifiedEmail() && $user->can('social-sign-in'));
+            return ($user->hasVerifiedEmail() || ! $user->hasPassword())
+                && (($user->hasRole('candidate') && $user->can('candidate.dashboard.view')) || $user->can('employer-portal'));
+        });
+
+        Gate::define('manage-connected-accounts', fn (User $user) => $user->hasVerifiedEmail()
+            && $user->can('social-sign-in') && (! $user->usesStaffSignIn() || session('security_verified') === $user->id));
 
         Gate::define('share-referrals', fn (User $user) => $user->hasVerifiedEmail() && ! $user->can('admin.access')
             && ($user->can('candidate-portal') || $user->can(['employer-portal', 'company.own.view'])));

@@ -71,6 +71,8 @@ final class PlatformSettingsController
             'revision' => $settings->revision, 'providers' => SocialProvider::cases(),
             'modes' => SocialProvider::MODES, 'connections' => SocialAnalytics::connections(),
             'dependencies' => SocialAnalytics::dependencies(),
+            'staffLinks' => DB::table('connected_accounts')->where('staff', true)
+                ->selectRaw('provider, count(*) as total')->groupBy('provider')->pluck('total', 'provider'),
         ]);
     }
 
@@ -78,11 +80,13 @@ final class PlatformSettingsController
     {
         $data = $request->validate([
             'revision' => 'required|integer|min:1',
+            'audience' => 'sometimes|in:member,staff',
             'mode' => ['required', 'string', Rule::in(array_keys(SocialProvider::MODES))],
         ]);
-        $this->save($request, (int) $data['revision'], [$provider->setting() => $data['mode']], $provider);
+        $staff = ($data['audience'] ?? 'member') === 'staff';
+        $this->save($request, (int) $data['revision'], [$provider->setting($staff) => $data['mode']], $provider);
 
-        return to_route('admin.platform.social')->with('notice', $provider->label().' policy saved.');
+        return to_route('admin.platform.social')->with('notice', $provider->label().($staff ? ' staff' : '').' policy saved.');
     }
 
     private function save(Request $request, int $revision, array $options, ?SocialProvider $provider = null): void
@@ -95,7 +99,7 @@ final class PlatformSettingsController
 
             if ($provider) {
                 $request->attributes->set(PlatformSetting::class, $settings->options);
-                if ($options[$provider->setting()] === 'paused' && $provider->available()
+                if (($options[$provider->setting()] ?? null) === 'paused' && $provider->available()
                     && (SocialAnalytics::dependencies()[$provider->value] ?? 0) > 0) {
                     throw ValidationException::withMessages(['mode' => 'Some members rely on '.$provider->label().' as their only sign-in method. Choose Sign-in only until they have a backup.']);
                 }

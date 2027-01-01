@@ -100,6 +100,9 @@ new #[Title('Security settings')] class extends Component {
             @endcan
             <flux:button variant="filled" class="solid-secondary" icon="computer-desktop" :href="route('security.sessions')">Review sessions and sign-ins</flux:button>
         </div>
+        @if (auth()->user()->usesStaffSignIn() && !auth()->user()->can('manage-connected-accounts'))
+            <flux:text class="mt-4">To connect a staff sign-in provider, keep a local password and {{ auth()->user()->hasEnabledTwoFactorAuthentication() ? 'sign in again with two-factor authentication.' : 'enable two-factor authentication below.' }}</flux:text>
+        @endif
         <form method="POST" wire:submit="updatePassword" class="mt-6 space-y-6">
             @if (auth()->user()->hasPassword())
                 <flux:input

@@ -22,7 +22,7 @@ final class SocialAuthController
 {
     public function start(Request $request, SocialProvider $provider, string $intent): ProviderRedirect
     {
-        abort_unless($provider->available($intent), 404);
+        abort_unless($provider->canStart($intent), 404);
         $grant = $request->session()->get(EarlyAccessInvitation::SESSION);
         if ($intent === 'register') {
             abort_unless(SocialRegistration::allowed($grant), 403);
@@ -44,6 +44,7 @@ final class SocialAuthController
         $request->server->set('QUERY_STRING', '');
         $flow = $request->session()->pull('social.flow');
         $user = $request->user();
+        $staff = $user?->usesStaffSignIn() ?? false;
         $connecting = ($flow['intent'] ?? null) === 'connect';
         $registering = ($flow['intent'] ?? null) === 'register';
         $return = $user ? to_route('security.connections.index') : to_route('login');
@@ -57,8 +58,8 @@ final class SocialAuthController
                 abort_unless($user->can('manage-connected-accounts'), 403);
             }
             if (! $flow || $connecting !== (bool) $user || $flow['expires'] <= now()->timestamp
-                || $flow['provider'] !== $provider->value || ! $provider->available($flow['intent'])
-                || ($connecting && ($flow['user'] !== $user->id || $flow['version'] !== (int) $user->moderation_version))
+                || $flow['provider'] !== $provider->value || ! $provider->canStart($flow['intent'], $staff)
+                || ($connecting && (($flow['staff'] ?? false) !== $staff || $flow['user'] !== $user->id || $flow['version'] !== (int) $user->moderation_version))
                 || ($registering && ($flow['grant'] !== session(EarlyAccessInvitation::SESSION) || ! SocialRegistration::allowed($flow['grant'])))
                 || $request->has('error') || ! is_string($request->query('code')) || blank($request->query('code'))) {
                 return $return->withErrors([$key => 'The request was cancelled or expired. Please try again.']);
@@ -77,7 +78,7 @@ final class SocialAuthController
 
         // A policy can change while waiting for the external identity exchange.
         $request->attributes->remove(PlatformSetting::class);
-        if (! $provider->available($flow['intent'])) {
+        if (! $provider->canStart($flow['intent'], $staff)) {
             return $return->withErrors([$key => 'This sign-in option is no longer available. Please choose another method.']);
         }
 
@@ -89,7 +90,7 @@ final class SocialAuthController
 
             $request->session()->put('social.review', [
                 'provider' => $provider->value, 'subject_hash' => $identity->subjectHash,
-                'hint' => $identity->hint, 'user' => $user->id, 'version' => $flow['version'],
+                'hint' => $identity->hint, 'staff' => $staff, 'user' => $user->id, 'version' => $flow['version'],
                 'nonce' => Str::random(48), 'expires' => now()->addMinutes(5)->timestamp,
             ]);
 
@@ -107,7 +108,7 @@ final class SocialAuthController
         }
 
         $member = $account ? User::find($account->user_id) : null;
-        if (! $member?->can('social-sign-in')) {
+        if (! $member || ! $account->permitsLogin($member)) {
             return $return->withErrors(['social' => 'We couldn’t sign you in. Try another sign-in method or recover access using your account email. Existing members can connect a provider in Account security.']);
         }
 

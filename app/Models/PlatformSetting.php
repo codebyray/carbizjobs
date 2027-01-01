@@ -26,6 +26,9 @@ final class PlatformSetting extends Model
     public static function defaults(): array
     {
         return [
+            'staff_social_google' => 'paused',
+            'staff_social_linkedin' => 'paused',
+            'staff_social_facebook' => 'paused',
             'social_google' => 'enabled',
             'social_linkedin' => 'enabled',
             'social_facebook' => 'enabled',

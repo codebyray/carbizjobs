@@ -50,6 +50,56 @@ beforeEach(function () {
     };
 });
 
+test('staff-only providers require an enrolled identity and a second factor and cannot register members', function ($provider) {
+    $admin = User::factory()->withTwoFactor()->create(['staff_two_factor_required' => true])->assignRole('admin');
+    $admin->connectedAccounts()->forceCreate(['provider' => $provider, 'subject_hash' => hash('sha256', 'Subject-AA'), 'staff' => true]);
+    ($this->settings)(['social_'.$provider => 'paused', 'staff_social_'.$provider => 'login']);
+    $this->get(route('login'))->assertSee(route('social.start', [$provider, 'login']))->assertSee('staff only');
+    $this->post(route('social.start', [$provider, 'register']), ['role' => 'admin'])->assertNotFound();
+    SocialProviderStub::profile($this->http);
+    $this->get(($this->start)($provider))->assertRedirect(route('two-factor.login'));
+    $this->assertGuest();
+    $this->post(route('two-factor.login.store'), ['recovery_code' => 'recovery-code-1'])
+        ->assertSessionHas('security_verified', $admin->id);
+    $this->assertAuthenticatedAs($admin);
+    $this->get(route('admin.dashboard'))->assertOk();
+    $this->assertDatabaseHas('social_provider_days', ['provider' => $provider, 'sign_ins' => 1, 'registrations' => 0]);
+})->with(['google', 'facebook', 'linkedin']);
+
+test('staff identities fail closed without eligibility or explicit staff enrollment', function ($change) {
+    $admin = User::factory()->withTwoFactor()->create()->assignRole(['admin', 'candidate']);
+    $link = ($this->linked)($admin);
+    if ($change !== 'member link') {
+        $link->forceFill(['staff' => true])->save();
+    }
+    if ($change !== 'default') {
+        ($this->settings)(['staff_social_google' => 'enabled']);
+    }
+    match ($change) {
+        'password' => $admin->forceFill(['password' => null])->save(),
+        'email' => $admin->forceFill(['email_verified_at' => null])->save(),
+        '2fa' => $admin->forceFill(['two_factor_confirmed_at' => null])->save(),
+        'demoted' => $admin->removeRole('admin'),
+        default => null,
+    };
+    SocialProviderStub::profile($this->http);
+    $this->get(($this->start)())->assertSessionHasErrors('social')->assertSessionMissing('login.connection');
+    $this->assertGuest();
+})->with(['member link', 'default', 'password', 'email', '2fa', 'demoted']);
+
+test('pausing staff sign-in during the challenge preserves the recovery code even with member login enabled', function () {
+    $staff = User::factory()->withTwoFactor()->create()->givePermissionTo('admin.access');
+    ($this->linked)($staff)->forceFill(['staff' => true])->save();
+    ($this->settings)(['staff_social_google' => 'enabled']);
+    SocialProviderStub::profile($this->http);
+    $this->get(($this->start)())->assertRedirect(route('two-factor.login'));
+    ($this->settings)(['staff_social_google' => 'paused']);
+    $this->post(route('two-factor.login.store'), ['recovery_code' => 'recovery-code-1'])
+        ->assertRedirect(route('login'))->assertSessionHasErrors('social');
+    expect($staff->fresh()->recoveryCodes())->toContain('recovery-code-1');
+    $this->assertGuest();
+});
+
 test('sign-in only allows linked members but rejects new and pending registrations', function () {
     $fields = ($this->signup)();
     ($this->settings)(['social_google' => 'login']);

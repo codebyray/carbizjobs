@@ -2,9 +2,11 @@
 
 use App\Enums\SocialProvider;
 use App\Enums\UserStatus;
+use App\Models\AdminAuditEvent;
 use App\Models\ConnectedAccount;
 use App\Models\PlatformSetting;
 use App\Models\User;
+use App\Services\AccountSecurity;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use GuzzleHttp\Psr7\Response;
 use Tests\SocialProviderStub;
@@ -38,6 +40,41 @@ beforeEach(function () {
 
         return ['action' => 'connect', 'nonce' => session('social.review.nonce')];
     };
+});
+
+test('staff confirm their password and second factor before linking and audit both actions without identity data', function () {
+    $staff = User::factory()->withTwoFactor()->create()->assignRole('admin');
+    $this->actingAs($staff)->get($this->index)->assertForbidden();
+    $this->withSession(['security_verified' => $staff->id])->get($this->index)->assertRedirect(route('password.confirm'));
+    ($this->enter)($staff)->get($this->index)->assertOk()->assertDontSee('Connect Google');
+    $this->post(route('security.connections.start', 'google'))->assertNotFound();
+    $this->put(route('admin.platform.social.update', 'google'), [
+        'revision' => 1, 'mode' => 'enabled', 'audience' => 'staff',
+    ])->assertSessionHasNoErrors();
+    $this->get($this->index)->assertSee('Connect Google');
+    $this->post($this->confirm, ($this->review)())->assertSessionHasNoErrors();
+    $link = $staff->connectedAccounts()->sole();
+    expect($link->staff)->toBeTrue();
+    $this->delete(route('security.connections.destroy', $link))->assertSessionHasNoErrors();
+    $events = AdminAuditEvent::whereIn('action', ['staff-connected', 'staff-disconnected'])->orderBy('id')->get();
+    expect($events->pluck('actor_id')->all())->toBe([$staff->id, $staff->id])
+        ->and($events->first()->change_set)->toBe(['Google' => [null, 'Staff']])
+        ->and($events->last()->change_set)->toBe(['Google' => ['Staff', null]]);
+});
+
+test('staff policy is rechecked after connection review and recovery removes audited staff links', function () {
+    $staff = User::factory()->withTwoFactor()->create()->assignRole('admin');
+    ($this->enter)($staff)->withSession(['security_verified' => $staff->id]);
+    $update = route('admin.platform.social.update', 'linkedin');
+    $this->put($update, ['revision' => 1, 'mode' => 'enabled', 'audience' => 'staff'])->assertSessionHasNoErrors();
+    $pending = ($this->review)('linkedin');
+    $this->put($update, ['revision' => 2, 'mode' => 'login', 'audience' => 'staff'])->assertSessionHasNoErrors();
+    $this->post($this->confirm, $pending)->assertNotFound();
+    $this->assertDatabaseCount('connected_accounts', 0);
+    $staff->connectedAccounts()->forceCreate(['provider' => 'linkedin', 'staff' => true, 'subject_hash' => hash('sha256', 'Subject-AA')]);
+    AccountSecurity::changePassword($staff, 'BackupPass123!', false, true);
+    $this->assertDatabaseCount('connected_accounts', 0);
+    expect(AdminAuditEvent::where('action', 'staff-disconnected')->sole()->comment)->toContain('password recovery');
 });
 
 test('sign-in only refuses new connections including a pending review', function () {

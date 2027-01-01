@@ -226,6 +226,8 @@ Run `php artisan migrate` and build the assets. The migration grants `audit.view
 
 ### Account security and sessions
 
+Staff can [connect a sign-in provider](docs/social-accounts.md#administrator-social-authentication) once enabled under **System → Social sign-in → Administrators and staff**. Staff policies start paused and always require a verified account, a local password and CarBizJobs two-factor authentication.
+
 Administrators can manage [social sign-in policies](docs/social-accounts.md#administrator-controls) in **System → Social sign-in** and compare [adoption by role and provider](docs/social-accounts.md#adoption-analytics) in **Analytics → Social sign-in**.
 
 Candidates and employers can [register and sign in with Google, LinkedIn or Facebook](docs/social-accounts.md) when enabled. Existing members can link a provider under **Account security → Connected accounts**. Social signup requires email verification and allows an optional backup password. Members who lose access to a provider can choose **Recover by email** on the sign-in page.

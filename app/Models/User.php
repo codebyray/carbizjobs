@@ -156,6 +156,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return filled($this->getAuthPassword());
     }
 
+    public function usesStaffSignIn(): bool
+    {
+        return $this->staff_two_factor_required || $this->hasRole('admin') || $this->can('admin.access');
+    }
+
     public function connectedAccounts(): HasMany
     {
         return $this->hasMany(ConnectedAccount::class);

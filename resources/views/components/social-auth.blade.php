@@ -1,5 +1,5 @@
 @props(['intent'])
-@php($providers = array_filter(\App\Enums\SocialProvider::cases(), fn ($provider) => $provider->available($intent)))
+@php($providers = array_filter(\App\Enums\SocialProvider::cases(), fn ($provider) => $provider->canStart($intent)))
 @if ($providers)
     <div class="space-y-3">
         <p class="text-sm font-semibold text-slate-700" id="social-heading">{{ $intent === 'register' ? 'Sign up with' : 'Sign in with' }}</p>
@@ -32,7 +32,7 @@
                                     <path d="M14 23V13h3.4l.6-4h-4V6.5c0-1.2.5-1.8 2-1.8h2V1.2C17.4 1.1 16.2 1 15 1c-3.3 0-5.4 2-5.4 5.5V9H6v4h3.6v10Z"/>
                             @endswitch
                         </svg>
-                        {{ $provider->label() }}
+                        {{ $provider->label() }}@if (!$provider->available($intent)) (staff only)@endif
                     </button>
                 </form>
             @endforeach

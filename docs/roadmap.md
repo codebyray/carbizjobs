@@ -69,3 +69,14 @@ Consider public response indicators only once there is enough reliable data.
 | 35.6.2 | Complete | [Social registration and sign-in](social-accounts.md#registration-and-sign-in) with Google, LinkedIn and Facebook, preserving existing registration rules and two-factor challenges |
 | 35.6.3 | Complete | [Passwordless account recovery](social-accounts.md#recovery-and-account-security), email confirmation and safeguards for the last usable sign-in method |
 | 35.6.4 | Complete | [Social sign-in provider controls](social-accounts.md#administrator-controls), passwordless access safeguards and [adoption analytics](social-accounts.md#adoption-analytics) |
+| 35.6.5 | Complete | [Administrator social authentication](social-accounts.md#administrator-social-authentication), separate staff policies, required local password and two-factor authentication, audited connections |
+
+## Phase 36 · Proactive candidate sourcing
+
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 36.1 | Planned | Intelligent candidate recommendations for active listings with reasons, using visible experience, certifications, specialties, location and availability |
+| 36.2 | Planned | Saved candidate search alerts for new and updated matches with instant, daily or weekly delivery and configurable preferences |
+| 36.3 | Planned | Company talent pools with authorized team access, tags, internal notes, prospects and previous applicants |
+| 36.4 | Planned | Job-specific invitations to apply, templates, responses, contact permissions and limits, Quick Apply and pipeline integration |
+| 36.5 | Planned | Sourcing analytics for recommendations, invitations, applications, interviews, hires and talent pools |

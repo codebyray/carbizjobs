@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\NoticeTopic;
 use App\Enums\SocialProvider;
+use App\Models\AdminAuditEvent;
 use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Services\NoticeCenter;
@@ -22,31 +23,33 @@ final class ConnectedAccountController
 
     public function index(Request $request): View
     {
+        $staff = $request->user()->usesStaffSignIn();
         $connections = $request->user()->connectedAccounts()->get()->keyBy(fn ($account) => $account->provider->value);
-        $providers = array_filter(SocialProvider::cases(), fn ($provider) => $provider->available('connect') || $connections->has($provider->value));
-        $usable = $connections->filter(fn ($account) => $account->provider->available());
+        $providers = array_filter(SocialProvider::cases(), fn ($provider) => $provider->available('connect', $staff) || $connections->has($provider->value));
+        $usable = $connections->filter(fn ($account) => $account->staff === $staff && $account->provider->available('login', $staff));
         $protected = ! $request->user()->hasPassword() && $usable->count() === 1 ? $usable->first()->id : null;
         $pending = $request->session()->get('social.review');
-        if (! $this->current($request, $pending) || ! SocialProvider::from($pending['provider'])->available('connect')) {
+        if (! $this->current($request, $pending) || ! SocialProvider::from($pending['provider'])->available('connect', $staff)) {
             $request->session()->forget('social.review');
             $pending = null;
         }
 
         unset($pending['subject_hash']);
 
-        return view('connected-accounts', compact('providers', 'connections', 'pending', 'protected'));
+        return view('connected-accounts', compact('providers', 'connections', 'pending', 'protected', 'staff'));
     }
 
     public function start(Request $request, SocialProvider $provider): ProviderRedirect
     {
-        abort_unless($provider->available('connect'), 404);
+        $staff = $request->user()->usesStaffSignIn();
+        abort_unless($provider->available('connect', $staff), 404);
         if ($request->user()->connectedAccounts()->where('provider', $provider)->exists()) {
             return $this->error(self::UNAVAILABLE);
         }
 
         $request->session()->forget(['social', 'state', 'code_verifier']);
         $request->session()->put('social.flow', [
-            'intent' => 'connect', 'provider' => $provider->value, 'user' => $request->user()->id,
+            'intent' => 'connect', 'staff' => $staff, 'provider' => $provider->value, 'user' => $request->user()->id,
             'version' => (int) $request->user()->moderation_version, 'expires' => now()->addMinutes(10)->timestamp,
         ]);
 
@@ -68,11 +71,14 @@ final class ConnectedAccountController
         try {
             DB::transaction(function () use ($request, $pending, $provider) {
                 PlatformSetting::lockForConnections();
-                abort_unless($provider->available('connect'), 404);
                 $user = $this->lockUser($request);
-                $user->connectedAccounts()->forceCreate([
+                $staff = $user->usesStaffSignIn();
+                abort_unless(($pending['staff'] ?? false) === $staff && $provider->available('connect', $staff), 404);
+                $account = $user->connectedAccounts()->forceCreate([
+                    'staff' => $staff,
                     'provider' => $provider, 'subject_hash' => $pending['subject_hash'], 'display_hint' => $pending['hint'],
                 ]);
+                AdminAuditEvent::socialConnection($user, $account, true);
                 $this->notify($user, $provider, 'connected');
             });
         } catch (UniqueConstraintViolationException) {
@@ -92,11 +98,12 @@ final class ConnectedAccountController
             $user = $this->lockUser($request);
             $account = $user->connectedAccounts()->lockForUpdate()->findOrFail($connection);
             // The user lock serializes two disconnects so both cannot remove the last option.
-            if (! $user->hasPassword() && $account->provider->available()
+            if (! $user->hasPassword() && ! $account->staff && $account->provider->available()
                 && ! $user->connectedAccounts()->whereKeyNot($account->id)->lockForUpdate()->get()
-                    ->contains(fn ($other) => $other->provider->available())) {
+                    ->contains(fn ($other) => ! $other->staff && $other->provider->available())) {
                 return $this->error('Add a password or connect another available provider before removing your last sign-in method.');
             }
+            AdminAuditEvent::socialConnection($user, $account, false);
             $account->delete();
             $this->notify($user, $account->provider, 'disconnected');
 
@@ -106,7 +113,8 @@ final class ConnectedAccountController
 
     private function current(Request $request, ?array $state): bool
     {
-        return $state && $state['user'] === $request->user()->id
+        return $state && ($state['staff'] ?? false) === $request->user()->usesStaffSignIn()
+            && $state['user'] === $request->user()->id
             && $state['version'] === (int) $request->user()->moderation_version
             && $state['expires'] > now()->timestamp;
     }

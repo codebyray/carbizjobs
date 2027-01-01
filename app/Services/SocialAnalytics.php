@@ -45,9 +45,9 @@ final class SocialAnalytics
         $enabled = array_filter(SocialProvider::cases(), fn ($provider) => $provider->available());
 
         return DB::table('connected_accounts as c')->join('users as u', 'u.id', '=', 'c.user_id')
-            ->whereNull('u.password')->whereNotExists(function ($query) use ($enabled) {
+            ->where('c.staff', false)->whereNull('u.password')->whereNotExists(function ($query) use ($enabled) {
                 $query->selectRaw('1')->from('connected_accounts as backup')
-                    ->whereColumn('backup.user_id', 'c.user_id')->whereColumn('backup.id', '!=', 'c.id')
+                    ->where('backup.staff', false)->whereColumn('backup.user_id', 'c.user_id')->whereColumn('backup.id', '!=', 'c.id')
                     ->whereIn('backup.provider', array_column($enabled, 'value'));
             })->groupBy('c.provider')->selectRaw('c.provider, count(*) as total')->pluck('total', 'provider')->all();
     }

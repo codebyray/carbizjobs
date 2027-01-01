@@ -7,6 +7,9 @@
                 <p>Connect an account you own to sign in to {{ auth()->user()->email }}. @if (auth()->user()->hasPassword()) You can still use your password. @else Keep at least one enabled provider or <a class="em-link" href="{{ route('security.edit') }}">add a password</a>. @endif</p>
             </div>
         </div>
+        @if ($staff)
+            <p>Staff sign-in requires a password on file and a CarBizJobs two-factor check each time. Only accounts connected as staff work for staff sign-in.</p>
+        @endif
         @if ($pending)
             @php($name = \App\Enums\SocialProvider::from($pending['provider'])->label())
             <section class="em-card em-fields" aria-labelledby="connection-review">
@@ -39,7 +42,11 @@
                         </div>
                         @if ($account)
                             <p class="wrap-anywhere">{{ $account->display_hint ? $account->display_hint.' · ' : '' }}Connected {{ $account->created_at->format('M j, Y') }}</p>
-                            @unless ($provider->available()) <p>Provider currently unavailable.</p> @endunless
+                            @if ($account->staff !== $staff)
+                                <p>Your access changed. Disconnect and reconnect this provider to use it with your current role.</p>
+                            @elseif (!$provider->available('login', $staff))
+                                <p>Provider currently unavailable.</p>
+                            @endif
                         @endif
                     </div>
                     @if ($account && $account->id === $protected)
@@ -59,7 +66,7 @@
                 </div>
             @empty
                 <div class="em-row"><flux:icon.link class="size-5"/><h2>No providers available yet</h2></div>
-                <p>Google, LinkedIn and Facebook will appear here when enabled.</p>
+                <p>Google, LinkedIn and Facebook will appear here when enabled.@if ($staff && auth()->user()->can('settings.manage')) <a class="em-link" href="{{ route('admin.platform.social') }}#staff-policies">Manage staff providers →</a>@endif</p>
             @endforelse
         </section>
         <p>These connections do not grant calendar access. @if (auth()->user()->can(['use-interviews', 'applications.own.update']))

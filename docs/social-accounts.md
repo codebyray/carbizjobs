@@ -1,6 +1,6 @@
 # Social sign-in and connected accounts
 
-Verified candidates and employers can connect one account per provider using **Account security → Connected accounts**. Administrators and staff subject to mandatory two-factor authentication are excluded. Existing password sign-in remains available.
+Verified candidates and employers can connect one account per provider using **Account security → Connected accounts**. Administrators use [separate staff policies](#administrator-social-authentication). Existing password sign-in remains available.
 
 ## Registration and sign-in
 
@@ -47,9 +47,19 @@ Confirm a change to save it. The audit log records who changed the policy and it
 
 A pause is blocked if it would remove anyone’s last usable sign-in method. Use **Sign-in only** while members add a password or connect a second available provider. Environment switches take precedence, including during emergency shutdown. Verify email recovery works before disabling a provider in the environment.
 
+## Administrator social authentication
+
+Run the staff connection migration before deploying the updated code. Existing links remain member links. In **System → Social sign-in → Administrators and staff**, each provider starts **Paused**. Select **Enabled** to allow staff to connect and sign in or **Sign-in only** to pause new connections. Provider credentials and environment switches apply to both groups.
+
+1. Sign in to an existing staff account with a verified email and a local password. Enable two-factor authentication under **Account security** and complete the challenge in the current session.
+2. Open **Connected accounts**, confirm the password when prompted and connect the provider. A member link made before promotion cannot authorize staff access. Disconnect and reconnect that provider to approve it as staff.
+3. Sign out, choose the provider on the shared sign-in page and complete the CarBizJobs second factor. When only staff can use a provider, the sign-in button says **staff only**. Registration never grants administrator access.
+
+Staff policy changes and staff connections and removals appear in the administrator audit log. The log records the provider and connection type. Password recovery can remove all connections. A staff link cannot be used for member access after the staff role is removed.
+
 ## Adoption analytics
 
-Open **Admin → Analytics → Social sign-in** with `reports.view`. Member and connection counts reflect current links, including those retained during a pause. Adoption by role measures the share of active, email-verified accounts in that role with at least one connection. Members with both roles count in both groups and once in the overall member total.
+Open **Admin → Analytics → Social sign-in** with `reports.view`. Overall member and connection counts include staff and reflect current links, including those retained during a pause. Adoption by role measures the share of active, email-verified accounts in that role with at least one connection. Members with both roles count in both groups and once in the overall member total.
 
 The chart compares 7, 30 or 90 UTC calendar days through today with the preceding period. Daily counters start when the social analytics migration runs. Earlier days have no data, so comparisons spanning that date are incomplete.
 

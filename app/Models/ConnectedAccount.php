@@ -14,8 +14,16 @@ final class ConnectedAccount extends Model
     {
         return [
             'provider' => SocialProvider::class,
+            'staff' => 'boolean',
             'display_hint' => 'encrypted',
         ];
+    }
+
+    public function permitsLogin(User $user): bool
+    {
+        return $user->can('social-sign-in') && $this->user_id === $user->id
+            && $this->staff === $user->usesStaffSignIn()
+            && $this->provider->available('login', $this->staff);
     }
 
     public function user(): BelongsTo
