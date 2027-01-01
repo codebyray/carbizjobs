@@ -13,7 +13,8 @@
         <p class="whitespace-pre-line">{{ $applicant[$field] }}</p>
     @endif
 @endforeach
+@include('candidate.qualification-evidence')
 @foreach ($applicant['responses'] ?? [] as $response)
     <strong>{{ $response['question'] }}</strong>
-    <p class="whitespace-pre-line">{{ $response['answer'] }}</p>
+    <p class="whitespace-pre-line">{{ $response['answer'] ?? 'Not answered' }}</p>
 @endforeach

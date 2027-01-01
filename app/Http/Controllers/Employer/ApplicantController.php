@@ -10,6 +10,7 @@ use App\Models\HiringMember;
 use App\Models\JobListing;
 use App\Models\JobOffer;
 use App\Models\PipelineEntry;
+use App\Support\ScreeningQuestions;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +26,10 @@ final class ApplicantController
         $viewer = $request->user();
         $filters = $request->validate([
             'q' => 'nullable|string|max:100',
+            'question' => 'nullable|string|max:200',
+            'match' => ['sometimes', 'string', Rule::in(array_keys(ScreeningQuestions::FILTERS))],
+            'answer' => ['exclude_if:match,answered,skipped', 'required_if:match,equals,min,max', 'nullable', 'string', 'max:1000',
+                Rule::when(in_array($request->input('match'), ['min', 'max'], true), ScreeningQuestions::NUMBER)],
             'listing' => 'nullable|integer|min:1',
             'application' => 'nullable|integer|min:1',
             'status' => 'nullable|in:new,reviewed,invited,interested,declined,rejected,hired',
@@ -35,7 +40,7 @@ final class ApplicantController
         ]);
         $query = ApplicationSubmission::readableByEmployer($viewer);
         $jobs = JobListing::whereIn('id', (clone $query)->select('job_listing_id'))
-            ->with('employer:id,name')->orderBy('title')->get(['id', 'title', 'employer_id']);
+            ->with('employer:id,name')->orderBy('title')->get(['id', 'title', 'employer_id', 'application_questions']);
         if (isset($filters['application'])) {
             $query->whereKey($filters['application']);
             abort_unless((clone $query)->exists(), 404);
@@ -62,10 +67,14 @@ final class ApplicantController
         };
 
         // Search only authorized snapshots, without indexing private names or email in plaintext.
-        if (isset($filters['q']) || isset($filters['resume'])) {
+        $screening = isset($filters['question']) || isset($filters['answer']) || ($filters['match'] ?? 'contains') !== 'contains';
+        if (isset($filters['q']) || isset($filters['resume']) || $screening) {
             $matches = (clone $query)->select('id', 'applicant', 'job_title', 'company_name')->lazyById(50)
-                ->filter(function ($entry) use ($filters) {
+                ->filter(function ($entry) use ($filters, $screening) {
                     $details = $entry->applicant;
+                    if ($screening && ! ScreeningQuestions::matches($details['responses'] ?? [], $filters)) {
+                        return false;
+                    }
                     if (isset($filters['resume']) && isset($details['resume']) !== ($filters['resume'] === 'attached')) {
                         return false;
                     }
@@ -106,7 +115,7 @@ final class ApplicantController
 
         $badges = CandidateCertification::forApplicants($viewer, $submissions->pluck('user_id'));
 
-        return view('employer.applicants', compact('selectable', 'badges', 'offers', 'submissions', 'jobs', 'filters', 'recruiters', 'contactable'));
+        return view('employer.applicants', compact('screening', 'selectable', 'badges', 'offers', 'submissions', 'jobs', 'filters', 'recruiters', 'contactable'));
     }
 
     public function pipeline(Request $request, int $id): RedirectResponse

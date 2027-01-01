@@ -28,25 +28,7 @@ final class RecruitingAnalytics
 
     public function report(): array
     {
-        $stages = [];
-        foreach (HiringStage::cases() as $stage) {
-            $stages[$stage->value] = [
-                'label' => $stage->label(), 'reached' => 0, 'advanced' => 0, 'current' => 0,
-                'visits' => 0, 'seconds' => 0, 'waitingSeconds' => 0,
-            ];
-        }
-
-        $positions = [];
-        $this->period(PipelineEntry::forTeam($this->owner))
-            ->when($this->company, fn ($q, $id) => $q->where('employer_id', $id))
-            ->select(['id', 'job_listing_id', 'employer_id', 'stage', 'created_at'])
-            ->with(['activities' => fn ($q) => $q->whereNotNull('stage')->where('created_at', '<=', $this->end)
-                ->orderBy('created_at')->orderBy('id')->select(['id', 'pipeline_entry_id', 'stage', 'previous_stage', 'created_at'])])
-            ->eachById(function (PipelineEntry $entry) use (&$positions, &$stages) {
-                $id = $entry->job_listing_id;
-                $positions[$id] ??= self::EMPTY_TOTALS + ['company' => $entry->employer_id];
-                $this->track($entry, $positions[$id], $stages);
-            }, 250);
+        [$positions, $stages] = $this->pipeline();
 
         // Invitations have their own sent date and can outlive removal of a pipeline card.
         $invites = $this->period(Interview::query())
@@ -159,6 +141,31 @@ final class RecruitingAnalytics
             'offerStarts' => (int) $current->starts, 'offerWithdrawals' => (int) $current->withdrawals,
             'pendingStarts' => (int) $current->accepted - $current->starts - $current->withdrawals,
         ];
+    }
+
+    public function pipeline(): array
+    {
+        $stages = [];
+        foreach (HiringStage::cases() as $stage) {
+            $stages[$stage->value] = [
+                'label' => $stage->label(), 'reached' => 0, 'advanced' => 0, 'current' => 0,
+                'visits' => 0, 'seconds' => 0, 'waitingSeconds' => 0,
+            ];
+        }
+
+        $positions = [];
+        $this->period(PipelineEntry::forTeam($this->owner))
+            ->when($this->company, fn ($q, $id) => $q->where('employer_id', $id))
+            ->select(['id', 'job_listing_id', 'employer_id', 'stage', 'created_at'])
+            ->with(['activities' => fn ($q) => $q->whereNotNull('stage')->where('created_at', '<=', $this->end)
+                ->orderBy('created_at')->orderBy('id')->select(['id', 'pipeline_entry_id', 'stage', 'previous_stage', 'created_at'])])
+            ->eachById(function (PipelineEntry $entry) use (&$positions, &$stages) {
+                $id = $entry->job_listing_id;
+                $positions[$id] ??= self::EMPTY_TOTALS + ['company' => $entry->employer_id];
+                $this->track($entry, $positions[$id], $stages);
+            }, 250);
+
+        return [$positions, $stages];
     }
 
     private function period(Builder $query): Builder

@@ -15,12 +15,18 @@ final class AutomotiveDetails
 
     public const LISTS = [...self::QUALIFICATIONS, 'preferred_ase_certifications', 'preferred_manufacturer_certifications'];
 
+    // Shop descriptions and private matching preferences have a narrower vocabulary.
+    public const JOB_LISTS = [
+        ...self::LISTS, 'required_skills', 'preferred_skills', 'required_specialties',
+        'preferred_specialties', 'required_equipment', 'preferred_equipment',
+    ];
+
     public const AMOUNTS = ['tool_allowance', 'uniform_allowance', 'sign_on_bonus'];
 
     public const FLAGS = ['paid_training', 'certification_reimbursement', 'relocation_assistance'];
 
     public const FIELDS = [
-        ...self::LISTS, 'experience_years', 'guaranteed_hours', 'work_schedule', 'weekends',
+        ...self::JOB_LISTS, 'experience_years', 'guaranteed_hours', 'work_schedule', 'weekends',
         ...self::AMOUNTS, ...self::FLAGS,
     ];
 
@@ -37,7 +43,7 @@ final class AutomotiveDetails
     public static function casts(): array
     {
         return [
-            ...array_fill_keys(self::LISTS, 'array'),
+            ...array_fill_keys(self::JOB_LISTS, 'array'),
             ...array_fill_keys(self::FLAGS, 'boolean'),
             ...array_fill_keys([...self::AMOUNTS, 'experience_years', 'guaranteed_hours'], 'integer'),
         ];
@@ -50,7 +56,7 @@ final class AutomotiveDetails
         foreach ($fields as $key => $value) {
             if ($value === null || $value === '') {
                 $fields[$key] = null;
-            } elseif (in_array($key, self::LISTS, true)) {
+            } elseif (in_array($key, self::JOB_LISTS, true)) {
                 $items = is_string($value) ? explode($separator, $value, 21) : $value;
                 if (is_array($items) && count($items) <= 20) {
                     $items = array_map(fn ($item) => is_string($item) ? trim($item) : $item, $items);
@@ -73,7 +79,7 @@ final class AutomotiveDetails
 
     public static function key(string $field, string $value): string
     {
-        $value = Str::lower(trim($value));
+        $value = Str::lower(Str::squish($value));
 
         return str_ends_with($field, 'ase_certifications') ? preg_replace('/^ase +/', '', $value) : $value;
     }
@@ -97,10 +103,13 @@ final class AutomotiveDetails
                 $seen[$key] = true;
             }
             if (str_starts_with($field, 'preferred_')) {
-                $required = Str::after($field, 'preferred_');
+                $base = Str::after($field, 'preferred_');
+                $required = str_ends_with($base, '_certifications') ? $base : 'required_'.$base;
                 foreach ((array) ($validator->getData()[$required] ?? []) as $item) {
                     if (is_string($item) && isset($seen[self::key($field, $item)])) {
-                        $fail('List each certification as either required or preferred.');
+                        $fail(str_ends_with($base, '_certifications')
+                            ? 'List each certification as either required or preferred.'
+                            : 'List each qualification as either required or preferred.');
 
                         return;
                     }
@@ -109,7 +118,7 @@ final class AutomotiveDetails
         }];
 
         return [
-            ...array_fill_keys(self::LISTS, $list),
+            ...array_fill_keys(self::JOB_LISTS, $list),
             'experience_years' => ['nullable', 'integer', 'between:0,60'],
             'guaranteed_hours' => ['nullable', 'integer', 'between:1,168'],
             'work_schedule' => ['nullable', 'string', Rule::in(array_keys(self::SCHEDULES))],
@@ -131,6 +140,12 @@ final class AutomotiveDetails
             },
             'Required ASE certifications' => implode(', ', $job->ase_certifications ?? []),
             'Required manufacturer certifications' => implode(', ', $job->manufacturer_certifications ?? []),
+            'Required skills' => implode(', ', $job->required_skills ?? []),
+            'Required specialties' => implode(', ', $job->required_specialties ?? []),
+            'Required equipment experience' => implode(', ', $job->required_equipment ?? []),
+            'Preferred skills' => implode(', ', $job->preferred_skills ?? []),
+            'Preferred specialties' => implode(', ', $job->preferred_specialties ?? []),
+            'Preferred equipment experience' => implode(', ', $job->preferred_equipment ?? []),
             'Preferred ASE certifications' => implode(', ', $job->preferred_ase_certifications ?? []),
             'Preferred manufacturer certifications' => implode(', ', $job->preferred_manufacturer_certifications ?? []),
             'Vehicle brands' => implode(', ', $job->vehicle_brands ?? []),

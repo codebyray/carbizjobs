@@ -47,6 +47,7 @@ test('the downloaded sample imports as two independent private drafts with the n
         ->and($shop->employer_id)->toBe($this->company->id)->and($shop->published_at)->toBeNull()
         ->and($shop->ase_certifications)->toBe(['A5', 'A6'])->and($shop->vehicle_brands)->toBe(['Ford', 'Lincoln'])
         ->and($shop->preferred_ase_certifications)->toBe(['L1'])
+        ->and($shop->required_equipment)->toBe(['Scan tools'])->and($shop->preferred_skills)->toBe(['Welding'])
         ->and($shop->sign_on_bonus)->toBe(2000)->and($shop->relocation_assistance)->toBeFalse()
         ->and($remote->paid_training)->toBeNull()->and($remote->experience_years)->toBeNull()
         ->and($shop->pay_max_cents)->toBe(3850)->and($shop->apply_url)->toBe('https://example.com/jobs/technician')

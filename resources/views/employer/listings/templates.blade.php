@@ -4,7 +4,10 @@
             <h1>Job templates</h1>
             <p>Start with a common automotive role or reuse your own job details.</p>
         </div>
-        <a class="em-btn primary" href="{{ route('employer.templates.create') }}"><flux:icon.plus class="size-4"/> New template</a>
+        <div class="em-row">
+            <a class="em-btn" href="{{ route('employer.templates.questions.index') }}"><flux:icon.clipboard-document-list class="size-4"/> Question library</a>
+            <a class="em-btn primary" href="{{ route('employer.templates.create') }}"><flux:icon.plus class="size-4"/> New template</a>
+        </div>
     </div>
 
     <section class="em-card">

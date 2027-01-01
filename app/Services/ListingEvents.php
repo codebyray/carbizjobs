@@ -75,6 +75,8 @@ final class ListingEvents
 
         return [
             ($job instanceof ExternalJob ? 'external_job_id' : 'job_listing_id') => $job->id,
+            ...($job instanceof JobListing && in_array($event, ['apply_start', 'apply_submit'], true)
+                ? ['has_screening' => $job->hasScreening()] : []),
             'event' => $event,
             'source' => $source,
             'visitor_id' => $event === 'save' ? null : self::visitor(),

@@ -102,7 +102,7 @@ final class JobSearch
                     ->orWhereHas('category', fn ($q) => $q->whereRaw("name LIKE ? ESCAPE '!'", [$like]));
                 if ($query->getModel() instanceof JobListing) {
                     // Search the public details too, even when a credential or brand only appears in a list.
-                    foreach (AutomotiveDetails::LISTS as $column) {
+                    foreach (AutomotiveDetails::JOB_LISTS as $column) {
                         $query->orWhereRaw("lower($column) LIKE lower(?) ESCAPE '!'", [$like]);
                     }
                     if (strtolower($term) === 'ase') {

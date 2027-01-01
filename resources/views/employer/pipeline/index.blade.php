@@ -10,6 +10,9 @@
                 <p>Manage stages and follow-ups. Only you can see your private notes.</p>
             </div>
             <div class="em-row">
+                @can('applications.own.update')
+                    <a class="em-btn" href="{{ route('employer.finalists.index', Arr::only($filters, ['listing'])) }}"><flux:icon.star class="size-4"/> Finalists</a>
+                @endcan
                 <a class="em-btn" href="{{ route('employer.teams.index') }}"><flux:icon.user-group class="size-4"/> Hiring teams</a>
                 <a class="em-btn" href="{{ route('employer.analytics.recruiting', Arr::only($filters,['company','listing'])) }}"><flux:icon.chart-bar class="size-4"/> Recruiting analytics</a>
                 @if ($canEdit)
@@ -17,6 +20,7 @@
                 @endif
             </div>
         </div>
+        @include('employer.comparison.picker')
         <form class="pipeline-filters em-card em-fields" action="{{ route('employer.pipeline.index') }}" method="GET" role="search">
             <input type="hidden" name="view" value="{{ $view }}">
             @if (isset($filters['follow']))

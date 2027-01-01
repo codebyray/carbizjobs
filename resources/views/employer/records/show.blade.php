@@ -89,7 +89,8 @@
                             <h2><flux:icon.inbox/> Application #{{ $entry->id }}</h2>
                             <div class="record-content">
                                 <p>Submitted {{ $entry->created_at->format('M j, Y') }} · <a class="em-link" href="mailto:{{ $applicant['email'] }}">{{ $applicant['email'] }}</a></p>
-                                @include('candidate.application-content', ['fileRoute' => 'employer.applicants.resume'])
+                                @include('candidate.application-content', ['fileRoute' => 'employer.applicants.resume',
+                                    'qualificationJob' => $listing, 'reviewed' => $badges->get($entry->user_id)?->pluck('shared_label')])
                                 @if (!isset($applicant['resume']))<p>No resume attached.</p>@endif
                                 @if ($entry->reviewed_at)
                                     <small>Reviewed {{ $entry->reviewed_at->format('M j, Y') }}</small>

@@ -46,9 +46,9 @@ final class SkillGapAnalysis
                 $met[] = $minimum === 0 ? 'No experience required' : self::years($minimum);
             }
 
-            foreach (AutomotiveDetails::LISTS as $field) {
-                $required = in_array($field, ['ase_certifications', 'manufacturer_certifications'], true);
-                $base = str_replace('preferred_', '', $field);
+            foreach (AutomotiveDetails::JOB_LISTS as $field) {
+                $required = str_starts_with($field, 'required_') || in_array($field, ['ase_certifications', 'manufacturer_certifications'], true);
+                $base = str_replace(['preferred_', 'required_'], '', $field);
                 $seen = [];
                 foreach ($job->$field ?? [] as $value) {
                     $key = self::key($base, $value);
@@ -97,12 +97,14 @@ final class SkillGapAnalysis
                 $known[self::key($field, $value)] = true;
             }
         }
-        // Profile skills inform suggestions only. Never infer a credential or years from free text.
+        // Compare whole tags only. Never infer a credential or years from free text.
         if ($candidate->can('profile.own.view')) {
             $profile = CandidateProfile::where('user_id', $candidate->id)->first(['skills', 'specialties']);
             foreach ([$profile?->skills, $profile?->specialties] as $text) {
                 foreach (explode(',', $text ?? '') as $skill) {
                     $known[self::key('specialties', $skill)] = true;
+                    $known[self::key('skills', $skill)] = true;
+                    $known[self::key('equipment', $skill)] = true;
                 }
             }
         }
@@ -123,7 +125,7 @@ final class SkillGapAnalysis
 
         return $query->with('employer:id,name')->latest('published_at')->latest('job_listings.id')
             ->limit(self::LIMIT)->get(['job_listings.id', 'title', 'city', 'state_code', 'workplace', 'eligible_states',
-                'employer_id', 'is_confidential', 'experience_years', ...AutomotiveDetails::LISTS]);
+                'employer_id', 'is_confidential', 'experience_years', ...AutomotiveDetails::JOB_LISTS]);
     }
 
     private static function key(string $field, string $value): string
@@ -137,6 +139,7 @@ final class SkillGapAnalysis
             'ase_certifications' => 'ASE '.Str::upper(AutomotiveDetails::key($field, $value)),
             'manufacturer_certifications' => 'Manufacturer · '.$value,
             'vehicle_brands' => 'Brand · '.$value,
+            'equipment' => 'Equipment · '.$value,
             default => $value,
         };
 

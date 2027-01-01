@@ -105,6 +105,18 @@ test('unknown years and empty answers never imply a positive match on outstandin
     $this->get($this->target)->assertSee('0 years of experience')->assertViewHas('counts', ['match' => 1, 'review' => 2, 'unknown' => 1]);
 });
 
+test('explicit requirements count in private previews while preferred entries and shop specialties stay optional', function () {
+    CandidateProfile::forceCreate(['user_id' => $this->candidate->id, 'display_name' => 'Tech', 'handle' => 'role-tech',
+        'skills' => 'Scan tools, Welding', 'specialties' => 'Diesel']);
+    $this->jobs->create(['required_skills' => ['Welding'], 'required_equipment' => ['Scan tools'],
+        'required_specialties' => ['Diesel'], 'preferred_specialties' => ['EV service']]);
+    $review = $this->jobs->create(['required_equipment' => ['Scan'], 'required_specialties' => ['EV service']]);
+    $this->jobs->create(['preferred_skills' => ['Welding'], 'specialties' => ['Collision']]);
+    $this->actingAs($this->candidate)->get($this->target)->assertOk()
+        ->assertViewHas('counts', ['match' => 1, 'review' => 1, 'unknown' => 1])
+        ->assertViewHas('scenarios', [$review->id => ['credentials' => ['specialties:ev service', 'equipment:scan'], 'years' => 0]]);
+});
+
 test('opening selection honors location, workplace, visibility and private exclusions without exposing employers', function () {
     State::insert([['code' => 'CA', 'name' => 'California'], ['code' => 'TX', 'name' => 'Texas']]);
     $this->candidate->forceFill(['recommendation_preferences' => ['location' => 'California', 'workplace' => 'remote']])->save();

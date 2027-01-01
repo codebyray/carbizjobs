@@ -14,6 +14,8 @@ use App\Rules\PublicWebLink;
 use App\Support\AutomotiveDetails;
 use App\Support\DemoEnvironment;
 use App\Support\JobIdentity;
+use App\Support\JobQualifications;
+use App\Support\ScreeningQuestions;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -101,13 +103,26 @@ class JobListing extends Model
         return $this->isSample() ? DemoEnvironment::enabled() : $this->link_type === LinkType::OnSite;
     }
 
+    public function hasScreening(): bool
+    {
+        return $this->screeningQuestions() !== [] || JobQualifications::criteria($this) !== [];
+    }
+
+    public function screeningQuestions(): array
+    {
+        return ScreeningQuestions::definitions($this->application_questions);
+    }
+
     // Bind the form to what the candidate reviewed, including confidential recipients.
     public function applicationVersion(User $candidate): string
     {
         return hash_hmac('sha256', json_encode([
-            $this->id, $this->title, $this->published_at?->timestamp, $this->application_questions,
+            $this->id, $this->title, $this->published_at?->timestamp,
+            // Keep plain prompts unchanged and normalize structured keys after a MySQL round trip.
+            is_array($this->application_questions[0] ?? null) ? $this->screeningQuestions() : $this->application_questions,
             $this->employer_id, $this->employer->user_id, $this->publicCompanyName(),
             $candidate->id, $candidate->name, $candidate->email,
+            ...JobQualifications::criteria($this),
         ], JSON_THROW_ON_ERROR), config('app.key'));
     }
 

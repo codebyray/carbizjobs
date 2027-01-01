@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Employer;
 
 use App\Models\ApplicationSubmission;
+use App\Models\CandidateCertification;
 use App\Models\ContactRequest;
 use App\Models\Interview;
 use App\Models\JobInvitation;
@@ -143,8 +144,10 @@ final class RecruitingRecordController
             canRequest: (bool) $contactOptions, hasPositions: $positions->isNotEmpty(), invitation: $invitation?->status,
         );
 
+        $badges = $entry ? CandidateCertification::forApplicants($viewer, collect([$entry->user_id])) : collect();
+
         return response()->view('employer.records.show', compact(
-            'guide', 'visitedStages', 'invitation',
+            'badges', 'guide', 'visitedStages', 'invitation',
             'owner', 'canEdit', 'name', 'profile', 'saved', 'entry', 'card', 'listing', 'company', 'positions',
             'contacts', 'contact', 'contactOptions', 'contactable', 'meetings', 'active', 'offers', 'currentOffer', 'hasOffer'
         ))->header('Cache-Control', 'private, no-store');

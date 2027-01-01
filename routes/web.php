@@ -38,11 +38,13 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EarlyAccessController;
 use App\Http\Controllers\Employer\ActionCenterController;
 use App\Http\Controllers\Employer\AnalyticsController;
+use App\Http\Controllers\Employer\ApplicantComparisonController;
 use App\Http\Controllers\Employer\ApplicantController;
 use App\Http\Controllers\Employer\BillingController;
 use App\Http\Controllers\Employer\CandidateSearchController;
 use App\Http\Controllers\Employer\CollaborationController;
 use App\Http\Controllers\Employer\CompanyController;
+use App\Http\Controllers\Employer\FinalistController;
 use App\Http\Controllers\Employer\HiringTeamController;
 use App\Http\Controllers\Employer\JobTemplateController;
 use App\Http\Controllers\Employer\ListingController;
@@ -53,6 +55,8 @@ use App\Http\Controllers\Employer\PipelineController;
 use App\Http\Controllers\Employer\PlanController;
 use App\Http\Controllers\Employer\RecruitingAnalyticsController;
 use App\Http\Controllers\Employer\RecruitingRecordController;
+use App\Http\Controllers\Employer\ScreeningAnalyticsController;
+use App\Http\Controllers\Employer\ScreeningSetController;
 use App\Http\Controllers\Employer\ShortlistController;
 use App\Http\Controllers\Employer\SourcingAnalyticsController;
 use App\Http\Controllers\Employer\TalentPoolController;
@@ -533,6 +537,23 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                 Route::get('pipeline/{id}/record', 'pipeline')->name('pipeline.record');
                 Route::get('shortlists/{id}/record', 'shortlist')->name('shortlists.record');
             });
+        Route::prefix('finalists')->name('finalists.')->controller(FinalistController::class)
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'can:applications.own.update'])
+            ->where(['id' => '[0-9]+', 'review' => '[0-9]+', 'source' => 'application|pipeline'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('{id}', 'show')->name('show');
+                Route::middleware('throttle:60,1,finalist-edit-')->group(function () {
+                    Route::post('from/{source}/{id}', 'store')->name('store');
+                    Route::post('{id}/reviews', 'assign')->name('assign');
+                    Route::delete('{id}/reviews/{review}', 'cancel')->name('cancel');
+                    Route::patch('{id}/reviews/{review}', 'submit')->name('submit');
+                    Route::post('{id}/decisions', 'decide')->name('decide');
+                });
+            });
+        Route::middleware(['can:jobs.own.view', 'can:applications.own.view'])->controller(ApplicantComparisonController::class)->group(function () {
+            Route::get('applicants/compare', 'show')->name('applicants.compare');
+            Route::post('applicants/compare', 'update')->middleware('throttle:90,1,applicant-comparison-')->name('applicants.compare.update');
+        });
         Route::get('applicants', [ApplicantController::class, 'index'])
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('applicants.index');
         Route::post('applicants/{id}/pipeline', [ApplicantController::class, 'pipeline'])->whereNumber('id')
@@ -609,6 +630,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('analytics', AnalyticsController::class)->middleware('can:jobs.own.view')->name('analytics');
         Route::get('analytics/responsiveness', ResponsivenessController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.responsiveness');
+        Route::get('analytics/screening', ScreeningAnalyticsController::class)
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.screening');
         Route::get('analytics/sourcing', SourcingAnalyticsController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.sourcing');
         Route::get('analytics/recruiting', RecruitingAnalyticsController::class)
@@ -642,6 +665,16 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('orders/{order:reference}', [OrderController::class, 'show'])->middleware('throttle:30,1,order-view-')->name('orders.show');
         Route::post('orders/{order:reference}/cancel', [OrderController::class, 'cancel'])->middleware('throttle:10,1,order-cancel-')->name('orders.cancel');
         Route::post('jobs/{listing}/upgrades/{type}', [OrderController::class, 'checkout'])->middleware('throttle:10,1,order-checkout-')->name('orders.checkout');
+
+        Route::prefix('job-templates/questions')->name('templates.questions.')->middleware('can:jobs.own.create')
+            ->controller(ScreeningSetController::class)->where(['set' => '[0-9]+'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('create', 'form')->name('create');
+                Route::post('/', 'save')->middleware('throttle:30,1,questions-create-')->name('store');
+                Route::get('{set}/edit', 'form')->middleware('can:jobs.own.update')->name('edit');
+                Route::put('{set}', 'save')->middleware('can:jobs.own.update')->name('update');
+                Route::delete('{set}', 'destroy')->middleware('can:jobs.own.delete')->name('destroy');
+            });
 
         Route::prefix('job-templates')->name('templates.')->middleware('can:jobs.own.create')->controller(JobTemplateController::class)->group(function () {
             Route::get('/', 'index')->name('index');

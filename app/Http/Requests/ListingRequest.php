@@ -7,6 +7,7 @@ use App\Models\PlatformSetting;
 use App\Services\ListingLocations;
 use App\Support\AutomotiveDetails;
 use App\Support\ListingFields;
+use App\Support\ScreeningQuestions;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,6 +25,7 @@ class ListingRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge(AutomotiveDetails::input($this->all()));
+        ScreeningQuestions::prepare($this);
     }
 
     public function rules(): array
@@ -37,6 +39,11 @@ class ListingRequest extends FormRequest
                 ? ['additional_zip_codes' => ['prohibited']]
                 : ListingLocations::rules()),
         ];
+    }
+
+    public function messages(): array
+    {
+        return ScreeningQuestions::MESSAGES;
     }
 
     public function attributes(): array

@@ -86,14 +86,31 @@
                     <p class="whitespace-pre-line" x-text="reviewing ? $refs.letter.value : ''"></p>
                 </div>
             </section>
+            @include('candidate.qualification-fields')
             @if ($job->application_questions)
                 <section class="em-card em-fields">
                     <h2>Employer questions</h2>
-                    @foreach ($job->application_questions as $index => $question)
-                        <div>
-                            <label for="answer-{{ $index }}">{{ $question }}</label>
-                            <textarea x-show="!reviewing" id="answer-{{ $index }}" name="answers[]" required rows="3" maxlength="1000">{{ $field('answers.'.$index) }}</textarea>
-                            <p class="whitespace-pre-line" x-cloak x-show="reviewing" x-text="reviewing ? $el.previousElementSibling.value : ''"></p>
+                    @foreach ($job->screeningQuestions() as $index => $question)
+                        @php($answer = $field('answers.'.$index))
+                        <div x-data="{ answer: @js($answer) }" class="grid gap-2">
+                            <label for="answer-{{ $index }}">{{ $question['prompt'] }}
+                                <small>{{ $question['required'] ? 'Required' : 'Optional' }}</small>
+                            </label>
+                            <div x-show="!reviewing">
+                                @if (in_array($question['type'], ['yes_no', 'choice']))
+                                    <select id="answer-{{ $index }}" name="answers[{{ $index }}]" x-model="answer" @required($question['required'])>
+                                        <option value="">Choose an answer</option>
+                                        @foreach ($question['type'] === 'yes_no' ? ['Yes', 'No'] : $question['choices'] as $option)
+                                            <option value="{{ $option }}" @selected($option === $answer)>{{ $option }}</option>
+                                        @endforeach
+                                    </select>
+                                @elseif ($question['type'] === 'number')
+                                    <input type="number" step="0.01" min="-999999999.99" max="999999999.99" id="answer-{{ $index }}" name="answers[{{ $index }}]" x-model="answer" @required($question['required']) value="{{ $answer }}">
+                                @else
+                                    <textarea id="answer-{{ $index }}" name="answers[{{ $index }}]" x-model="answer" @required($question['required']) rows="3" maxlength="1000">{{ $answer }}</textarea>
+                                @endif
+                            </div>
+                            <p class="whitespace-pre-line" x-cloak x-show="reviewing" x-text="String(answer).trim() || 'Not answered'"></p>
                         </div>
                     @endforeach
                 </section>

@@ -25,13 +25,18 @@ These optional keys are shared by employer feeds and the CSV importer. Send each
 | --- | --- |
 | `ase_certifications`, `manufacturer_certifications` | Required credentials, for example `A5|A6` or `Ford Senior Master` |
 | `preferred_ase_certifications`, `preferred_manufacturer_certifications` | Optional credentials. Keep each credential in just one list per certification type. |
-| `vehicle_brands`, `specialties` | For example `Ford|Lincoln` and `Diesel|Diagnostics` |
+| `required_skills`, `preferred_skills` | Job skills such as `Welding` or `Reading wiring diagrams` |
+| `required_specialties`, `preferred_specialties` | Candidate specialties such as `Diesel diagnostics` or `EV service` |
+| `required_equipment`, `preferred_equipment` | Equipment the candidate should have used, such as `Alignment rack` |
+| `vehicle_brands`, `specialties` | Shop descriptions only, for example `Ford\|Lincoln` and `Diesel\|Diagnostics` |
 | `experience_years` | Minimum whole years from 0 to 60. Zero means no experience required. |
 | `guaranteed_hours` | Whole hours guaranteed per week from 1 to 168 |
 | `work_schedule` | `day`, `evening`, `night`, `rotating`, `flexible` or `four_tens` |
 | `weekends` | `none`, `occasional`, `rotating`, `saturday`, `sunday` or `required` |
 | `tool_allowance`, `uniform_allowance`, `sign_on_bonus` | Whole US dollars from 1 to 9,999,999. Allowances are annual and the bonus is one-time. |
 | `paid_training`, `certification_reimbursement`, `relocation_assistance` | JSON booleans or `yes` and `no`. Omit unknown values. |
+
+Within each category, put an item in either the required list or the preferred list. Entries differing only in case or spacing count as duplicates.
 
 Use `pay_basis` of `flat_rate` for flat-rate pay. The wage fields in feeds remain in cents. CSV wage columns use dollars. Incentives are separate from wages.
 

@@ -176,11 +176,14 @@
                     <div class="portal-nav-group">
                         <h2>Hiring</h2>
                         @if ($user->can(['jobs.own.view', 'applications.own.view']))
-                            <x-portal.nav-section label="Recruiting" icon="view-columns" :expanded="request()->routeIs('dashboard', 'employer.actions.*', 'employer.applicants.*', 'employer.pipeline.*') || (! $candidate && request()->routeIs('interviews.*', 'offers.*', 'hires.*'))">
+                            <x-portal.nav-section label="Recruiting" icon="view-columns" :expanded="request()->routeIs('dashboard', 'employer.actions.*', 'employer.applicants.*', 'employer.finalists.*', 'employer.pipeline.*') || (! $candidate && request()->routeIs('interviews.*', 'offers.*', 'hires.*'))">
                                 @can('applications.own.update')
                                     <flux:sidebar.item :href="route('employer.actions.index')" :current="request()->routeIs('employer.actions.*')">Action center</flux:sidebar.item>
                                 @endcan
                                 <flux:sidebar.item :href="route('employer.applicants.index')" :current="request()->routeIs('employer.applicants.*')">Applicants</flux:sidebar.item>
+                                @can('applications.own.update')
+                                    <flux:sidebar.item :href="route('employer.finalists.index')" :current="request()->routeIs('employer.finalists.*')">Finalists</flux:sidebar.item>
+                                @endcan
                                 <flux:sidebar.item :href="route('employer.pipeline.index')" :current="request()->routeIs('employer.pipeline.*')">Recruiting pipeline</flux:sidebar.item>
                                 @unless ($candidate)
                                     @include('layouts.app.interview-links')

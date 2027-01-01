@@ -94,7 +94,7 @@
                             <summary>How we compare your qualifications</summary>
                             <p>We compare whole entries in your job preferences and current certifications enabled for matching.
                                 @can('profile.own.view') Comma-separated skills and specialties from your professional profile also help identify strengths. @endcan
-                                A missing entry may just mean you haven’t added it. Guide suggestions, preferred credentials, brands and specialties never count as requirements.</p>
+                                A missing entry may just mean you haven’t added it. Only explicitly required qualifications and minimum experience count. Preferred items and shop descriptions are suggestions.</p>
                         </details>
                     </div>
                 </section>
@@ -107,10 +107,10 @@
                     </header>
                     <div class="gap-body em-fields">
                         @if ($scenarios)
-                            <p>Choose a credential or experience level to see which other openings could match. Your saved qualifications won’t change.</p>
+                            <p>Choose a qualification or experience level to see which other openings could match. Your saved qualifications won’t change.</p>
                             @if ($required)
                                 <fieldset>
-                                    <legend>Required credentials to review</legend>
+                                    <legend>Required qualifications to review</legend>
                                     <div class="gap-choices">
                                         @foreach ($required as $key => $item)
                                             <label class="em-check">
@@ -137,9 +137,9 @@
                                 <span>additional <span x-text="additional === 1 ? 'job' : 'jobs'">jobs</span> would match the listed requirements</span>
                             </div>
                             <a x-cloak x-show="additional" class="em-btn primary" href="#gap-jobs" @click="filter = 'additional'">See additional jobs <flux:icon.arrow-down class="size-4"/></a>
-                            <p class="text-sm">Each job counts once you meet all its listed credentials and minimum years of experience. This preview doesn’t determine eligibility.</p>
+                            <p class="text-sm">Each job counts once you meet all its required qualifications and minimum years of experience. This preview doesn’t determine eligibility.</p>
                         @else
-                            <p>{{ $counts['match'] ? 'Your answers match the listed experience and credential requirements for each opening we can assess here.' : 'We need openings with required credentials or minimum experience to preview additional matches.' }}</p>
+                            <p>{{ $counts['match'] ? 'Your answers match the listed requirements for each opening we can assess here.' : 'We need openings with required qualifications or minimum experience to preview additional matches.' }}</p>
                             <p>Try another role or revisit this page when new jobs are posted.</p>
                             <a href="{{ route('careers.index') }}" class="em-link">Explore other career paths →</a>
                         @endif

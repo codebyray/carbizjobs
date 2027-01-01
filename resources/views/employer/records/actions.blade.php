@@ -23,6 +23,15 @@
         <flux:icon.bookmark class="size-4"/> Manage shortlist
     </a>
 @else
+    @if ($listing && ($entry || $profile))
+        @php($personId = $entry?->user_id ?? $profile->user_id)
+        @include('employer.finalists.add', [
+            'finalistLinks' => \App\Models\Finalist::links(auth()->user(), [[$listing->id, $personId]]),
+            'position' => $listing->id, 'personId' => $personId, 'personName' => $name,
+            'target' => $entry ? ['application', $entry] : ['pipeline', $card],
+            'canNominate' => $owner && $canEdit && (!$card || $openCard) && !$entry?->rejected_at && !$entry?->hired_at,
+        ])
+    @endif
     @if ($active)
         <a @class(['em-btn', 'primary' => $guide->action === 'interview']) href="{{ route('interviews.show', $active) }}">
             <flux:icon.calendar-days class="size-4"/> View interview

@@ -88,6 +88,9 @@ test('automotive details survive the template round trip and distinguish omitted
         'ase_certifications' => 'A5, A6', 'manufacturer_certifications' => 'Ford Senior Master',
         'preferred_ase_certifications' => 'L1', 'preferred_manufacturer_certifications' => 'Toyota Master',
         'vehicle_brands' => 'Ford, Lincoln', 'specialties' => 'Diagnostics, Electrical',
+        'required_skills' => 'Welding, Diagnostics', 'preferred_skills' => 'Estimating',
+        'required_specialties' => 'Diesel', 'preferred_specialties' => 'EV service',
+        'required_equipment' => 'Scan tools', 'preferred_equipment' => 'Alignment rack',
         'experience_years' => '0', 'guaranteed_hours' => '35', 'pay_basis' => 'flat_rate',
         'work_schedule' => 'four_tens', 'weekends' => 'none',
         'tool_allowance' => '500', 'uniform_allowance' => '175', 'sign_on_bonus' => '2500',
@@ -100,7 +103,7 @@ test('automotive details survive the template round trip and distinguish omitted
         ->and($template->certification_reimbursement)->toBeFalse()->and($template->relocation_assistance)->toBeNull();
     $this->get(route('employer.templates.index'))->assertSee('Four 10-hour days')->assertSee('$2,500');
     $this->get(route('employer.listings.create', ['template' => $template->id]))->assertOk()
-        ->assertSee('Toyota Master')->assertSee('Ford, Lincoln')->assertSee('value="flat_rate" selected', false);
+        ->assertSee('Alignment rack')->assertSee('EV service')->assertSee('Toyota Master')->assertSee('Ford, Lincoln')->assertSee('value="flat_rate" selected', false);
     $input = $this->fields + $details + [
         'employer_id' => $company->id, 'workplace' => 'onsite', 'zip_code' => '92555', 'link_type' => 'onsite',
         'minimum' => '32', 'maximum' => '44',
@@ -122,6 +125,9 @@ test('job and template validation reject malformed automotive details without sa
     $company = Employer::factory()->active()->for($this->owner)->create();
     $invalid = [
         'preferred_ase_certifications' => 'ASE A6', 'ase_certifications' => 'A6, a6', 'manufacturer_certifications' => [['invalid']],
+        'required_skills' => 'Welding, welding', 'preferred_skills' => 'Welding',
+        'required_equipment' => 'Scan tools, Scan tools', 'preferred_equipment' => 'SCAN  tools',
+        'required_specialties' => ['<b>'], 'preferred_specialties' => str_repeat('x', 81),
         'vehicle_brands' => range(1, 21), 'specialties' => '<script>bad</script>', 'experience_years' => -1,
         'guaranteed_hours' => 169, 'work_schedule' => 'bad', 'weekends' => 'bad', 'paid_training' => 'maybe',
         'tool_allowance' => 0, 'uniform_allowance' => '100.75', 'sign_on_bonus' => '1e9',

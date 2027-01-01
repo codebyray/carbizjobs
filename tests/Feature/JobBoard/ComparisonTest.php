@@ -65,6 +65,7 @@ test('drafts, expired and withdrawn roles and invalid selection keys cannot reve
 
 test('comparison shows disclosed facts, keeps employers confidential and measures beyond the search radius', function () {
     $job = JobListing::factory()->published()->create([
+        'required_skills' => ['Estimating'], 'preferred_equipment' => ['Tire changer'],
         'title' => 'Shop technician', 'ase_certifications' => ['A5', 'A6'], 'preferred_ase_certifications' => ['L1'],
         'guaranteed_hours' => 35, 'work_schedule' => 'four_tens', 'weekends' => 'none',
         'pay_basis' => 'flat_rate', 'pay_min_cents' => 3260, 'paid_training' => false, 'tool_allowance' => 800,
@@ -77,6 +78,7 @@ test('comparison shows disclosed facts, keeps employers confidential and measure
     ($this->add)('direct-'.$remote->id);
     $this->get($this->url)->assertOk()->assertSee('Confidential')->assertDontSee($job->employer->name)->assertDontSee($job->employer->publicUrl())
         ->assertSee($city->employer->publicUrl())->assertSee('From $32.60 flat rate')->assertSee('35 per week')->assertSee('Required ASE certifications')
+        ->assertSee('Required skills')->assertSee('Estimating')->assertSee('Preferred equipment experience')->assertSee('Tire changer')
         ->assertSee('A5, A6')->assertSee('Preferred ASE certifications')->assertSee('L1')->assertSee('$800 per year')
         ->assertSee('Four 10-hour days')->assertSee('No weekends')->assertSee('No experience required')
         ->assertSee('$2,000')->assertSee('Dental insurance')->assertSee('Paid training')->assertSeeText('No')

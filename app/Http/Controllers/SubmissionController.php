@@ -18,6 +18,8 @@ use App\Services\ApplicationTimeline;
 use App\Services\InterviewManagement;
 use App\Services\ListingEvents;
 use App\Services\ResumeDocument;
+use App\Support\JobQualifications;
+use App\Support\ScreeningQuestions;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -94,7 +96,8 @@ final class SubmissionController
                     'email' => $user->email,
                     'experience' => $data['experience'] ?? null,
                     'cover_letter' => $data['cover_letter'] ?? null,
-                    'responses' => $this->responses($request, $job->application_questions ?? []),
+                    'qualifications' => JobQualifications::responses($request, $job),
+                    'responses' => ScreeningQuestions::responses($request, $job->screeningQuestions()),
                 ];
                 if (isset($data['resume'])) {
                     Gate::authorize('profile.own.view');
@@ -121,6 +124,7 @@ final class SubmissionController
                 $submission->job_title = $job->title;
                 $submission->company_name = $job->publicCompanyName();
                 $submission->share_with_recruiter = $request->boolean('share_with_recruiter');
+                $submission->has_screening = $job->hasScreening();
                 $submission->applicant = $applicant;
                 $submission->save();
                 InviteCandidate::applied($submission, $user);
@@ -141,21 +145,6 @@ final class SubmissionController
 
         return to_route('candidate.submissions.show', $submission)->with('notice', $submission->wasRecentlyCreated
             ? 'Application submitted.' : 'You already applied to this listing.');
-    }
-
-    private function responses(Request $request, array $questions): array
-    {
-        $validated = $request->validate([
-            'answers' => $questions ? ['required', 'array', 'list', 'size:'.count($questions)] : ['prohibited'],
-            'answers.*' => ['required', 'string', 'max:1000'],
-        ], ['answers.required' => 'Please answer all employer questions.', 'answers.*.required' => 'Please answer question :position.']);
-
-        $responses = [];
-        foreach ($questions as $index => $question) {
-            $responses[] = ['question' => $question, 'answer' => $validated['answers'][$index]];
-        }
-
-        return $responses;
     }
 
     public function candidateResume(Request $request, int $id): Response

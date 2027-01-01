@@ -16,20 +16,36 @@
 <details class="min-w-0 rounded-xl border border-[var(--line)]" id="automotive-details" @if ($expanded) open @endif>
     <summary class="cursor-pointer rounded-xl bg-[var(--soft)] p-4 font-semibold text-[var(--blue)]">
         Automotive details <span class="text-sm font-normal">(optional)</span>
-        <small class="font-normal">Certifications, specialties, shifts, guaranteed hours and incentives</small>
+        <small class="font-normal">Job qualifications, equipment experience, shifts, guaranteed hours and incentives</small>
     </summary>
     <div class="grid min-w-0 gap-5 p-4">
         <fieldset class="grid gap-4">
             <legend class="mb-2 font-bold">Qualifications and shop work</legend>
-            <p class="text-sm">Separate multiple entries with commas. Enter up to 20 per field. Use preferred for credentials you welcome but don’t require.</p>
+            <p class="text-sm">Separate multiple entries with commas. Enter up to 20 per field. Use required for essentials and preferred for extras. Quick Apply candidates can explain their experience. You decide who moves forward.</p>
             <div class="em-pair">
                 @foreach ([
                     'ase_certifications' => ['Required ASE certifications', 'A5, A6, L1'],
-                    'manufacturer_certifications' => ['Required manufacturer certifications', 'Ford Senior Master'],
                     'preferred_ase_certifications' => ['Preferred ASE certifications', 'A8, L3'],
+                    'manufacturer_certifications' => ['Required manufacturer certifications', 'Ford Senior Master'],
                     'preferred_manufacturer_certifications' => ['Preferred manufacturer certifications', 'Toyota Master Technician'],
+                    'required_skills' => ['Required skills', 'Reading wiring diagrams, Welding'],
+                    'preferred_skills' => ['Preferred skills', 'Estimating, Spanish fluency'],
+                    'required_specialties' => ['Required specialties', 'Diesel diagnostics'],
+                    'preferred_specialties' => ['Preferred specialties', 'EV service'],
+                    'required_equipment' => ['Required equipment experience', 'Scan tools, Two-post lift'],
+                    'preferred_equipment' => ['Preferred equipment experience', 'ADAS calibration rack'],
+                ] as $field => [$label, $example])
+                    <label>{{ $label }}
+                        <input name="{{ $field }}" value="{{ $value($field) }}" placeholder="{{ $example }}" maxlength="1638">
+                        @error($field) <small role="alert" class="text-[var(--danger)]">{{ $message }}</small> @enderror
+                    </label>
+                @endforeach
+            </div>
+            <p class="text-sm">Describe the shop separately. These details won’t be treated as qualifications.</p>
+            <div class="em-pair">
+                @foreach ([
                     'vehicle_brands' => ['Vehicle brands', 'Ford, Lincoln'],
-                    'specialties' => ['Specialties', 'Diagnostics, EV service'],
+                    'specialties' => ['Shop specialties', 'Diagnostics, EV service'],
                 ] as $field => [$label, $example])
                     <label>{{ $label }}
                         <input name="{{ $field }}" value="{{ $value($field) }}" placeholder="{{ $example }}" maxlength="1638">

@@ -99,8 +99,8 @@ Keep hiring decisions human-controlled. No automatic rejection. Respect existing
 
 | Phase | Status | Scope |
 | --- | --- | --- |
-| 38.1 | Planned | Side-by-side comparison of up to four applicants for the same position from Applicants or Recruiting pipeline. Compare experience, skills, certifications, screening responses and authorized interview feedback and evaluations. Highlight differences and missing information. |
-| 38.2 | Planned | Extend the existing Quick Apply questions with multiple choice, yes/no, numeric and written responses, required or optional answers, reusable automotive question libraries and filtering by responses |
-| 38.3 | Planned | Job-specific required and preferred qualifications, ASE credentials, specialties, equipment experience, supporting evidence and clear labels for unknown or unconfirmed criteria |
-| 38.4 | Planned | Position-specific finalists, collaborative hiring reviews, outstanding evaluation reminders, consolidated recommendations, decision history and direct offer preparation |
-| 38.5 | Planned | Application-to-interview conversion, screening completion and abandonment, time in each stage, finalist-to-hire conversion and screening effectiveness by position |
+| 38.1 | Complete | [Side-by-side comparison](../README.md#applicant-comparison) of up to four applicants for the same position from Applicants or Recruiting pipeline. Compare experience, skills, certifications, screening responses and authorized interview feedback and evaluations. Highlight differences and missing information. |
+| 38.2 | Complete | [Enhanced screening questions and libraries](../README.md#screening-questions-and-libraries) with multiple choice, yes/no, numeric and written responses, required or optional answers, private sets, automotive starters and applicant filtering |
+| 38.3 | Complete | [Job-specific required and preferred qualifications](../README.md#job-qualifications), ASE credentials, specialties, equipment experience, supporting evidence and clear labels for unknown or unconfirmed criteria |
+| 38.4 | Complete | [Position-specific finalists and collaborative hiring reviews](../README.md#finalists-and-hiring-decisions), outstanding evaluation reminders, consolidated recommendations, decision history and direct offer preparation |
+| 38.5 | Complete | [Screening and hiring decision analytics](../README.md#screening-and-hiring-decision-analytics) with application-to-interview conversion, screening completion and estimated abandonment, stage timing, team evaluations, finalist-to-hire conversion and results by position |

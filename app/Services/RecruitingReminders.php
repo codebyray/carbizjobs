@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\NoticeTopic;
+use App\Models\FinalistReview;
 use App\Models\Interview;
 use App\Models\PipelineEntry;
 use App\Models\User;
@@ -40,6 +41,29 @@ final class RecruitingReminders
                 }, 3);
             }, 100);
         }
+
+        return $count + $this->finalists($preview);
+    }
+
+    private function finalists(bool $preview): int
+    {
+        $count = 0;
+        $due = FinalistReview::pending()->whereNull('reminded_at')->where('due_on', '<=', self::cutoff());
+        $due->clone()->select('id')->eachById(function ($row) use ($due, $preview, &$count) {
+            $count += DB::transaction(function () use ($due, $row, $preview) {
+                $review = $due->clone()->lockForUpdate()->find($row->id);
+                if (! $review) {
+                    return 0;
+                }
+                $eligible = $review->canRespond($review->reviewer);
+                if ($preview) {
+                    return (int) $eligible;
+                }
+                $review->forceFill(['reminded_at' => now()])->save();
+
+                return (int) ($eligible && $review->notifyReviewer($review->reviewer, true));
+            }, 3);
+        }, 100);
 
         return $count;
     }

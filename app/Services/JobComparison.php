@@ -18,7 +18,9 @@ final class JobComparison
             'Uniform allowance', 'Paid training', 'Certification reimbursement', 'Relocation assistance', 'Benefits'],
         'Location and schedule' => ['Location', 'Distance', 'Workplace', 'Employment', 'Schedule', 'Weekends'],
         'Qualifications' => ['Experience', 'Required ASE certifications', 'Required manufacturer certifications',
-            'Preferred ASE certifications', 'Preferred manufacturer certifications', 'Vehicle brands', 'Specialties'],
+            'Required skills', 'Required specialties', 'Required equipment experience',
+            'Preferred ASE certifications', 'Preferred manufacturer certifications', 'Preferred skills',
+            'Preferred specialties', 'Preferred equipment experience', 'Vehicle brands', 'Specialties'],
         'Employer and listing' => ['Company', 'Business type', 'Source', 'Posted', 'Closes'],
     ];
 

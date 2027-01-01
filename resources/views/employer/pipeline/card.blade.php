@@ -42,6 +42,18 @@
         <span class="em-badge draft">{{ $card->stage->label() }}</span>
     @endif
     <div class="pipeline-meta">
+        @if ($card->submission || (!$card->application_submission_id && $profile))
+            @include('employer.finalists.add', [
+                'position' => $card->job_listing_id, 'personId' => $card->submission?->user_id ?? $profile?->user_id,
+                'personName' => $card->candidateName(), 'target' => ['pipeline', $card],
+                'canNominate' => $mayEdit && $card->user_id === auth()->id() && !in_array($card->stage, \App\Models\PipelineEntry::CLOSED, true)
+                    && !$card->submission?->hired_at && !$card->submission?->rejected_at,
+            ])
+            @include('employer.comparison.toggle', [
+                'key' => $card->submission ? 'application-'.$card->submission->id : 'pipeline-'.$card->id,
+                'name' => $card->candidateName(),
+            ])
+        @endif
         <a class="em-btn compact" href="{{ route('employer.pipeline.record', $card) }}">
             <flux:icon.identification class="size-4"/> Candidate record
         </a>

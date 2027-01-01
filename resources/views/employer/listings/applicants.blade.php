@@ -1,4 +1,5 @@
 @php($inbox = $inbox ?? false)
+@php($finalistLinks = \App\Models\Finalist::links(auth()->user(), $submissions->map(fn ($entry) => [$entry->job_listing_id, $entry->user_id])))
 @php($bulk = $inbox && !isset($filters['application']) && count($selectable) > 0)
 <section class="em-card submission-panel" id="applicants" aria-labelledby="applicants-title" x-data="{ selected: [] }">
     <header>
@@ -49,6 +50,9 @@
                         <small>{{ $entry->pipelineEntry?->assignee?->name ?? 'Unassigned' }}</small>
                     </div>
                 @endif
+                @if ($inbox)
+                    @include('employer.comparison.toggle', ['key' => 'application-'.$entry->id, 'name' => $applicant['name']])
+                @endif
                 <x-employer.record-link source="applicants" :record="$entry"/>
                 <span class="sr-only">Application #{{ $entry->id }}</span>
                 @if ($entry->reviewed_at)
@@ -62,7 +66,12 @@
                 <flux:icon.chevron-down class="size-4"/>
             </summary>
             <div class="submission-body">
-                @include('candidate.application-content', ['fileRoute' => 'employer.applicants.resume', 'entry' => $entry])
+                @include('employer.finalists.add', [
+                    'position' => $entry->job_listing_id, 'personId' => $entry->user_id, 'personName' => $applicant['name'],
+                    'target' => ['application', $entry], 'canNominate' => $entry->owner_id === auth()->id() && !$entry->hired_at && !$entry->rejected_at,
+                ])
+                @include('candidate.application-content', ['fileRoute' => 'employer.applicants.resume', 'entry' => $entry,
+                    'qualificationJob' => $inbox ? $entry->listing : $listing, 'reviewed' => $badges->get($entry->user_id)?->pluck('shared_label')])
                 <div class="em-row">
                     <a class="em-link" href="mailto:{{ $applicant['email'] }}">{{ $applicant['email'] }}</a>
                     <x-employer.pool-button :submission="$entry" :company-id="$inbox ? $entry->listing->employer_id : $listing->employer_id"/>

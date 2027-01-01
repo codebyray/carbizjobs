@@ -54,6 +54,15 @@
 .apply-header .em-link { margin: 0 }
 .apply-options, .apply-prompts { display: grid; gap: 10px }
 .apply-prompts legend { margin-bottom: 8px }
+.apply-prompts, .screening-editor .em-pair > label { min-width: 0 }
+.screening-box {
+    display: grid; gap: 14px; padding: clamp(12px, 3vw, 18px); border: 1px solid var(--line);
+    background: var(--soft); border-radius: 12px; min-width: 0;
+}
+.screening-editor .em-main { flex: 1 1 140px; min-width: 0 }
+.screening-editor .em-row { gap: 8px }
+.screening-editor .em-btn:disabled { opacity: .55; cursor: not-allowed }
+.screening-editor select { max-width: 100%; text-overflow: ellipsis }
 .apply-document { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface) }
 .apply-document :is(.em-main, span) { min-width: 0 }
 .apply-document .em-main { flex-basis: 210px }
@@ -75,6 +84,9 @@ label.apply-document { justify-content: start }
 .applicant-filters { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px }
 #application-options { display: contents }
 .applicant-filters .filter-options { display: none }
+.screening-filters { grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--line); padding-top: 12px }
+.screening-filters summary.em-link { margin: 0 }
+.screening-filters small { display: block; margin-top: 8px }
 .applicant-filters > label:nth-child(-n+2) { grid-column: span 2 }
 .applicant-filters .em-row { grid-column: 1 / -1 }
 .applicant-filters .em-row .em-link { margin: 0 }

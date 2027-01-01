@@ -9,7 +9,7 @@ final class SendRecruitingReminders extends Command
 {
     protected $signature = 'recruiting:remind {--dry-run : Count due records without processing them}';
 
-    protected $description = 'Remind interview participants and flag private recruiting follow-ups';
+    protected $description = 'Remind interview participants and flag follow-ups and outstanding finalist evaluations';
 
     public function handle(RecruitingReminders $reminders): int
     {

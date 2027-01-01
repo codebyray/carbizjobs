@@ -12,6 +12,8 @@ use App\Models\ContactRequest;
 use App\Models\Employer;
 use App\Models\EmployerFeed;
 use App\Models\EmployerProspect;
+use App\Models\Finalist;
+use App\Models\FinalistReview;
 use App\Models\HiringMember;
 use App\Models\Interview;
 use App\Models\JobInvitation;
@@ -43,6 +45,14 @@ final class PortalNotice extends Notification
     {
         $parameters = $this->details['parameters'];
         $id = $parameters[0] ?? null;
+
+        if ($this->topic === NoticeTopic::HiringTeam && $this->details['route'] === 'employer.finalists.show') {
+            $review = $this->details['context']['review'] ?? null;
+
+            return $review
+                ? (bool) FinalistReview::where('finalist_id', $parameters['id'])->find($review)?->canRespond($user)
+                : Finalist::visibleTo($user)->where('owner_id', $user->id)->whereKey($parameters['id'])->exists();
+        }
 
         if ($this->topic === NoticeTopic::HiringTeam && $this->details['route'] === 'employer.pipeline.record') {
             $context = $this->details['context'];

@@ -5,7 +5,6 @@ namespace App\Support;
 use App\Enums\LinkType;
 use App\Enums\PayBasis;
 use App\Enums\Workplace;
-use App\Models\JobListing;
 use App\Models\State;
 use App\Models\ZipCode;
 use App\Rules\PublicWebLink;
@@ -50,8 +49,7 @@ final class ListingFields
             'maximum' => [...$amount, Rule::when(filled($input['minimum'] ?? null), 'gte:minimum')],
             'pay_notes' => ['nullable', 'string', 'max:255'],
             'link_type' => ['required', Rule::enum(LinkType::class)],
-            'application_questions' => [Rule::excludeIf(($input['link_type'] ?? null) !== LinkType::OnSite->value), 'array', 'list', 'max:'.JobListing::MAX_QUESTIONS],
-            'application_questions.*' => ['nullable', 'string', 'max:200', 'distinct:ignore_case'],
+            ...ScreeningQuestions::listingRules($input),
             'apply_url' => [Rule::excludeIf(($input['link_type'] ?? null) === LinkType::OnSite->value), 'required', 'string', new PublicWebLink],
         ];
     }
@@ -90,7 +88,9 @@ final class ListingFields
 
         return [
             ...$data,
-            'application_questions' => array_values(array_filter($data['application_questions'] ?? [], 'filled')) ?: null,
+            'application_questions' => is_array($data['application_questions'][0] ?? null)
+                ? ScreeningQuestions::definitions($data['application_questions'])
+                : (array_values(array_filter($data['application_questions'] ?? [], 'filled')) ?: null),
             'zip_code' => $zip?->code,
             'city' => $zip?->city,
             'state_code' => $zip?->state_code,

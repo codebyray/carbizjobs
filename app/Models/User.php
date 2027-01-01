@@ -166,6 +166,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(ConnectedAccount::class);
     }
 
+    public function screeningSets(): HasMany
+    {
+        return $this->hasMany(ScreeningSet::class);
+    }
+
     public function jobTemplates(): HasMany
     {
         return $this->hasMany(JobTemplate::class);
