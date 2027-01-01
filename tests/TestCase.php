@@ -4,6 +4,7 @@ namespace Tests;
 
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Redis\Connections\PhpRedisConnection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
@@ -51,6 +52,9 @@ abstract class TestCase extends BaseTestCase
 
     protected function setUp(): void
     {
+        // A forbidden Livewire action can skip restoring the process-wide pagination views.
+        Paginator::useTailwind();
+
         parent::setUp();
 
         // Fixture account IDs overlap local user IDs. Never clean up real uploads.
