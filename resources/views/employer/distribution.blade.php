@@ -101,14 +101,23 @@
                         </section>
                     @endforeach
                 </div>
-                <section class="em-card mb-5">
-                    <h2>Company interest</h2>
-                    <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-3">
-                        @foreach (['follows' => 'New followers', 'applications' => 'General applications', 'members' => 'Joined the talent community'] as $key => $label)
-                            <div><dt>{{ $label }}</dt><dd class="text-xl font-bold">{{ number_format($audience[$key]) }}</dd></div>
+                <section class="portal-section mb-5" aria-labelledby="company-interest">
+                    <header class="portal-section-title">
+                        <h2 id="company-interest"><flux:icon.users class="size-5"/> Company interest</h2>
+                    </header>
+                    <dl class="distribution-interest">
+                        @foreach ([
+                            'follows' => ['New followers', 'People who started following this period and still follow you.'],
+                            'applications' => ['General applications', 'Excludes withdrawals and Quick Apply submissions.'],
+                            'members' => ['Joined the talent community', 'General applicants who are still opted in.'],
+                        ] as $key => [$label, $detail])
+                            <div>
+                                <dt>{{ $label }}</dt>
+                                <dd>{{ number_format($audience[$key]) }}</dd>
+                                <dd class="text-sm">{{ $detail }}</dd>
+                            </div>
                         @endforeach
                     </dl>
-                    <p class="mt-3 text-sm">Includes new follows still in place and general applications received during this period, excluding withdrawals. Community members are those applicants still opted in. These counts are separate from Quick Apply.</p>
                 </section>
             @else
                 <p class="mb-5 text-sm">Showing {{ $listing->title }} only. <a class="em-link" href="{{ route('employer.analytics.distribution', ['days' => $days, 'company' => $company->id]) }}">Show company visits and widget loads →</a></p>
@@ -121,7 +130,6 @@
                     <a class="em-btn primary" href="{{ route('employer.campaigns.index') }}">Job marketing</a>
                 </section>
             @else
-                <p class="mb-4 text-sm">Interview and hire rates follow eligible Quick Apply submissions received in this period. Each submission counts once per outcome. External applications can only be tracked to the outbound click.</p>
                 @foreach ([
                     ['sources', 'Jobs by source', ['company' => 'Career page', 'widget' => 'Embedded jobs', 'unknown' => 'Unattributed'] + ListingEvents::SOURCES],
                     ['channels', 'Campaign channels', JobCampaign::CHANNELS],
@@ -136,6 +144,9 @@
                                 <button type="button" :aria-pressed="outcomes" @click="outcomes = true">Hiring outcomes</button>
                             </div>
                         </header>
+                        @if ($group === 'sources')
+                            <p class="recruiting-caption">Interview and hire rates follow eligible Quick Apply submissions received in this period. Each submission counts once per outcome. External applications can only be tracked to the outbound click.</p>
+                        @endif
                         @foreach (['Engagement' => ['views' => 'Job views', ...($group === 'sources' ? ['impressions' => 'Impressions'] : []), 'saves' => 'Saves', 'clicks' => 'Outbound clicks', 'starts' => 'Apply starts'], 'Hiring outcomes' => ['applications' => 'Quick Apply', 'interviews' => 'Interviewed', 'hires' => 'Hired']] as $mode => $columns)
                             <div x-show="{{ $mode === 'Engagement' ? '!outcomes' : 'outcomes' }}" @if ($mode !== 'Engagement') x-cloak @endif class="overflow-x-auto">
                                 <table class="recruiting-stages" aria-label="{{ $heading }} · {{ $mode }}">

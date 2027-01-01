@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Workplace;
 use App\Models\Employer;
 use App\Models\GeneralApplication;
+use App\Models\HiringEvent;
 use App\Rules\PublicWebLink;
 use App\Services\CareerMedia;
 use App\Services\DistributionTraffic;
@@ -82,6 +83,8 @@ final class CompanyProfileController
             DistributionTraffic::career($request, $company);
         }
 
-        return view('company', compact('canApply', 'company', 'jobs', 'places', 'place', 'photos', 'video', 'preview', 'canonical', 'indexable', 'location', 'title', 'description', 'benefits', 'website'));
+        $events = HiringEvent::visible()->where('employer_id', $company->id)->orderBy('starts_at')->orderBy('id')->get();
+
+        return view('company', compact('events', 'canApply', 'company', 'jobs', 'places', 'place', 'photos', 'video', 'preview', 'canonical', 'indexable', 'location', 'title', 'description', 'benefits', 'website'));
     }
 }

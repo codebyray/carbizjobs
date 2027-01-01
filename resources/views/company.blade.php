@@ -57,6 +57,23 @@
                 @if ($photos || $video)
                     @include('career-media')
                 @endif
+                @if ($events->isNotEmpty())
+                    <section class="mb-6">
+                        <h2>Upcoming hiring events</h2>
+                        @foreach ($events as $event)
+                            <a class="careers-opening" href="{{ $event->publicUrl() }}">
+                                <div>
+                                    <h3>{{ $event->title }}</h3>
+                                    <div class="careers-facts">
+                                        <span><flux:icon.calendar-days class="size-4"/> {{ $event->schedule() }}</span>
+                                        <span><flux:icon.map-pin class="size-4"/> {{ $event->location() }}</span>
+                                    </div>
+                                </div>
+                                <flux:icon.arrow-right class="size-5 text-blue-600"/>
+                            </a>
+                        @endforeach
+                    </section>
+                @endif
                 @if ($canApply)
                     <section class="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-blue-50 p-5">
                         <div class="min-w-0 flex-1 basis-64">

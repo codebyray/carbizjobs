@@ -76,7 +76,7 @@ test('desktop visitors can compare annual prices and open employer registration'
         ->assertMissing('.pricing-card:nth-child(2) .pricing-month')
         ->click('.pricing-free a.board-button')
         ->assertPathIs('/register')
-        ->assertRadioSelected('role', 'employer')
+        ->assertChecked('input[type="radio"][name="role"][value="employer"]')
         ->assertNoJavaScriptErrors();
 });
 

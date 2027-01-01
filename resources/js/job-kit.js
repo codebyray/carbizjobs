@@ -81,14 +81,18 @@ function draw(canvas, data, images, format, theme) {
         ctx.drawImage(logo, pad + (90 - w) / 2, pad + (90 - height) / 2, w, height);
     }
     const offset = pad + (logo ? 110 : 0);
-    fit(ctx, data.test ? 'TEST ONLY  /  NOW HIRING' : 'NOW HIRING', offset, pad, 545, 23, '#6cdaff', 800);
+    const event = data.kind === 'event';
+    const headline = event ? 'HIRING EVENT' : 'NOW HIRING';
+    const scan = event ? 'Scan for event details' : 'Scan for job details';
+    fit(ctx, (data.test ? 'TEST ONLY  /  ' : '') + headline, offset, pad, 545, 23, '#6cdaff', 800);
     fit(ctx, data.company, offset, pad + 34, (wide ? 790 : 930) - offset, 38, 'white', 750, 2);
     const titleY = wide ? 180 : photoHeight + 50;
     if (wide && light) rect(0, 158, 785, 264, '#f1f7ff', 12);
     fit(ctx, data.title, pad, titleY, wide ? 704 : 949, wide ? 63 : 86, ink, 850, 2);
     const facts = titleY + (wide ? 145 : 210);
-    fit(ctx, data.location + '   /   ' + data.type, pad, facts, wide ? 695 : 945, wide ? 27 : 37, ink, 550);
-    if (data.pay) fit(ctx, data.pay, pad, facts + (wide ? 41 : 64), wide ? 696 : 945, wide ? 30 : 44, accent, 800);
+    fit(ctx, event ? data.schedule : data.location + '   /   ' + data.type, pad, facts, wide ? 695 : 945, wide ? 27 : 37, ink, 550);
+    const detail = event ? data.location : data.pay;
+    if (detail) fit(ctx, detail, pad, facts + (wide ? 41 : 64), wide ? 696 : 945, wide ? 30 : 44, accent, 800);
 
     const qrSize = wide ? 196 : flyer ? 300 : 218;
     const base = h - (wide ? 110 : flyer ? 373 : 270);
@@ -100,9 +104,9 @@ function draw(canvas, data, images, format, theme) {
     ctx.drawImage(qr, 1080 - pad - qrSize, top, qrSize, qrSize);
     ctx.imageSmoothingEnabled = true;
     if (wide) {
-        fit(ctx, 'Scan for job details', 830, 387, 210, 21, 'white');
+        fit(ctx, scan, 830, 387, 210, 21, 'white');
     } else {
-        fit(ctx, 'Scan for job details', pad, base + 44, 605, 44, 'white', 800);
+        fit(ctx, scan, pad, base + 44, 605, 44, 'white', 800);
         fit(ctx, data.urls[flyer ? 'flyer' : 'graphic'].replace(/^https?:\/\//, ''), pad, base + 114, 580, 25, '#a8defe', 500);
     }
     if (images.brand) ctx.drawImage(images.brand, pad, h - (wide ? 73 : 91), 300, 43);
@@ -137,10 +141,12 @@ export async function initKit(root) {
     const channel = root.querySelector('[name=channel]');
     const link = root.querySelector('[data-kit-link]');
     const post = root.querySelector('[data-kit-post]');
-    const caption = ['Now hiring at ' + data.company, data.title, data.location + ' · ' + data.type, data.pay].filter(Boolean).join('\n');
+    const event = data.kind === 'event';
+    const caption = (event ? ['Join ' + data.company + ' for a hiring event', data.title, data.schedule, data.location]
+        : ['Now hiring at ' + data.company, data.title, data.location + ' · ' + data.type, data.pay]).filter(Boolean).join('\n');
     function updateLink() {
         link.value = data.urls[channel.value];
-        post.value = caption + '\n\nView the opening → ' + link.value;
+        post.value = caption + (event ? '\n\nView the event → ' : '\n\nView the opening → ') + link.value;
     }
     channel.addEventListener('change', updateLink);
     updateLink();
@@ -162,7 +168,7 @@ export async function initKit(root) {
             try {
                 await navigator.share({title: data.title, text: caption, url: link.value});
             } catch (error) {
-                if (error.name !== 'AbortError') statusToast('Use Copy link to share this opening.', true);
+                if (error.name !== 'AbortError') statusToast('Use Copy link to share instead.', true);
             }
         });
     }
@@ -194,7 +200,7 @@ export async function initKit(root) {
     render();
     download.addEventListener('click', () => {
         const a = document.createElement('a');
-        a.download = 'hiring-' + format.value + '.png';
+        a.download = (event ? 'event-' : 'hiring-') + format.value + '.png';
         a.href = canvas.toDataURL('image/png');
         a.click();
     });

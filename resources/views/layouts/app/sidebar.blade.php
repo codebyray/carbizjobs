@@ -42,6 +42,9 @@
                         @can('jobs.own.view')
                             <flux:sidebar.item icon="chart-bar" :href="route('employer.analytics')" :current="request()->routeIs('employer.analytics', 'employer.analytics.*')">{{ $accountRole === 'Admin' ? 'Hiring analytics' : 'Analytics' }}</flux:sidebar.item>
                             <flux:sidebar.item icon="heart" :href="route('employer.listings.health')" :current="request()->routeIs('employer.listings.health')">Listing health</flux:sidebar.item>
+                            @if ($user->can(\App\Models\HiringEvent::PERMISSIONS))
+                                <flux:sidebar.item icon="calendar-days" :href="route('employer.events.index')" :current="request()->routeIs('employer.events.*')">Hiring events</flux:sidebar.item>
+                            @endif
                             <flux:sidebar.item icon="megaphone" :href="route('employer.campaigns.index')" :current="request()->routeIs('employer.campaigns.*')">Job marketing</flux:sidebar.item>
                         @endcan
                         @if ($user->can('jobs.own.create') && \App\Models\PlatformSetting::option('posting'))
@@ -139,6 +142,7 @@
                 @if ($candidate)
                     <div class="portal-nav-group">
                         <h2>Candidate</h2>
+                        <flux:sidebar.item icon="calendar-days" :href="route('candidate.events.index')" :current="request()->routeIs('candidate.events.*')">My events</flux:sidebar.item>
                         <x-portal.nav-section label="Job search" icon="magnifying-glass" :expanded="request()->routeIs('dashboard', 'candidate.recommendations.*', 'candidate.skills-gap', 'candidate.saved', 'candidate.following.*', 'candidate.alerts.*')">
                             @can('jobs.view')
                                 <flux:sidebar.item :href="route('candidate.recommendations.index')" :current="request()->routeIs('candidate.recommendations.*')">Recommended jobs</flux:sidebar.item>

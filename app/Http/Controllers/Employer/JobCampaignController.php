@@ -5,10 +5,7 @@ namespace App\Http\Controllers\Employer;
 use App\Enums\Workplace;
 use App\Models\JobCampaign;
 use App\Models\JobListing;
-use App\Support\DemoEnvironment;
-use BaconQrCode\Common\ErrorCorrectionLevel;
-use BaconQrCode\Renderer\GDLibRenderer;
-use BaconQrCode\Writer;
+use App\Services\SharingKit;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -73,19 +70,9 @@ final class JobCampaignController
             $location = $job->workplace === Workplace::Remote
                 ? 'Remote · '.implode(', ', $job->eligible_states ?: ['US'])
                 : $job->city.', '.$job->state_code.($job->workplace === Workplace::Hybrid ? ' · Hybrid' : '');
-            $writer = new Writer(new GDLibRenderer(800));
-            $codes = [];
-            foreach (['qr', 'flyer', 'graphic'] as $channel) {
-                $codes[$channel] = 'data:image/png;base64,'.base64_encode(
-                    $writer->writeString($campaign->url($channel), ecLevel: ErrorCorrectionLevel::M())
-                );
-            }
-            $art = [
-                'title' => $job->title, 'company' => $job->employer->name, 'logo' => parse_url($job->employer->logoUrl() ?? '', PHP_URL_PATH) ?: null,
-                'location' => $location, 'type' => $job->employmentType->name, 'pay' => $job->payLabel(),
-                'background' => '/images/automotive.webp', 'brand' => '/images/logo_white.png',
-                'codes' => $codes, 'urls' => collect(JobCampaign::CHANNELS)->map(fn ($label, $key) => $campaign->url($key)),
-                'test' => $job->isSample() || DemoEnvironment::enabled(),
+            $art = SharingKit::assets($job->employer, JobCampaign::CHANNELS, $campaign->url(...), $job->isSample()) + [
+                'kind' => 'job', 'id' => $job->id, 'title' => $job->title, 'location' => $location,
+                'type' => $job->employmentType->name, 'pay' => $job->payLabel(),
             ];
         }
 

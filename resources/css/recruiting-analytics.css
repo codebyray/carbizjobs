@@ -29,6 +29,17 @@
 .recruiting-bar span:last-child { min-width: 55px }
 .recruiting-bar i { display: block; height: 7px; background: var(--action); border-radius: inherit }
 .recruiting-caption { font-size: 13px; padding: 16px 22px; line-height: 1.6; color: var(--secondary) }
+.distribution-interest { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 20px }
+.distribution-interest > div { padding-inline: 22px; color: var(--secondary) }
+.distribution-interest > div + div { border-left: 1px solid var(--stroke) }
+.distribution-interest dt { font-size: 14px; font-weight: 600 }
+.distribution-interest dt + dd { margin-block: 4px; color: var(--text); font-size: 28px; line-height: 1.2; font-weight: 700 }
+@media (max-width: 760px) {
+    .distribution-interest { grid-template-columns: minmax(0, 1fr); padding: 0 16px }
+    .distribution-interest > div { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 16px 0 }
+    .distribution-interest > div + div { border-left: 0; border-top: 1px solid var(--stroke) }
+    .distribution-interest dt + dd { grid-area: 1 / 2 / 3; align-self: center; margin: 0; font-size: 24px }
+}
 .recruiting-outcomes { padding: 22px 22px 0 }
 .recruiting-stack { display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 16px }
 .recruiting-outcome {
@@ -57,4 +68,13 @@
     .recruiting-stages :is(th, td):last-child { padding-right: 10px }
     .recruiting-caption { padding: 14px 16px }
     .recruiting-summary small { font-size: 11px }
+}
+
+@media (max-width: 760px) {
+    .event-results, .event-results tbody { display: block }
+    .event-results thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+    .event-results tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px; gap: 12px; border-bottom: 1px solid var(--stroke) }
+    .recruiting-stages.event-results tbody tr > :is(th, td) { padding: 0; text-align: left; border: 0; font-size: 14px }
+    .event-results tbody th { grid-column: 1 / -1; min-width: 0 }
+    .event-results td::before { content: attr(data-label); display: block; color: var(--secondary); font-size: 12px; font-weight: 500 }
 }

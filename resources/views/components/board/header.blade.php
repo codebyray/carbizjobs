@@ -8,6 +8,7 @@
         <nav id="public-navigation" aria-label="Main" :class="{ 'is-open': menu }">
             <a href="{{ App\Support\JobSearch::url($boardQuery) }}" @if ($section === 'jobs') aria-current="page" @endif @click="menu = false">Find jobs</a>
             <a href="{{ route('companies.index') }}" @if ($section === 'companies') aria-current="page" @endif>Companies</a>
+            <a href="{{ route('events.index') }}" @if ($section === 'events') aria-current="page" @endif>Events</a>
             @if (\App\Models\PlatformSetting::option('candidate_directory'))
                 <a href="{{ route('candidates.index') }}" @if ($section === 'candidates') aria-current="page" @endif>Candidates</a>
             @endif

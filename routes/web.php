@@ -46,7 +46,11 @@ use App\Http\Controllers\Employer\CareerPageController;
 use App\Http\Controllers\Employer\CollaborationController;
 use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\DistributionAnalyticsController;
+use App\Http\Controllers\Employer\EventAnalyticsController;
+use App\Http\Controllers\Employer\EventDeskController;
+use App\Http\Controllers\Employer\EventPromotionController;
 use App\Http\Controllers\Employer\FinalistController;
+use App\Http\Controllers\Employer\HiringEventController;
 use App\Http\Controllers\Employer\HiringTeamController;
 use App\Http\Controllers\Employer\JobCampaignController;
 use App\Http\Controllers\Employer\JobTemplateController;
@@ -66,6 +70,7 @@ use App\Http\Controllers\Employer\SourcingAnalyticsController;
 use App\Http\Controllers\Employer\TalentPoolController;
 use App\Http\Controllers\EmployerFeedController;
 use App\Http\Controllers\EmployerFollowController;
+use App\Http\Controllers\EventRegistrationController;
 use App\Http\Controllers\FeatureIdeaController;
 use App\Http\Controllers\FirstDayController;
 use App\Http\Controllers\FoundingEmployerController;
@@ -111,6 +116,7 @@ use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TrainingDirectoryController;
 use App\Http\Middleware\RequireStaffTwoFactor;
 use App\Models\EmployerFeed;
+use App\Models\HiringEvent;
 use App\Models\JobCampaign;
 use App\Support\PortalNavigation;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -153,6 +159,11 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('/j/{code}/{channel}', [JobCampaignController::class, 'open'])
         ->where('code', '[a-z0-9]{16}')->whereIn('channel', array_keys(JobCampaign::CHANNELS))
         ->middleware('throttle:120,1,job-share-')->name('jobs.share');
+    Route::get('/e/{id}/{channel}', [EventPromotionController::class, 'open'])->whereNumber('id')
+        ->whereIn('channel', array_keys(HiringEvent::CHANNELS))->middleware('throttle:120,1,event-share-')->name('events.share');
+    Route::get('/events', [EventRegistrationController::class, 'browse'])->name('events.index');
+    Route::get('/hiring-events/{slug}-{id}', [HiringEventController::class, 'landing'])
+        ->where('slug', '[a-z0-9-]+')->whereNumber('id')->name('events.show');
     // A standalone, read-only document. Never initialize a portal session inside someone else's site.
     Route::get('/embed/jobs/{widget}', [JobWidgetController::class, 'show'])->whereUuid('widget')
         ->withoutMiddleware('web')->middleware('throttle:180,1,job-widget-')->name('jobs.widget');
@@ -389,7 +400,16 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     Route::match(['get', 'post'], 'job-alerts/{alert}/unsubscribe', [JobAlertController::class, 'unsubscribe'])
         ->whereNumber('alert')->middleware(['signed', 'throttle:20,1,unsubscribe-'])->name('alerts.unsubscribe');
 
+    Route::get('event-calendar/{id}/{kind}.ics', [EventRegistrationController::class, 'calendar'])
+        ->whereNumber('id')->whereIn('kind', ['event', 'interview'])->middleware(['auth', 'verified'])->name('events.calendar');
+
     Route::middleware(['auth', 'verified', 'can:candidate-portal'])->name('candidate.')->group(function () use ($domain) {
+        Route::delete('my-events/invitations/{invite}', [EventPromotionController::class, 'dismiss'])->whereNumber('invite')->name('events.dismiss');
+        Route::prefix('my-events')->name('events.')->controller(EventRegistrationController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('{id}', 'show')->whereNumber('id')->name('show');
+            Route::post('{id}', 'update')->whereNumber('id')->middleware('throttle:30,1,event-rsvp-')->name('update');
+        });
         Route::prefix('invitations')->name('invitations.')->middleware('can:profile.own.view')->controller(JobInvitationController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::patch('{id}', 'respond')->whereNumber('id')->middleware(['can:profile.own.update', 'throttle:30,1,invite-respond-'])->name('respond');
@@ -659,6 +679,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.responsiveness');
         Route::get('analytics/screening', ScreeningAnalyticsController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.screening');
+        Route::get('analytics/events', EventAnalyticsController::class)
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'can:company.own.view', 'can:company.own.update'])->name('analytics.events');
         Route::get('analytics/distribution', DistributionAnalyticsController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.distribution');
         Route::get('analytics/sourcing', SourcingAnalyticsController::class)
@@ -740,6 +762,32 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                 Route::get('{token}/errors.csv', 'report')->whereUuid('token')->name('report');
                 Route::post('{token}/confirm', 'store')->whereUuid('token')->middleware('throttle:10,1,listing-import-')->name('store');
                 Route::get('{import}', 'show')->whereNumber('import')->name('show');
+            });
+
+        Route::prefix('hiring-events')->name('events.')->controller(HiringEventController::class)
+            ->middleware(['can:company.own.view', 'can:company.own.update', 'can:jobs.own.view'])
+            ->where(['id' => '[0-9]+', 'company' => '[0-9]+'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('new/{company}', 'create')->name('create');
+                Route::post('company/{company}', 'save')->middleware('throttle:20,1,event-create-')->name('store');
+                Route::get('{id}', 'show')->name('show');
+                Route::get('{id}/preview', 'preview')->name('preview');
+                Route::get('{id}/edit', 'edit')->name('edit');
+                Route::put('company/{company}/{id}', 'save')->middleware('throttle:30,1,event-edit-')->name('update');
+                Route::prefix('{id}/desk')->controller(EventDeskController::class)->where(['visit' => '[0-9]+'])->group(function () {
+                    Route::get('/', 'index')->name('desk');
+                    Route::get('{visit}', 'show')->name('visit');
+                    Route::middleware('throttle:90,1,event-desk-')->group(function () {
+                        Route::post('/', 'attendance')->name('attendance');
+                        Route::post('walk-in', 'walkIn')->name('walk-in');
+                        Route::patch('{visit}', 'update')->name('visit.update');
+                        Route::post('{visit}/pipeline', 'pipeline')->middleware(['can:applications.own.view', 'can:applications.own.update'])->name('visit.pipeline');
+                    });
+                });
+                Route::get('{id}/promote', [EventPromotionController::class, 'show'])->name('promote');
+                Route::post('{id}/invite', [EventPromotionController::class, 'invite'])->middleware('throttle:10,1,event-invite-')->name('invite');
+                Route::post('{id}/slots', [EventRegistrationController::class, 'slots'])->middleware('throttle:30,1,event-slots-')->name('slots');
+                Route::patch('{id}', 'change')->middleware('throttle:30,1,event-status-')->name('change');
             });
 
         Route::prefix('job-marketing')->name('campaigns.')->controller(JobCampaignController::class)

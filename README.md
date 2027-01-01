@@ -446,6 +446,56 @@ Open **Analytics → Distribution** in the employer portal. The report is availa
 - The latest eligible tagged visit for the same job publication carries through sign-in for up to seven days. Verified email alerts take priority. Job views use the existing daily deduplication rules, so the first view and the application may credit different sources. Historical submissions without a recorded origin remain unattributed.
 - Run `php artisan migrate` and `npm run build` before serving the update. The existing daily `listing-events:prune` task retains 180 days of aggregate traffic and application origins. Cleanup leaves applications and hiring records intact.
 
+### Hiring event management
+
+In the employer portal, open **Hiring events → New event**. Owners of approved companies can host events on any plan. Select a company, choose an in-person venue or a virtual event, and provide public attendance instructions. Use a US ZIP code for the venue and select the event’s time zone. Times that fall in a skipped or repeated daylight-saving hour are rejected.
+
+- Save a private draft and preview it before publishing. Link up to 50 active, public jobs from that company. Closed and confidential jobs disappear from the public page automatically. Job visits from published events appear under **Hiring events** in source reports.
+- New events default to built-in RSVPs. You can also choose a public HTTPS registration page or attendance instructions only. Existing events retain their original registration method. For external signups, manage attendance and capacity with that provider. Keep private meeting links and access codes out of the public details.
+- Publish to get a shareable link. The event also appears on an existing public career page and in the sitemap when site indexing is enabled. Edits before the start time keep the link stable. The schedule, venue and registration method lock while there are active RSVPs. Remove unbooked slots before changing the schedule or signup method. Publishing follows the platform posting switch.
+- Cancel a published event before it ends and notify registrants through the registration provider. Shared links show a cancellation notice until the scheduled end. After the end, the public URL expires and the owner can still find the event under **Past & cancelled**.
+
+Run `php artisan migrate` and `npm run build` before serving the update.
+
+### Event discovery and RSVPs
+
+Browse **Events** at `/events` by event, company, public job title, city, state abbreviation, ZIP, format and upcoming date range. A verified candidate can register from an event page and manage upcoming registrations in **My events** at `/my-events`.
+
+- Native registration shares the candidate’s name, status and interview time with the host after explicit consent. It does not grant access to private profiles or resumes, create an application or grant contact permission.
+- A full event puts new signups on a first-come waitlist. When someone cancels or the owner raises capacity, eligible candidates advance automatically until the deadline (by default the event start). Cancelling and rejoining puts you at the end of the queue. Withdrawing before the event starts releases both the seat and any interview.
+- On the employer event page, add optional one-on-one interviews in batches of up to 24 consecutive slots, with up to 100 per event. Confirmed attendees can book or switch one slot before registration closes. Conflict checks include existing interviews, booked event slots and connected Google and Microsoft calendars. Releasing a time keeps the event reservation.
+- Download the event and booked interview as private iCalendar files. Imports are snapshots. After changing or cancelling a booking, update any imported entries manually.
+- Run the standard migrations and asset build. Keep the queue worker and notification delivery scheduler running for waitlist promotions, host changes and cancellations. Candidates can adjust delivery under notification preferences.
+
+### Event promotion and reminders
+
+From **Hiring events**, open a published upcoming event and choose **Promote event**.
+
+- Copy a tracked link or social caption, share by email, LinkedIn or Facebook, or download the standalone QR code. Square and landscape graphics and the US Letter flyer include the event time zone and a QR code. Regenerate artwork after changing details. Test environment links point to that environment.
+- Sharing activity counts visits once per channel per browser session per UTC day. A native RSVP credits the last event link opened in that session within seven days. Only currently confirmed registrations count. External registration happens off site.
+- Owners with applicant access can invite accepted contacts and current talent community members of the hosting company. Pick up to five per batch and confirm the names. Event invitations have their own sender limits using the recruiting thresholds (five hourly and twenty daily by default). A candidate can receive one invitation per event. A personal note is encrypted and appears only in **My events**. An invitation grants no new contact rights and reserves no seat.
+- Candidates can review, register or dismiss invitations. Registration, consent withdrawal, blocks, cancellation and the registration deadline retire invitations. Notification settings control inbox, mail and opt-in device alerts. Invitation preferences initially follow job invitations and candidate reminders follow RSVP notifications.
+- The scheduler runs `events:remind` every five minutes. Hosts get a reminder 24 hours before the start. Confirmed attendees get reminders 24 hours and one hour before the start with their booked interview time when applicable. Waitlisted candidates do not receive these reminders. Preview due notices with `php artisan events:remind --dry-run`. Keep the standard notification worker and scheduler running.
+
+### Event check-in and follow-up
+
+The company owner can open **Hiring events → a published event → Check-in desk**. Use **Past & cancelled** to find an ended event. Cancelled events have no active desk.
+
+- Search each attendance group by name. Confirmed guests can check in from one hour before the start. An early check-in locks event edits and that guest’s RSVP until corrected. From the start, marking a guest absent frees a seat. Waitlisted attendees and walk-ins can be admitted during the event when capacity allows. Online waitlist promotions still run in signup order before registration closes.
+- Use **Add walk-in** for unregistered guests, including external registrants. Confirm consent to record attendance. Email requires separate permission. The host can open their email app for manual follow-up. Guest details are encrypted and never matched to an account by name or email.
+- The **Interview queue** includes checked-in guests with pending bookings. Select **Interview & follow-up** to queue a drop-in, start an interview, record an outcome or save encrypted private notes. On-site records do not create calendar appointments. Attendance can be corrected after the event. Undo requires an available seat when restoring an absent guest and is disabled on records with recruiting activity.
+- Owners with applicant access can link one live event opening to a registered attendee using an eligible saved or contacted profile, active Quick Apply submission or accessible pipeline card. Existing cards retain their stage and history. Private desk notes stay with the owner. Existing accepted conversations can be opened directly.
+- Schedule, reschedule, clear or complete a private follow-up. **Follow-ups** lists open work by due date. The existing `events:remind` task reminds the host from 9 AM Eastern on the due date, subject to notification preferences. It sends no outreach to attendees.
+
+### Hiring event analytics
+
+Open **Analytics → Events** or **Hiring events → Event analytics**. Owners of approved companies need applicant access and the company's advanced analytics entitlement. The report shows aggregate counts and excludes guest identities, messages, interview notes and offer terms.
+
+- Compare published events that started in the last 7, 30, 90 or 365 days (UTC). Outcomes include activity through today. Choose a single event for its full history or to check upcoming registrations. Drafts and cancelled events are excluded.
+- RSVP attendance divides registered check-ins by confirmed RSVPs, including waitlisted guests admitted at the desk. Unmarked guests remain separate from explicit no-shows. Walk-ins count toward total check-ins and on-site interviews. Compare invitations and tracked sharing sources separately because they can overlap.
+- Review interview slots, bookings, completed interviews and overdue follow-ups. Each guest counts once per event. Recruiting outcomes require a linked pipeline card. The most recent eligible check-in on or before the first offer for that candidate and position receives credit, even when the offer is revised or the reporting period changes.
+- A confirmed hire requires a recorded hire on the linked card's accepted offer. Confirmed starts require both parties' confirmations and exclude withdrawals.
+
 ## Employer directory
 
 The public **Companies** link opens `/companies` on the public site. On single-host installations the directory uses `/hiring-companies` so employer account management keeps its existing URL. Apply the business type migration with `php artisan migrate`. Employers can set their optional type under **Companies → Edit profile**. Unclassified employers are included in the unfiltered results.

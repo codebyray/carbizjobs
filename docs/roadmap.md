@@ -114,3 +114,13 @@ Keep hiring decisions human-controlled. No automatic rejection. Respect existing
 | 39.3 | Complete | [General applications and talent communities](../README.md#general-applications-and-talent-communities) with opt-in intake, role and location preferences, revocable resume access, owner review and consent-based talent pools |
 | 39.4 | Complete | [Job sharing and recruitment marketing](../README.md#job-sharing-and-recruitment-marketing) with graphics, hiring flyers, QR codes, employee referral links and campaign tracking |
 | 39.5 | Complete | [Career page and distribution analytics](../README.md#career-page-and-distribution-analytics) covering engagement, sources, widgets, applications, interviews and hires |
+
+## Phase 40 · Hiring events and open interviews
+
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 40.1 | Complete | [Hiring event management](../README.md#hiring-event-management) with private drafts, virtual and US venues, multiple openings, registration deadlines, public event pages and cancellations |
+| 40.2 | Complete | [Event discovery and RSVPs](../README.md#event-discovery-and-rsvps), cancellations, waitlists, interview slots and calendars |
+| 40.3 | Complete | [Event promotion and reminders](../README.md#event-promotion-and-reminders), shareable graphics, QR codes and invitations |
+| 40.4 | Complete | [Event check-in and follow-up](../README.md#event-check-in-and-follow-up), walk-ins, interviews and recruiting pipeline integration |
+| 40.5 | Complete | [Hiring event analytics](../README.md#hiring-event-analytics), attendance and recruiting outcomes |

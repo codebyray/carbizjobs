@@ -29,6 +29,7 @@ test('public pages share the board navigation and highlight the current section'
         $job->publicUrl() => 'Find jobs',
         route('jobs.report', ['direct', $job]) => 'Find jobs',
         route('companies.index') => 'Companies',
+        route('events.index') => 'Events',
         $job->employer->publicUrl() => 'Companies',
         route('employers') => 'For employers',
         route('pricing') => 'For employers',

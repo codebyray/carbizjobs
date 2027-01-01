@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\EventRegistration;
+use App\Models\EventSlot;
 use App\Models\Interview;
 use App\Models\InterviewAvailability;
 use App\Models\User;
@@ -79,33 +81,49 @@ final class InterviewScheduling
             $slots = array_filter($slots, fn ($start) => $start->gt($after) && $settings->allows($start, $meeting->duration));
         }
 
-        return self::withoutConflicts($meeting, $person, $slots, $settings?->enabled ? $settings->buffer : 0);
+        return self::withoutConflicts($meeting->duration, $person, $slots, $settings?->enabled ? $settings->buffer : 0, $meeting->id);
     }
 
     public static function conflicts(Interview $meeting, User $person, CarbonImmutable $start): bool
     {
         $settings = InterviewAvailability::find($person->id);
 
-        return ! self::withoutConflicts($meeting, $person, [$start], $settings?->enabled ? $settings->buffer : 0);
+        return ! self::withoutConflicts($meeting->duration, $person, [$start], $settings?->enabled ? $settings->buffer : 0, $meeting->id);
     }
 
-    // One bounded query per calendar, independent of the number of proposed starts.
-    private static function withoutConflicts(Interview $meeting, User $person, array $slots, int $buffer): array
+    public static function eventConflict(User $person, EventSlot $slot, EventRegistration $entry): bool
+    {
+        $duration = (int) $slot->starts_at->diffInMinutes($slot->ends_at);
+        $settings = InterviewAvailability::find($person->id);
+
+        return ! self::withoutConflicts($duration, $person, [$slot->starts_at], $settings?->enabled ? $settings->buffer : 0, replacing: $entry->id);
+    }
+
+    // Bounded queries per calendar, independent of the number of proposed starts.
+    private static function withoutConflicts(int $duration, User $person, array $slots, int $buffer, ?int $interviewId = null, ?int $replacing = null): array
     {
         if (! $slots) {
             return [];
         }
 
-        $busy = Interview::when($meeting->exists, fn ($q) => $q->whereKeyNot($meeting->id))
+        $from = reset($slots)->subMinutes($buffer);
+        $until = end($slots)->addMinutes($duration + $buffer);
+        $busy = Interview::when($interviewId, fn ($q) => $q->whereKeyNot($interviewId))
             ->whereNotIn('status', ['cancelled', 'declined'])
-            ->where('starts_at', '<', end($slots)->addMinutes($meeting->duration + $buffer))
-            ->where('active_until', '>', reset($slots)->subMinutes($buffer))
+            ->where('starts_at', '<', $until)
+            ->where('active_until', '>', $from)
             ->where(fn ($q) => $q->where(fn ($access) => $access->visibleTo($person))
                 ->orWhere(fn ($assignment) => $assignment->approvedInterviewer($person)))
             ->get(['starts_at', 'active_until']);
-        foreach ($busy as $appointment) {
-            $before = $appointment->starts_at->subMinutes($meeting->duration + $buffer);
-            $after = $appointment->active_until->addMinutes($buffer);
+        $booked = EventSlot::where('starts_at', '<', $until)
+            ->where('ends_at', '>', $from)
+            ->whereHas('booking', fn ($q) => $q->when($replacing, fn ($q) => $q->whereKeyNot($replacing))
+                ->whereHas('event', fn ($event) => $event->visible()->where(fn ($q) => $q
+                    ->where('owner_id', $person->id)->orWhere('event_registrations.user_id', $person->id))))
+            ->get(['starts_at', 'ends_at']);
+        foreach ($busy->concat($booked) as $appointment) {
+            $before = $appointment->starts_at->subMinutes($duration + $buffer);
+            $after = ($appointment->active_until ?? $appointment->ends_at)->addMinutes($buffer);
             $slots = array_filter($slots, fn ($start) => $start->lte($before) || $start->gte($after));
         }
 

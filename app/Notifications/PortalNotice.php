@@ -12,8 +12,10 @@ use App\Models\ContactRequest;
 use App\Models\Employer;
 use App\Models\EmployerFeed;
 use App\Models\EmployerProspect;
+use App\Models\EventInvitation;
 use App\Models\Finalist;
 use App\Models\FinalistReview;
+use App\Models\HiringEvent;
 use App\Models\HiringMember;
 use App\Models\Interview;
 use App\Models\JobInvitation;
@@ -30,6 +32,7 @@ use App\Models\User;
 use App\Services\ApplicantReminders;
 use App\Services\ApplicationNotices;
 use App\Services\CandidateSearchAlerts;
+use App\Services\EventReminders;
 use App\Services\ListingMaintenance;
 use App\Services\NewHireReminders;
 use App\Services\OnboardingReminders;
@@ -120,6 +123,26 @@ final class PortalNotice extends Notification
 
             return $offer && (! $forDelivery || ($offer->state() === $this->details['context']['state']
                 && ! $offer->newHire?->candidate_withdrew_at));
+        }
+
+        if ($this->topic === NoticeTopic::EventInvitations) {
+            return $this->topic->allowed($user) && EventInvitation::pendingFor($user)
+                ->whereKey($this->details['context']['invite'])->exists();
+        }
+
+        if ($this->topic === NoticeTopic::EventReminders) {
+            return $this->topic->allowed($user) && EventReminders::current($user, $this->details['context'], $forDelivery);
+        }
+
+        if ($this->topic === NoticeTopic::HiringEvents) {
+            $context = $this->details['context'];
+            $event = HiringEvent::publicPage()->find($parameters['id']);
+
+            return $event && $this->topic->allowed($user)
+                && (bool) $event->cancelled_at === ($context['action'] === 'cancelled')
+                && $event->registrations()->eligibleFor($event)->where('user_id', $user->id)
+                    ->whereKey($context['entry'])->where('status', '!=', 'cancelled')
+                    ->when($forDelivery, fn ($q) => $q->where('version', $context['version']))->exists();
         }
 
         if ($this->topic === NoticeTopic::Interviews) {

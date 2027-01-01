@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Models\HiringEvent;
 use App\Models\JobInvitation;
 use App\Models\User;
 use App\Services\EmployerActions;
@@ -34,6 +35,9 @@ enum NoticeTopic: string
     case RecruitingFollowUp = 'recruiting_follow_up';
     case Offers = 'job_offers';
     case HireReminder = 'new_hire_reminders';
+    case EventInvitations = 'event_invitations';
+    case EventReminders = 'event_reminders';
+    case HiringEvents = 'hiring_events';
     case Interviews = 'interviews';
     case Messages = 'private_messages';
     case CertificationQueue = 'certification_queue';
@@ -87,6 +91,9 @@ enum NoticeTopic: string
             self::RecruitingFollowUp => 'Recruiting follow-ups',
             self::Offers => 'Job offers, responses and new hires',
             self::HireReminder => 'New hire start dates, checklists and first-day reminders',
+            self::EventInvitations => 'Hiring event invitations',
+            self::EventReminders => 'Hiring event reminders and follow-ups',
+            self::HiringEvents => 'Hiring event RSVPs, waitlists and changes',
             self::Interviews => 'Interview invitations and schedule changes',
             self::Messages => 'Private messages',
             self::CertificationQueue => 'Certification review queue',
@@ -140,6 +147,8 @@ enum NoticeTopic: string
             self::ApplicantActivity, self::HiringTeam, self::RecruitingFollowUp => $user->can(['employer-portal', 'jobs.own.view', 'applications.own.view']),
             self::Offers => $user->can('use-offers'),
             self::HireReminder => $user->can(['use-offers', 'applications.own.update']),
+            self::EventReminders => $user->can('candidate-portal') || $user->can(['employer-portal', ...HiringEvent::PERMISSIONS]),
+            self::HiringEvents, self::EventInvitations => $user->can('candidate-portal'),
             self::InterviewDay, self::InterviewHour, self::InterviewResponse, self::Interviews => $user->can('use-interviews'),
             self::MessageSafety, self::Messages => $user->can('use-messages'),
             self::CertificationQueue => $user->can(['admin.access', 'certifications.review']),
@@ -168,6 +177,14 @@ enum NoticeTopic: string
 
         if (in_array($this, [self::JobSearchDigest, self::CareerDigest, self::ApplicantReminder, self::RecruitingEscalation, self::RecruitingDigest], true)) {
             return $user->notification_preferences[$this->value][$channel] ?? false;
+        }
+
+        if ($this === self::EventInvitations) {
+            return $user->notification_preferences[$this->value][$channel] ?? self::JobInvitations->enabled($user, $channel);
+        }
+
+        if ($this === self::EventReminders && $user->can('candidate-portal')) {
+            return $user->notification_preferences[$this->value][$channel] ?? self::HiringEvents->enabled($user, $channel);
         }
 
         if ($this === self::HireReminder) {

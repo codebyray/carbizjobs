@@ -59,7 +59,7 @@
                     <label class="em-check"><input type="checkbox" name="community" value="1">
                         Also join the {{ $company->name }} talent community (optional)
                     </label>
-                    <small>The owner can save this application in private talent pools and contact you about future roles until you leave. Your profile visibility and job alerts stay the same.</small>
+                    <small>The owner can save this application in private talent pools and contact you about future roles and hiring events until you leave. Your profile visibility and job alerts stay the same.</small>
                 </div>
                 <p class="text-sm">You can leave the community or withdraw from General applications. To apply to a specific opening, use that job’s application link.</p>
                 <div class="em-row">

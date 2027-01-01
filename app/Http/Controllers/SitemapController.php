@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CandidateProfile;
 use App\Models\HelpArticle;
 use App\Models\HelpCategory;
+use App\Models\HiringEvent;
 use App\Models\JobListing;
 use App\Services\SalaryInsights;
 use App\Support\CareerPaths;
@@ -24,7 +25,8 @@ final class SitemapController
 
         $query = JobListing::discoverable();
         $profiles = CandidateProfile::visibleTo(null)->where('indexable', true);
-        $pages = max(1, (int) ceil(max($query->count(), $profiles->count()) / self::PER_FILE));
+        $events = HiringEvent::visible();
+        $pages = max(1, (int) ceil(max($query->count(), $profiles->count(), $events->count()) / self::PER_FILE));
         $index = $page === null && $pages > 1;
         if ($index) {
             $urls = array_map(fn ($number) => route('sitemap.jobs', $number), range(1, $pages));
@@ -32,6 +34,9 @@ final class SitemapController
             abort_if($page !== null && ($pages === 1 || $page > $pages), 404);
             $urls = $page === null || $page === 1 ? [route('home'), route('jobs.index'), route('employers'), route('pricing'), route('training.index')] : [];
             if ($page === null || $page === 1) {
+                if ((clone $events)->exists()) {
+                    $urls[] = route('events.index');
+                }
                 $guides = CareerPaths::guides();
                 if ($guides) {
                     $urls[] = route('careers.index');
@@ -62,6 +67,9 @@ final class SitemapController
             }
             if (($page === null || $page === 1) && (clone $query)->where('is_confidential', false)->exists()) {
                 $urls[] = route('companies.index');
+            }
+            foreach ($events->orderBy('id')->forPage($page ?? 1, self::PER_FILE)->get(['id', 'slug']) as $event) {
+                $urls[] = $event->publicUrl();
             }
             foreach ($profiles->orderBy('id')->forPage($page ?? 1, self::PER_FILE)->get(['handle']) as $profile) {
                 $urls[] = $profile->url();

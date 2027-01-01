@@ -71,7 +71,7 @@
             <div class="contact-body">
                 <div class="whitespace-pre-line">{{ $contact->introduction }}</div>
                 @if ($incoming && $active && $pending && $company)
-                    <p class="text-sm">Accepting lets this employer contact you about other jobs at {{ $company->name }}. It does not give other companies permission to message you.</p>
+                    <p class="text-sm">Accepting lets this employer contact you about other jobs at {{ $company->name }} and invite you to its hiring events. It does not give other companies permission to message you.</p>
                 @endif
                 @if ($job)
                     <a class="em-link inline-flex items-center gap-2" href="{{ $job->publicUrl() }}"><flux:icon.briefcase class="size-4"/> {{ $job->title }} <flux:icon.arrow-up-right class="size-4"/></a>

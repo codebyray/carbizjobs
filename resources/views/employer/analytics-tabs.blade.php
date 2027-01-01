@@ -10,5 +10,8 @@
         <a href="{{ route('employer.analytics.screening', ['days'=>min(90, $days)] + (isset($company->user_id) && $company->user_id !== auth()->id() ? [] : $reportParams)) }}" @if (request()->routeIs('employer.analytics.screening')) aria-current="page" @endif>Screening</a>
         <a href="{{ route('employer.analytics.sourcing', ['days'=>$days] + (isset($company->user_id) && $company->user_id !== auth()->id() ? [] : $reportParams)) }}" @if (request()->routeIs('employer.analytics.sourcing')) aria-current="page" @endif>Sourcing</a>
         <a href="{{ route('employer.analytics.responsiveness', ['days'=>min(90, $days)] + ($company && $company->user_id !== auth()->id() ? [] : $reportParams)) }}" @if (request()->routeIs('employer.analytics.responsiveness')) aria-current="page" @endif>Responsiveness</a>
+        @if (auth()->user()->can(\App\Models\HiringEvent::PERMISSIONS))
+            <a href="{{ route('employer.analytics.events', ['days'=>$days, 'company'=>($company?->user_id === auth()->id() && $reportParams ? $company->id : null)]) }}" @if (request()->routeIs('employer.analytics.events')) aria-current="page" @endif>Events</a>
+        @endif
     </nav>
 @endcan

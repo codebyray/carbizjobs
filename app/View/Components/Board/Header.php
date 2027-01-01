@@ -21,6 +21,7 @@ class Header extends Component
             'counts' => $this->counts ?? JobReferenceData::navigationCounts(),
             'section' => match (true) {
                 request()->routeIs('candidates.*', 'candidate.profile.preview') => 'candidates',
+                request()->routeIs('events.*', 'employer.events.preview') => 'events',
                 request()->routeIs('companies.*', 'employer.companies.preview') => 'companies',
                 request()->routeIs('help.*', 'guest.support.*', 'safety', 'features.index') => 'help',
                 request()->routeIs('info.*') => 'information',

@@ -18,7 +18,9 @@ use Illuminate\Validation\ValidationException;
 
 final class ContactCandidate
 {
-    public const MESSAGE_RULES = ['required', 'string', 'min:20', 'max:1500', 'not_regex:~(?:https?://|www\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|co|io|biz|us|info|jobs|me|ly|app)\b|[\w.+-]+@[\w.-]+\.\w+|(?:\d[ .()+-]*){10})~iu'];
+    public const NO_CONTACT_DETAILS = 'not_regex:~(?:https?://|www\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|co|io|biz|us|info|jobs|me|ly|app)\b|[\w.+-]+@[\w.-]+\.\w+|(?:\d[ .()+-]*){10})~iu';
+
+    public const MESSAGE_RULES = ['required', 'string', 'min:20', 'max:1500', self::NO_CONTACT_DETAILS];
 
     // Both outreach paths hold the sender and company locks before reserving a contact.
     public static function reserve(User $sender, Employer $company): void

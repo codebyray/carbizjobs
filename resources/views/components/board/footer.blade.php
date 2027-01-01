@@ -14,6 +14,7 @@
                 <a href="{{ route('training.index') }}">Training &amp; education</a>
                 <a href="{{ route('salaries.index') }}">Salary guide</a>
                 <a href="{{ route('companies.index') }}">Companies</a>
+                <a href="{{ route('events.index') }}">Hiring events</a>
                 @if (\App\Models\PlatformSetting::option('candidate_directory'))
                     <a href="{{ route('candidates.index') }}">Candidates</a>
                 @endif

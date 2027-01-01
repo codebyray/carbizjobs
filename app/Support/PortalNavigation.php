@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\HiringEvent;
 use App\Models\PlatformSetting;
 use App\Models\User;
 
@@ -55,6 +56,8 @@ final class PortalNavigation
             'resumes' => $profile ? ['candidate.resumes.index', 'Resumes', 'document-text'] : null,
             'profile' => $profile ? ['candidate.profile.edit', 'Career profile', 'identification'] : null,
             'shortlists' => $employer ? ['employer.shortlists.index', 'Shortlists', 'bookmark'] : null,
+            'my-events' => $candidate ? ['candidate.events.index', 'My events', 'ticket'] : null,
+            'hiring-events' => $employer && $user->can(HiringEvent::PERMISSIONS) ? ['employer.events.index', 'Hiring events', 'calendar-days'] : null,
             'marketing' => $listings ? ['employer.campaigns.index', 'Job marketing', 'megaphone'] : null,
             'health' => $listings ? ['employer.listings.health', 'Listing health', 'heart'] : null,
             'analytics' => $listings ? ['employer.analytics', 'Analytics', 'chart-bar'] : null,

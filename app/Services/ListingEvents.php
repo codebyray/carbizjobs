@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ApplicationSubmission;
 use App\Models\ExternalJob;
+use App\Models\HiringEvent;
 use App\Models\JobListing;
 use App\Models\ListingView;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ final class ListingEvents
         'recommendations' => 'Recommendations',
         'company' => 'Company profiles',
         'widget' => 'Embedded job listings',
+        'event' => 'Hiring events',
         'campaign' => 'Recruitment campaigns',
         'shared' => 'Shared jobs',
         'directory' => 'Employer directory',
@@ -34,7 +36,11 @@ final class ListingEvents
         if ($source === 'campaign') {
             return $job instanceof JobListing && JobCampaignAttribution::resolve($request, $job) ? 'campaign' : 'direct';
         }
-        if (in_array($source, ['shared', 'company', 'directory'], true) && (! ($job instanceof JobListing) || $job->is_confidential)) {
+        if (in_array($source, ['shared', 'company', 'directory', 'event'], true) && (! ($job instanceof JobListing) || $job->is_confidential)) {
+            return 'direct';
+        }
+        if ($source === 'event' && ! HiringEvent::visible()->where('employer_id', $job->employer_id)
+            ->whereHas('jobs', fn ($jobs) => $jobs->whereKey($job->id))->exists()) {
             return 'direct';
         }
         if ($source === 'widget' && (! ($job instanceof JobListing) || $job->is_confidential || ! $job->employer->job_widget_id)) {

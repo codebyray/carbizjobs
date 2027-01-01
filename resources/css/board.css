@@ -50,7 +50,7 @@ html:has(> body.board) {
 }
 .board-nav { height: 100%; justify-content: space-between; font-weight: 600; gap: 24px }
 .board-brand { width: 248px; flex-shrink: 0 }
-.board-nav nav { gap: clamp(16px, 1.9vw, 28px); height: 100% }
+.board-nav nav { gap: clamp(14px, 1.35vw, 22px); height: 100%; white-space: nowrap }
 .board-nav nav > [aria-current] { display: grid; align-items: center; color: #076fc7; height: 100%; border-bottom: 3px solid #148bef; padding-top: 3px }
 .board-nav button { gap: 7px }
 .department-menu {
@@ -334,7 +334,8 @@ html:has(.report-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
     .job-row .job-quick-actions { grid-column: 4; grid-row: 1 }
     .job-row .job-arrow { justify-self: end }
 }
-@media (min-width: 991px) and (max-width: 1210px) {
+@media (min-width: 991px) and (max-width: 1280px) {
+    .board-nav { font-size: 14px; gap: 12px }
     .board-nav nav { gap: clamp(10px, 1.3vw, 16px) }
     .board-nav .board-brand { width: 190px }
     .board-nav .board-actions { gap: 12px }
