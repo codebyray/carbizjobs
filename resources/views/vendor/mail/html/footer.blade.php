@@ -20,7 +20,7 @@
 <a href="{{ route('jobs.index') }}">Browse jobs</a>
 @endif
 <span aria-hidden="true"> &nbsp;•&nbsp; </span>
-<a href="{{ route('dashboard') }}">{{ $employer ? 'Manage listings' : 'My account' }}</a>
+<a href="{{ route($employer ? 'employer.listings.index' : 'dashboard') }}">{{ $employer ? 'Manage listings' : 'My account' }}</a>
 <span aria-hidden="true"> &nbsp;•&nbsp; </span>
 <a href="{{ route('home') }}">Car Business Jobs</a>
 </p>

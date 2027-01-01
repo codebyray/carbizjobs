@@ -7,7 +7,7 @@
 @endphp
 <x-employer.layout :title="$title">
     <div class="em-editor" @if ($guided) x-data="postingGuide(@js($errors->any()), @js(['Job details', 'Location', 'Pay', 'Applications']))" @invalid.capture="revealInvalid($event)" @submit="submitStep($event)" @hashchange.window="followAnchor()" @endif>
-        <a class="em-link" href="{{ route('dashboard') }}">← Job listings</a>
+        <a class="em-link" href="{{ route('employer.listings.index') }}">← Job listings</a>
         <div class="em-heading">
             <div>
                 <h1>{{ $title }}</h1>

@@ -148,6 +148,13 @@ final class Interview extends Model
     }
 
     #[Scope]
+    protected function scheduled(Builder $query): void
+    {
+        $query->whereNotNull('starts_at')->where('active_until', '>', now())
+            ->whereNotIn('status', ['cancelled', 'declined']);
+    }
+
+    #[Scope]
     protected function forCandidate(Builder $query, int $candidateId): void
     {
         $query->where(fn ($q) => $q->whereHas('submission', fn ($entry) => $entry->where('user_id', $candidateId))

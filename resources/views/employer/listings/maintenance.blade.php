@@ -1,6 +1,6 @@
 @php($operations = array_intersect(\App\Actions\BulkListings::options($listing, auth()->user()), ['enable', 'disable', 'confirm', 'check']))
 @if ($operations || $listing->link_checked_at)
-    <section class="portal-section my-5">
+    <section class="portal-section">
         <header class="portal-section-title">
             <h2><flux:icon.heart class="size-5"/> Listing health</h2>
             <a class="em-link" href="{{ route('employer.listings.health') }}">Manage listings →</a>
@@ -14,10 +14,14 @@
             @endif
             @if (in_array('confirm', $operations) || $listing->auto_renew)
                 <p>Auto-renewal is <strong>{{ $listing->auto_renew ? 'on' : 'off' }}</strong>. Last confirmed {{ ($listing->confirmed_open_at ?? $listing->published_at)?->format('M j, Y') }}.</p>
-                <p>Free renewal at expiration requires confirmation within {{ \App\Services\ListingMaintenance::CONFIRM_DAYS }} days and a successful external link check in the last 48 hours. Normal review rules apply. Paid upgrades end with the current term.</p>
+                <p>Confirm within {{ \App\Services\ListingMaintenance::CONFIRM_DAYS }} days of expiration to renew for free.
+                    @unless ($listing->acceptsOnSite())
+                        External links must pass a check in the last 48 hours.
+                    @endunless
+                    Normal review rules apply. Paid upgrades end with the current term.</p>
             @endif
             @if ($operations)
-                <div class="em-row">
+                <div class="listing-maintenance">
                     @foreach ($operations as $operation)
                         <form method="POST" action="{{ route('employer.listings.maintain') }}" data-confirm="{{ \App\Actions\BulkListings::HELP[$operation] }} {{ $listing->title }}">
                             @csrf

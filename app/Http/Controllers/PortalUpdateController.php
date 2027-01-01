@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Events\PortalChanged;
 use App\Models\User;
 use App\Services\CandidateActions;
+use App\Services\CandidateDashboard;
 use App\Services\EmployerActions;
 use App\Services\PortalInbox;
 use Illuminate\Http\JsonResponse;
@@ -38,7 +39,9 @@ final class PortalUpdateController
         $bell = PortalInbox::bell($user);
         $list = match ($request->input('screen')) {
             'candidate-actions' => view('candidate.actions.list', app(CandidateActions::class)->queue($user, $request->input('kind'), $request->integer('page', 1)))->render(),
-            'candidate-preview' => view('candidate.actions.list', app(CandidateActions::class)->queue($user, preview: true))->render(),
+            'candidate-preview' => $user->can(['candidate-portal', 'applications.own.view'])
+                ? view('candidate.dashboard-activity', app(CandidateDashboard::class)->activity($user))->render()
+                : abort(403),
             'actions' => view('employer.actions.list', app(EmployerActions::class)->queue($user, $request->input('kind'), $request->integer('page', 1)))->render(),
             'action-preview' => view('employer.actions.list', app(EmployerActions::class)->queue($user, preview: true))->render(),
             'notifications' => view('notifications.list', PortalInbox::notifications($request))->render(),

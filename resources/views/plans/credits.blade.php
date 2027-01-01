@@ -42,7 +42,7 @@
         @if ($rewards->isNotEmpty() || array_sum(array_column($balances, 'remaining')))
             <div class="em-row justify-between">
                 <p class="text-sm">Open a live listing and choose a credit under Promote this job.</p>
-                <a class="em-btn compact primary" href="{{ route('dashboard', ['status' => 'live', 'q' => $company->name]) }}">View listings <flux:icon.arrow-right class="size-4"/></a>
+                <a class="em-btn compact primary" href="{{ route('employer.listings.index', ['status' => 'live', 'q' => $company->name]) }}">View listings <flux:icon.arrow-right class="size-4"/></a>
             </div>
         @elseif (! array_sum(array_column($balances, 'limit')))
             <p class="text-sm">This plan has no included credits. One-time upgrades are available separately.</p>

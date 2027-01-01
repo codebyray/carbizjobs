@@ -909,6 +909,7 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                 Route::patch('{id}', 'status')->middleware(['can:jobs.own.update', 'throttle:30,1,job-campaign-status-'])->name('status');
             });
 
+        Route::get('job-listings', [DashboardController::class, 'listings'])->middleware('can:jobs.own.view')->name('listings.index');
         Route::prefix('jobs')->name('listings.')->group(function () {
             Route::get('health', [ListingHealthController::class, 'index'])->middleware('can:jobs.own.view')->name('health');
             Route::post('health', [ListingHealthController::class, 'update'])->middleware(['can:jobs.own.view', 'throttle:15,1,listing-health-'])->name('maintain');

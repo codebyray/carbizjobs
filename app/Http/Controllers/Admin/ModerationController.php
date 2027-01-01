@@ -7,40 +7,16 @@ use App\Enums\EmployerStatus;
 use App\Enums\ListingStatus;
 use App\Models\Employer;
 use App\Models\JobListing;
-use App\Models\JobOrder;
-use App\Models\JobReport;
+use App\Services\AdminDashboard;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class ModerationController
 {
-    public function dashboard(Request $request): View
+    public function dashboard(Request $request, AdminDashboard $dashboard): View
     {
-        $data = [];
-        if ($request->user()->can(['reports.view', 'jobs.moderate'])) {
-            $data['reportCount'] = JobReport::whereNull('reviewed_at')->count();
-        }
-        if ($request->user()->can('subscriptions.manage')) {
-            $data['paymentsToReview'] = JobOrder::whereNotNull('review_reason')->count();
-        }
-
-        if ($request->user()->can('employers.view')) {
-            $pending = Employer::where('status', EmployerStatus::Pending);
-            $data['companyCount'] = $pending->count();
-            $data['companies'] = $pending->oldest('updated_at')->oldest('id')->limit(5)->get();
-            $data['activeCount'] = Employer::where('status', EmployerStatus::Active)->count();
-        }
-
-        if ($request->user()->can(['jobs.view', 'jobs.moderate', 'employers.view'])) {
-            $pending = JobListing::where('status', ListingStatus::Pending)->has('employer');
-            $data['jobCount'] = $pending->count();
-            $data['jobs'] = $pending->with('employer')->oldest('submitted_at')->oldest('id')->limit(5)->get();
-            $data['liveCount'] = JobListing::visible()->count();
-            $data['recentJobs'] = JobListing::visible()->with('employer')->latest('published_at')->latest('id')->limit(5)->get();
-        }
-
-        return view('admin.dashboard', $data);
+        return view('admin.dashboard', $dashboard->forUser($request->user()));
     }
 
     public function companies(Request $request): View

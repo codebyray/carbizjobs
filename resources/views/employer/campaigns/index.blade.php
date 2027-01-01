@@ -8,7 +8,7 @@
             @can('applications.own.view')
                 <a class="em-btn" href="{{ route('employer.analytics.distribution', ['listing' => $selected?->id]) }}"><flux:icon.chart-bar class="size-4"/> Distribution analytics</a>
             @endcan
-            <a class="em-btn" href="{{ route('dashboard') }}"><flux:icon.briefcase class="size-4"/> Job listings</a>
+            <a class="em-btn" href="{{ route('employer.listings.index') }}"><flux:icon.briefcase class="size-4"/> Job listings</a>
         </div>
     </div>
     @can('jobs.own.update')

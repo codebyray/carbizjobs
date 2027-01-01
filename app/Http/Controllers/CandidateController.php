@@ -9,6 +9,7 @@ use App\Models\JobListing;
 use App\Models\SavedJob;
 use App\Models\User;
 use App\Services\CandidateActions;
+use App\Services\CandidateDashboard;
 use App\Services\CandidateInsights;
 use App\Services\JobRecommendations;
 use App\Support\CandidateOnboarding;
@@ -26,7 +27,7 @@ final class CandidateController
         $saved = $user->can('jobs.saved.view') ? $this->savedQuery($user)->limit(4)->get() : collect();
         $alerts = $user->can('job-alerts.own.view') ? $user->jobAlerts()->latest('id')->limit(3)->get() : collect();
         $follows = $user->can('job-alerts.own.view') ? $user->employerFollows()->withPublicEmployer()->latest('id')->limit(3)->get() : collect();
-        $actionCenter = $user->can('applications.own.view') ? app(CandidateActions::class)->queue($user, preview: true) : null;
+        $activity = app(CandidateDashboard::class)->activity($user);
         $facets = new JobFacets([]);
 
         $recommendations = $user->can('jobs.view') ? new JobRecommendations($user, $facets) : null;
@@ -36,7 +37,7 @@ final class CandidateController
 
         $setup = NoticeTopic::Onboarding->allowed($user) ? CandidateOnboarding::forUser($user) : null;
 
-        return view('candidate.dashboard', compact('setup', 'recommendations', 'preview', 'nextGoal', 'user', 'saved', 'alerts', 'follows', 'actionCenter', 'facets'));
+        return view('candidate.dashboard', compact('setup', 'recommendations', 'preview', 'nextGoal', 'user', 'saved', 'alerts', 'follows', 'activity', 'facets'));
     }
 
     public function insights(Request $request): View

@@ -41,17 +41,12 @@ final class SupportController
         $query = SupportTicket::whereNotNull('verified_at')
             ->when(! $staff, fn ($q) => $q->where('user_id', $request->user()->id));
         $queue = $filters['queue'] ?? null;
-        $active = (clone $query)->whereIn('status', ['open', 'in_progress']);
+        $active = (clone $query)->whereIn('status', SupportTicket::STAFF_STATUSES);
         $counts = match (true) {
             ! $staff => [],
             $queue === 'feedback' => (clone $query)->whereNotNull('feedback_type')
                 ->groupBy('feedback_type')->selectRaw('feedback_type, count(*) as total')->pluck('total', 'feedback_type'),
-            default => [
-                'active' => (clone $active)->count(),
-                'unassigned' => (clone $active)->whereNull('assigned_to')->count(),
-                'mine' => (clone $active)->where('assigned_to', $request->user()->id)->count(),
-                'overdue' => (clone $active)->where('response_due_at', '<', now())->count(),
-            ],
+            default => SupportTicket::queueCounts($request->user()),
         };
 
         if ($queue === 'safety') {

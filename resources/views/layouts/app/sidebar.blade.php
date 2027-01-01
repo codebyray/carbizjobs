@@ -41,6 +41,7 @@
                     @if ($employer)
                         @can('jobs.own.view')
                             <flux:sidebar.item icon="chart-bar" :href="route('employer.analytics')" :current="request()->routeIs('employer.analytics', 'employer.analytics.*')">{{ $accountRole === 'Admin' ? 'Hiring analytics' : 'Analytics' }}</flux:sidebar.item>
+                            <flux:sidebar.item icon="briefcase" :href="route('employer.listings.index')" :current="request()->routeIs('employer.listings.index', 'employer.listings.show', 'employer.listings.edit')">Job listings</flux:sidebar.item>
                             <flux:sidebar.item icon="heart" :href="route('employer.listings.health')" :current="request()->routeIs('employer.listings.health')">Listing health</flux:sidebar.item>
                             @if ($user->can(\App\Models\HiringEvent::PERMISSIONS))
                                 <flux:sidebar.item icon="calendar-days" :href="route('employer.events.index')" :current="request()->routeIs('employer.events.*')">Hiring events</flux:sidebar.item>

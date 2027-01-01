@@ -4,7 +4,7 @@
             <h1>Listing health</h1>
             <p>Check application links, confirm openings and manage free renewals.</p>
         </div>
-        <a class="em-btn" href="{{ route('dashboard') }}">All jobs</a>
+        <a class="em-btn" href="{{ route('employer.listings.index') }}">All jobs</a>
     </div>
     @if (!empty($input['import']))
         <a class="em-link" href="{{ route('employer.listings.health') }}">Showing import #{{ $input['import'] }} · Clear import filter</a>

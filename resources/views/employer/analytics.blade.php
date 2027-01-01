@@ -148,7 +148,7 @@
                         <flux:icon.briefcase class="size-7"/>
                         <h2>No published listings yet</h2>
                         <p>Once a job goes live, you can compare its performance here.</p>
-                        <a class="em-link" href="{{ route('dashboard') }}">Manage listings →</a>
+                        <a class="em-link" href="{{ route('employer.listings.index') }}">Manage listings →</a>
                     </div>
                 @endif
             </section>

@@ -33,7 +33,7 @@
                 <flux:icon.credit-card class="size-8"/>
                 <h2>{{ $reports ? 'No upgrade reports yet' : 'No orders yet' }}</h2>
                 <p>Open a published job to highlight it, feature it or give it a one-time bump.</p>
-                <a class="em-link" href="{{ route('dashboard') }}">View job listings →</a>
+                <a class="em-link" href="{{ route('employer.listings.index') }}">View job listings →</a>
             </div>
         @endforelse
     </section>

@@ -4,7 +4,9 @@
     $hiring = $employer && ! request()->routeIs('candidate.*');
     $tabs = ['home', $hiring ? 'applicants' : 'saved', 'shortcuts', $hiring ? 'pipeline' : 'applied', 'messages'];
     $shortcuts = array_diff_key($links, array_flip($tabs));
-    $current = fn ($route) => request()->routeIs(str_ends_with($route, '.index') ? substr($route, 0, -5).'*' : $route);
+    $current = fn ($route) => $route === 'employer.listings.index'
+        ? request()->routeIs($route, 'employer.listings.show', 'employer.listings.edit')
+        : request()->routeIs(str_ends_with($route, '.index') ? substr($route, 0, -5).'*' : $route);
 @endphp
 
 <div class="portal-mobile" x-data>

@@ -36,6 +36,8 @@ final class SupportTicket extends Model
         'technical' => 'Technical problem', 'other' => 'Other',
     ];
 
+    public const STAFF_STATUSES = ['open', 'in_progress'];
+
     public const STATUSES = [
         'open' => 'Open', 'in_progress' => 'In progress', 'waiting' => 'Waiting for requester',
         'resolved' => 'Resolved', 'closed' => 'Closed',
@@ -100,7 +102,7 @@ final class SupportTicket extends Model
 
     public function waitingForStaff(): bool
     {
-        return in_array($this->status, ['open', 'in_progress'], true);
+        return in_array($this->status, self::STAFF_STATUSES, true);
     }
 
     // Only a public reply or a change of who owes a reply starts a new clock.
@@ -116,6 +118,15 @@ final class SupportTicket extends Model
     {
         $this->response_due_at = $this->waitingForStaff() && $this->verified_at
             ? $this->last_activity_at->addHours(config('support.response_hours.'.$this->priority)) : null;
+    }
+
+    public static function queueCounts(User $agent): array
+    {
+        return (array) self::whereNotNull('verified_at')->whereIn('status', self::STAFF_STATUSES)
+            ->toBase()->selectRaw('count(*) as active,
+                count(case when assigned_to is null then 1 end) as unassigned,
+                count(case when assigned_to = ? then 1 end) as mine,
+                count(case when response_due_at < ? then 1 end) as overdue', [$agent->id, now()])->first();
     }
 
     public static function agents(): Builder

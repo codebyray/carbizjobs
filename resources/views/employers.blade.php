@@ -237,7 +237,7 @@
                         @guest
                             <p>Already have an employer account? <a href="{{ route('login') }}">Sign in</a></p>
                         @else
-                            <p><a href="{{ route('dashboard') }}">Manage your listings</a> or start a new one.</p>
+                            <p><a href="{{ route('employer.listings.index') }}">Manage your listings</a> or start a new one.</p>
                         @endguest
                     </div>
                     <a class="board-button" href="{{ $postingUrl }}">{{ $waitlist ? 'Join employer waitlist' : 'Post a Job Free' }} <flux:icon.arrow-right class="size-5"/></a>

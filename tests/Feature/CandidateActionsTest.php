@@ -11,6 +11,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\JobTaxonomySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Dom\HTMLDocument;
 
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2027-01-09 02:00:00 UTC'));
@@ -52,8 +53,13 @@ test('candidates see urgent decisions, due tracker follow-ups and incoming reque
         ->assertSee(route('offers.show', $letter))->assertSee(route('candidate.applications.edit', $tracker))
         ->assertDontSee('Private offer terms')->assertDontSee('Confidential applicant')->assertDontSee('Private notes')
         ->assertDontSee('Private Motors')->assertDontSee('Private inquiry')->assertDontSee('Overdue');
-    $this->get(route('dashboard'))->assertOk()->assertSee('View all actions')->assertSee('Offer position')
-        ->assertSee('Invitation position')->assertDontSee(route('candidate.submissions.show', $question));
+    $dashboard = $this->get(route('dashboard'))->assertOk()->assertSee('View all actions')->assertSee('Offer position')
+        ->assertSee('Invitation position')->assertSee(route('candidate.submissions.show', $question));
+    // The submission is in recent history, but the question is outside the three priority actions.
+    $actions = HTMLDocument::createFromString($dashboard->getContent(), LIBXML_NOERROR)
+        ->querySelector('section[aria-labelledby="candidate-actions-heading"]');
+    expect($actions->querySelectorAll('a.recruiting-action')->length)->toBe(3)
+        ->and($actions->textContent)->not->toContain('Question position');
     $this->getJson($this->live.'?screen=candidate-actions&kind=question')->assertOk()
         ->assertSee('Question position')->assertDontSee('Offer position')->assertDontSee('Private inquiry');
     $this->getJson($this->live.'?screen=candidate-preview')->assertOk()->assertSee('5 open');

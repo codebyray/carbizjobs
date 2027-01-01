@@ -1,0 +1,71 @@
+.portal .listing-workspace { max-width: none; container-type: inline-size }
+.listing-trail {
+    display: flex; gap: 12px; align-items: center; margin-bottom: 20px;
+    font-size: 14px; color: var(--secondary);
+}
+.listing-trail span { border-left: 1px solid var(--stroke); padding-left: 12px }
+.listing-layout {
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(335px, 30%, 390px);
+    gap: 24px; align-items: start;
+}
+.listing-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0 }
+.listing-stack > :is(.em-card, .portal-section) { margin: 0; min-width: 0 }
+.listing-workspace .em-preview { grid-template-columns: minmax(0, 1fr); gap: 16px }
+.listing-identity { display: flex; align-items: center; gap: 16px }
+.listing-identity .em-logo { width: 56px; height: 56px; font-size: 19px }
+.listing-identity p { margin-top: 5px }
+.listing-identity .em-badge { margin-left: auto; flex: none }
+.listing-workspace .job-meta { gap: 8px; border-bottom: 1px solid var(--stroke); padding-bottom: 20px }
+.listing-workspace .job-meta span { display: inline-flex; align-items: center; gap: 6px }
+.listing-workspace .job-meta .job-pay { color: var(--positive); background: color-mix(in srgb, currentColor 9%, var(--panel)) }
+.listing-workspace .em-preview > p { line-height: 1.7; color: var(--text) }
+.listing-workspace .em-preview > .demo-note { font-size: 14px; color: var(--secondary); padding: 12px 16px; background: var(--subtle); border-radius: 9px }
+.listing-workspace .submission-panel > header { flex-wrap: wrap }
+
+.listing-action-panel { font-size: 14px }
+.listing-controls, .listing-retire { display: grid; gap: 10px; padding: 18px 20px }
+.listing-action-panel .em-btn { width: 100% }
+.listing-action-panel .listing-retire { border-top: 1px solid var(--stroke) }
+.listing-tools { border-top: 1px solid var(--stroke); padding: 8px }
+.listing-action-panel :is(.listing-tools, .listing-controls):not(:has(*)) { display: none }
+.listing-tool {
+    display: flex; align-items: center; gap: 10px; width: 100%; border-radius: 8px;
+    padding: 11px 12px; color: var(--text); font-weight: 600; text-align: left;
+}
+.listing-tool svg { color: var(--action); flex: none }
+.listing-tool:hover, .listing-tools details[open] summary { background: var(--subtle); color: var(--action) }
+.listing-tool::after {
+    content: ''; width: 7px; height: 7px; margin-left: auto; margin-right: 3px;
+    border: solid var(--secondary); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg);
+}
+summary.listing-tool::after { transform: rotate(135deg) }
+details[open] > .listing-tool::after { transform: rotate(-45deg) }
+.listing-tools .em-fields { margin: 0 12px; grid-template-columns: minmax(0, 1fr) }
+.listing-tools .em-pair { grid-template-columns: minmax(0, 1fr) }
+.listing-tools .em-fields .compact { width: auto }
+.listing-stack .listing-maintenance { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)) }
+.listing-maintenance .em-btn { width: 100% }
+.listing-performance { container-type: inline-size }
+.listing-performance dl { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding-block: 20px }
+.listing-performance dl > div { padding-inline: 22px }
+.listing-performance dl > div + div { border-left: 1px solid var(--stroke) }
+.listing-performance dt, .listing-performance p { color: var(--secondary); font-size: 14px }
+.listing-performance dd { font-size: 26px; font-weight: 700 }
+.listing-performance p { padding: 0 22px 18px }
+@container (max-width: 890px) {
+    .listing-layout { grid-template-columns: minmax(0, 1fr); gap: 18px }
+    .listing-stack { display: contents }
+    .listing-workspace .em-preview { order: -2 }
+    .listing-action-panel { order: -1 }
+}
+@container (max-width: 565px) {
+    .listing-identity { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px }
+    .listing-identity .em-badge { justify-self: end }
+    .listing-identity > div { grid-column: 1/-1; grid-row: 2 }
+    .listing-identity .em-logo { width: 44px; height: 44px; font-size: 16px }
+    .listing-performance dl:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: 1fr 1fr; row-gap: 16px }
+    .listing-performance dl > div { padding-inline: 12px }
+    .listing-performance dl:has(> :nth-child(4)) > div:nth-child(3) { border: 0 }
+    .listing-performance dt { font-size: 13px }
+    .listing-performance dd { font-size: 22px }
+}

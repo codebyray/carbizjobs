@@ -16,6 +16,6 @@
     </select>
     <button class="em-btn primary" type="submit">Filter</button>
     @if ($status || $live || $search !== '')
-        <a href="{{ url()->current() }}" class="em-link">Reset</a>
+        <a href="{{ $attributes->get('action', url()->current()) }}" class="em-link">Reset</a>
     @endif
 </form>

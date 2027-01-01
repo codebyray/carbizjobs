@@ -6,7 +6,7 @@
             <p>{{ $batch->employer->name }} · {{ $batch->created_at->format('M j, Y · H:i') }} UTC</p>
         </div>
         <div class="em-row">
-            <a class="em-btn" href="{{ route('dashboard', ['status' => 'draft']) }}">View all drafts</a>
+            <a class="em-btn" href="{{ route('employer.listings.index', ['status' => 'draft']) }}">View all drafts</a>
             @if ($batch->created_count)
                 <a class="em-btn primary" href="{{ route('employer.listings.health', ['import' => $batch->id]) }}">Manage this import</a>
             @endif

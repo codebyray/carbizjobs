@@ -52,7 +52,7 @@ final class PlatformAnalytics
             'days' => $this->days, 'start' => $this->start, 'end' => $this->end->subDay(),
             'dates' => array_values($dates),
             'activity' => $this->activity(array_keys($dates)),
-            'growth' => $this->growth(array_keys($dates)),
+            'growth' => $this->growth(),
             ...($includeAlerts ? ['alerts' => $this->alerts(array_keys($dates))] : []),
         ];
     }
@@ -97,7 +97,7 @@ final class PlatformAnalytics
         return $rows;
     }
 
-    private function growth(array $dates): array
+    public function growth(): array
     {
         $signups = fn ($role) => User::role($role)->where('email', 'not like', '%@carbizjobs.invalid')
             ->whereDoesntHave('roles', fn ($q) => $q->where('name', 'admin'))->toBase();
@@ -109,7 +109,7 @@ final class PlatformAnalytics
             'imports' => ['New imports', 'arrow-path', $this->daily(ExternalJob::withoutSamples()->toBase())],
         ];
 
-        return $this->compare($dates, $sources);
+        return $this->compare(array_keys($this->dates()), $sources);
     }
 
     private function alerts(array $dates): array

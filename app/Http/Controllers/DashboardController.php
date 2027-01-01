@@ -6,6 +6,7 @@ use App\Enums\ListingStatus;
 use App\Enums\NoticeTopic;
 use App\Models\JobListing;
 use App\Services\EmployerActions;
+use App\Services\EmployerDashboard;
 use App\Services\ListingInsights;
 use App\Support\EmployerOnboarding;
 use Illuminate\Contracts\View\View;
@@ -30,6 +31,11 @@ class DashboardController
 
         if ($user->can('employer-portal')) {
             abort_unless($user->can('jobs.own.view'), 403);
+
+            // Existing filtered dashboard links still open the complete listing manager.
+            if ($request->hasAny(['q', 'status', 'page'])) {
+                return $this->listings($request);
+            }
 
             return $this->employer($request, $title);
         }
@@ -58,6 +64,29 @@ class DashboardController
 
     private function employer(Request $request, string $title): View
     {
+        $user = $request->user();
+        $setup = EmployerOnboarding::dashboard($user);
+        $restoreGuide = $setup && $user->onboarding_dismissed_at;
+        if ($restoreGuide) {
+            $setup = null;
+        }
+
+        $actionCenter = EmployerActions::allowed($user)
+            ? app(EmployerActions::class)->queue($user, preview: true)
+            : null;
+
+        return view('employer.dashboard', compact('setup', 'restoreGuide', 'actionCenter', 'title')
+            + $this->listingData($request, preview: true)
+            + app(EmployerDashboard::class)->overview($user));
+    }
+
+    public function listings(Request $request): View
+    {
+        return view('employer.listings.index', $this->listingData($request, preview: false));
+    }
+
+    private function listingData(Request $request, bool $preview): array
+    {
         $jobs = $request->user()->jobListings();
         $status = JobListing::STATUS_SQL;
         $liveCount = (clone $jobs)->visible()->count();
@@ -66,7 +95,7 @@ class DashboardController
         $filter = ListingStatus::tryFrom($request->string('status')->toString());
         $live = $request->input('status') === 'live';
         $search = $request->string('q')->trim()->limit(100, '')->toString();
-        $listings = $jobs->when($live, fn ($q) => $q->visible())
+        $query = $jobs->when($live, fn ($q) => $q->visible())
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->whereLike('job_listings.title', "%$search%")
                 ->orWhereLike('job_listings.city', "%$search%")
                 ->orWhereLike('employers.name', "%$search%")))
@@ -75,23 +104,11 @@ class DashboardController
             ->when($request->user()->can('applications.own.view'), fn ($q) => $q->withCount([
                 'submissions' => fn ($entries) => $entries->receivedBy($request->user()),
             ]))
-            ->orderByDesc('job_listings.updated_at')->orderByDesc('job_listings.id')->paginate(10)->withQueryString();
+            ->orderByDesc('job_listings.updated_at')->orderByDesc('job_listings.id');
+        $listings = $preview ? $query->limit(3)->get() : $query->paginate(10)->withQueryString();
 
-        $insights = ListingInsights::forJobs($listings->items());
+        $insights = ListingInsights::forJobs($preview ? $listings->all() : $listings->items());
 
-        $actionCenter = EmployerActions::allowed($request->user())
-            ? app(EmployerActions::class)->queue($request->user(), preview: true)
-            : null;
-
-        $setup = ! $filter && ! $live && $search === '' && $listings->onFirstPage()
-            ? EmployerOnboarding::dashboard($request->user())
-            : null;
-
-        $restoreGuide = $setup && $request->user()->onboarding_dismissed_at;
-        if ($restoreGuide) {
-            $setup = null;
-        }
-
-        return view('employer.dashboard', compact('setup', 'restoreGuide', 'actionCenter', 'insights', 'title', 'listings', 'counts', 'liveCount', 'filter', 'live', 'search'));
+        return compact('insights', 'listings', 'counts', 'liveCount', 'filter', 'live', 'search');
     }
 }

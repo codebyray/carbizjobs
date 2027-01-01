@@ -61,6 +61,13 @@ final class ApplicationSubmission extends Model
         return $this->hasOne(Interview::class)->latestOfMany();
     }
 
+    public static function candidateHistory(User $candidate): Builder
+    {
+        return self::where('user_id', $candidate->id)->withVisibleInterview($candidate)
+            ->with(['latestCommunication' => fn ($q) => $q->select(['application_communications.id', 'application_communications.application_submission_id', 'kind', 'answered_at'])])
+            ->select(['id', 'job_title', 'company_name', 'created_at', 'reviewed_at', 'withdrawn_at', 'invited_at', 'interview_reply', 'rejected_at', 'hired_at'])->latest('id');
+    }
+
     #[Scope]
     protected function withVisibleInterview(Builder $query, User $viewer): void
     {

@@ -35,9 +35,7 @@ final class SubmissionController
 {
     public function index(Request $request): View
     {
-        $submissions = $request->user()->submissions()->withVisibleInterview($request->user())
-            ->with(['latestCommunication' => fn ($q) => $q->select(['application_communications.id', 'application_communications.application_submission_id', 'kind', 'answered_at'])])
-            ->select(['id', 'job_title', 'company_name', 'created_at', 'reviewed_at', 'withdrawn_at', 'invited_at', 'interview_reply', 'rejected_at', 'hired_at'])->latest('id')->paginate(12);
+        $submissions = ApplicationSubmission::candidateHistory($request->user())->paginate(12);
 
         return view('candidate.submissions', compact('submissions'));
     }

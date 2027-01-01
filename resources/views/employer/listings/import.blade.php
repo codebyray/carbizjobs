@@ -39,7 +39,7 @@
                     </label>
                     @error('csv') <span class="text-sm font-semibold text-[var(--danger)]">{{ $message }}</span> @enderror
                     <div class="em-row justify-between">
-                        <a class="em-link" href="{{ route('dashboard') }}">Back to jobs</a>
+                        <a class="em-link" href="{{ route('employer.listings.index') }}">Back to jobs</a>
                         <button class="em-btn primary">Preview jobs <flux:icon.arrow-right class="size-4"/></button>
                     </div>
                 </form>

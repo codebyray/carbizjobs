@@ -4,14 +4,7 @@
 <section class="em-card submission-panel" id="applicants" aria-labelledby="applicants-title" x-data="{ selected: [] }">
     <header>
         <h2 id="applicants-title"><flux:icon.inbox class="size-5"/> Applications</h2>
-        <div class="em-row">
-            <span class="em-badge draft">{{ $submissions->total() }}</span>
-            @unless ($inbox)
-                <a class="em-btn compact primary" href="{{ route('employer.applicants.index', ['listing' => $listing->id]) }}">
-                    <flux:icon.inbox class="size-4"/> Manage applicants
-                </a>
-            @endunless
-        </div>
+        <span class="em-badge draft">{{ $submissions->total() }}</span>
     </header>
     @if ($bulk)
         <form class="application-bulk em-row" method="GET" action="{{ route('employer.applicants.compose') }}" id="selected-applications">
@@ -99,16 +92,20 @@
             </div>
         </details>
     @empty
-        <div class="em-empty">
-            <flux:icon.inbox class="size-8"/>
-            @if ($inbox && array_filter($filters))
-                <h2>No matching applications</h2>
-                <a class="em-link" href="{{ route('employer.applicants.index') }}">Clear filters →</a>
-            @else
-                <h2>No applications yet</h2>
-                <p>Applications will appear here when candidates use Quick Apply.</p>
-            @endif
-        </div>
+        @if ($inbox)
+            <div class="em-empty">
+                <flux:icon.inbox class="size-8"/>
+                @if (array_filter($filters))
+                    <h2>No matching applications</h2>
+                    <a class="em-link" href="{{ route('employer.applicants.index') }}">Clear filters →</a>
+                @else
+                    <h2>No applications yet</h2>
+                    <p>Applications will appear here when candidates use Quick Apply.</p>
+                @endif
+            </div>
+        @else
+            <p class="px-5 py-4 text-sm">No applications yet. Quick Apply submissions will appear here.</p>
+        @endif
     @endforelse
     @if ($submissions->hasPages())
         <div class="submission-body">{{ $submissions->links() }}</div>

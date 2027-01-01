@@ -8,7 +8,7 @@
         <div class="dialog-content">
             @if ($openings->isEmpty())
                 <p>You need a live position at an approved company to start recruiting.</p>
-                <a class="em-btn primary" href="{{ route('dashboard') }}">Manage listings</a>
+                <a class="em-btn primary" href="{{ route('employer.listings.index') }}">Manage listings</a>
             @endif
             @if ($candidates->isEmpty())
                 <p>Save a candidate or send a contact request to add someone to your pipeline.</p>

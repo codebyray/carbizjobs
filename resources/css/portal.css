@@ -194,6 +194,15 @@
 }
 
 /* Dashboard summaries and work queues */
+@media (max-width: 520px) {
+    .portal .employer .hiring-shortcuts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+    .portal .employer .hiring-shortcuts .em-btn { width: 100%; padding-inline: 4px; font-size: 13px }
+    .hiring-shortcuts > :only-child { grid-column: 1/-1 }
+}
 .portal-metrics {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -318,7 +327,39 @@
     color: white;
     background: linear-gradient(95deg, #071529 2%, #081e3be8 45%, #07213f54), var(--hero-image) center 44% / cover;
 }
-.portal .candidate-search p { color: #d8e6fb; margin: 7px 0 24px }
+.candidate-welcome, .candidate-shortcuts, .candidate-shortcuts a {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.candidate-welcome { justify-content: space-between; margin-bottom: 20px }
+.candidate-shortcuts a {
+    background: white;
+    color: #10213b;
+    border-radius: 9px;
+    padding: 10px 14px;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 650;
+}
+.candidate-shortcuts a:hover { background: #e0efff; color: #055daa }
+.candidate-shortcuts a:focus-visible { outline-color: white }
+.candidate-shortcuts svg { color: #066bc0 }
+@media (max-width: 600px) {
+    .candidate-shortcuts { width: 100%; gap: 6px }
+    .candidate-shortcuts a {
+        flex: 1;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        text-align: center;
+        gap: 5px;
+        font-size: 12px;
+        line-height: 1.2;
+        padding: 9px 4px;
+    }
+    .candidate-welcome { gap: 15px; margin-bottom: 15px }
+}
 .candidate-search .portal-filter {
     --panel: white;
     --text: #10213b;

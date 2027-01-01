@@ -6,7 +6,7 @@
 <x-employer.layout :title="$title">
     <div class="em-editor" @if ($guided) x-data="postingGuide(@js($errors->any()), @js(['Public profile', 'Working here', 'Private contact']))" @invalid.capture="revealInvalid($event)" @submit="submitStep($event)" @hashchange.window="followAnchor()" @endif>
         @if ($guided)
-            <a class="em-link" href="{{ route('dashboard') }}">← Job listings</a>
+            <a class="em-link" href="{{ route('employer.listings.index') }}">← Job listings</a>
         @else
             <a class="em-link" href="{{ route('employer.companies.index') }}">← Companies</a>
         @endif
