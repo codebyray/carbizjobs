@@ -10,9 +10,11 @@
     "license": "MIT",
     "require": {
         "php": "^8.5",
+        "ext-gd": "*",
         "ext-redis": "*",
         "ext-xmlreader": "*",
         "ext-zip": "*",
+        "bacon/bacon-qr-code": "^3.1.1",
         "composer": "^2.11.3",
         "laravel/fortify": "^1.34",
         "laravel/framework": "^13.0",

@@ -1,7 +1,8 @@
 @php
     $name = $item->displayName();
     $profile = $item->profile;
-    $url = $profile ? $profile->url() : route('employer.applicants.record', $item->application_submission_id);
+    $general = $item->generalApplication;
+    $url = $profile?->url() ?? ($general ? route('employer.general.show', $general) : route('employer.applicants.record', $item->application_submission_id));
 @endphp
 <article class="shortlist-entry wrap-anywhere" x-data>
     <span class="shortlist-initials">{{ $profile?->initials() ?? Str::upper(Str::substr($name, 0, 1)) }}</span>
@@ -10,6 +11,9 @@
         @if ($profile)
             <p>Prospect · {{ $profile->headline }}</p>
             <small>{{ $profile->location() }}</small>
+        @elseif ($general)
+            <p>Talent community · {{ $general->applicant['positions'] }}</p>
+            <small>Only visible to the company owner</small>
         @else
             <p>Applicant · {{ $item->submission->job_title }}</p>
             <small>Restricted to application readers</small>
@@ -27,7 +31,7 @@
         <small class="mt-2 block">Updated {{ $item->updated_at->diffForHumans() }} by {{ $item->editor?->name ?? 'a former teammate' }}</small>
     </div>
     <div class="shortlist-actions">
-        <a class="em-btn compact primary" href="{{ $url }}"><flux:icon.identification class="size-4"/> {{ $profile ? 'View profile' : 'Candidate record' }}</a>
+        <a class="em-btn compact primary" href="{{ $url }}"><flux:icon.identification class="size-4"/> {{ $profile ? 'View profile' : ($general ? 'General application' : 'Candidate record') }}</a>
         <x-employer.invite-button :profile="$profile" :targets="$inviteTargets" :company-id="$company->id" :pool-id="$pool->id"/>
         @if ($edit)
             <button type="button" class="em-btn compact" @click="$refs.details.showModal()"><flux:icon.pencil-square class="size-4"/> Tags &amp; note</button>
@@ -39,7 +43,7 @@
         @endif
     </div>
     @if ($edit)
-        <dialog class="account-dialog" x-ref="details" aria-label="Edit tags and team note" @close="$el.querySelector('form').reset()">
+        <dialog class="account-dialog" x-ref="details" aria-label="Edit tags and note" @close="$el.querySelector('form').reset()">
             <form method="post" action="{{ route('employer.pools.update', [$company, $item]) }}">
                 @csrf @method('PATCH')
                 <input type="hidden" name="revision" value="{{ $item->revision }}">

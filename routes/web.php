@@ -42,11 +42,15 @@ use App\Http\Controllers\Employer\ApplicantComparisonController;
 use App\Http\Controllers\Employer\ApplicantController;
 use App\Http\Controllers\Employer\BillingController;
 use App\Http\Controllers\Employer\CandidateSearchController;
+use App\Http\Controllers\Employer\CareerPageController;
 use App\Http\Controllers\Employer\CollaborationController;
 use App\Http\Controllers\Employer\CompanyController;
+use App\Http\Controllers\Employer\DistributionAnalyticsController;
 use App\Http\Controllers\Employer\FinalistController;
 use App\Http\Controllers\Employer\HiringTeamController;
+use App\Http\Controllers\Employer\JobCampaignController;
 use App\Http\Controllers\Employer\JobTemplateController;
+use App\Http\Controllers\Employer\JobWidgetController;
 use App\Http\Controllers\Employer\ListingController;
 use App\Http\Controllers\Employer\ListingHealthController;
 use App\Http\Controllers\Employer\ListingImportController;
@@ -65,6 +69,7 @@ use App\Http\Controllers\EmployerFollowController;
 use App\Http\Controllers\FeatureIdeaController;
 use App\Http\Controllers\FirstDayController;
 use App\Http\Controllers\FoundingEmployerController;
+use App\Http\Controllers\GeneralApplicationController;
 use App\Http\Controllers\HelpCenterController;
 use App\Http\Controllers\HireChecklistController;
 use App\Http\Controllers\HireOutcomeController;
@@ -106,6 +111,7 @@ use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TrainingDirectoryController;
 use App\Http\Middleware\RequireStaffTwoFactor;
 use App\Models\EmployerFeed;
+use App\Models\JobCampaign;
 use App\Support\PortalNavigation;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
@@ -144,6 +150,12 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::put('candidates/@{handle}/save', [ShortlistController::class, 'save'])->where('handle', '[a-z0-9-]{3,32}')
         ->middleware(['auth', 'verified', 'can:employer-portal', 'throttle:40,1,shortlist-save-'])->name('candidates.save');
     Route::get('candidates/@{handle}/photo', [CandidateProfileController::class, 'photo'])->where('handle', '[a-z0-9-]{3,32}')->middleware('throttle:120,1,candidate-photo-')->name('candidates.photo');
+    Route::get('/j/{code}/{channel}', [JobCampaignController::class, 'open'])
+        ->where('code', '[a-z0-9]{16}')->whereIn('channel', array_keys(JobCampaign::CHANNELS))
+        ->middleware('throttle:120,1,job-share-')->name('jobs.share');
+    // A standalone, read-only document. Never initialize a portal session inside someone else's site.
+    Route::get('/embed/jobs/{widget}', [JobWidgetController::class, 'show'])->whereUuid('widget')
+        ->withoutMiddleware('web')->middleware('throttle:180,1,job-widget-')->name('jobs.widget');
     // On single-host sites, /companies belongs to the employer account.
     Route::get($domain ? '/companies' : '/hiring-companies', CompanyDirectoryController::class)->name('companies.index');
     foreach (array_keys(config('information')) as $slug) {
@@ -455,6 +467,14 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             ->middleware('can:applications.own.view')->name('insights.index');
         Route::get('applications/actions', [CandidateController::class, 'actions'])
             ->middleware('can:applications.own.view')->name('actions.index');
+        Route::prefix('general-applications')->name('general.')->controller(GeneralApplicationController::class)
+            ->middleware('can:applications.own.view')->where(['id' => '[0-9]+'])->group(function () {
+                Route::get('/', 'history')->name('index');
+                Route::get('apply/{slug}', 'create')->middleware('can:applications.own.create')->name('create');
+                Route::post('apply/{slug}', 'store')->middleware(['can:applications.own.create', 'throttle:10,1,general-apply-'])->name('store');
+                Route::get('{id}', 'receipt')->name('show');
+                Route::patch('{id}', 'withdraw')->middleware(['can:applications.own.withdraw', 'throttle:20,1,general-withdraw-'])->name('withdraw');
+            });
         Route::prefix('submitted-applications')->controller(SubmissionController::class)
             ->middleware('can:applications.own.view')->name('submissions.')->group(function () {
                 Route::get('/', 'index')->name('index');
@@ -594,6 +614,13 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                     Route::delete('{entry}', 'remove')->name('remove');
                 });
             });
+        Route::prefix('general-applicants')->name('general.')->controller(GeneralApplicationController::class)
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->where(['id' => '[0-9]+'])->group(function () {
+                Route::get('/', 'inbox')->name('index');
+                Route::get('{id}', 'show')->name('show');
+                Route::get('{id}/resume', 'resume')->middleware('throttle:60,1,general-resume-')->name('resume');
+                Route::patch('{id}', 'review')->middleware(['can:applications.own.update', 'throttle:40,1,general-review-'])->name('review');
+            });
         Route::prefix('talent-pools')->name('pools.')->controller(TalentPoolController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])
             ->where(['company' => '[0-9]+', 'pool' => '[0-9]+', 'entry' => '[0-9]+'])->group(function () {
@@ -632,6 +659,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.responsiveness');
         Route::get('analytics/screening', ScreeningAnalyticsController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.screening');
+        Route::get('analytics/distribution', DistributionAnalyticsController::class)
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.distribution');
         Route::get('analytics/sourcing', SourcingAnalyticsController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.sourcing');
         Route::get('analytics/recruiting', RecruitingAnalyticsController::class)
@@ -652,9 +681,19 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::post('companies/{company}/founding', [FoundingEmployerController::class, 'apply'])->whereNumber('company')
             ->middleware(['can:company.own.view', 'can:company.own.update', 'throttle:10,1,founding-apply-'])->name('companies.founding');
         Route::get('companies', [CompanyController::class, 'index'])->middleware('can:company.own.view')->name('companies.index');
+        Route::get('companies/{company}/career-photos/{photo}', [CareerPageController::class, 'previewPhoto'])
+            ->whereUuid('photo')->middleware('can:company.own.view')->name('companies.photo');
         Route::get('companies/{company}/preview', [CompanyProfileController::class, 'preview'])
             ->middleware('can:company.own.view')->name('companies.preview');
         Route::middleware('can:company.own.update')->name('companies.')->group(function () {
+            Route::prefix('companies/{company}/widget')->middleware('can:company.own.view')->controller(JobWidgetController::class)->group(function () {
+                Route::get('/', 'edit')->name('widget');
+                Route::put('/', 'update')->middleware('throttle:20,1,widget-settings-')->name('widget.update');
+                Route::get('preview', 'preview')->name('widget.preview');
+            });
+            Route::get('companies/{company}/careers', [CareerPageController::class, 'edit'])->middleware('can:company.own.view')->name('careers');
+            Route::put('companies/{company}/careers', [CareerPageController::class, 'update'])
+                ->middleware(['can:company.own.view', 'throttle:20,1,career-page-'])->name('careers.update');
             Route::get('companies/create', [CompanyController::class, 'form'])->name('create');
             Route::post('companies', [CompanyController::class, 'save'])->name('store');
             Route::get('companies/{company}/edit', [CompanyController::class, 'form'])->name('edit');
@@ -703,6 +742,14 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                 Route::get('{import}', 'show')->whereNumber('import')->name('show');
             });
 
+        Route::prefix('job-marketing')->name('campaigns.')->controller(JobCampaignController::class)
+            ->middleware('can:jobs.own.view')->where(['id' => '[0-9]+'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('{id}', 'show')->name('show');
+                Route::post('/', 'store')->middleware(['can:jobs.own.update', 'throttle:20,1,job-campaign-'])->name('store');
+                Route::patch('{id}', 'status')->middleware(['can:jobs.own.update', 'throttle:30,1,job-campaign-status-'])->name('status');
+            });
+
         Route::prefix('jobs')->name('listings.')->group(function () {
             Route::get('health', [ListingHealthController::class, 'index'])->middleware('can:jobs.own.view')->name('health');
             Route::post('health', [ListingHealthController::class, 'update'])->middleware(['can:jobs.own.view', 'throttle:15,1,listing-health-'])->name('maintain');
@@ -723,6 +770,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
 });
 
 // Keep the account /companies/create route first on single-host installations.
+Route::domain($domain)->get('/companies/{slug}/photos/{photo}', [CompanyProfileController::class, 'photo'])
+    ->where('slug', '[a-z0-9-]+')->whereUuid('photo')->name('companies.photo');
 Route::domain($domain)->get('/companies/{slug}', [CompanyProfileController::class, 'show'])
     ->where('slug', '[a-z0-9-]+')->name('companies.show');
 
@@ -918,6 +967,8 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
         Route::middleware('can:employers.view')->group(function () {
             Route::get('companies', 'companies')->name('companies.index');
             Route::get('companies/{company}', 'company')->name('companies.show');
+            Route::get('companies/{company}/career-photos/{photo}', [CareerPageController::class, 'reviewPhoto'])
+                ->whereUuid('photo')->name('companies.photo');
             Route::post('companies/{company}/review', 'reviewCompany')->middleware('can:employers.update')->name('companies.review');
 
             Route::middleware(['can:jobs.view', 'can:jobs.moderate'])->group(function () {

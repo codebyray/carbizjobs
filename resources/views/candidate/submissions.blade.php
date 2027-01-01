@@ -2,7 +2,7 @@
     <div class="em-heading">
         <div>
             <h1>Submitted applications</h1>
-            <p>Open an application to see its timeline and next steps. Organize all your jobs in your <a class="em-link" href="{{ route('candidate.applications.board') }}">job workspace</a>.</p>
+            <p>Open an application to see its timeline and next steps. Organize all your jobs in your <a class="em-link" href="{{ route('candidate.applications.board') }}">job workspace</a>. For applications without a job listing, visit <a class="em-link" href="{{ route('candidate.general.index') }}">General applications</a>.</p>
         </div>
         <a class="em-btn primary" href="{{ route('jobs.index') }}"><flux:icon.magnifying-glass class="size-4"/> Find jobs</a>
     </div>

@@ -389,9 +389,62 @@ Run `php artisan migrate` to add profile fields and assign each existing company
 
 Employers use **Companies → Edit profile** to add a logo, cover image, website, description, workplace culture and benefits (one per line). The ZIP lookup supplies the city and state. The profile omits the contact phone, street address, ZIP code and account information. Keep private details out of the text and uploaded images. The default banner uses the board’s automotive photo.
 
-A profile is public when its company is active and has a live direct job displaying its name. Confidential, expired, withdrawn, draft and partner jobs never appear on the page. Without an eligible opening the public URL returns 404 and the employer can preview saved content privately from **Companies**. Once an eligible opening is live again the same URL works. Changes to branding or the website temporarily hide the profile and listings during review. Text edits take effect immediately for an approved company. Existing listing and upgrade terms keep running.
+By default an approved company with an active owner needs at least one live direct job displaying its name for the page to be public. Without one, the link returns 404 until the next opening unless the owner opts into a permanent page. Confidential, expired, withdrawn, draft and partner jobs never appear. Changes to branding or the website temporarily hide the profile and listings during review. Text edits take effect immediately for an approved company. Existing listing and upgrade terms keep running.
 
 For local demos, `php artisan jobs:demo --profiles-only` fills empty business types on sample employers and missing Summit Motor Group profile fields without refreshing jobs. Demo-only profiles are excluded from indexing and the sitemap.
+
+### Enhanced career pages
+
+In **Companies & teams → Companies → Career page**, select **Keep this page public between openings** to keep the same company link available to visitors when hiring pauses. The company and owner must both remain active. Candidates can [follow the employer](#following-employers) from the page to hear about new jobs. With no public openings the page stays out of the hiring directory and sitemap, and asks search engines not to index it.
+
+- Add career advancement information and up to 20 named work locations. Enter a US ZIP code to look up the city and state. Only the name, city and state appear publicly. Listings still control their own locations. The filter groups live openings by city and state, with remote jobs shown separately.
+- **Edit profile** manages the logo, cover, company story, culture, benefits and primary city. Use **Preview saved page** to review saved content privately.
+- **Career page gallery and video** is enabled for Pro and Premium by default. Administrators can change this under **Billing → Subscription plans**. When plan enforcement is off, all companies can use the feature.
+- Add up to six workplace photos with descriptions. Each JPG, PNG or WebP must be 320 × 200 through 4096 × 4096 pixels and at most 4 MB. Photos are resized to at most 1600 pixels on the long edge, re-encoded as JPEG and served from private storage. Paste a public YouTube or Vimeo URL for a click-to-load introduction.
+- Adding a new photo or changing to a new video sends the company back for approval. Staff can inspect the photos and video link under **Company review**. A plan downgrade hides saved media until access returns. Owners can remove it at any time while the company is editable.
+
+Deploy with `php artisan migrate` and `npm run build`. Keep the local disk's `career-photos/` directory persistent and shared across web nodes. Allow enough request space for up to six 4 MB files plus form data, or upload photos in smaller batches.
+
+### Embeddable job listings
+
+Approved company owners on any plan can open **Companies & teams → Companies → Embed jobs** or use **Embed jobs** on their career page. Embedding starts disabled. Preview a list or cards, choose an accent color, filter by department and show 3, 6 or 10 jobs per page. Select **Enable embedding**, then **Copy embed code** and paste it into a custom HTML block on the company website. The host site must permit iframes from the public Car Business Jobs domain.
+
+- Each snippet stores its display choices in the iframe URL. A company can use different layouts or departments on different pages. Replace a snippet to change its design. Adjust its 620px height in the host HTML if needed.
+- Each load fetches current public, nonconfidential company openings, newest first. Job details and applications open on Car Business Jobs in a new tab. Pagination stays inside the frame. Changes to inventory and branding appear on the next load.
+- Without public jobs, the widget shows a generic message unless the owner keeps the career page public between openings. A suspended company or owner, a pending company review or a revoked ID also returns a generic message without company information.
+- Anyone with a working code can embed the public listings. **Disable embedding** revokes all installed copies for the company. Enabling it again generates a new ID. Existing embeds must be replaced.
+- The public frame sets no session cookie and runs no scripts. It sends no hosting page URL. Opening a listing uses `via=widget` and the existing counting rules. Look for **Embedded job listings** under employer analytics traffic sources and **widget / referral** for guest marketing visits. Widget loads alone do not count as listing views. Saves and outbound clicks from the job page carry the source. Quick Apply considers the last 30 widget visits in the current session for seven days, for the same job publication. Verified job alert receipts take priority.
+- Deploy with `php artisan migrate` and `npm run build`. Use the production public HTTPS domain when generating production snippets. Make sure the reverse proxy allows cross-site framing only on the public `/embed/jobs/{uuid}` endpoint. Preserve same-origin protections on the editor, private preview and other pages.
+
+### General applications and talent communities
+
+Run `php artisan migrate` and `npm run build`. Intake starts off on every plan. Owners can turn on **Accept general applications** under **Companies & teams → Companies → Career page**. Enable **Keep this page public between openings** as well to accept interest while no positions are advertised. Turning intake off pauses new submissions. Existing applications stay available for review.
+
+- Verified candidates choose **General application** on the public career page, then share their name, email, preferred department, positions, location, introduction and an optional resume with the company owner. Each candidate can have one open general application per company. Quick Apply, job alerts, profile visibility, messaging permissions and job-specific hiring records stay independent.
+- **Join the talent community** is a separate, unchecked choice. It authorizes consideration and contact for future roles at that company. Without it, the owner may respond only about the current application. Community membership has no automatic expiration.
+- Owners use **Recruiting → General applications** to filter by company, department, review status or community membership. They can mark an application reviewed, add consenting members to their own company’s talent pools and close an application. Only the original owner can read the details, selected resume and linked pool notes. Team seats and ownership changes grant no access.
+- Candidates use **Applications → General applications** to check status, leave the community or withdraw. Leaving removes all entries and notes linked to that membership while keeping the application open. Withdrawal and closure remove the encrypted answers and resume reference as well. The candidate keeps a receipt with company, department, dates and status and can submit again if intake is open.
+- Replacing or deleting a shared library resume ends access through general applications. The new version is never shared automatically. Files already downloaded by an employer cannot be recalled. Existing application notification preferences cover submissions, reviews, closures and withdrawals.
+
+### Job sharing and recruitment marketing
+
+Open **Job marketing** in the employer portal or choose **Share & promote job** on a live, non-confidential listing. Owners can create a free kit per event or outreach effort. The campaign name stays private. Select a channel to copy a tracked link or suggested post. LinkedIn, Facebook, email and device sharing require the employer to finish sending the post. Employee referral links measure traffic without identifying individual employees or awarding account referral credits.
+
+Download square (1080 × 1080) or landscape (1200 × 630) PNGs, a US Letter flyer (1700 × 2200) or a standalone QR code. Print the flyer or save it as a PDF from the browser print dialog. Artwork uses the current job details. Regenerate downloads after edits and check the public URL before printing. Pausing sends visitors to the job board until resumed. Closed, confidential, transferred and republished jobs also stop resolving through the old kit.
+
+Campaign results group listing views, saves, external clicks, Quick Apply starts and submissions by channel. A scan counts when the visitor opens the job. The first view per browser session per job each UTC day counts across all sources. Quick Apply attribution uses the latest eligible tagged job visit for up to seven days within that session, with verified alert attribution taking precedence. External sites report outbound clicks only. Public **Share job** links appear separately in listing analytics.
+
+Deploy with the normal migrations and frontend build. QR generation uses the installed BaconQrCode library and PHP GD. Images render in the browser without sending job data to a QR or graphics service.
+
+### Career page and distribution analytics
+
+Open **Analytics → Distribution** in the employer portal. The report is available to approved company owners with listing and application access and the existing advanced analytics entitlement. Individual sharing kits remain free. Select 7, 30 or 90 days in UTC. Filter to one job to compare its traffic and outcomes. Company-wide audience and general application counts appear only under **All positions**.
+
+- Switch the daily chart between career page visits and widget loads. The first career page visit per session, company and UTC day sets the entry category. Widgets count document loads by layout, including pagination and reloads. They set no visitor cookies. Neither counter stores IP addresses or referring URLs.
+- Compare tracked card impressions, job views, saves, outbound clicks and application starts by source. Campaign channel and kit rows break down the campaign total. They are included in the overall figures.
+- Hiring outcomes follow eligible Quick Apply submissions received in the period. Each application counts at most once for completed interviews and once for confirmed hires. Both require an explicit link to that submission and job. Withdrawn or inaccessible submissions are excluded. No candidate details appear in the report.
+- The latest eligible tagged visit for the same job publication carries through sign-in for up to seven days. Verified email alerts take priority. Job views use the existing daily deduplication rules, so the first view and the application may credit different sources. Historical submissions without a recorded origin remain unattributed.
+- Run `php artisan migrate` and `npm run build` before serving the update. The existing daily `listing-events:prune` task retains 180 days of aggregate traffic and application origins. Cleanup leaves applications and hiring records intact.
 
 ## Employer directory
 
@@ -936,7 +989,7 @@ Open **Analytics → Verification** on the admin host for [verification analytic
 
 Run `php artisan migrate` and rebuild assets. Enable PHP ZIP and XMLReader for Word uploads. Set PHP and web server upload limits to allow a 5 MB file plus form data. Verified candidates can store up to five resumes at `/resumes` on the app host. The first upload becomes the default. Deleting the default promotes the most recently uploaded remaining document.
 
-The library is private to its owner, including when a profile is public. Quick Apply preselects the default resume and lets the candidate switch files or omit the attachment. Submitting creates an independent encrypted copy under `resumes/{user}/submitted/`. Replacing or removing a library document leaves receipts intact. Withdrawal revokes the employer's access to the stored copy. Account deletion removes both the library and submitted copies. PDFs open in the preview dialog, DOCX files have a plain text preview when available and older DOC files require a download. File type checks do not scan for malware.
+The library is private to its owner, including when a profile is public. Quick Apply preselects the default resume and lets the candidate switch files or omit the attachment. Submitting creates an independent encrypted copy under `resumes/{user}/submitted/`. Replacing or removing a library document leaves Quick Apply receipts intact and ends access through general applications. Withdrawal revokes the employer's access to the stored copy. Account deletion removes both the library and submitted copies. PDFs open in the preview dialog, DOCX files have a plain text preview when available and older DOC files require a download. File type checks do not scan for malware.
 
 Back up the private local disk's `resumes/` directory together with the database and preserve the application encryption key. Multiple app servers must share this storage. Allow storage for one additional file per application with an attachment.
 

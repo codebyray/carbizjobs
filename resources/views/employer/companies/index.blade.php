@@ -65,7 +65,13 @@
                         <a class="quality-next" href="{{ route('employer.companies.edit', $company) }}#{{ $first['anchor'] }}">Next step · {{ $first['label'] }} →</a>
                     @endif
                     <div class="em-row mt-2 text-sm">
-                        @if ($company->public_openings_exists)
+                        @if ($company->status->value !== 'suspended' && auth()->user()->can('company.own.update'))
+                            <a class="em-btn primary compact" href="{{ route('employer.companies.careers', $company) }}"><flux:icon.building-office class="size-4"/> Career page</a>
+                        @endif
+                        @if ($company->status->value === 'active' && auth()->user()->can('company.own.update'))
+                            <a class="em-btn compact" href="{{ route('employer.companies.widget', $company) }}"><flux:icon.code-bracket class="size-4"/> Embed jobs</a>
+                        @endif
+                        @if ($company->showsCareerLink())
                             <a class="em-link" href="{{ $company->publicUrl() }}">View public profile ↗</a>
                         @else
                             <a class="em-link" href="{{ route('employer.companies.preview', $company) }}">Preview profile →</a>

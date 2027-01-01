@@ -12,7 +12,7 @@ final class OwnerAnalyticsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'days' => $this->routeIs('employer.analytics.screening') ? 'sometimes|integer|in:7,30,90' : 'sometimes|integer|in:7,30,90,365',
+            'days' => $this->routeIs('employer.analytics.screening', 'employer.analytics.distribution') ? 'sometimes|integer|in:7,30,90' : 'sometimes|integer|in:7,30,90,365',
             'company' => 'nullable|integer|min:1',
             'listing' => 'nullable|integer|min:1',
         ];

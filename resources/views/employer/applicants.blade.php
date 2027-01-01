@@ -2,7 +2,7 @@
     <div class="em-heading">
         <div>
             <h1>Applicants</h1>
-            <p>Review Quick Apply submissions and choose who follows up.</p>
+            <p>Review Quick Apply submissions or <a class="em-link" href="{{ route('employer.general.index') }}">view general applications</a>.</p>
         </div>
         <div class="em-row">
             @can('applications.own.update')

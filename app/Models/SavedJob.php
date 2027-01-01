@@ -29,7 +29,7 @@ class SavedJob extends Model
                 $job = $model::visible()->findOrFail($id);
                 $bookmark = $job->saves()->firstOrCreate(['user_id' => auth()->id()]);
                 if ($bookmark->wasRecentlyCreated && ListingView::countable(request(), $job)) {
-                    ListingEvents::record($job, 'save', $source ?? ListingEvents::source(request()));
+                    ListingEvents::record($job, 'save', $source ?? ListingEvents::source(request(), $job));
                 }
                 if ($bookmark->wasRecentlyCreated && auth()->user()->can(['applications.own.view', 'applications.own.create'])) {
                     auth()->user()->applications()->firstOrCreate(JobApplication::target($job), ['saved_job_id' => $bookmark->id]);

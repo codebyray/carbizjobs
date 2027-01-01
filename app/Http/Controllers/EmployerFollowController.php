@@ -22,12 +22,12 @@ final class EmployerFollowController
     // A guest returns here after signing in. Following still requires a deliberate PUT.
     public function profile(int $company): RedirectResponse
     {
-        return redirect()->to(Employer::has('publicOpenings')->findOrFail($company)->publicUrl());
+        return redirect()->to(Employer::publicCareers()->findOrFail($company)->publicUrl());
     }
 
     public function store(Request $request, int $company): RedirectResponse
     {
-        $employer = Employer::has('publicOpenings')->findOrFail($company);
+        $employer = Employer::publicCareers()->findOrFail($company);
         $follow = DB::transaction(function () use ($request, $employer) {
             $user = $request->user()->newQuery()->lockForUpdate()->findOrFail($request->user()->id);
             $follow = $user->employerFollows()->where('employer_id', $employer->id)->firstOrNew();
@@ -80,7 +80,7 @@ final class EmployerFollowController
 
             return redirect()->to(route('companies.index', $filters).'#company-'.$company);
         }
-        if ($request->input('from') === 'profile' && $employer = Employer::has('publicOpenings')->find($company)) {
+        if ($request->input('from') === 'profile' && $employer = Employer::publicCareers()->find($company)) {
             return redirect()->to($employer->publicUrl());
         }
         if ($request->input('from') === 'listing' && $job = JobListing::publiclyAttributed()->where('employer_id', $company)->find($request->integer('job'))) {

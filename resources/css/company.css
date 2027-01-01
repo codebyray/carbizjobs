@@ -45,7 +45,7 @@
     gap: 32px; align-items: start; padding-block: 38px 64px;
 }
 .careers-body > :only-child { grid-column: 1 / -1 }
-.careers-body section { scroll-margin-top: 24px }
+.careers-body section { scroll-margin-top: 115px }
 .careers-body h2 { margin-bottom: 20px }
 .careers-opening, .careers-info section {
     background: white; border: 1px solid var(--line); border-radius: 15px;
@@ -87,4 +87,36 @@
     .careers-tools .board-wrap { column-gap: 6px; font-size: 13px }
     .careers-tools .careers-share { padding: 6px; font-size: 13px }
     .careers-tools .careers-count { padding-inline: 5px }
+}
+.careers-opening-title, .careers-opening-title form, .careers-lightbox form {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.careers-opening-title { margin-bottom: 18px }
+.careers-opening-title h2 { margin: 0 }
+.careers-opening-title form { min-width: 0; max-width: 100% }
+.careers-opening-title select { background: white; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; max-width: 100% }
+.careers-opening-title .board-button { display: inline-flex; align-items: center; gap: 7px; border-radius: 9px; padding: 11px 16px; font-weight: 650; font-size: 14px }
+.careers-empty { background: white; border: 1px solid var(--line); padding: 34px 18px; text-align: center; border-radius: 15px }
+.careers-empty svg { color: var(--blue); margin: 0 auto 12px }
+.careers-empty h3 { font-weight: 700; font-size: 20px }
+.careers-empty p { margin: 8px auto 14px; color: var(--muted); max-width: 440px }
+.careers-media { margin-bottom: 32px }
+.careers-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px }
+.careers-photos > button { position: relative; cursor: zoom-in; border-radius: 13px; overflow: hidden; background: #071529 }
+.careers-photos > button img { width: 100%; aspect-ratio: 3/2; object-fit: cover; max-height: 310px }
+.careers-photos > button:hover img { opacity: .86 }
+.careers-photos > button svg { position: absolute; bottom: 10px; right: 10px; color: white; background: #071529b8; padding: 6px; border-radius: 8px; width: 32px; height: 32px }
+.careers-lightbox { width: min(94vw, 920px); max-height: 94dvh; margin: auto; border-radius: 16px; background: #071529; color: white }
+.careers-lightbox::backdrop { background: #071529cf }
+.careers-lightbox form { padding: 12px 16px; flex-wrap: nowrap }
+.careers-lightbox form button { flex: none; border-radius: 50%; background: #314564; padding: 10px; cursor: pointer }
+.careers-lightbox img { width: 100%; max-height: 76dvh; object-fit: contain }
+@media (max-width: 620px) {
+    .careers-photos { grid-template-columns: repeat(2, minmax(0,1fr)) }
+    .careers-photos button:only-of-type { grid-column: 1 / -1 }
+    .careers-tools .board-wrap { flex-wrap: nowrap }
+    .careers-tools .careers-share { flex: none; padding: 10px }
+    .careers-tools .careers-share span { display: none }
+    .careers-tools nav { gap: 0 14px }
+    .careers-tools a { min-height: 36px }
 }

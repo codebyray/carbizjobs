@@ -9,6 +9,9 @@
         @if ($status->value === 'published' && $listing->published_at?->lte(now()) && $listing->employer->status->value === 'active' && $listing->employer->user_id === auth()->id() && \App\Models\PlatformSetting::option('candidate_directory'))
             <a class="em-btn primary mb-4" href="{{ route('employer.search.recommendations', ['company' => $listing->employer_id, 'job' => $listing->id]) }}"><flux:icon.sparkles class="size-4"/> Suggested candidates</a>
         @endif
+        @if ($status->value === 'published' && $listing->published_at?->lte(now()) && !$listing->is_confidential && !$listing->previewOnly() && $listing->employer->status->value === 'active')
+            <a class="em-btn primary mb-4" href="{{ route('employer.campaigns.index', ['listing' => $listing->id]) }}"><flux:icon.share class="size-4"/> Share &amp; promote job</a>
+        @endif
         @if ($listing->employer_feed_id)
             <div class="message flex-wrap">
                 <flux:icon.rss class="size-5"/>

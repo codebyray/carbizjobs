@@ -38,7 +38,7 @@ class Job extends Component
             'pay' => $job->payLabel(),
             'location' => $location,
             'kind' => $direct ? 'direct' : 'partner',
-            'via' => $this->standalone ? ListingEvents::source(request()) : 'search',
+            'via' => $this->standalone ? ListingEvents::source(request(), $job) : 'search',
             'demo' => $demo,
             'saveLabel' => ($job->is_saved ?? false) ? 'Remove saved job' : 'Save job',
             'workplace' => $job->workplace === Workplace::Onsite ? 'On-site' : ucfirst($job->workplace->value),

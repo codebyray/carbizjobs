@@ -56,7 +56,7 @@
                     <h2>
                         @if (!$incoming)
                             <a class="em-link" href="{{ $contact->profile->url() }}">{{ $contact->profile->display_name }}</a>
-                        @elseif ($active && $company->public_openings_exists)
+                        @elseif ($active && $company->showsCareerLink())
                             <a class="em-link" href="{{ $company->publicUrl() }}">{{ $company->name }}</a>
                         @else
                             {{ $company?->name ?? 'Former employer' }}

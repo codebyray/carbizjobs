@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\AlertAttribution;
+use App\Services\JobCampaignAttribution;
 use App\Services\ListingEvents;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +22,22 @@ class ListingView extends Model
         if ($job instanceof JobListing) {
             $job->views()->firstOrCreate(['visitor_id' => ListingEvents::visitor()]);
         }
-        $source ??= ListingEvents::source($request);
+        $source ??= ListingEvents::source($request, $job);
+        if ($source === 'campaign' && $job instanceof JobListing) {
+            JobCampaignAttribution::remember($request, $job);
+        }
+        if ($job instanceof JobListing && ! $job->is_confidential && $source !== 'campaign') {
+            if ($source === 'widget') {
+                $request->attributes->set('widget_landing', true);
+            }
+            if ($job->acceptsOnSite() && ! in_array($source, ['direct', 'alerts', 'legacy'], true)) {
+                $request->session()->forget('campaign_visits.'.$job->id);
+                $visits = $request->session()->get('job_origins', []);
+                unset($visits[$job->id]);
+                $visits[$job->id] = ['source' => $source, 'published' => $job->published_at->timestamp, 'at' => now()->timestamp];
+                $request->session()->put('job_origins', array_slice($visits, -30, null, true));
+            }
+        }
         if ($source === 'alerts') {
             AlertAttribution::click($request, $job);
         }
@@ -34,9 +50,14 @@ class ListingView extends Model
 
     public static function countable(Request $request, JobListing|ExternalJob $job): bool
     {
+        return self::humanRequest($request)
+            && ($job instanceof ExternalJob || auth()->id() !== $job->employer->user_id) && ! auth()->user()?->can('admin.access');
+    }
+
+    public static function humanRequest(Request $request): bool
+    {
         return ! $request->isMethod('head') && ! $request->prefetch()
-            && ($job instanceof ExternalJob || auth()->id() !== $job->employer->user_id) && ! auth()->user()?->can('admin.access')
-            && ! preg_match('/bot\b|crawler|spider|preview|slurp/i', (string) $request->userAgent());
+            && ! preg_match('/bot\b|crawler|spider|preview|slurp|facebookexternalhit|whatsapp|meta-externalagent/i', (string) $request->userAgent());
     }
 
     public static function clickRate(JobListing $job): ?float

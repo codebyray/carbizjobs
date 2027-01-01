@@ -41,39 +41,80 @@
                     <a href="#openings"><span class="hidden sm:inline">Open positions</span><span class="sm:hidden">Jobs</span> <span class="careers-count">{{ $jobs->total() }}</span></a>
                     @if ($company->description || $company->culture)<a href="#about">About</a>@endif
                     @if ($benefits->isNotEmpty())<a href="#benefits">Benefits</a>@endif
+                    @if ($company->career_growth)<a href="#growth">Career growth</a>@endif
+                    @if ($company->career_locations)<a href="#locations">Locations</a>@endif
+                    @if ($photos || $video)<a href="#workplace">Inside the company</a>@endif
                 </nav>
                 @unless ($preview)
-                    <a class="careers-share" href="{{ $company->publicUrl() }}" data-copy-profile>
+                    <a class="careers-share" href="{{ $company->publicUrl() }}" data-copy-profile aria-label="Copy career page link" title="Copy career page link">
                         <flux:icon.link class="size-4"/><span>Copy link</span>
                     </a>
                 @endunless
             </div>
         </div>
         <div class="board-wrap careers-body">
-            <section id="openings" aria-labelledby="openings-heading">
-                <h2 id="openings-heading">Open positions</h2>
-                @forelse ($jobs as $job)
-                    <a class="careers-opening" @unless ($preview) data-impression="company:{{ $job->id }}" @endunless href="{{ $job->publicUrl('company') }}">
-                        <div>
-                            <h3>{{ $job->title }}</h3>
-                            <div class="careers-facts">
-                                <span><flux:icon.map-pin class="size-4"/>{{ $job->workplace === App\Enums\Workplace::Remote ? 'Remote · '.implode(', ', $job->eligible_states ?: ['US']) : $job->city.', '.$job->state_code }}</span>
-                                <span><flux:icon.briefcase class="size-4"/>{{ $job->employmentType->name }}</span>
-                                @if ($job->workplace === App\Enums\Workplace::Hybrid)<span>Hybrid</span>@endif
+            <div class="min-w-0">
+                @if ($photos || $video)
+                    @include('career-media')
+                @endif
+                @if ($canApply)
+                    <section class="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-blue-50 p-5">
+                        <div class="min-w-0 flex-1 basis-64">
+                            <h2>Interested in future roles?</h2>
+                            <p class="mt-1 text-sm">Send a general application. You can also join our talent community for future openings.</p>
+                        </div>
+                        <a class="board-button" href="{{ route('candidate.general.create', $company->profile_slug) }}" rel="nofollow">
+                            <flux:icon.paper-airplane class="size-4"/> General application
+                        </a>
+                    </section>
+                @endif
+                <section id="openings" aria-labelledby="openings-heading">
+                    <div class="careers-opening-title">
+                        <h2 id="openings-heading">Open positions</h2>
+                        @if ($places->count() > 1 || $place)
+                            <form method="GET" action="{{ $preview ? route('employer.companies.preview', $company) : $company->publicUrl() }}#openings">
+                                <select name="place" aria-label="Job location">
+                                    <option value="">All locations</option>
+                                    @foreach ($places->keys() as $city)
+                                        <option value="{{ $city }}" @selected($place === $city)>{{ $city }}</option>
+                                    @endforeach
+                                </select>
+                                <button class="board-button" type="submit">Filter</button>
+                            </form>
+                        @endif
+                    </div>
+                    @forelse ($jobs as $job)
+                        <a class="careers-opening" @unless ($preview) data-impression="company:{{ $job->id }}" @endunless href="{{ $job->publicUrl($preview ? null : 'company') }}">
+                            <div>
+                                <h3>{{ $job->title }}</h3>
+                                <div class="careers-facts">
+                                    <span><flux:icon.map-pin class="size-4"/>{{ $job->workplace === App\Enums\Workplace::Remote ? 'Remote · '.implode(', ', $job->eligible_states ?: ['US']) : $job->city.', '.$job->state_code }}</span>
+                                    <span><flux:icon.briefcase class="size-4"/>{{ $job->employmentType->name }}</span>
+                                    @if ($job->workplace === App\Enums\Workplace::Hybrid)<span>Hybrid</span>@endif
+                                </div>
+                                @if ($pay = $job->payLabel())<span class="careers-pay">{{ $pay }}</span>@endif
                             </div>
-                            @if ($pay = $job->payLabel())<span class="careers-pay">{{ $pay }}</span>@endif
+                            <div class="careers-posted">
+                                <time datetime="{{ $job->published_at->toDateString() }}">{{ $job->published_at->format('M j') }}</time>
+                                <flux:icon.arrow-right class="size-5"/>
+                            </div>
+                        </a>
+                    @empty
+                        <div class="careers-empty">
+                            <flux:icon.briefcase class="size-7"/>
+                            <h3>No open positions right now</h3>
+                            @if ($preview)
+                                <p>Approved openings that show your company name will appear here.</p>
+                            @else
+                                <p>Follow {{ $company->name }} to get alerts when new jobs are posted.</p>
+                                <a class="board-clear" href="{{ route('jobs.index') }}">Browse all jobs →</a>
+                            @endif
                         </div>
-                        <div class="careers-posted">
-                            <time datetime="{{ $job->published_at->toDateString() }}">{{ $job->published_at->format('M j') }}</time>
-                            <flux:icon.arrow-right class="size-5"/>
-                        </div>
-                    </a>
-                @empty
-                    <p>Approved openings that show your company name will appear here.</p>
-                @endforelse
-                {{ $jobs->fragment('openings')->links('pagination::tailwind') }}
-            </section>
-            @if ($company->description || $company->culture || $benefits->isNotEmpty())
+                    @endforelse
+                    {{ $jobs->fragment('openings')->links('pagination::tailwind') }}
+                </section>
+            </div>
+            @if ($company->description || $company->culture || $benefits->isNotEmpty() || $company->career_growth || $company->career_locations)
                 <aside class="careers-info">
                     @if ($company->description || $company->culture)
                         <section id="about">
@@ -93,6 +134,32 @@
                             <ul>
                                 @foreach ($benefits as $benefit)
                                     <li><flux:icon.check-circle class="size-5"/>{{ $benefit }}</li>
+                                @endforeach
+                            </ul>
+                        </section>
+                    @endif
+                    @if ($company->career_growth)
+                        <section id="growth">
+                            <h2>Career growth</h2>
+                            <p>{{ $company->career_growth }}</p>
+                        </section>
+                    @endif
+                    @if ($company->career_locations)
+                        <section id="locations">
+                            <h2>Work locations</h2>
+                            <ul>
+                                @foreach ($company->career_locations as $site)
+                                    @php($city = $site['city'].', '.$site['state'])
+                                    <li>
+                                        <flux:icon.map-pin class="size-5"/>
+                                        <div>
+                                            <strong>{{ $site['name'] }}</strong>
+                                            <p>{{ $city }}</p>
+                                            @if ($places->has($city) && $place !== $city)
+                                                <a class="board-clear text-sm" href="{{ ($preview ? route('employer.companies.preview', $company) : $company->publicUrl()).'?'.http_build_query(['place' => $city]) }}#openings">Jobs in {{ $site['city'] }} →</a>
+                                            @endif
+                                        </div>
+                                    </li>
                                 @endforeach
                             </ul>
                         </section>

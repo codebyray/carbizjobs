@@ -20,6 +20,7 @@ final class SubscriptionPlan extends Model
         'advanced_search' => 'Advanced candidate search',
         'advanced_analytics' => 'Advanced analytics',
         'bulk_actions' => 'Bulk candidate management',
+        'career_media' => 'Career page gallery and video',
     ];
 
     protected function casts(): array

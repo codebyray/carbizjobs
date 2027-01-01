@@ -198,7 +198,7 @@ final class PortalNotice extends Notification
             NoticeTopic::Billing => $user->employers()->whereKey($parameters['company'])->exists()
                 && (! $forDelivery || PlanBilling::where('employer_id', $parameters['company'])->where('user_id', $user->id)
                     ->latest('id')->first()?->only(['id', 'revision']) == $this->details['context']),
-            NoticeTopic::Following => Employer::where('profile_slug', $parameters['slug'])->has('publicOpenings')->exists(),
+            NoticeTopic::Following => Employer::where('profile_slug', $parameters['slug'])->publicCareers()->exists(),
             NoticeTopic::FoundingQueue => Employer::whereKey($parameters['company'])
                 ->whereHas('foundingMembership', fn ($q) => $q->where('status', 'pending'))->exists(),
             NoticeTopic::Companies => ! isset($this->details['context']['founding']) || $user->employers()

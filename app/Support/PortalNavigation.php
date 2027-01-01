@@ -55,9 +55,12 @@ final class PortalNavigation
             'resumes' => $profile ? ['candidate.resumes.index', 'Resumes', 'document-text'] : null,
             'profile' => $profile ? ['candidate.profile.edit', 'Career profile', 'identification'] : null,
             'shortlists' => $employer ? ['employer.shortlists.index', 'Shortlists', 'bookmark'] : null,
+            'marketing' => $listings ? ['employer.campaigns.index', 'Job marketing', 'megaphone'] : null,
             'health' => $listings ? ['employer.listings.health', 'Listing health', 'heart'] : null,
             'analytics' => $listings ? ['employer.analytics', 'Analytics', 'chart-bar'] : null,
             'companies' => $employer && $user->can('company.own.view') ? ['employer.companies.index', 'Companies', 'building-office'] : null,
+            'general' => $applied ? ['candidate.general.index', 'General applications', 'inbox'] : null,
+            'community' => $recruiting ? ['employer.general.index', 'General applicants', 'user-group'] : null,
             'notifications' => ['notifications.index', 'Notifications', 'bell'],
             'support' => ['support.index', 'Support', 'lifebuoy'],
         ]);

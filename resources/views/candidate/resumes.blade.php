@@ -89,7 +89,7 @@
             @endif
             <section class="em-card resume-privacy">
                 <h2><flux:icon.shield-check class="size-5"/> Your privacy</h2>
-                <p>Resumes stay private, even if your profile is public. Quick Apply shares only the resume you confirm. Editing or deleting it here won’t change a copy you already sent.</p>
+                <p>Your library stays private. Quick Apply keeps the copy you sent. Replacing or deleting a resume ends access through general applications. Previously downloaded copies may remain.</p>
                 <p>Use a PDF to preview your exact layout. DOCX previews show text only. Download older DOC files to view them.</p>
             </section>
         </aside>

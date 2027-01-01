@@ -95,6 +95,7 @@
                             <select name="source" aria-label="Candidate source">
                                 <option value="">All sources</option>
                                 <option value="profile" @selected(($filters['source'] ?? '') === 'profile')>Prospects</option>
+                                <option value="general" @selected(($filters['source'] ?? '') === 'general')>Talent community</option>
                                 <option value="application" @selected(($filters['source'] ?? '') === 'application')>Applicants</option>
                             </select>
                             <input name="tag" type="search" placeholder="Tag" aria-label="Filter by tag" value="{{ $filters['tag'] ?? '' }}" maxlength="32">
@@ -116,7 +117,7 @@
                         @endforelse
                     </section>
                     {{ $entries->links() }}
-                    <p class="mt-4 text-sm">Prospects are shared with the hiring team. Applicant entries are visible only to members who can read the original application.</p>
+                    <p class="mt-4 text-sm">Prospects are shared with the hiring team. Quick Apply entries are visible only to members who can read the original application. Talent community entries are private to the owner.</p>
                 </div>
             </div>
         @endif

@@ -32,6 +32,11 @@ final class TalentPoolEntry extends Model
         return $this->belongsTo(ApplicationSubmission::class, 'application_submission_id');
     }
 
+    public function generalApplication(): BelongsTo
+    {
+        return $this->belongsTo(GeneralApplication::class);
+    }
+
     public function editor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');
@@ -83,6 +88,9 @@ final class TalentPoolEntry extends Model
     {
         $query->whereIn('talent_pool_id', TalentPool::forCompany($company)->forTeam($viewer)->select('id'))
             ->where(fn ($source) => $source->where(fn ($q) => $q->sharedProspects($viewer))
+                ->orWhere(fn ($q) => $q->whereNull('candidate_profile_id')->whereNull('application_submission_id')
+                    ->whereIn('general_application_id', GeneralApplication::receivedBy($viewer)->community()
+                        ->where('employer_id', $company->id)->whereColumn('user_id', 'talent_pool_entries.candidate_id')->select('id')))
                 ->orWhere(fn ($q) => $q->whereNull('candidate_profile_id')
                     ->whereIn('application_submission_id', self::applicants($viewer, $company)
                         ->whereColumn('user_id', 'talent_pool_entries.candidate_id')->select('id'))));
@@ -90,6 +98,6 @@ final class TalentPoolEntry extends Model
 
     public function displayName(): string
     {
-        return $this->profile?->display_name ?? $this->submission->applicant['name'];
+        return $this->profile?->display_name ?? $this->submission?->applicant['name'] ?? $this->generalApplication->applicant['name'];
     }
 }

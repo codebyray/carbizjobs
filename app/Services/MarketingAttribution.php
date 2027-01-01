@@ -42,6 +42,23 @@ final class MarketingAttribution
             return;
         }
 
+        if ($channel = $request->attributes->get('job_share_channel')) {
+            self::record($request, 'job-'.$channel, match ($channel) {
+                'linkedin', 'facebook', 'social' => 'social',
+                'email' => 'email',
+                'flyer', 'qr', 'graphic' => 'qr',
+                default => 'referral',
+            });
+
+            return;
+        }
+
+        if ($request->attributes->get('widget_landing')) {
+            self::record($request, 'widget', 'referral');
+
+            return;
+        }
+
         $host = strtolower((string) parse_url((string) $request->header('referer'), PHP_URL_HOST));
         $own = config('app.portal_domain') ?: $request->getHost();
         if (! $host || $host === $own || str_ends_with($host, '.'.$own)) {

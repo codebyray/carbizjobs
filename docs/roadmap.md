@@ -104,3 +104,13 @@ Keep hiring decisions human-controlled. No automatic rejection. Respect existing
 | 38.3 | Complete | [Job-specific required and preferred qualifications](../README.md#job-qualifications), ASE credentials, specialties, equipment experience, supporting evidence and clear labels for unknown or unconfirmed criteria |
 | 38.4 | Complete | [Position-specific finalists and collaborative hiring reviews](../README.md#finalists-and-hiring-decisions), outstanding evaluation reminders, consolidated recommendations, decision history and direct offer preparation |
 | 38.5 | Complete | [Screening and hiring decision analytics](../README.md#screening-and-hiring-decision-analytics) with application-to-interview conversion, screening completion and estimated abandonment, stage timing, team evaluations, finalist-to-hire conversion and results by position |
+
+## Phase 39 · Branded career pages and job distribution
+
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 39.1 | Complete | [Enhanced employer career pages](../README.md#enhanced-career-pages), opt-in visibility between openings, photo galleries, introductory video, career growth, multiple locations, employer follows and job alerts |
+| 39.2 | Complete | [Embeddable job listings](../README.md#embeddable-job-listings) with list and card layouts, company branding, department filters, live public inventory, revocable iframe codes and referral attribution |
+| 39.3 | Complete | [General applications and talent communities](../README.md#general-applications-and-talent-communities) with opt-in intake, role and location preferences, revocable resume access, owner review and consent-based talent pools |
+| 39.4 | Complete | [Job sharing and recruitment marketing](../README.md#job-sharing-and-recruitment-marketing) with graphics, hiring flyers, QR codes, employee referral links and campaign tracking |
+| 39.5 | Complete | [Career page and distribution analytics](../README.md#career-page-and-distribution-analytics) covering engagement, sources, widgets, applications, interviews and hires |

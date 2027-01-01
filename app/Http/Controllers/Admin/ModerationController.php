@@ -70,7 +70,7 @@ class ModerationController
 
         return view('admin.company', [
             'company' => $company,
-            'publicProfile' => $company->status === EmployerStatus::Active && $company->publicOpenings()->exists(),
+            'publicProfile' => Employer::publicCareers()->whereKey($company)->exists(),
             'jobs' => $jobs,
             'reviews' => $company->reviews()->with('reviewer')->latest('id')->get(),
             'version' => ReviewSubmission::version($company),

@@ -25,6 +25,9 @@
                 @if ($access->allows('advanced_search') && \App\Models\PlatformSetting::option('candidate_directory'))
                     <a class="em-btn compact" href="{{ route('employer.search.index', ['company' => $company->id]) }}"><flux:icon.magnifying-glass class="size-4"/> Candidate search</a>
                 @endif
+                @if ($access->allows('career_media') && auth()->user()->can('company.own.update'))
+                    <a class="em-btn compact" href="{{ route('employer.companies.careers', $company) }}"><flux:icon.photo class="size-4"/> Career page</a>
+                @endif
                 @if ($access->allows('bulk_actions'))
                     <a class="em-btn compact" href="{{ route('employer.shortlists.index', ['company' => $company->id]) }}"><flux:icon.bookmark-square class="size-4"/> Manage shortlists</a>
                 @endif

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\BusinessType;
 use App\Enums\EmployerStatus;
+use App\Enums\UserStatus;
 use App\Support\CompanySlug;
 use App\Support\JobIdentity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -32,11 +34,21 @@ class Employer extends Model
         return [
             'status' => EmployerStatus::class,
             'business_type' => BusinessType::class,
+            'keep_careers_live' => 'boolean',
+            'accept_general_applications' => 'boolean',
+            'career_locations' => 'array',
+            'career_photos' => 'array',
         ];
     }
 
     protected static function booted(): void
     {
+        static::forceDeleted(function (self $company): void {
+            if ($company->career_photos) {
+                DB::afterCommit(fn () => Storage::disk('local')->deleteDirectory('career-photos/'.$company->id));
+            }
+        });
+
         static::updated(function (self $company): void {
             if ($company->wasChanged('name')) {
                 $company->jobListings()->eachById(function (JobListing $job) use ($company) {
@@ -68,6 +80,20 @@ class Employer extends Model
     public function followers(): HasMany
     {
         return $this->hasMany(JobAlert::class);
+    }
+
+    #[Scope]
+    protected function publicCareers(Builder $query): void
+    {
+        $query->where('status', EmployerStatus::Active)
+            ->whereHas('user', fn ($owner) => $owner->where('status', UserStatus::Active))
+            ->where(fn ($visible) => $visible->where('keep_careers_live', true)->orHas('publicOpenings'));
+    }
+
+    // Lists and conversations already check owner access and preload publicOpenings.
+    public function showsCareerLink(): bool
+    {
+        return $this->status === EmployerStatus::Active && ($this->keep_careers_live || $this->public_openings_exists);
     }
 
     public function publicOpenings(): HasMany

@@ -72,7 +72,7 @@ enum NoticeTopic: string
             self::WeeklyPerformance => 'Weekly performance digest',
             self::Billing => 'Subscription payments and renewals',
             self::Upgrades => 'Upgrade receipts, referral credits, refunds and expiration',
-            self::ApplicationUpdates => 'Quick Apply confirmations and updates',
+            self::ApplicationUpdates => 'Quick Apply and general application updates',
             self::ApplicantActivity => 'New applications, withdrawals and candidate replies',
             self::FollowUp => 'Application follow-up reminders',
             self::MessageReports => 'Private message review queue',

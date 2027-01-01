@@ -34,7 +34,7 @@ test('a guest entering from a pricing campaign is attributed through employer re
     $link = $campaign->links()->create(['destination' => 'pricing', 'source' => 'linkedin', 'medium' => 'social']);
     visit('/pricing?utm_campaign=shops&utm_source=linkedin&utm_medium=social')
         ->click('.pricing-free a.board-button')
-        ->assertRadioSelected('role', 'employer')
+        ->assertChecked('input[type="radio"][name="role"][value="employer"]')
         ->type('name', 'Shop Owner')
         ->type('email', 'shop@example.org')
         ->type('password', 'EmployerPass123!')

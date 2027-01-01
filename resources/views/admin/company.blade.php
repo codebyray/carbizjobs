@@ -55,7 +55,7 @@
                         <strong>About the company</strong>
                         <p class="whitespace-pre-line">{{ $company->description ?? 'No company description provided.' }}</p>
                     </div>
-                    @foreach (['culture' => 'Workplace culture', 'benefits' => 'Benefits'] as $field => $label)
+                    @foreach (['culture' => 'Workplace culture', 'benefits' => 'Benefits', 'career_growth' => 'Career growth'] as $field => $label)
                         @if ($company->$field)
                             <div>
                                 <strong>{{ $label }}</strong>
@@ -63,6 +63,26 @@
                             </div>
                         @endif
                     @endforeach
+                    <div>
+                        <strong>Career page</strong>
+                        <p>{{ $company->keep_careers_live ? 'Public between openings after approval' : 'Visible with public openings only' }}</p>
+                        @foreach ($company->career_locations ?? [] as $site)
+                            <p>{{ $site['name'] }} · {{ $site['city'] }}, {{ $site['state'] }}</p>
+                        @endforeach
+                    </div>
+                    @if ($video = App\Services\CareerMedia::canonical($company->career_video))
+                        <a class="em-link" target="_blank" rel="noopener noreferrer" href="{{ $video }}">Review introduction video ↗</a>
+                    @endif
+                    @if ($company->career_photos)
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            @foreach ($company->career_photos as $photo)
+                                <figure>
+                                    <img class="w-full rounded-lg" src="{{ route('admin.companies.photo', [$company, $photo['id']]) }}" alt="{{ $photo['caption'] }}">
+                                    <figcaption class="mt-2 text-sm">{{ $photo['caption'] }}</figcaption>
+                                </figure>
+                            @endforeach
+                        </div>
+                    @endif
                     @if ($publicProfile)
                         <a class="em-link" href="{{ $company->publicUrl() }}">View public profile ↗</a>
                     @endif

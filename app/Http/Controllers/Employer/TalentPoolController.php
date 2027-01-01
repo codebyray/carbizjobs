@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Employer;
 
 use App\Models\Employer;
+use App\Models\GeneralApplication;
 use App\Models\TalentPool;
 use App\Models\TalentPoolEntry;
 use App\Models\User;
@@ -22,7 +23,7 @@ final class TalentPoolController
         $filters = $request->validate([
             'company' => 'nullable|integer|min:1', 'pool' => 'nullable|integer|min:1',
             'q' => 'nullable|string|max:100', 'tag' => 'nullable|string|max:32',
-            'source' => 'nullable|in:profile,application', 'page' => 'nullable|integer|between:1,100000',
+            'source' => 'nullable|in:profile,application,general', 'page' => 'nullable|integer|between:1,100000',
         ]);
         $companies = Employer::hiringFor($viewer)->orderBy('name')->orderBy('id')->get(['id', 'name', 'user_id']);
         $company = isset($filters['company']) ? $companies->find($filters['company']) ?? abort(404) : $companies->first();
@@ -36,13 +37,15 @@ final class TalentPoolController
             $data += compact('edit', 'pools', 'pool', 'counts');
             if ($pool) {
                 $query->where('talent_pool_id', $pool->id)
-                    ->when($filters['source'] ?? null, fn ($q, $type) => $q->whereNotNull($type === 'profile' ? 'candidate_profile_id' : 'application_submission_id'))
+                    ->when($filters['source'] ?? null, fn ($q, $type) => $q->whereNotNull(match ($type) {
+                        'profile' => 'candidate_profile_id', 'general' => 'general_application_id', 'application' => 'application_submission_id',
+                    }))
                     ->when(filled($filters['tag'] ?? null), fn ($q) => $q->whereJsonContains('tags', Str::lower($filters['tag'])))
-                    ->with(['profile:id,display_name,handle,headline,city,state_code', 'submission:id,applicant,job_title']);
+                    ->with(['profile:id,display_name,handle,headline,city,state_code', 'submission:id,applicant,job_title', 'generalApplication:id,applicant']);
                 if (filled($filters['q'] ?? null)) {
                     // Quick Apply names are encrypted. Never copy them into a pool index.
                     $ids = (clone $query)->lazyById(100)->filter(fn ($entry) => Str::contains(
-                        $entry->displayName().' '.($entry->profile?->headline ?? $entry->submission?->job_title),
+                        $entry->displayName().' '.($entry->profile?->headline ?? $entry->submission?->job_title ?? $entry->generalApplication?->applicant['positions']),
                         $filters['q'], ignoreCase: true
                     ))->pluck('id')->all();
                     $query->whereIntegerInRaw('id', $ids);
@@ -95,7 +98,7 @@ final class TalentPoolController
     {
         $data = $request->validate([
             'origin' => 'nullable|string|max:2048', 'destination' => ['required', 'string', 'regex:/^[1-9][0-9]*:(new|[1-9][0-9]*)$/D', 'max:42'],
-            'name' => 'nullable|string|max:60', 'source' => 'required|in:profile,application', 'id' => 'required|integer|min:1',
+            'name' => 'nullable|string|max:60', 'source' => 'required|in:profile,application,general', 'id' => 'required|integer|min:1',
         ] + $this->detailRules());
         $viewer = $request->user();
         DB::transaction(function () use ($viewer, $data) {
@@ -104,15 +107,20 @@ final class TalentPoolController
             $pool = $poolId === 'new' ? $this->writePool($company, $data['name'] ?? '')
                 : TalentPool::forCompany($company)->lockForUpdate()->findOrFail($poolId);
             $profile = $data['source'] === 'profile';
-            $source = ($profile ? TalentPoolEntry::prospects($viewer, $company) : TalentPoolEntry::applicants($viewer, $company))
-                ->lockForUpdate()->findOrFail($data['id']);
+            $source = match ($data['source']) {
+                'profile' => TalentPoolEntry::prospects($viewer, $company),
+                'application' => TalentPoolEntry::applicants($viewer, $company),
+                'general' => GeneralApplication::receivedBy($viewer)->community()->where('employer_id', $company->id),
+            };
+            $source = $source->lockForUpdate()->findOrFail($data['id']);
             if ($pool->entries()->where('candidate_id', $source->user_id)->exists()) {
                 throw ValidationException::withMessages(['destination' => 'This candidate is already in that pool. Choose another pool.']);
             }
             $entry = $pool->entries()->make();
             $entry->candidate_id = $source->user_id;
             $entry->candidate_profile_id = $profile ? $source->id : null;
-            $entry->application_submission_id = $profile ? null : $source->id;
+            $entry->application_submission_id = $data['source'] === 'application' ? $source->id : null;
+            $entry->general_application_id = $data['source'] === 'general' ? $source->id : null;
             $this->saveDetails($entry, $viewer, $data);
             if ($profile) {
                 SourcingAttribution::engage($data['origin'] ?? null, $viewer, $source->id, 'pooled', $company);

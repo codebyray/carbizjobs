@@ -55,12 +55,12 @@ test('admins can price and configure plans with revision checks and protected Fr
     $this->get(route('admin.plans.create'))->assertOk()->assertSee('New plan');
     $data = ['name' => 'Fleet', 'revision' => 0, 'monthly' => '59.75', 'annual' => '599.99', 'available' => 1,
         'monthly_contacts' => 45, 'team_seats' => 8, 'featured_credits' => 2, 'highlighted_credits' => 5, 'bump_credits' => 3,
-        'advanced_search' => 1, 'advanced_analytics' => 1, 'bulk_actions' => 0];
+        'advanced_search' => 1, 'advanced_analytics' => 1, 'bulk_actions' => 0, 'career_media' => 1];
     $this->post($url, ['monthly' => '1.289', 'team_seats' => -1] + $data)->assertSessionHasErrors(['monthly', 'team_seats']);
     $this->post($url, $data)->assertSessionHasNoErrors()->assertRedirect($url);
     $plan = SubscriptionPlan::whereName('Fleet')->sole();
     expect($plan->monthly_cents)->toBe(5975)->and($plan->price(true))->toBe('$599.99')
-        ->and($plan->featured_credits)->toBe(2)->and($plan->is_free)->toBeFalse();
+        ->and($plan->career_media)->toBeTrue()->and($plan->featured_credits)->toBe(2)->and($plan->is_free)->toBeFalse();
     $this->get(route('admin.plans.edit', $plan))->assertOk()->assertSee('59.75');
     $edit = route('admin.plans.update', $plan);
     $this->put($edit, ['revision' => 1, 'available' => 0] + $data)->assertSessionHasNoErrors();

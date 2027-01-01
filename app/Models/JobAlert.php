@@ -89,7 +89,7 @@ class JobAlert extends Model
     #[Scope]
     protected function withPublicEmployer(Builder $query): void
     {
-        $query->with(['employer' => fn ($company) => $company->has('publicOpenings')->withCount('publicOpenings')]);
+        $query->with(['employer' => fn ($company) => $company->publicCareers()->withCount('publicOpenings')]);
     }
 
     public function employer(): BelongsTo

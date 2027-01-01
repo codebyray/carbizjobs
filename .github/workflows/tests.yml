@@ -17,7 +17,7 @@ jobs:
         with:
           php-version: '8.5'
           tools: composer:v2
-          extensions: redis
+          extensions: gd, redis
           coverage: none
       - uses: actions/setup-node@v6
         with:
@@ -63,7 +63,7 @@ jobs:
         with:
           php-version: '8.5'
           tools: composer:v2
-          extensions: pcntl, posix, pdo_mysql, pdo_sqlite, redis, xmlreader, zip
+          extensions: gd, pcntl, posix, pdo_mysql, pdo_sqlite, redis, xmlreader, zip
           coverage: none
 
       - uses: actions/setup-node@v6

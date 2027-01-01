@@ -74,7 +74,7 @@
                 @endif
                 @if ($employer)
                     <a class="em-link" href="{{ $thread->profile->url() }}"><flux:icon.user class="size-4"/> View candidate profile</a>
-                @elseif ($thread->company->public_openings_exists)
+                @elseif ($thread->company->showsCareerLink())
                     <a class="em-link" href="{{ $thread->company->publicUrl() }}"><flux:icon.building-office class="size-4"/> View company</a>
                 @endif
             </section>

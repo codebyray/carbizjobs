@@ -7,6 +7,7 @@ use App\Enums\EmployerStatus;
 use App\Enums\NoticeTopic;
 use App\Models\ApplicationCommunication;
 use App\Models\ApplicationSubmission;
+use App\Models\GeneralApplication;
 use App\Models\JobOffer;
 use App\Models\User;
 
@@ -65,6 +66,20 @@ final class ApplicationNotices
 
     public static function current(User $user, NoticeTopic $topic, array $context, bool $forDelivery): bool
     {
+        if (isset($context['general'])) {
+            if ($topic === NoticeTopic::ApplicantActivity) {
+                if (($context['event'] ?? null) === 'withdrawn') {
+                    return GeneralApplication::whereKey($context['general'])->where('owner_id', $user->id)->where('withdrawn', true)
+                        ->whereHas('company', fn ($company) => $company->where('user_id', $user->id)->where('status', EmployerStatus::Active))->exists();
+                }
+
+                return GeneralApplication::receivedBy($user)->whereKey($context['general'])->exists();
+            }
+
+            return GeneralApplication::whereKey($context['general'])->where('user_id', $user->id)
+                ->where('withdrawn', false)->whereNull('closed_at', 'and', $context['event'] === 'closed')->exists();
+        }
+
         $query = ApplicationSubmission::whereKey($context['id']);
         $event = $context['event'];
         if ($topic === NoticeTopic::ApplicationUpdates) {

@@ -110,6 +110,11 @@
                     <a class="job-action" href="{{ route('candidate.saved') }}"><flux:icon.bookmark-square class="size-4"/> View saved jobs</a>
                 @endif
             </div>
+            @if ($kind === 'direct' && !$job->is_confidential && !$job->previewOnly())
+                <button type="button" class="job-action" data-share-job="{{ $job->publicUrl('shared') }}" data-title="{{ $job->title }} · {{ $company }}">
+                    <flux:icon.share class="size-4"/> Share job
+                </button>
+            @endif
             <x-board.report-link :job="$job" :kind="$kind"/>
         </aside>
 

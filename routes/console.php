@@ -64,10 +64,10 @@ Schedule::command('jobs:alerts')->name('jobs:alerts')->everyMinute()->withoutOve
 
 Schedule::call(function () {
     $cutoff = now()->startOfDay()->subDays(179);
-    foreach (['listing_events', 'external_job_events', 'job_alert_sends', 'conversion_visits', 'marketing_visits'] as $table) {
+    foreach (['listing_events', 'external_job_events', 'job_alert_sends', 'conversion_visits', 'marketing_visits', 'application_origins'] as $table) {
         DB::table($table)->where('created_at', '<', $cutoff)->delete();
     }
-    foreach (['launch_activity_days', 'verification_activity_days'] as $table) {
+    foreach (['launch_activity_days', 'verification_activity_days', 'distribution_days'] as $table) {
         DB::table($table)->where('active_on', '<', $cutoff->toDateString())->delete();
     }
     // Keep duplicate protection after the analytics window closes.

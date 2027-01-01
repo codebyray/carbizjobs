@@ -34,7 +34,10 @@
                 @endif
                 <div>
                     <h2>Public profile</h2>
-                    <p>After approval, your profile is public while you have at least one live, non-confidential job.</p>
+                    <p>Approved profiles appear with your live, non-confidential jobs. You can also keep your page public between openings.</p>
+                    @if ($company->exists)
+                        <a class="em-link" href="{{ route('employer.companies.careers', $company) }}">Career page settings, locations and media →</a>
+                    @endif
                 </div>
                 @if ($guided)
                     <p class="setup-tip">Only the company name is required. Use the name on your sign or website. You can add photos later.</p>

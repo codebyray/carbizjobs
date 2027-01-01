@@ -30,7 +30,7 @@ class JobOutboundController
         $click->user()->associate($request->user());
         $click->save();
         if ($countable) {
-            ListingEvents::record($job, 'click', ListingEvents::source($request));
+            ListingEvents::record($job, 'click', ListingEvents::source($request, $job));
         }
         if ($job instanceof ExternalJob && isset(config('job-feeds')[$job->source->slug])) {
             ProviderMonth::forProvider($job->source->slug)->increment('clicks');

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ApplicationSubmission;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\ListingView;
@@ -15,6 +16,9 @@ final class ListingEvents
         'search' => 'Job search',
         'recommendations' => 'Recommendations',
         'company' => 'Company profiles',
+        'widget' => 'Embedded job listings',
+        'campaign' => 'Recruitment campaigns',
+        'shared' => 'Shared jobs',
         'directory' => 'Employer directory',
         'alerts' => 'Email alerts',
         'saved' => 'Saved jobs & tracker',
@@ -24,9 +28,18 @@ final class ListingEvents
         'legacy' => 'Earlier activity',
     ];
 
-    public static function source(Request $request): string
+    public static function source(Request $request, JobListing|ExternalJob $job): string
     {
         $source = $request->input('via');
+        if ($source === 'campaign') {
+            return $job instanceof JobListing && JobCampaignAttribution::resolve($request, $job) ? 'campaign' : 'direct';
+        }
+        if (in_array($source, ['shared', 'company', 'directory'], true) && (! ($job instanceof JobListing) || $job->is_confidential)) {
+            return 'direct';
+        }
+        if ($source === 'widget' && (! ($job instanceof JobListing) || $job->is_confidential || ! $job->employer->job_widget_id)) {
+            return 'direct';
+        }
         if ($source === null && $request->routeIs('jobs.listing')) {
             // Only use the board path. Never store the referrer or search terms.
             $referrer = parse_url((string) $request->headers->get('referer'));
@@ -37,6 +50,36 @@ final class ListingEvents
         }
 
         return is_string($source) && $source !== 'legacy' && isset(self::SOURCES[$source]) ? $source : 'direct';
+    }
+
+    public static function applicationSource(Request $request, JobListing $job, bool $submitted = false): string
+    {
+        // Verified email receipts retain precedence, including their existing conversion tracking.
+        $source = AlertAttribution::source($request, $job, $submitted);
+        if ($source === 'direct' && JobCampaignAttribution::resolve($request, $job)) {
+            return 'campaign';
+        }
+        $visit = $request->session()->get('job_origins.'.$job->id);
+        if ($source === 'direct' && $visit && ! $job->is_confidential && $visit['published'] === $job->published_at->timestamp
+            && $visit['at'] >= now()->subDays(7)->timestamp) {
+            return $visit['source'];
+        }
+
+        return $source;
+    }
+
+    public static function submitted(Request $request, JobListing $job, ApplicationSubmission $submission): void
+    {
+        $source = self::applicationSource($request, $job, submitted: true);
+        self::record($job, 'apply_submit', $source);
+        $campaign = $source === 'campaign' ? JobCampaignAttribution::resolve($request, $job) : null;
+        DB::table('application_origins')->insert([
+            'application_submission_id' => $submission->id,
+            'source' => $source,
+            'job_campaign_id' => $campaign['id'] ?? null,
+            'share_channel' => $campaign['channel'] ?? null,
+            'created_at' => $submission->created_at,
+        ]);
     }
 
     public static function visitor(): string
@@ -72,8 +115,10 @@ final class ListingEvents
     private static function row(JobListing|ExternalJob $job, string $event, string $source): array
     {
         $at = now();
+        $campaign = $source === 'campaign' && $job instanceof JobListing ? JobCampaignAttribution::resolve(request(), $job) : null;
 
         return [
+            ...($campaign ? ['job_campaign_id' => $campaign['id'], 'share_channel' => $campaign['channel']] : []),
             ($job instanceof ExternalJob ? 'external_job_id' : 'job_listing_id') => $job->id,
             ...($job instanceof JobListing && in_array($event, ['apply_start', 'apply_submit'], true)
                 ? ['has_screening' => $job->hasScreening()] : []),

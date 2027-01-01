@@ -18,3 +18,13 @@ import './posting-guide';
 import './screening-editor';
 import './platform-analytics';
 import './alert-preview';
+
+function setupJobKit() {
+    const kit = document.querySelector('[data-job-kit]');
+    if (kit && !kit.dataset.ready) {
+        kit.dataset.ready = 'true';
+        import('./job-kit').then(({ initKit }) => initKit(kit));
+    }
+}
+setupJobKit();
+document.addEventListener('livewire:navigated', setupJobKit);

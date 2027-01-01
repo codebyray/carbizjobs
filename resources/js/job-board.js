@@ -230,6 +230,18 @@ document.addEventListener('submit', async (event) => {
 });
 
 document.addEventListener('click', async (event) => {
+    const share = event.target.closest?.('[data-share-job]');
+    if (share) {
+        const url = share.dataset.shareJob;
+        try {
+            if (navigator.share) return await navigator.share({title: share.dataset.title, url});
+            await navigator.clipboard.writeText(url);
+            showBoardToast({message: 'Job link copied for sharing.'});
+        } catch (error) {
+            if (error.name !== 'AbortError') showBoardToast({message: 'Select and copy the link below.', copyUrl: url});
+        }
+        return;
+    }
     const link = event.target.closest?.('[data-copy-profile], [data-copy-job]');
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 

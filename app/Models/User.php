@@ -73,11 +73,16 @@ class User extends Authenticatable implements MustVerifyEmail
 
     private array $companyImagesToDelete = [];
 
+    private array $careerDirectoriesToDelete = [];
+
     protected static function booted(): void
     {
         static::deleting(function (User $user) {
             Password::deleteToken($user);
-            $user->companyImagesToDelete = $user->employers()->withTrashed()->get(['logo_path', 'cover_path'])
+            $companies = $user->employers()->withTrashed()->get(['id', 'logo_path', 'cover_path', 'career_photos']);
+            $user->careerDirectoriesToDelete = $companies->filter(fn ($company) => $company->career_photos)
+                ->map(fn ($company) => 'career-photos/'.$company->id)->all();
+            $user->companyImagesToDelete = $companies
                 ->flatMap(fn (Employer $company) => [$company->logo_path, $company->cover_path])
                 ->filter(fn ($path) => $path && preg_match('~^company-(logos|covers)/[a-zA-Z0-9_-]+[.][a-zA-Z0-9]+$~D', $path))
                 ->unique()->values()->all();
@@ -88,6 +93,9 @@ class User extends Authenticatable implements MustVerifyEmail
             DB::afterCommit(fn () => Storage::disk('local')->deleteDirectory($certifications));
             $directory = 'resumes/'.$user->getKey();
             DB::afterCommit(fn () => Storage::disk('local')->deleteDirectory($directory));
+            foreach ($user->careerDirectoriesToDelete as $folder) {
+                DB::afterCommit(fn () => Storage::disk('local')->deleteDirectory($folder));
+            }
             if ($images = $user->companyImagesToDelete) {
                 DB::afterCommit(fn () => Storage::disk('public')->delete($images));
             }
