@@ -4,6 +4,12 @@
             {{ __('Please verify your email address by clicking on the link we just emailed to you.') }}
         </flux:text>
 
+        @unless (auth()->user()->hasPassword())
+            <flux:text class="text-center">Sent to {{ auth()->user()->email }}. If you sign out, use your connected account to return here.
+                <flux:link :href="route('profile.edit')">Correct email address</flux:link>
+            </flux:text>
+        @endunless
+
         @if (session('status') == 'verification-link-sent')
             <flux:text class="text-center font-medium !dark:text-green-400 !text-green-600">
                 {{ __('A new verification link has been sent to the email address you provided during registration.') }}

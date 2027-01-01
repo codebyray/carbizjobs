@@ -65,3 +65,7 @@ Consider public response indicators only once there is enough reliable data.
 | 35.3 | Complete | [Recruiting activity timeline](candidate-profiles.md#recruiting-activity-timeline) with filters, scheduling history, decisions and separate private and team notes |
 | 35.4 | Complete | [Hiring team collaboration](candidate-profiles.md#hiring-team-collaboration), mentions, assigned tasks in the Action Center and evaluation history |
 | 35.5 | Complete | [Connected calendars](interview-calendars.md), private Google Calendar and Microsoft Outlook checks for proposals, self-scheduling, booking and changes |
+| 35.6.1 | Complete | [Socialite and connected accounts](social-accounts.md) for signed-in candidates and employers |
+| 35.6.2 | Complete | [Social registration and sign-in](social-accounts.md#registration-and-sign-in) with Google, LinkedIn and Facebook, preserving existing registration rules and two-factor challenges |
+| 35.6.3 | Complete | [Passwordless account recovery](social-accounts.md#recovery-and-account-security), email confirmation and safeguards for the last usable sign-in method |
+| 35.6.4 | Complete | [Social sign-in provider controls](social-accounts.md#administrator-controls), passwordless access safeguards and [adoption analytics](social-accounts.md#adoption-analytics) |

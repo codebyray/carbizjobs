@@ -5,6 +5,11 @@
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
 
+        @error('social')
+            <p role="alert" class="text-sm text-red-700">{{ $message }}</p>
+        @enderror
+        <x-social-auth intent="login" />
+
         <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-6">
             @csrf
 
@@ -48,6 +53,13 @@
                 </flux:button>
             </div>
         </form>
+
+        @if (Route::has('password.request'))
+            <p class="text-center text-sm text-slate-600">
+                Lost access to a connected account?
+                <flux:link :href="route('password.request')" wire:navigate>Recover by email</flux:link>
+            </p>
+        @endif
 
         @if (Route::has('register'))
             <div class="space-x-1 text-sm text-center rtl:space-x-reverse text-slate-600">

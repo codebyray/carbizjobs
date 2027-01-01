@@ -46,9 +46,11 @@ new #[Title('Security settings')] class extends Component {
      */
     public function updatePassword(): void
     {
+        $user = Auth::user();
+        AccountSecurity::requireEmailConfirmation($user);
         try {
             $validated = $this->validate([
-                'current_password' => $this->currentPasswordRules(),
+                'current_password' => $user->hasPassword() ? $this->currentPasswordRules() : ['nullable'],
                 'password' => $this->passwordRules(),
             ]);
         } catch (ValidationException $e) {
@@ -57,7 +59,7 @@ new #[Title('Security settings')] class extends Component {
             throw $e;
         }
 
-        AccountSecurity::changePassword(Auth::user(), $validated['password'], keepCurrent: true);
+        AccountSecurity::changePassword($user, $validated['password'], keepCurrent: true);
 
         $this->reset('current_password', 'password', 'password_confirmation');
 
@@ -78,6 +80,7 @@ new #[Title('Security settings')] class extends Component {
      */
     public function disable(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void
     {
+        AccountSecurity::requireEmailConfirmation(auth()->user());
         abort_if(auth()->user()->staff_two_factor_required, 403);
         $disableTwoFactorAuthentication(auth()->user());
 
@@ -90,19 +93,26 @@ new #[Title('Security settings')] class extends Component {
 
     <flux:heading class="sr-only">{{ __('Security settings') }}</flux:heading>
 
-    <x-pages::settings.layout :heading="__('Update password')" :subheading="__('Choose a unique password. Saving will sign you out on other devices.')">
-        <div class="mt-5">
+    <x-pages::settings.layout :heading="auth()->user()->hasPassword() ? __('Update password') : __('Add a backup password')" :subheading="__('Choose a unique password. Saving will sign you out on other devices.')">
+        <div class="mt-5 flex flex-wrap gap-3">
+            @can('manage-connected-accounts')
+                <flux:button variant="primary" icon="link" :href="route('security.connections.index')">Connected accounts</flux:button>
+            @endcan
             <flux:button variant="filled" class="solid-secondary" icon="computer-desktop" :href="route('security.sessions')">Review sessions and sign-ins</flux:button>
         </div>
         <form method="POST" wire:submit="updatePassword" class="mt-6 space-y-6">
-            <flux:input
-                wire:model="current_password"
-                :label="__('Current password')"
-                type="password"
-                required
-                autocomplete="current-password"
-                viewable
-            />
+            @if (auth()->user()->hasPassword())
+                <flux:input
+                    wire:model="current_password"
+                    :label="__('Current password')"
+                    type="password"
+                    required
+                    autocomplete="current-password"
+                    viewable
+                />
+            @else
+                <flux:text>You sign in with a connected account. A password lets you sign in with {{ auth()->user()->email }} if your provider becomes unavailable.</flux:text>
+            @endif
             <flux:input
                 wire:model="password"
                 :label="__('New password')"
@@ -123,7 +133,7 @@ new #[Title('Security settings')] class extends Component {
             <div class="flex items-center gap-4">
                 <div class="flex items-center justify-end">
                     <flux:button variant="primary" type="submit" class="w-full" data-test="update-password-button">
-                        {{ __('Save') }}
+                        {{ auth()->user()->hasPassword() ? __('Save') : __('Add password') }}
                     </flux:button>
                 </div>
 

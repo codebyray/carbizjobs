@@ -13,6 +13,7 @@ final class LoginActivity extends Model
     protected $hidden = ['ip'];
 
     public const OUTCOMES = [
+        'google' => 'Signed in with Google', 'linkedin' => 'Signed in with LinkedIn', 'facebook' => 'Signed in with Facebook',
         'login' => 'Signed in', 'two-factor' => 'Signed in with 2FA',
         'remembered' => 'Remembered sign-in', 'existing' => 'Existing session',
         'failed' => 'Password failed', 'challenge-failed' => '2FA failed',

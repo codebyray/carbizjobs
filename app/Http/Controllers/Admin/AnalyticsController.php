@@ -13,6 +13,7 @@ use App\Services\PlatformAnalytics;
 use App\Services\PlatformHealth;
 use App\Services\RevenueAnalytics;
 use App\Services\SearchIntelligence;
+use App\Services\SocialAnalytics;
 use App\Services\SubscriptionAnalytics;
 use App\Services\VerificationAnalytics;
 use Carbon\CarbonImmutable;
@@ -52,6 +53,11 @@ final class AnalyticsController
     public function search(Request $request): View
     {
         return view('admin.search', (new SearchIntelligence($this->days($request)))->report());
+    }
+
+    public function social(Request $request): View
+    {
+        return view('admin.social-analytics', SocialAnalytics::report($this->days($request)));
     }
 
     public function verification(Request $request): View

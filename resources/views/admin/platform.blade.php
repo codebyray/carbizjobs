@@ -4,6 +4,7 @@
             <h1>Platform settings</h1>
             <p>Changes apply to future activity. Current listings and existing orders keep their original terms.</p>
         </div>
+        <a class="em-btn" href="{{ route('admin.platform.social') }}"><flux:icon.key class="size-4"/> Social sign-in providers</a>
     </div>
     <form method="POST" action="{{ route('admin.platform.update') }}" data-confirm="Apply these platform settings across Car Business Jobs now?" class="grid gap-5">
         @csrf

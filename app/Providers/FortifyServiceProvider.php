@@ -8,6 +8,7 @@ use App\Http\Responses\PasswordResetLinkResponse;
 use App\Models\EarlyAccessInvitation;
 use App\Models\PlatformSetting;
 use App\Services\ConversionVisits;
+use App\Services\SocialRegistration;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -52,10 +53,11 @@ class FortifyServiceProvider extends ServiceProvider
             ->markdown('mail.account', ['verify' => true, 'minutes' => config('auth.verification.expire', 60)]));
 
         ResetPassword::toMailUsing(fn ($user, string $token) => (new MailMessage)
-            ->subject('Reset your Car Business Jobs password')
-            ->action('Reset password', route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()]))
+            ->subject($user->hasPassword() ? 'Reset your Car Business Jobs password' : 'Recover your Car Business Jobs account')
+            ->action($user->hasPassword() ? 'Reset password' : 'Set a password', route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()]))
             ->markdown('mail.account', [
                 'verify' => false,
+                'firstPassword' => ! $user->hasPassword(),
                 'minutes' => config('auth.passwords.'.config('auth.defaults.passwords').'.expire'),
             ]));
     }
@@ -77,7 +79,13 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView(fn () => view('pages::auth.login'));
         Fortify::verifyEmailView(fn () => view('pages::auth.verify-email'));
         Fortify::twoFactorChallengeView(fn () => view('pages::auth.two-factor-challenge'));
-        Fortify::confirmPasswordView(fn () => view('pages::auth.confirm-password'));
+        Fortify::confirmPasswordView(function (Request $request) {
+            if ($request->user()->hasPassword()) {
+                return view('pages::auth.confirm-password');
+            }
+
+            return $request->user()->hasVerifiedEmail() ? view('pages::auth.confirm-email') : to_route('verification.notice');
+        });
         Fortify::registerView(function (Request $request) {
             $invitation = null;
             if ($request->boolean('invited')) {
@@ -100,7 +108,17 @@ class FortifyServiceProvider extends ServiceProvider
                 rescue(fn () => ConversionVisits::registration($request, $role === 'employer' && in_array('employer', $open, true)));
             }
 
-            return view('pages::auth.register', compact('invitation', 'open', 'waiting'));
+            $signup = null;
+            if ($request->boolean('social')) {
+                $signup = SocialRegistration::form();
+                if (! $signup) {
+                    return to_route('register', $invitation ? ['invited' => 1] : [])->withErrors(['social' => SocialRegistration::EXPIRED]);
+                }
+            } else {
+                $request->session()->forget('social.signup');
+            }
+
+            return view('pages::auth.register', compact('invitation', 'open', 'waiting', 'signup'));
         });
 
         Fortify::resetPasswordView(fn () => view('pages::auth.reset-password'));

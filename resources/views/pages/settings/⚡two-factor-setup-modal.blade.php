@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\AccountSecurity;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Livewire\Attributes\Locked;
@@ -35,6 +36,7 @@ new class extends Component {
     #[On('start-two-factor-setup')]
     public function startTwoFactorSetup(): void
     {
+        AccountSecurity::requireEmailConfirmation(auth()->user());
         $enableTwoFactorAuthentication = app(EnableTwoFactorAuthentication::class);
         $enableTwoFactorAuthentication(auth()->user());
 
@@ -84,6 +86,7 @@ new class extends Component {
      */
     public function confirmTwoFactor(ConfirmTwoFactorAuthentication $confirmTwoFactorAuthentication): void
     {
+        AccountSecurity::requireEmailConfirmation(auth()->user());
         $this->validate();
 
         $confirmTwoFactorAuthentication(auth()->user(), $this->code);

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\PromotionType;
+use App\Enums\SocialProvider;
 use App\Models\AdminAuditEvent;
 use App\Models\FoundingEmployer;
 use App\Models\PlatformSetting;
+use App\Services\SocialAnalytics;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,28 +57,63 @@ final class PlatformSettingsController
             $options[$key] = $data[$key] ?? null;
         }
 
-        DB::transaction(function () use ($data, $request, $options) {
+        $this->save($request, (int) $data['revision'], $options);
+
+        return to_route('admin.platform.edit')->with('notice', 'Platform settings saved.');
+    }
+
+    public function social(): View
+    {
+        $settings = PlatformSetting::findOrFail(1);
+        request()->attributes->set(PlatformSetting::class, $settings->options);
+
+        return view('admin.social-providers', [
+            'revision' => $settings->revision, 'providers' => SocialProvider::cases(),
+            'modes' => SocialProvider::MODES, 'connections' => SocialAnalytics::connections(),
+            'dependencies' => SocialAnalytics::dependencies(),
+        ]);
+    }
+
+    public function updateSocial(Request $request, SocialProvider $provider): RedirectResponse
+    {
+        $data = $request->validate([
+            'revision' => 'required|integer|min:1',
+            'mode' => ['required', 'string', Rule::in(array_keys(SocialProvider::MODES))],
+        ]);
+        $this->save($request, (int) $data['revision'], [$provider->setting() => $data['mode']], $provider);
+
+        return to_route('admin.platform.social')->with('notice', $provider->label().' policy saved.');
+    }
+
+    private function save(Request $request, int $revision, array $options, ?SocialProvider $provider = null): void
+    {
+        DB::transaction(function () use ($revision, $request, $options, $provider) {
             $settings = PlatformSetting::lockForUpdate()->findOrFail(1);
-            if ($settings->revision !== (int) $data['revision']) {
+            if ($settings->revision !== $revision) {
                 throw ValidationException::withMessages(['revision' => 'Settings changed in another session. Reload before saving.']);
             }
 
-            if ($options['founding_limit'] < FoundingEmployer::enrolledCount()) {
+            if ($provider) {
+                $request->attributes->set(PlatformSetting::class, $settings->options);
+                if ($options[$provider->setting()] === 'paused' && $provider->available()
+                    && (SocialAnalytics::dependencies()[$provider->value] ?? 0) > 0) {
+                    throw ValidationException::withMessages(['mode' => 'Some members rely on '.$provider->label().' as their only sign-in method. Choose Sign-in only until they have a backup.']);
+                }
+            } elseif ($options['founding_limit'] < FoundingEmployer::enrolledCount()) {
                 throw ValidationException::withMessages(['founding_limit' => 'The limit cannot be lower than the number of enrolled companies.']);
             }
 
             $before = $settings->options + PlatformSetting::defaults();
+            $options += $before;
             if ($before != $options) {
                 $settings->options = $options;
                 $settings->revision++;
                 $settings->saveOrFail();
-                $event = AdminAuditEvent::begin($request->user(), $settings, 'platform-settings');
+                $event = AdminAuditEvent::begin($request->user(), $settings, $provider ? 'social-provider' : 'platform-settings');
                 $event->compare($before, $options);
                 $event->finish('completed');
             }
         });
         $request->attributes->remove(PlatformSetting::class);
-
-        return to_route('admin.platform.edit')->with('notice', 'Platform settings saved.');
     }
 }

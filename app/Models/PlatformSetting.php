@@ -26,6 +26,9 @@ final class PlatformSetting extends Model
     public static function defaults(): array
     {
         return [
+            'social_google' => 'enabled',
+            'social_linkedin' => 'enabled',
+            'social_facebook' => 'enabled',
             'candidate_invite_only' => false,
             'employer_invite_only' => false,
             'enforce_plans' => false,
@@ -55,6 +58,12 @@ final class PlatformSetting extends Model
         }
 
         return self::option($role.'_invite_only') ? 'invite' : 'open';
+    }
+
+    // Hold through the transaction so a provider pause cannot race a signup or disconnect.
+    public static function lockForConnections(): void
+    {
+        request()->attributes->set(self::class, self::sharedLock()->findOrFail(1)->options);
     }
 
     public static function option(string $key): mixed

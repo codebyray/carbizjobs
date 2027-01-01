@@ -6,9 +6,11 @@ use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\EarlyAccessInvitation;
 use App\Models\EmployerProspect;
+use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Services\MarketingAttribution;
 use App\Services\ReferralProgram;
+use App\Services\SocialRegistration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -31,26 +33,34 @@ class CreateNewUser implements CreatesNewUsers
         ])->validate();
 
         $user = DB::transaction(function () use ($access, $input): User {
+            if (array_key_exists('social_nonce', $input)) {
+                PlatformSetting::lockForConnections();
+            }
             // Check access before the unique email rule can disclose account membership.
             $email = is_string($input['email'] ?? null) ? Str::lower($input['email']) : '';
             $invitation = EarlyAccessInvitation::forRegistration(
                 $access['role'], $email, session(EarlyAccessInvitation::SESSION),
                 isset($access['invitation']) ? (int) $access['invitation'] : null,
             );
+            $passwordless = array_key_exists('social_nonce', $input)
+                && blank($input['password'] ?? null) && blank($input['password_confirmation'] ?? null);
             $validated = Validator::make(['email' => $email] + $input, [
                 ...$this->profileRules(),
-                'password' => $this->passwordRules(),
+                'password' => $passwordless ? ['nullable', 'string'] : $this->passwordRules(),
             ])->validate();
 
             $user = new User([
                 'name' => $validated['name'],
                 'email' => $email,
-                'password' => $validated['password'],
+                'password' => $passwordless ? null : $validated['password'],
             ]);
 
             $user->onboarding_started_at = now();
             $user->saveOrFail();
             $user->assignRole($access['role']);
+            if (array_key_exists('social_nonce', $input)) {
+                SocialRegistration::attach($user, $input['social_nonce']);
+            }
             $invitation?->redeem();
             if ($access['role'] === 'employer') {
                 EmployerProspect::registered($user);
@@ -66,7 +76,7 @@ class CreateNewUser implements CreatesNewUsers
 
             return $user;
         }, 3);
-        session()->forget([EarlyAccessInvitation::SESSION, ReferralProgram::SESSION, MarketingAttribution::SESSION]);
+        session()->forget(['social.signup', EarlyAccessInvitation::SESSION, ReferralProgram::SESSION, MarketingAttribution::SESSION]);
 
         return $user;
     }

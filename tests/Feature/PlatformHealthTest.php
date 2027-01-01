@@ -68,10 +68,11 @@ test('only verified reporting admins with settings access can read health and se
 
 test('scheduler and worker signals age independently and only the configured queue counts', function () {
     $this->artisan('health:check')->expectsOutputToContain('[Waiting] Scheduler')->assertFailed();
-    expect(DB::table('platform_signals')->orderBy('name')->pluck('name')->all())->toBe(['launch:tracking', 'verification:tracking']);
+    $tracking = ['launch:tracking', 'social:tracking', 'verification:tracking'];
+    expect(DB::table('platform_signals')->orderBy('name')->pluck('name')->all())->toBe($tracking);
     event(new Looping('database', 'other'));
     event(new Looping('redis', 'default'));
-    expect(DB::table('platform_signals')->orderBy('name')->pluck('name')->all())->toBe(['launch:tracking', 'verification:tracking']);
+    expect(DB::table('platform_signals')->orderBy('name')->pluck('name')->all())->toBe($tracking);
     event(new Looping('database', 'urgent,default'));
     PlatformSignals::record('scheduler');
     $this->artisan('health:check')->assertSuccessful();

@@ -1,12 +1,15 @@
 <x-layouts::auth :title="__('Register')">
     <div class="flex flex-col gap-4">
         <x-auth-header
-            :title="$open ? __('Create your account') : __('Registration')"
+            :title="$signup ? __('Finish signing up') : ($open ? __('Create your account') : __('Registration'))"
             :description="$invitation ? 'Your '.$invitation->role.' invitation is ready.' : ($open ? 'Enter your details to get started.' : ($waiting ? 'Signups are by invitation. Join a waitlist below.' : 'Please check back later.'))"
         />
 
         <x-auth-session-status class="text-center" :status="session('status')" />
 
+        @error('social')
+            <p role="alert" class="text-sm text-red-700">{{ $message }}</p>
+        @enderror
         @error('role')
             <p role="alert" class="text-sm text-red-600">{{ $message }}</p>
         @enderror
@@ -19,8 +22,20 @@
             <p>New registrations are temporarily paused.</p>
         @endif
         @if ($open)
+        @if ($signup)
+            <div class="space-y-2 rounded-xl bg-sky-50 p-4 text-sm text-slate-700">
+                <p class="font-semibold wrap-anywhere">{{ $signup['provider'] }} @if ($signup['hint']) · {{ $signup['hint'] }} @endif</p>
+                <p>Review your details and verify your email after signing up. You can sign in with {{ $signup['provider'] }} without a password.</p>
+                <a class="font-semibold text-sky-800 underline" href="{{ route('register', $invitation ? ['invited' => 1] : []) }}">Use another account</a>
+            </div>
+        @else
+            <x-social-auth intent="register" />
+        @endif
         <form method="POST" action="{{ route('register.store') }}" class="flex flex-col gap-4">
             @csrf
+            @if ($signup)
+                <input type="hidden" name="social_nonce" value="{{ $signup['nonce'] }}">
+            @endif
 
             @if ($invitation)
                 <input type="hidden" name="invitation" value="{{ $invitation->id }}">
@@ -55,7 +70,7 @@
             <flux:input
                 name="name"
                 :label="__('Full name')"
-                :value="old('name')"
+                :value="old('name', $signup['name'] ?? '')"
                 type="text"
                 required
                 autocomplete="name"
@@ -65,7 +80,7 @@
             <flux:input
                 name="email"
                 :label="__('Email address')"
-                :value="$invitation?->email ?? old('email')"
+                :value="$invitation?->email ?? old('email', $signup['email'] ?? '')"
                 :readonly="(bool) $invitation?->email"
                 type="email"
                 required
@@ -73,11 +88,16 @@
                 placeholder="email@example.com"
             />
 
+            @if ($signup)
+                <details @if ($errors->has('password')) open @endif>
+                    <summary class="cursor-pointer text-sm font-semibold text-sky-800">Add a backup password (optional)</summary>
+                    <div class="mt-3 space-y-4">
+            @endif
             <flux:input
                 name="password"
                 :label="__('Password')"
                 type="password"
-                required
+                :required="! $signup"
                 autocomplete="new-password"
                 :placeholder="__('Password')"
                 viewable
@@ -87,15 +107,20 @@
                 name="password_confirmation"
                 :label="__('Confirm password')"
                 type="password"
-                required
+                :required="! $signup"
                 autocomplete="new-password"
                 :placeholder="__('Confirm password')"
                 viewable
             />
 
+            @if ($signup)
+                    </div>
+                </details>
+            @endif
+
             <div class="flex items-center justify-end">
                 <flux:button type="submit" variant="primary" class="w-full" data-test="register-user-button">
-                    {{ __('Create account') }}
+                    {{ $signup ? 'Create account with '.$signup['provider'] : __('Create account') }}
                 </flux:button>
             </div>
         </form>

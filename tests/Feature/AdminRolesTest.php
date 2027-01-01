@@ -86,6 +86,13 @@ test('only approved capabilities can be delegated and prerequisites cannot be by
     $this->assertDatabaseCount('admin_audit_events', 0);
 });
 
+test('a member needs a password before staff access can disable social login', function () {
+    $this->candidate->forceFill(['password' => null])->save();
+    $this->actingAs($this->admin)->post($this->directory, $this->role)->assertSessionHas('notice');
+    $this->put($this->access, ($this->change)($this->access, ['account support']))->assertSessionHasErrors('roles');
+    expect($this->candidate->fresh()->can('admin.access'))->toBeFalse();
+});
+
 test('staff assignments preserve public roles and direct grants, invalidate credentials and update authorization', function () {
     $this->candidate->givePermissionTo('users.create');
     $token = Password::createToken($this->candidate);

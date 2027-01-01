@@ -106,6 +106,12 @@ class User extends Authenticatable implements MustVerifyEmail
 
         static::updated(function (User $user) {
             if ($user->wasChanged(['email', 'password'])) {
+                // A password reset or email change before verification must not activate
+                // an identity supplied by someone who registered another person's address.
+                if (! $user->getRawOriginal('email_verified_at') && $user->hasPassword()) {
+                    $user->connectedAccounts()->delete();
+                }
+
                 // The broker keys reset links by email, independently of the account ID.
                 Password::deleteToken(new self(['email' => $user->getRawOriginal('email')]));
             }
@@ -143,6 +149,16 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->notifications()->where('inbox', true)
             ->whereIn('topic', array_column(NoticeTopic::forUser($this, includeRequired: true), 'value'))->orderByDesc('id');
+    }
+
+    public function hasPassword(): bool
+    {
+        return filled($this->getAuthPassword());
+    }
+
+    public function connectedAccounts(): HasMany
+    {
+        return $this->hasMany(ConnectedAccount::class);
     }
 
     public function jobTemplates(): HasMany

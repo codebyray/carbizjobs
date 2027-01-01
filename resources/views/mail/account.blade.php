@@ -3,6 +3,10 @@
 # Verify your email
 
 Welcome to Car Business Jobs. Confirm your email address to finish setting up your account and open your dashboard.
+@elseif ($firstPassword ?? false)
+# Recover your account
+
+You can set a password for Car Business Jobs even if you’ve lost access to your sign-in provider. Your two-factor settings stay the same. If you suspect someone has access to a connected account, choose to disconnect social sign-ins during recovery.
 @else
 # Reset your password
 

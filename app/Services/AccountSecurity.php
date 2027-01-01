@@ -50,11 +50,36 @@ final class AccountSecurity
         return true;
     }
 
-    public static function changePassword(User $user, string $password, bool $keepCurrent): void
+    public static function emailConfirmed(User $user): bool
     {
-        DB::transaction(function () use ($user, $password, $keepCurrent) {
+        return ! $user->hasPassword() && session('email_confirmation.user') === $user->id
+            && session('email_confirmation.version') === (int) $user->moderation_version
+            && session('email_confirmation.email') === $user->email
+            && session('email_confirmation.expires', 0) > now()->timestamp
+            && $user->can('manage-connected-accounts');
+    }
+
+    public static function requireEmailConfirmation(User $user): void
+    {
+        if (! $user->hasPassword() && ! self::emailConfirmed($user)) {
+            abort(403, 'Confirm your email in Account security before continuing.');
+        }
+    }
+
+    public static function validSocialChallenge(?User $user, array $challenge): bool
+    {
+        return $user && $challenge['expires'] > now()->timestamp
+            && session('login.version') === (int) $user->moderation_version
+            && $user->hasEnabledTwoFactorAuthentication()
+            && $user->can('social-sign-in')
+            && $user->connectedAccounts()->find($challenge['id'])?->provider->available();
+    }
+
+    public static function changePassword(User $user, string $password, bool $keepCurrent, bool $disconnectProviders = false): void
+    {
+        DB::transaction(function () use ($user, $password, $keepCurrent, $disconnectProviders) {
             $account = User::lockForUpdate()->findOrFail($user->id);
-            if ($user->password !== $account->password || (int) $user->moderation_version !== $account->moderation_version) {
+            if ($user->email !== $account->email || $user->password !== $account->password || (int) $user->moderation_version !== $account->moderation_version) {
                 throw ValidationException::withMessages(['password' => 'This account changed. Please sign in again.']);
             }
 
@@ -64,15 +89,29 @@ final class AccountSecurity
                     ->update(['version' => $account->moderation_version + 1]);
                 abort_unless($updated, 403);
             }
+            $first = ! $account->hasPassword();
+            if ($first && $keepCurrent) {
+                self::requireEmailConfirmation($account);
+            }
             $account->password = $password;
             $account->moderation_version++;
             $account->setRememberToken(null);
             $account->saveOrFail();
+            if ($disconnectProviders && $account->connectedAccounts()->delete()) {
+                NoticeCenter::send($account, NoticeTopic::Security, 'Social sign-ins disconnected',
+                    'Your connected sign-in methods were removed during password recovery. You can reconnect them in Account security.', 'security.edit');
+            }
+            if ($first) {
+                NoticeCenter::send($account, NoticeTopic::Security, 'Password added to your account',
+                    'You can now sign in with your email and password. If you didn’t do this, reset your password and review your connected accounts.', 'security.edit');
+            }
         });
 
         $user->refresh();
         if ($keepCurrent) {
             session()->put('account_version', $user->moderation_version);
+            session()->forget(['email_confirmation', 'social']);
+            session()->passwordConfirmed();
         }
     }
 

@@ -21,8 +21,9 @@ class ResetUserPassword implements ResetsUserPasswords
     {
         Validator::make($input, [
             'password' => $this->passwordRules(),
+            'disconnect_providers' => ['sometimes', 'boolean'],
         ])->validate();
 
-        AccountSecurity::changePassword($user, $input['password'], keepCurrent: false);
+        AccountSecurity::changePassword($user, $input['password'], keepCurrent: false, disconnectProviders: (bool) ($input['disconnect_providers'] ?? false));
     }
 }

@@ -665,6 +665,8 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
         Route::middleware('can:settings.manage')->controller(PlatformSettingsController::class)->group(function () {
             Route::get('platform-settings', 'edit')->name('platform.edit');
             Route::put('platform-settings', 'update')->name('platform.update');
+            Route::get('platform-settings/social-sign-in', 'social')->name('platform.social');
+            Route::put('platform-settings/social-sign-in/{provider}', 'updateSocial')->name('platform.social.update');
         });
         Route::post('feedback', [SupportController::class, 'feedback'])->middleware('throttle:5,1,support-store-')->name('feedback');
         Route::middleware('can:support.manage')->prefix('support')->name('support.')->controller(SupportController::class)->group(function () {
@@ -741,6 +743,8 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
         Route::get('analytics', AdminAnalyticsController::class)->middleware('can:reports.view')->name('analytics');
         Route::get('analytics/responsiveness', ResponsivenessController::class)
             ->middleware('can:reports.view')->name('analytics.responsiveness');
+        Route::get('analytics/social-sign-in', [AdminAnalyticsController::class, 'social'])
+            ->middleware('can:reports.view')->name('analytics.social');
         Route::get('analytics/verification', [AdminAnalyticsController::class, 'verification'])
             ->middleware('can:reports.view')->name('analytics.verification');
         Route::get('analytics/growth', [AdminAnalyticsController::class, 'growth'])

@@ -1,6 +1,6 @@
 <x-layouts::auth :title="__('Reset password')">
     <div class="flex flex-col gap-6">
-        <x-auth-header :title="__('Reset password')" :description="__('Choose a new password for your Car Business Jobs account.')" />
+        <x-auth-header :title="__('Reset password')" :description="__('Choose a password to sign in with your account email. This signs you out on every device. Two-factor authentication stays enabled if you use it.')" />
 
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
@@ -42,6 +42,10 @@
                 viewable
             />
 
+            <label class="flex items-start gap-2 text-sm text-slate-700">
+                <input class="mt-1" type="checkbox" name="disconnect_providers" value="1">
+                <span>Disconnect all social sign-ins if you no longer trust a connected account. You can reconnect them later.</span>
+            </label>
             <div class="flex items-center justify-end">
                 <flux:button type="submit" variant="primary" class="w-full" data-test="reset-password-button">
                     {{ __('Reset password') }}

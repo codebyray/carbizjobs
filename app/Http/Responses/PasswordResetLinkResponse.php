@@ -10,7 +10,7 @@ final class PasswordResetLinkResponse implements FailedPasswordResetLinkRequestR
 {
     public function toResponse($request): Response
     {
-        $message = __('If an account matches that email address, we’ll send a password reset link.');
+        $message = __('If an account matches that email address, we’ll send a link to set or reset your password.');
 
         return $request->wantsJson()
             ? response()->json(['message' => $message])

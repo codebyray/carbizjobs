@@ -21,6 +21,14 @@ beforeEach(function () {
     $this->settings = ['revision' => 1, 'founding_limit' => 50, 'referral_type' => 'highlighted', 'referral_days' => 30, 'referral_limit' => 5, 'highlighted_price' => '9.75', 'featured_price' => '19', 'bump_price' => '5', 'listing_days' => 45, 'highlighted_days' => 10, 'featured_days' => 7] + array_fill_keys(array_keys(PlatformSetting::SWITCHES), 1);
 });
 
+test('general platform changes preserve the social policy and cannot set it directly', function () {
+    $this->actingAs($this->admin)->put(route('admin.platform.social.update', 'google'), [
+        'revision' => 1, 'mode' => 'login',
+    ])->assertSessionHasNoErrors();
+    $this->put($this->url, ['revision' => 2, 'social_google' => 'paused'] + $this->settings)->assertSessionHas('notice');
+    expect(PlatformSetting::find(1)->options)->toMatchArray(['social_google' => 'login', 'listing_days' => 45]);
+});
+
 test('only settings administrators can change allowlisted platform options and stale forms are rejected', function () {
     $this->actingAs($this->owner)->put($this->url, $this->settings)->assertForbidden();
     $this->actingAs($this->admin)->get($this->url)->assertOk()->assertSee('Platform settings')->assertSee('My profile')->assertDontSee('>Settings</', false);

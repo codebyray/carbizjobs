@@ -1,6 +1,7 @@
 <?php
 
 use App\Concerns\ProfileValidationRules;
+use App\Services\AccountSecurity;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
@@ -32,10 +33,19 @@ new #[Title('Profile settings')] class extends Component {
 
         $validated = $this->validate($this->profileRules($user->id));
 
+        if ($validated['email'] !== $user->email && $user->hasVerifiedEmail() && $user->connectedAccounts()->exists()
+            && ($user->hasPassword() ? session('auth.password_confirmed_at', 0) < now()->subMinutes(10)->timestamp : ! AccountSecurity::emailConfirmed($user))) {
+            session()->put('url.intended', route('profile.edit'));
+            $this->redirectRoute('password.confirm');
+
+            return;
+        }
+
         $user->fill($validated);
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
+            session()->forget(['email_confirmation', 'auth.password_confirmed_at']);
         }
 
         $user->save();

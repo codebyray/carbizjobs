@@ -1,5 +1,15 @@
 <?php
 
+// OAuth returns to the signed-in portal, even when APP_URL is the public board.
+$portal = env('PORTAL_DOMAIN') ? 'https://app.'.env('PORTAL_DOMAIN') : rtrim(env('APP_URL', 'http://localhost'), '/');
+$social = static fn (string $provider) => [
+    'enabled' => env(strtoupper($provider).'_LOGIN_ENABLED', false),
+    'client_id' => env(strtoupper($provider).'_CLIENT_ID'),
+    'client_secret' => env(strtoupper($provider).'_CLIENT_SECRET'),
+    'redirect' => $portal.'/auth/'.$provider.'/callback',
+    'guzzle' => ['connect_timeout' => 3, 'timeout' => 8, 'allow_redirects' => false],
+];
+
 return [
 
     /*
@@ -27,6 +37,10 @@ return [
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],
+
+    'google' => $social('google'),
+    'linkedin-openid' => $social('linkedin'),
+    'facebook' => $social('facebook'),
 
     'calendars' => [
         'google' => [

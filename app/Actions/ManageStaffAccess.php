@@ -104,6 +104,9 @@ final class ManageStaffAccess
             if ($add->isNotEmpty() && (! $account->hasVerifiedEmail() || $account->status !== UserStatus::Active)) {
                 throw ValidationException::withMessages(['roles' => 'New staff access requires an active account with a verified email.']);
             }
+            if ($add->isNotEmpty() && ! $account->hasPassword()) {
+                throw ValidationException::withMessages(['roles' => 'Ask this member to set a password in Account security before granting staff access.']);
+            }
             if ($add->isEmpty() && $account->roles->where('guard_name', 'web')->diff($remove)->isEmpty()) {
                 throw ValidationException::withMessages(['roles' => 'Keep at least one role on the account or suspend access instead.']);
             }

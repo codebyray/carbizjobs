@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Enums\SocialProvider;
 use App\Enums\UserStatus;
 use App\Models\Department;
 use App\Models\EmploymentType;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Models\ZipCode;
 use App\Services\AccountSecurity;
 use App\Services\PlatformSignals;
+use App\Services\SocialAnalytics;
 use App\Support\JobReferenceData;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Client;
@@ -67,11 +69,16 @@ class AppServiceProvider extends ServiceProvider
             ->withQuery(fn ($query) => $query->where('status', UserStatus::Active)));
 
         Event::listen(TwoFactorAuthenticationChallenged::class, function ($event) {
+            session()->forget('login.connection');
             session()->put('login.version', (int) $event->user->moderation_version);
         });
 
         // Fortify looks up the challenged user directly when completing the second step.
         Event::listen(ValidTwoFactorAuthenticationCodeProvided::class, function ($event) {
+            if ($challenge = session()->pull('login.connection')) {
+                abort_unless(AccountSecurity::validSocialChallenge($event->user, $challenge), 403);
+                request()->attributes->set('social_provider', $challenge['provider'] ?? null);
+            }
             abort_unless($event->user->status === UserStatus::Active
                 && session()->pull('login.version', 0) === (int) $event->user->moderation_version, 403);
             request()->attributes->set('verified_login', $event->user->id);
@@ -97,12 +104,16 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(Login::class, function (Login $event) {
             if ($event->guard === 'web' && $event->user instanceof User) {
+                session()->forget(['social', 'login.connection', 'email_confirmation', 'auth.password_confirmed_at']);
                 $outcome = match (true) {
                     Auth::guard('web')->viaRemember() => 'remembered',
                     request()->attributes->get('verified_login') === $event->user->id => 'two-factor',
-                    default => 'login',
+                    default => request()->attributes->get('social_provider', 'login'),
                 };
                 AccountSecurity::start($event->user, $outcome);
+                if ($provider = request()->attributes->get('social_provider')) {
+                    SocialAnalytics::signedIn(SocialProvider::from($provider));
+                }
                 PushDevice::signedIn($event->user);
                 // Keep the profile update timestamp unchanged.
                 DB::table('users')->where('id', $event->user->id)->update(['last_login_at' => now()]);
@@ -123,6 +134,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('use-offers', $canRecruit);
 
         Gate::define('use-messages', fn (User $user) => $user->hasVerifiedEmail() && ($user->can('employer-portal') || $user->can(['candidate-portal', 'profile.own.view'])));
+
+        Gate::define('social-sign-in', fn (User $user) => $user->status === UserStatus::Active
+            && ! $user->hasRole('admin') && ! $user->can('admin.access') && ! $user->staff_two_factor_required
+            && ($user->hasVerifiedEmail() || ! $user->hasPassword())
+            && (($user->hasRole('candidate') && $user->can('candidate.dashboard.view')) || $user->can('employer-portal')));
+
+        Gate::define('manage-connected-accounts', fn (User $user) => $user->hasVerifiedEmail() && $user->can('social-sign-in'));
 
         Gate::define('share-referrals', fn (User $user) => $user->hasVerifiedEmail() && ! $user->can('admin.access')
             && ($user->can('candidate-portal') || $user->can(['employer-portal', 'company.own.view'])));

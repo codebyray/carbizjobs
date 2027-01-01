@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\AccountSecurity;
 use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -21,6 +22,7 @@ new class extends Component {
      */
     public function regenerateRecoveryCodes(GenerateNewRecoveryCodes $generateNewRecoveryCodes): void
     {
+        AccountSecurity::requireEmailConfirmation(auth()->user());
         $generateNewRecoveryCodes(auth()->user());
 
         $this->loadRecoveryCodes();
@@ -32,6 +34,7 @@ new class extends Component {
     private function loadRecoveryCodes(): void
     {
         $user = auth()->user();
+        AccountSecurity::requireEmailConfirmation($user);
 
         if ($user->hasEnabledTwoFactorAuthentication() && $user->two_factor_recovery_codes) {
             try {

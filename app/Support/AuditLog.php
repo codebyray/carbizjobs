@@ -68,7 +68,7 @@ final class AuditLog
         ],
         'Subscription plans' => ['plan-created' => 'Plan created', 'plan-updated' => 'Plan updated',
             'plan-granted' => 'Complimentary plan granted', 'plan-revoked' => 'Complimentary plan revoked'],
-        'Platform settings' => ['platform-settings' => 'Platform settings updated'],
+        'Platform settings' => ['platform-settings' => 'Platform settings updated', 'social-provider' => 'Social sign-in provider updated'],
         'Support' => [
             'feature-created' => 'Feature request created', 'feature-updated' => 'Feature request updated',
             'ticket-feature' => 'Related feature request changed',
@@ -234,6 +234,7 @@ final class AuditLog
             $event->subject instanceof SubscriptionPlan => route('admin.plans.edit', $event->subject_id),
             str_starts_with($event->action, 'founding-') && $event->subject instanceof Employer => route('admin.founding.index', ['company' => $event->subject_id]),
             in_array($event->action, ['plan-granted', 'plan-revoked'], true) && $event->subject instanceof Employer => route('admin.plans.company', $event->subject_id),
+            $event->action === 'social-provider' => route('admin.platform.social'),
             $event->subject instanceof PlatformSetting => route('admin.platform.edit'),
             $event->subject instanceof SupportAutomationSetting => route('admin.support.automation'),
             $event->subject instanceof SupportReply => route('admin.support.replies').'#reply-'.$event->subject_id,

@@ -125,7 +125,8 @@
                                 @can('reports.view')
                                     <flux:sidebar.item :href="route('admin.launch')" :current="request()->routeIs('admin.launch')">Launch readiness</flux:sidebar.item>
                                 @endcan
-                                <flux:sidebar.item :href="route('admin.platform.edit')" :current="request()->routeIs('admin.platform.*')">Platform settings</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('admin.platform.edit')" :current="request()->routeIs('admin.platform.edit')">Platform settings</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('admin.platform.social')" :current="request()->routeIs('admin.platform.social')">Social sign-in</flux:sidebar.item>
                             @endcan
                             @can('audit.view')
                                 <flux:sidebar.item :href="route('admin.audit.index')" :current="request()->routeIs('admin.audit.*')">Audit log</flux:sidebar.item>
