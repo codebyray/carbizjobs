@@ -1,6 +1,7 @@
 @php
     use App\Models\CandidateProfile;
     use App\Models\PortfolioProject;
+    $profileHeld = $profile?->moderation?->hidden_at;
 @endphp
 <x-employer.layout title="Project portfolio">
     <div class="em-heading">
@@ -26,7 +27,9 @@
         <div class="min-w-0 flex-1">
             <strong>{{ $profile ? 'Profile · '.CandidateProfile::VISIBILITY[$profile->visibility] : 'Your projects are private' }}</strong>
             <p class="mt-1 text-sm">
-                @if (!$profile)
+                @if ($profileHeld)
+                    Your profile is on hold. Employers and visitors can’t view your projects. Check Profile settings for instructions.
+                @elseif (!$profile)
                     You can start now. Create a professional profile when you’re ready to share your work.
                 @elseif ($profile->visibility === 'private')
                     Only you can see these projects. Share your profile and choose a project audience to use work samples in Quick Apply.
@@ -46,6 +49,7 @@
         <article id="project-{{ $project->id }}" class="em-card scroll-mt-28 overflow-hidden">
             <div class="p-5 sm:p-6">
                 @include('candidate.portfolio.project', ['owner' => true])
+                <x-content-correction :item="$project"/>
             </div>
             @can('profile.own.update')
                 <div class="portfolio-actions">
@@ -55,8 +59,8 @@
                             data-confirm="Update who can see this project and its photos?"
                             :data-confirm="{
                                 private: 'Hide this project and its photos and remove all its Quick Apply links. You will still see it in your portfolio.',
-                                employers: 'Show this project and its photos only to approved employers who can see your profile.',
-                                profile: 'Show this project and its photos to everyone who can view your profile, including visitors if your profile is public.'
+                                employers: 'Choose approved employers with profile access. Any moderation holds will still apply.',
+                                profile: 'Share with everyone who can view your profile, including visitors if your profile is public. Any moderation holds will still apply.'
                             }[audience]">
                             @csrf @method('PATCH')
                             <input type="hidden" name="revision" value="{{ $project->revision }}">

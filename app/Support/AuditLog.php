@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\SupportRecord;
 use App\Models\AdminAuditEvent;
 use App\Models\CertificationReview;
+use App\Models\ContentDispute;
 use App\Models\EarlyAccessInvitation;
 use App\Models\Employer;
 use App\Models\EmployerFeed;
@@ -19,6 +20,7 @@ use App\Models\JobSource;
 use App\Models\MarketingCampaign;
 use App\Models\MessageReport;
 use App\Models\PlatformSetting;
+use App\Models\ProfileReport;
 use App\Models\ProviderMonth;
 use App\Models\SubscriptionPlan;
 use App\Models\SupportAutomationSetting;
@@ -99,6 +101,18 @@ final class AuditLog
             'message-confirmed' => 'Message violation confirmed', 'message-restricted' => 'Sending paused',
             'message-restored' => 'Sending restored',
         ],
+        'Profile reports' => [
+            'dispute-waiting' => 'Dispute information requested',
+            'dispute-accepted' => 'Dispute accepted',
+            'dispute-declined' => 'Dispute declined',
+            'dispute-closed' => 'Dispute closed without action',
+            'profile-report-reviewed' => 'Profile or portfolio report reviewed',
+            'profile-inspected' => 'Reported content inspected',
+            'profile-hidden' => 'Reported content hidden',
+            'profile-violation' => 'Content violation confirmed',
+            'profile-restored' => 'Content hold lifted',
+            'profile-corrections' => 'Content corrections requested',
+        ],
         'Reports' => ['report-resolved' => 'Report resolved', 'report-dismissed' => 'Report dismissed'],
         'Certification reviews' => [
             'credential-inspect' => 'Certification request opened',
@@ -126,6 +140,8 @@ final class AuditLog
     public const TYPES = [
         'certification-review' => CertificationReview::class,
         'message-report' => MessageReport::class,
+        'dispute' => ContentDispute::class,
+        'profile-report' => ProfileReport::class,
         'prospect' => EmployerProspect::class,
         'campaign' => MarketingCampaign::class,
         'plan' => SubscriptionPlan::class,
@@ -167,6 +183,7 @@ final class AuditLog
                 'Job listings' => ['employers.view', 'jobs.view', 'jobs.moderate'],
                 'Certification reviews' => ['certifications.review'],
                 'Messaging' => ['messages.moderate'],
+                'Profile reports' => ['users.view', 'users.moderate'],
                 'Reports' => ['reports.view', 'jobs.moderate'],
                 'Partner feeds' => ['settings.manage', 'jobs.moderate'],
                 'Revenue' => ['settings.manage', 'jobs.moderate', 'subscriptions.manage'],
@@ -251,6 +268,8 @@ final class AuditLog
             $event->subject instanceof Employer => route('admin.companies.show', $event->subject_id),
             $event->subject instanceof JobListing => route('admin.listings.show', $event->subject_id),
             $event->subject instanceof CertificationReview => route('admin.certification-reviews.index', ['review' => $event->subject_id]),
+            $event->subject instanceof ContentDispute => route('admin.disputes.index', ['case' => $event->subject_id]),
+            $event->subject instanceof ProfileReport => route('admin.profile-reports.index', ['report' => $event->subject_id]),
             $event->subject instanceof MessageReport => route('admin.message-reports.index', ['report' => $event->subject_id]),
             $event->subject instanceof JobReport => route('admin.reports.index', ['report' => $event->subject_id]),
             default => null,

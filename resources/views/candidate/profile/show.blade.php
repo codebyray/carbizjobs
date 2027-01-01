@@ -13,7 +13,9 @@
             :canonical="$profile->url()" :indexable="!$preview && $profile->canIndex()" :image="$public ? $photo : null"/>
     </x-slot:head>
     <main class="company-directory">
-        @if ($preview)
+        @if ($audience)
+            @include('candidate.profile.preview-bar')
+        @elseif ($preview)
             <div class="board-wrap flex flex-wrap items-center justify-between gap-3 py-4">
                 <strong>Profile preview · {{ CandidateProfile::VISIBILITY[$profile->visibility] }}</strong>
                 <a class="board-button" href="{{ route('candidate.profile.edit') }}">Back to editor</a>
@@ -42,6 +44,7 @@
                         @if ($public)
                             <a href="{{ $profile->url() }}" data-copy-profile data-candidate class="board-button"><flux:icon.link class="size-4"/> Copy profile link</a>
                         @endif
+                        <x-profile-report-button :profile="$profile"/>
                     </div>
                 @endunless
             </div>
@@ -69,7 +72,7 @@
                     <section id="endorsements" class="grid min-w-0 gap-4 rounded-2xl border border-slate-200 bg-white p-5 md:p-8">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <h2 class="text-2xl font-bold">Skill endorsements</h2>
-                            @if ($preview)
+                            @if ($preview && !$audience)
                                 <a class="board-button" href="{{ route('candidate.endorsements.index') }}">Manage endorsements</a>
                             @endif
                         </div>
@@ -81,7 +84,7 @@
                                 </h3>
                                 @foreach ($group as $row)
                                     <p class="text-sm text-slate-600"><strong>{{ $row->contact->company->name }}</strong> · {{ \App\Models\SkillEndorsement::BASES[$row->basis] }} · {{ $row->responded_at->format('M Y') }}
-                                        @if ($preview) · {{ \App\Models\SkillEndorsement::AUDIENCES[$row->visibility] }} @endif
+                                        @if ($preview && !$audience) · {{ \App\Models\SkillEndorsement::AUDIENCES[$row->visibility] }} @endif
                                     </p>
                                 @endforeach
                             </div>
@@ -92,12 +95,12 @@
                     <section id="portfolio" class="grid min-w-0 gap-4 rounded-2xl border border-slate-200 bg-white p-5 md:p-8">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <h2 class="text-2xl font-bold">Project portfolio</h2>
-                            @if ($preview)
+                            @if ($preview && !$audience)
                                 <a class="board-button" href="{{ route('candidate.portfolio.index') }}">Manage projects</a>
                             @endif
                         </div>
                         @foreach ($projects as $project)
-                            <article class="min-w-0 border-t border-slate-200 pt-5">
+                            <article id="portfolio-project-{{ $project->id }}" class="min-w-0 scroll-mt-28 border-t border-slate-200 pt-5">
                                 @include('candidate.portfolio.project', ['owner' => $preview])
                             </article>
                         @endforeach
@@ -155,7 +158,7 @@
                                         @else
                                             {{ $certificate->shared_label }} <small class="text-slate-500">· Self-reported</small>
                                         @endif
-                                        @if ($preview && $certificate->visibility === 'employers')
+                                        @if ($preview && !$audience && $certificate->visibility === 'employers')
                                             <small class="block text-slate-500">Approved employers only</small>
                                         @endif
                                     </span>
@@ -178,5 +181,8 @@
             </aside>
         </div>
     </main>
+    @if (!$preview && auth()->id() !== $profile->user_id)
+        <x-profile-report-dialog/>
+    @endif
     @include('contacts.composer')
 </x-board.layout>

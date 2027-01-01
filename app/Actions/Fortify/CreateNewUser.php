@@ -4,11 +4,13 @@ namespace App\Actions\Fortify;
 
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
+use App\Jobs\SubscribeToNewsletter;
 use App\Models\EarlyAccessInvitation;
 use App\Models\EmployerProspect;
 use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Services\MarketingAttribution;
+use App\Services\Newsletter;
 use App\Services\ReferralProgram;
 use App\Services\SocialRegistration;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +32,7 @@ class CreateNewUser implements CreatesNewUsers
         $access = Validator::make($input, [
             'role' => ['required', 'string', 'in:employer,candidate'],
             'invitation' => ['sometimes', 'integer', 'min:1'],
+            'newsletter' => ['sometimes', 'boolean'],
         ])->validate();
 
         $user = DB::transaction(function () use ($access, $input): User {
@@ -77,6 +80,15 @@ class CreateNewUser implements CreatesNewUsers
             return $user;
         }, 3);
         session()->forget(['social.signup', EarlyAccessInvitation::SESSION, ReferralProgram::SESSION, MarketingAttribution::SESSION]);
+
+        if (($access['newsletter'] ?? false) && Newsletter::configured()) {
+            try {
+                SubscribeToNewsletter::dispatch($user->id, $user->email, config('services.emailoctopus.list_id'))->afterCommit();
+            } catch (\Throwable) {
+                // An unavailable queue must not prevent a completed registration from signing in.
+                logger()->warning('Newsletter signup could not be queued after registration.');
+            }
+        }
 
         return $user;
     }

@@ -83,6 +83,8 @@
 #message-report [role=alert] { color: var(--negative) }
 .portal .pm-review-dialog { width: min(630px, calc(100vw - 28px)) }
 .pm-review-dialog form { border-top: 1px solid var(--stroke) }
+.pm-review-dialog label.em-check { display: flex; align-items: flex-start; flex-wrap: nowrap; gap: 10px; cursor: pointer }
+.pm-review-dialog .em-check input { flex: none; width: 17px; height: 17px; margin-top: 2px; accent-color: #076fc7 }
 .pm-review-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 22px }
 .pm-review-row + .pm-review-row { border-top: 1px solid var(--stroke) }
 .pm-review-row > div { flex: 1 1 290px; min-width: 0 }

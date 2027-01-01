@@ -16,6 +16,7 @@ use App\Services\RevenueAnalytics;
 use App\Services\SearchIntelligence;
 use App\Services\SocialAnalytics;
 use App\Services\SubscriptionAnalytics;
+use App\Services\TrustSafetyAnalytics;
 use App\Services\VerificationAnalytics;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -59,6 +60,11 @@ final class AnalyticsController
     public function social(Request $request): View
     {
         return view('admin.social-analytics', SocialAnalytics::report($this->days($request)));
+    }
+
+    public function trustSafety(Request $request): View
+    {
+        return view('admin.trust-safety', (new TrustSafetyAnalytics($this->days($request)))->report());
     }
 
     public function portfolios(Request $request): View

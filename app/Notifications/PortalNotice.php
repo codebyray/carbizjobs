@@ -9,6 +9,7 @@ use App\Enums\SupportAction;
 use App\Models\CandidateCertification;
 use App\Models\CertificationReview;
 use App\Models\ContactRequest;
+use App\Models\ContentDispute;
 use App\Models\Employer;
 use App\Models\EmployerFeed;
 use App\Models\EmployerProspect;
@@ -28,6 +29,7 @@ use App\Models\PipelineEntry;
 use App\Models\PlanBilling;
 use App\Models\ProfessionalReference;
 use App\Models\ProfessionalReferenceShare;
+use App\Models\ProfileReport;
 use App\Models\Referral;
 use App\Models\SkillEndorsement;
 use App\Models\SupportTicket;
@@ -65,6 +67,11 @@ final class PortalNotice extends Notification
 
         if ($this->topic === NoticeTopic::Endorsements) {
             $context = $this->details['context'];
+            if ($context['status'] === 'removed') {
+                return SkillEndorsement::whereKey($context['id'])->where('status', 'removed')
+                    ->whereHas('contact', fn ($q) => $this->details['route'] === 'employer.endorsements.index'
+                        ? $q->where('sender_id', $user->id) : $q->receivedBy($user))->exists();
+            }
             $incoming = $context['status'] === 'pending';
 
             return $this->topic->allowed($user) && $user->can($incoming ? 'employer-portal' : ['candidate-portal', 'profile.own.view'])
@@ -206,6 +213,13 @@ final class PortalNotice extends Notification
             NoticeTopic::Onboarding => OnboardingReminders::current($user, $this->details['context'], $forDelivery),
             NoticeTopic::Support => SupportTicket::where('reference', $id)->where('user_id', $user->id)->exists(),
             NoticeTopic::SupportQueue => SupportTicket::where('reference', $id)->whereNotNull('verified_at')->exists(),
+            NoticeTopic::ContentModeration => ProfileReport::whereKey($this->details['context']['report'])
+                ->where('version', $this->details['context']['version'])
+                ->whereHas('profile', fn ($q) => $q->where('user_id', $user->id))->exists(),
+            NoticeTopic::Disputes => ContentDispute::whereKey($parameters['case'])->where('requester_id', $user->id)
+                ->where('version', $this->details['context']['version'])->exists(),
+            NoticeTopic::DisputeQueue => ContentDispute::reviewableBy($user)->whereKey($parameters['case'])->whereIn('status', ['open', 'replied'])->exists(),
+            NoticeTopic::ProfileReports => ProfileReport::reviewableBy($user)->whereKey($parameters['report'])->whereNull('reviewed_at')->exists(),
             NoticeTopic::MessageReports => MessageReport::reviewableBy($user)->whereKey($parameters['report'])->whereNull('reviewed_at')->exists(),
             NoticeTopic::MessageSafety => match ($this->details['context']['action']) {
                 'reviewed' => MessageReport::where('reporter_id', $user->id)->whereKey($this->details['context']['report'])->exists(),

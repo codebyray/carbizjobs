@@ -5,6 +5,10 @@ use App\Models\Employer;
 use App\Models\JobListing;
 use App\Models\User;
 
+beforeEach(function () {
+    config(['app.show_environment_banner' => true]);
+});
+
 test('a candidate can apply to a sample from the mobile job board in staging', function () {
     $owner = User::factory()->create()->assignRole('employer');
     $company = Employer::factory()->active()->for($owner)->create();

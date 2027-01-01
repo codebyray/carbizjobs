@@ -73,8 +73,30 @@ document.addEventListener('submit', async event => {
             const decision = event.target.closest('[data-decision]');
             if (decision) {
                 decision.form.dataset.confirm = decision.dataset.decision;
+                const finding = decision.form.elements.namedItem('violation_confirmed');
+                if (finding?.checked) {
+                    if (!['close', 'restore'].includes(decision.value)) {
+                        event.preventDefault();
+                        finding.focus();
+                        finding.setCustomValidity('Clear this checkbox to continue the review without closing it.');
+                        finding.reportValidity();
+                        finding.setCustomValidity('');
+                        return;
+                    }
+                    decision.form.dataset.confirm += ' This also records a confirmed policy violation.';
+                    const note = decision.form.elements.namedItem('note');
+                    if (!note.value.trim()) {
+                        event.preventDefault();
+                        note.setCustomValidity('Explain the confirmed violation in a private staff note.');
+                        note.reportValidity();
+                        note.setCustomValidity('');
+                        return;
+                    }
+                }
                 const feedback = decision.form.elements.namedItem('feedback');
                 if (feedback) feedback.required = decision.value !== 'approved';
+                const message = decision.form.elements.namedItem('message');
+                if (message && dialog.id === 'profile-review') message.required = ['request', 'hide'].includes(decision.value);
             }
         };
         dialog.showModal();

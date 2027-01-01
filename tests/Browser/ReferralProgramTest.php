@@ -21,10 +21,12 @@ test('a candidate can create and copy a private referral link on mobile', functi
 test('an employer referral leads to the right account choice without exposing the company', function () {
     $owner = User::factory()->create()->assignRole('employer');
     $company = Employer::factory()->active()->for($owner)->create();
+    config(['services.emailoctopus.api_key' => 'test-only', 'services.emailoctopus.list_id' => '4dad1234-e49a-443f-968e-c549ac41fffe']);
     $link = ReferralLink::issue($owner, $company);
     visit('/refer/'.$link->code)->on()->mobile()
         ->assertPathIs('/register')
-        ->assertRadioSelected('role', 'employer')
+        ->assertChecked('input[type=radio][name=role][value=employer]')
+        ->assertNotChecked('newsletter')
         ->assertSee('Join without referral credit')
         ->assertDontSee($owner->email)
         ->assertDontSee($company->name)

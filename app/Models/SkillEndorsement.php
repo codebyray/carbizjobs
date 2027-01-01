@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -21,6 +22,11 @@ final class SkillEndorsement extends Model
     ];
 
     protected $attributes = ['status' => 'pending', 'visibility' => 'private'];
+
+    public function disputes(): HasMany
+    {
+        return $this->hasMany(ContentDispute::class);
+    }
 
     protected function casts(): array
     {

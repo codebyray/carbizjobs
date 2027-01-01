@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\MessageReviewController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PlatformSettingsController;
+use App\Http\Controllers\Admin\ProfileModerationController;
 use App\Http\Controllers\Admin\ProspectController;
 use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\Admin\RoleController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\CandidateCertificationController;
 use App\Http\Controllers\CandidateController;
 use App\Http\Controllers\CandidateDirectoryController;
+use App\Http\Controllers\CandidatePrivacyController;
 use App\Http\Controllers\CandidateProfileController;
 use App\Http\Controllers\CandidateResumeController;
 use App\Http\Controllers\CareerDevelopmentController;
@@ -34,6 +36,7 @@ use App\Http\Controllers\CareerPathController;
 use App\Http\Controllers\CompanyDirectoryController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\ContactRequestController;
+use App\Http\Controllers\ContentDisputeController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EarlyAccessController;
 use App\Http\Controllers\Employer\ActionCenterController;
@@ -98,6 +101,7 @@ use App\Http\Controllers\ListingImpressionController;
 use App\Http\Controllers\LiveJobOutboundController;
 use App\Http\Controllers\MessageReportController;
 use App\Http\Controllers\NewHireController;
+use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OfferComparisonController;
 use App\Http\Controllers\PortalAppController;
@@ -106,6 +110,8 @@ use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\PricingController;
 use App\Http\Controllers\PrivateMessageController;
 use App\Http\Controllers\ProfessionalReferenceController;
+use App\Http\Controllers\ProfileCorrectionController;
+use App\Http\Controllers\ProfileReportController;
 use App\Http\Controllers\PushDeviceController;
 use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\ReferenceResponseController;
@@ -162,6 +168,9 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('/jobs/category/{category}/{state}', JobDirectoryController::class)->name('jobs.category.legacy');
     Route::get('candidates', CandidateDirectoryController::class)->middleware('throttle:60,1,candidate-directory-')->name('candidates.index');
     Route::get('candidates/@{handle}', [CandidateProfileController::class, 'show'])->where('handle', '[a-z0-9-]{3,32}')->middleware('throttle:60,1,candidate-view-')->name('candidates.show');
+    Route::post('candidates/@{handle}/report/{project?}', [ProfileReportController::class, 'profile'])
+        ->where('handle', '[a-z0-9-]{3,32}')->whereNumber('project')
+        ->middleware('throttle:6,1,profile-report-')->name('candidates.report');
     Route::post('candidates/@{handle}/contact', [ContactRequestController::class, 'store'])->where('handle', '[a-z0-9-]{3,32}')
         ->middleware(['auth', 'verified', 'can:employer-portal', 'throttle:10,1,contact-send-'])->name('candidates.contact');
     Route::put('candidates/@{handle}/save', [ShortlistController::class, 'save'])->where('handle', '[a-z0-9-]{3,32}')
@@ -192,6 +201,7 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('feature-requests', [FeatureIdeaController::class, 'index'])->name('features.index');
     Route::match(['put', 'delete'], 'feature-requests/{id}/vote', [FeatureIdeaController::class, 'vote'])
         ->whereNumber('id')->middleware(['auth', 'verified', 'throttle:40,1,feature-vote-'])->name('features.vote');
+    Route::post('newsletter', NewsletterController::class)->middleware('throttle:5,1,newsletter-')->name('newsletter.store');
     Route::post('feedback', [SupportController::class, 'feedback'])->middleware('throttle:5,1,support-store-')->name('feedback.store');
     Route::get('refer/{code}', [ReferralController::class, 'open'])->where('code', '[a-f0-9]{40}')
         ->middleware(['guest', 'throttle:30,1,referral-open-'])->name('referrals.open');
@@ -274,6 +284,15 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         ->where('token', '[A-Za-z0-9]{64}')->name('invitations.open');
     Route::post('stripe/webhook', StripeWebhookController::class)
         ->withoutMiddleware(PreventRequestForgery::class)->name('stripe.webhook');
+
+    Route::middleware(['auth', 'verified'])->prefix('disputes')->name('disputes.')->controller(ContentDisputeController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('appeals/{report}', 'appeal')->whereNumber('report')
+            ->middleware(['can:candidate-portal', 'can:profile.own.view', 'can:profile.own.update', 'throttle:8,1,content-appeal-'])->name('appeal');
+        Route::post('endorsements/{endorsement}', 'endorsement')->whereNumber('endorsement')
+            ->middleware('throttle:8,1,content-endorsement-')->name('endorsement');
+        Route::post('{dispute}/reply', 'reply')->whereNumber('dispute')->middleware('throttle:10,1,content-reply-')->name('reply');
+    });
 
     Route::middleware(['auth', 'verified'])->prefix('support')->name('support.')->controller(SupportController::class)->group(function () {
         Route::get('/', 'index')->name('index');
@@ -470,6 +489,13 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                     });
                 });
             });
+        Route::post('content-corrections/{report}', ProfileCorrectionController::class)->whereNumber('report')
+            ->middleware(['can:profile.own.view', 'can:profile.own.update', 'throttle:10,1,profile-corrections-'])->name('corrections.submit');
+        Route::prefix('privacy-center')->name('privacy.')->middleware('can:profile.own.view')->group(function () {
+            Route::get('/', [CandidatePrivacyController::class, 'index'])->name('index');
+            Route::patch('visibility', [CandidateProfileController::class, 'visibility'])->middleware('can:profile.own.update')->name('visibility');
+            Route::delete('sharing', [CandidatePrivacyController::class, 'revoke'])->middleware('throttle:20,1,privacy-revoke-')->name('revoke');
+        });
         Route::prefix('professional-profile')->middleware('can:profile.own.view')->name('profile.')->controller(CandidateProfileController::class)->group(function () {
             Route::get('/', 'edit')->name('edit');
             Route::get('preview', 'preview')->name('preview');
@@ -653,6 +679,13 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::post('applicants/{id}/pipeline', [ApplicantController::class, 'pipeline'])->whereNumber('id')
             ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'can:applications.own.update', 'throttle:60,1,applicant-pipeline-'])
             ->name('applicants.pipeline');
+        Route::middleware(['can:jobs.own.view', 'can:applications.own.view', 'throttle:6,1,profile-report-'])
+            ->controller(ProfileReportController::class)->group(function () {
+                Route::post('recruiting/profiles/{handle}/report/{project?}', 'profile')
+                    ->where('handle', '[a-z0-9-]{3,32}')->whereNumber('project')->name('profiles.report');
+                Route::post('applicants/{id}/portfolio/{project}/report', 'application')
+                    ->whereNumber(['id', 'project'])->name('applicants.portfolio.report');
+            });
         Route::post('recruiting/portfolio-activity/{id}/{revision}', [PortfolioController::class, 'activity'])
             ->whereNumber(['id', 'revision'])
             ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'signed:relative', 'throttle:120,1,portfolio-activity-'])
@@ -1027,6 +1060,8 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
             ->middleware('can:reports.view')->name('analytics.social');
         Route::get('analytics/workforce', [WorkforceAnalyticsController::class, 'platform'])
             ->middleware('can:reports.view')->name('analytics.workforce');
+        Route::get('analytics/trust-safety', [AdminAnalyticsController::class, 'trustSafety'])
+            ->middleware('can:reports.view')->name('analytics.trust-safety');
         Route::get('analytics/portfolios', [AdminAnalyticsController::class, 'portfolios'])
             ->middleware('can:reports.view')->name('analytics.portfolios');
         Route::get('analytics/verification', [AdminAnalyticsController::class, 'verification'])
@@ -1081,6 +1116,18 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
                 Route::get('{review}/document', 'document')->name('document');
                 Route::post('{review}/history', 'history')->name('history');
                 Route::patch('{review}', 'decide')->name('decide');
+            });
+        Route::middleware(['can:users.view', 'can:users.moderate'])->prefix('disputes')->name('disputes.')
+            ->controller(ContentDisputeController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::patch('{dispute}', 'review')->whereNumber('dispute')->middleware('throttle:30,1,dispute-review-')->name('review');
+            });
+        Route::middleware(['can:users.view', 'can:users.moderate'])->prefix('profile-reports')->name('profile-reports.')
+            ->controller(ProfileModerationController::class)->where(['report' => '[0-9]+'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('{report}/inspect', 'inspect')->middleware('throttle:60,1,profile-inspect-')->name('inspect');
+                Route::get('{report}/photos/{field}', 'photo')->middleware(['signed', 'throttle:120,1,profile-review-image-'])->name('photo');
+                Route::patch('{report}', 'review')->whereNumber('report')->middleware('throttle:30,1,profile-review-')->name('review');
             });
         Route::middleware('can:messages.moderate')->prefix('message-reports')->name('message-reports.')
             ->controller(MessageReviewController::class)->where(['report' => '[0-9]+'])->group(function () {

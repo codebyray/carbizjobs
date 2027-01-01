@@ -25,7 +25,10 @@
                 </div>
             </div>
             @if ($profile)
-                <a class="em-btn compact" href="{{ $profile->url() }}"><flux:icon.user class="size-4"/> View profile</a>
+                <div class="em-row">
+                    <a class="em-btn compact" href="{{ $profile->url() }}"><flux:icon.user class="size-4"/> View profile</a>
+                    <x-profile-report-button :profile="$profile"/>
+                </div>
             @endif
         </header>
 
@@ -174,6 +177,12 @@
             </div>
         @endif
     </div>
+    @if ($profile || (isset($projects) && $projects->isNotEmpty()))
+        <x-profile-report-dialog/>
+        @if (isset($timeline) || isset($team) || empty($contactOptions))
+            <x-board.toasts templates-only/>
+        @endif
+    @endif
     @unless(isset($timeline) || isset($team))
         @include('contacts.composer')
     @endunless

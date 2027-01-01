@@ -73,7 +73,9 @@
                     <a class="em-link" href="{{ $thread->job->publicUrl() }}"><flux:icon.briefcase class="size-4"/>{{ $thread->job->title }}</a>
                 @endif
                 @if ($employer)
-                    <a class="em-link" href="{{ $thread->profile->url() }}"><flux:icon.user class="size-4"/> View candidate profile</a>
+                    @unless ($thread->profile->moderation?->hidden_at)
+                        <a class="em-link" href="{{ $thread->profile->url() }}"><flux:icon.user class="size-4"/> View candidate profile</a>
+                    @endunless
                 @elseif ($thread->company->showsCareerLink())
                     <a class="em-link" href="{{ $thread->company->publicUrl() }}"><flux:icon.building-office class="size-4"/> View company</a>
                 @endif

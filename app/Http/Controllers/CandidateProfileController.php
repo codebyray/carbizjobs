@@ -147,7 +147,8 @@ final class CandidateProfileController
             $profile->saveOrFail();
         });
 
-        return to_route('candidate.profile.edit')->with('notice', 'Profile visibility updated.');
+        return to_route($request->routeIs('candidate.privacy.visibility') ? 'candidate.privacy.index' : 'candidate.profile.edit')
+            ->with('notice', 'Profile visibility updated.');
     }
 
     private function checkRevision(CandidateProfile $profile, int $revision): void
@@ -160,24 +161,33 @@ final class CandidateProfileController
     public function preview(Request $request): View
     {
         $profile = $this->own($request);
-        $certifications = $profile->certifications()->forDisplay(true)->get();
+        $audience = $request->query('audience');
+        abort_unless(in_array($audience, [null, 'visitor', 'employer'], true), 404);
+        if ($audience !== null) {
+            $visible = $audience === 'visitor' ? CandidateProfile::visibleTo(null) : CandidateProfile::shared();
+            if (! $visible->whereKey($profile->id)->exists()) {
+                return view('candidate.profile.unavailable', compact('audience'));
+            }
+        }
 
-        $projects = PortfolioProject::onProfile($profile, true)->latest('id')->get();
+        return view('candidate.profile.show', $this->content($profile, $audience !== 'visitor') + ['preview' => true, 'audience' => $audience]);
+    }
 
-        $endorsements = SkillEndorsement::showcase($profile, true);
+    private function content(CandidateProfile $profile, bool $employer): array
+    {
+        $certifications = $profile->certifications()->forDisplay($employer)->get();
+        $projects = PortfolioProject::onProfile($profile, $employer)->latest('id')->get();
+        $endorsements = SkillEndorsement::showcase($profile, $employer);
 
-        return view('candidate.profile.show', compact('profile', 'certifications', 'projects', 'endorsements') + ['preview' => true]);
+        return compact('profile', 'certifications', 'projects', 'endorsements');
     }
 
     public function show(Request $request, string $handle): Response
     {
         $profile = CandidateProfile::readableBy($request->user())->withBookmark($request->user())->where('handle', $handle)->firstOrFail();
 
-        $employer = CandidateProfile::approvedEmployer($request->user());
-        $certifications = $profile->certifications()->forDisplay($employer)->get();
-        $projects = PortfolioProject::onProfile($profile, $employer)->latest('id')->get();
-        $endorsements = SkillEndorsement::showcase($profile, $employer);
-        $response = response()->view('candidate.profile.show', compact('profile', 'certifications', 'projects', 'endorsements') + ['preview' => false]);
+        $content = $this->content($profile, CandidateProfile::approvedEmployer($request->user()));
+        $response = response()->view('candidate.profile.show', $content + ['preview' => false, 'audience' => null]);
         if (! $profile->canIndex()) {
             $response->header('X-Robots-Tag', 'noindex, nofollow');
         }

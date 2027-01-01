@@ -25,10 +25,12 @@ beforeEach(function () {
 });
 
 test('mobile social registration previews profile details and preserves the employer choice', function () {
+    config(['services.emailoctopus.api_key' => 'test-only', 'services.emailoctopus.list_id' => '4dad1234-e49a-443f-968e-c549ac41fffe']);
     visit('/register?role=employer')->on()->mobile()
         ->assertSee('LinkedIn')->assertSee('Facebook')
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
         ->press('Google')->assertSee('Finish signing up')
+        ->assertNotChecked('newsletter')
         ->assertValue('input[name="email"]', 'alex@example.org')
         ->assertValue('input[name="name"]', 'Alex Taylor')
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')

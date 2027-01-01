@@ -18,6 +18,7 @@ import './posting-guide';
 import './screening-editor';
 import './platform-analytics';
 import './portfolio-activity';
+import './profile-report';
 import './platform-settings';
 import './alert-preview';
 

@@ -30,6 +30,11 @@ return [
         'privateKey' => env('VAPID_PRIVATE_KEY'),
     ],
 
+    'emailoctopus' => [
+        'api_key' => env('EMAILOCTOPUS_API_KEY'),
+        'list_id' => env('EMAILOCTOPUS_LIST_ID'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

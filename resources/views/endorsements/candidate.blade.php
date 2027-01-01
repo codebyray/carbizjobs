@@ -115,6 +115,9 @@
                     </form>
                 @endif
             @endcan
+            @if ($row->status === 'endorsed' && auth()->user()->can('profile.own.update'))
+                <x-open-dispute :action="route('disputes.endorsement', $row)" :existing="$row->disputes->first()?->id"/>
+            @endif
         </article>
     @empty
         <section class="em-card em-empty">

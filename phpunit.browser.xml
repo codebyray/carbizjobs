@@ -24,6 +24,8 @@
         <env name="BCRYPT_ROUNDS" value="4" force="true"/>
         <env name="BROADCAST_CONNECTION" value="null" force="true"/>
         <env name="VAPID_PRIVATE_KEY" value="" force="true"/>
+        <env name="EMAILOCTOPUS_API_KEY" value="" force="true"/>
+        <env name="EMAILOCTOPUS_LIST_ID" value="" force="true"/>
         <env name="MAIL_MAILER" value="array" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="STRIPE_SECRET" value="" force="true"/>

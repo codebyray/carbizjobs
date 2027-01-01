@@ -1,7 +1,8 @@
 @php
     use App\Models\PortfolioProject;
     $details = $project->details ?? [];
-    $shared = $project->visibility !== 'private';
+    $held = $profileHeld || ($project->exists && $project->moderation?->hidden_at);
+    $shared = !$held && $project->visibility !== 'private';
     $heading = $project->exists ? 'Edit project' : 'Add project';
 @endphp
 <x-employer.layout :title="$heading">
@@ -9,10 +10,11 @@
     <div class="em-heading">
         <div>
             <h1>{{ $heading }}</h1>
-            <p>{{ $shared ? 'Anyone with access to this project will see your changes.' : 'Only you can see this project until you choose to share it.' }}</p>
+            <p>{{ $held ? 'Editing this project won’t lift a moderation hold.' : ($shared ? 'Anyone with access to this project will see your changes.' : 'Only you can see this project until you choose to share it.') }}</p>
         </div>
         <span class="em-badge">{{ PortfolioProject::AUDIENCES[$project->visibility] }}</span>
     </div>
+    <x-content-correction :item="$project" editing/>
     <form method="POST" enctype="multipart/form-data" id="portfolio-editor"
         action="{{ $project->exists ? route('candidate.portfolio.update', $project) : route('candidate.portfolio.store') }}"
         @if ($shared) data-confirm="Update this project and its photos for your selected audience?" @endif>

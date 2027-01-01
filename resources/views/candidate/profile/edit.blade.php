@@ -1,5 +1,6 @@
 @php
     use App\Models\CandidateProfile;
+    $held = $profile->exists && $profile->moderation?->hidden_at;
     $history = collect(old('experience', $profile->experience ?? []))->filter(fn ($job) => is_array($job))->values()->map(function ($job) {
         $job['visible'] = (bool) ($job['visible'] ?? false);
         $job['show_company'] = (bool) ($job['show_company'] ?? false);
@@ -24,64 +25,32 @@
     @can('profile.own.update')
         <x-portal.profile-progress :progress="new \App\Support\CandidateOnboarding($profile)" editing/>
     @endcan
+    <x-content-correction :item="$profile"/>
     <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)]">
         <aside class="em-card em-fields min-w-0 xl:col-start-2 xl:row-start-1">
             <div class="em-row justify-between">
                 <h2>Visibility</h2>
-                <span class="em-badge">{{ CandidateProfile::VISIBILITY[$profile->visibility] }}</span>
+                <span class="em-badge">{{ $held ? 'On hold' : CandidateProfile::VISIBILITY[$profile->visibility] }}</span>
             </div>
             @if ($profile->exists)
                 <p class="wrap-anywhere text-sm">{{ $profile->url() }}</p>
-                @if ($profile->visibility !== 'private')
+                @if ($held)
+                    <p>Your audience choice applies after the hold is lifted.</p>
+                @elseif ($profile->visibility !== 'private')
                     <p>Saved edits are visible immediately to your audience.</p>
                 @endif
                 @can('profile.own.update')
-                    <form method="POST" action="{{ route('candidate.profile.visibility') }}" class="grid gap-4"
-                        data-confirm="Update your profile visibility and contact preferences? Turning contact off closes pending requests. Going private pauses messaging for both sides and permanently removes Quick Apply project links. Unsaved edits will be lost. Projects shared with your profile audience follow this change. Shared copies may remain elsewhere."
-                        x-data="{ audience: @js($profile->visibility) }">
-                        @csrf
-                        @method('PATCH')
-                        <input type="hidden" name="revision" value="{{ $profile->revision }}">
-                        <label>Who can see my profile?
-                            <select name="visibility" x-model="audience" @change="$refs.discovery.checked = false; $refs.indexing.checked = false; $refs.contact.checked = false">
-                                @foreach (CandidateProfile::VISIBILITY as $value => $label)
-                                    <option value="{{ $value }}" @selected($profile->visibility === $value)>{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </label>
-                        <p x-show="audience === 'private'">Only you can preview your profile.</p>
-                        <p x-show="audience === 'employers'" x-cloak>Only signed-in employers with an approved company can access your link.</p>
-                        <p x-show="audience === 'public'" x-cloak>Anyone with the link can view and share your profile.</p>
-                        <small x-show="audience !== 'private'" x-cloak>Shared portfolio projects, certification names and badges follow this audience. Employer-only entries stay restricted to approved employers.</small>
-                        <label class="em-check" x-show="audience !== 'private'" x-cloak>
-                            <input type="checkbox" name="discoverable" x-ref="discovery" value="1" @checked($profile->discoverable) :disabled="audience === 'private'">
-                            List me in the candidate directory for this audience
-                        </label>
-                        <div x-show="audience !== 'private'" x-cloak>
-                            <label class="em-check">
-                                <input type="checkbox" name="accepts_contact" x-ref="contact" value="1" @checked($profile->accepts_contact) :disabled="audience === 'private'">
-                                Allow contact requests from approved employers
-                            </label>
-                            <small>Directory members can also receive invitations to apply. Turning contact off closes pending requests and invitations. Accepted conversations stay open. Making your profile private revokes shared reference access.</small>
-                        </div>
-                        @unless (\App\Models\PlatformSetting::option('candidate_directory'))
-                            <p>The directory is paused. Your preference applies when it reopens.</p>
-                        @endunless
-                        <label class="em-check" x-show="audience === 'public'" x-cloak>
-                            <input type="checkbox" name="indexable" x-ref="indexing" value="1" @checked($profile->indexable) :disabled="audience !== 'public'">
-                            Allow search engines to index my public profile
-                        </label>
-                        <button class="em-btn">Update visibility</button>
-                    </form>
+                    @include('candidate.profile.visibility')
                 @endcan
             @else
                 <p>Save your profile to unlock preview and sharing. Add a headline and introduction before making it visible.</p>
             @endif
+            <a class="em-link" href="{{ route('candidate.privacy.index') }}">Open privacy center →</a>
             <p>Keep your street address, personal contact details and private work information out of visible fields.</p>
         </aside>
         @can('profile.own.update')
             <form method="POST" action="{{ route('candidate.profile.save') }}" enctype="multipart/form-data" class="grid min-w-0 gap-5 xl:col-start-1 xl:row-start-1"
-                @if ($profile->visibility !== 'private') data-confirm="Save these edits to your visible profile now?" @endif>
+                @if (!$held && $profile->visibility !== 'private') data-confirm="Save these edits to your visible profile now?" @endif>
                 @csrf
                 @method('PUT')
                 <input type="hidden" name="revision" value="{{ old('revision', $profile->exists ? $profile->revision : 0) }}">
@@ -144,7 +113,7 @@
                         <label id="setup-{{ $key }}">{{ $label }}<textarea name="{{ $key }}" maxlength="1000" rows="2">{{ old($key, $profile->$key) }}</textarea></label>
                     @endforeach
                 </section>
-                <section class="em-card em-fields" x-data="{ jobs: @js($history) }">
+                <section id="work-history" class="em-card em-fields scroll-mt-28" x-data="{ jobs: @js($history) }">
                     <h2>Work history</h2>
                     <p>Roles are hidden until you choose to display them. Company names have a separate control.</p>
                     <template x-for="(job, i) in jobs" :key="i">

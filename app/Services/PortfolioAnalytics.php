@@ -14,7 +14,7 @@ final class PortfolioAnalytics
 
     public static function candidate(User $candidate, int $days): array
     {
-        $projects = PortfolioProject::where('user_id', $candidate->id)->latest('id')->get(['id', 'title', 'visibility']);
+        $projects = PortfolioProject::select('id', 'title', 'visibility')->withExists(['moderation as held' => fn ($q) => $q->whereNotNull('hidden_at')])->where('user_id', $candidate->id)->latest('id')->get();
         $report = self::summary($days, $candidate);
         $stats = DB::table('portfolio_activity_days')->whereIn('portfolio_project_id', $projects->modelKeys())
             ->whereBetween('active_on', [$report['start']->toDateString(), $report['end']->toDateString()])

@@ -28,6 +28,8 @@ return [
 
     'env' => env('APP_ENV', 'production'),
 
+    'show_environment_banner' => env('SHOW_ENVIRONMENT_BANNER', true),
+
     /*
     |--------------------------------------------------------------------------
     | Application Debug Mode

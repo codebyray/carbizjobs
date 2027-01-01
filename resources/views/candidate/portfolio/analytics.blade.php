@@ -22,7 +22,7 @@
                 @endcan
             </section>
         @else
-            @if (!$shared || $projects->every(fn ($project) => $project->visibility === 'private'))
+            @if (!$shared || $projects->every(fn ($project) => $project->held || $project->visibility === 'private'))
                 <p class="em-card mb-5 p-5 text-sm">Your projects are private. Earlier views are still included.
                     <a class="em-link" href="{{ route($shared ? 'candidate.portfolio.index' : 'candidate.profile.edit') }}">Review visibility →</a>
                 </p>
@@ -40,7 +40,7 @@
                     <div class="grid items-center gap-4 border-b border-slate-200 px-5 py-4 last:border-0 md:grid-cols-2 dark:border-slate-700">
                         <div class="min-w-0 wrap-anywhere">
                             <a class="em-link" href="{{ route('candidate.portfolio.index') }}#project-{{ $project->id }}">{{ $project->title }}</a>
-                            <p class="platform-context">{{ $shared ? \App\Models\PortfolioProject::AUDIENCES[$project->visibility] : 'Only me' }}</p>
+                            <p class="platform-context">{{ $project->held ? 'On hold' : ($shared ? \App\Models\PortfolioProject::AUDIENCES[$project->visibility] : 'Only me') }}</p>
                         </div>
                         <dl class="grid grid-cols-3 gap-2 text-sm">
                             @foreach (['views' => 'Views', 'employers' => 'Employer views', 'photos' => 'Photo enlargements'] as $metric => $label)

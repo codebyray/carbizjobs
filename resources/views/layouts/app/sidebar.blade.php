@@ -95,12 +95,16 @@
                                 <flux:sidebar.item :href="route('admin.roles.index')" :current="request()->routeIs('admin.roles.*')">Roles &amp; permissions</flux:sidebar.item>
                             @endcan
                         </x-portal.nav-section>
-                        <x-portal.nav-section label="Moderation" icon="shield-check" :expanded="request()->routeIs('admin.reports.*', 'admin.message-reports.*', 'admin.certification-reviews.*')">
+                        <x-portal.nav-section label="Moderation" icon="shield-check" :expanded="request()->routeIs('admin.reports.*', 'admin.disputes.*', 'admin.profile-reports.*', 'admin.message-reports.*', 'admin.certification-reviews.*')">
                             @can('certifications.review')
                                 <flux:sidebar.item :href="route('admin.certification-reviews.index')" :current="request()->routeIs('admin.certification-reviews.*')">Certification reviews</flux:sidebar.item>
                             @endcan
                             @if ($user->can(['reports.view', 'jobs.moderate']))
                                 <flux:sidebar.item :href="route('admin.reports.index')" :current="request()->routeIs('admin.reports.*')">Reported jobs</flux:sidebar.item>
+                            @endif
+                            @if ($user->can(['users.view', 'users.moderate']))
+                                <flux:sidebar.item :href="route('admin.profile-reports.index')" :current="request()->routeIs('admin.profile-reports.*')">Content moderation</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('admin.disputes.index')" :current="request()->routeIs('admin.disputes.*')">Disputes &amp; appeals</flux:sidebar.item>
                             @endif
                             @can('messages.moderate')
                                 <flux:sidebar.item :href="route('admin.message-reports.index')" :current="request()->routeIs('admin.message-reports.*')">Message reports</flux:sidebar.item>
@@ -169,8 +173,9 @@
                             </x-portal.nav-section>
                         @endcan
                         @can('profile.own.view')
-                            <x-portal.nav-section label="Profile & resumes" icon="identification" :expanded="request()->routeIs('candidate.profile.*', 'candidate.portfolio.*', 'candidate.endorsements.*', 'candidate.references.*', 'candidate.resumes.*', 'candidate.certifications.*', 'candidate.development.*')">
+                            <x-portal.nav-section label="Profile & resumes" icon="identification" :expanded="request()->routeIs('candidate.profile.*', 'candidate.privacy.*', 'candidate.portfolio.*', 'candidate.endorsements.*', 'candidate.references.*', 'candidate.resumes.*', 'candidate.certifications.*', 'candidate.development.*')">
                                 <flux:sidebar.item :href="route('candidate.profile.edit')" :current="request()->routeIs('candidate.profile.*')">Professional profile</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('candidate.privacy.index')" :current="request()->routeIs('candidate.privacy.*')">Privacy center</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.portfolio.index')" :current="request()->routeIs('candidate.portfolio.*')">Project portfolio</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.endorsements.index')" :current="request()->routeIs('candidate.endorsements.*')">Skill endorsements</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.references.index')" :current="request()->routeIs('candidate.references.*')">Professional references</flux:sidebar.item>
@@ -261,6 +266,7 @@
                             <flux:sidebar.item icon="link" :href="route('referrals.index')" :current="request()->routeIs('referrals.*')">Referrals</flux:sidebar.item>
                         @endcan
                         <flux:sidebar.item icon="lifebuoy" :href="route('support.index')" :current="request()->routeIs('support.*')">My support requests</flux:sidebar.item>
+                        <flux:sidebar.item icon="scale" :href="route('disputes.index')" :current="request()->routeIs('disputes.*')">My disputes &amp; appeals</flux:sidebar.item>
                         <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')">Notifications</flux:sidebar.item>
                     </div>
                 @endif

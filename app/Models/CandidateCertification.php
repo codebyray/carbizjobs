@@ -72,6 +72,15 @@ final class CandidateCertification extends Model
         return $bytes !== '' && strlen($bytes) === $this->size ? $bytes : null;
     }
 
+    public function setAudience(string $visibility): void
+    {
+        if ($this->exists && $this->visibility !== $visibility) {
+            $this->reviews()->where('badge_visible', true)->update(['badge_visible' => false]);
+        }
+        $this->visibility = $visibility;
+        $this->shared_label = $visibility === 'private' ? null : $this->label();
+    }
+
     public function label(): string
     {
         return $this->kind === 'ase' ? 'ASE '.$this->name : $this->name;

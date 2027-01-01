@@ -37,6 +37,7 @@ beforeEach(function () {
         'experience' => 'Fictional workshop experience', 'consent' => 1, 'share_with_recruiter' => 1,
         'published_at' => $this->job->published_at->timestamp, 'version' => $this->job->applicationVersion($this->candidate),
     ];
+    config(['app.show_environment_banner' => true]);
     // Switching Laravel's environment below also switches off its built-in test CSRF exemption.
     $this->withoutMiddleware(PreventRequestForgery::class);
     Http::preventStrayRequests();
@@ -59,6 +60,15 @@ test('test sites show a banner and route sample applications to the real hiring 
     $this->get(route('employer.applicants.index'))->assertSee('Fictional workshop experience');
     $this->actingAs(User::factory()->create()->assignRole('admin'))->get(route('admin.dashboard'))->assertOk()->assertSee($label);
     Http::assertNothingSent();
+})->with(['local', 'dev', 'staging']);
+
+test('hiding the environment banner leaves sample hiring enabled', function (string $environment) {
+    $this->app->detectEnvironment(fn () => $environment);
+    config(['app.show_environment_banner' => false]);
+    $this->get(route('home'))->assertOk()->assertDontSee('environment-banner');
+    $this->get(route('login'))->assertOk()->assertDontSee('environment-banner');
+    $this->actingAs($this->candidate)->get($this->apply)->assertOk()->assertDontSee('environment-banner');
+    $this->actingAs(User::factory()->create()->assignRole('admin'))->get(route('admin.dashboard'))->assertOk()->assertDontSee('environment-banner');
 })->with(['local', 'dev', 'staging']);
 
 test('an assigned recruiter can move a shared demo application and the owner can schedule an interview', function () {

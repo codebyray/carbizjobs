@@ -141,11 +141,7 @@ final class CandidateCertificationController
 
                 $item->issued_on = $data['issued_on'] ?? null;
                 $item->expires_on = $data['expires_on'] ?? null;
-                if ($id && $item->visibility !== $data['visibility']) {
-                    $item->reviews()->where('badge_visible', true)->update(['badge_visible' => false]);
-                }
-                $item->visibility = $data['visibility'];
-                $item->shared_label = $item->visibility === 'private' ? null : $item->label();
+                $item->setAudience($data['visibility']);
                 $item->use_for_matching = (bool) ($data['use_for_matching'] ?? false);
                 if ($file || ! empty($data['remove_file'])) {
                     $this->removeAfterCommit($item->path);

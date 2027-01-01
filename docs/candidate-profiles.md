@@ -10,6 +10,19 @@ Candidates can create one private draft under **Professional profile**. Handles 
 
 The directory at `/candidates` uses the same audience restrictions as the page and photo. Only visible, opted-in profiles contribute to results or counts. Disabling the directory in Platform settings leaves shared links active. Only active, verified candidates with profile access are eligible. Only public profiles with an indexing opt-in enter the sitemap. Search engines and social networks may retain previous copies.
 
+## Privacy center
+
+Open **Profile & resumes → Privacy center** at `/privacy-center`. Profile visibility, directory discovery, contact requests and search engine indexing use the same saved preferences and revision checks as the profile editor. Follow the work history link to change which jobs or company names appear.
+
+**View as visitor** and **View as employer** show the profile content available to each audience, including current certifications, eligible endorsements and shared work samples. These previews respect moderation holds. A hidden audience sees an unavailable message. The regular editor preview remains available for private drafts. Private references never appear on the profile.
+
+Select one or more items on the current page, review the list and confirm. A failed check rolls back the batch.
+
+- Removing a Quick Apply link leaves the application, resume, other links and profile audience intact. Someone who can view the project through your profile can still find it there.
+- Making a project private removes all its application links. Hiding a certification also hides its review badge. Hiding an endorsement keeps the endorsement in your account.
+- Revoking a reference removes access for the selected employer. Active grants and temporarily paused grants are listed until they expire.
+- Making the profile private removes all reference grants and Quick Apply project links. Reopening the profile does not restore those grants or links. Individual profile items retain their audience settings. Recipients may still have copies they saved earlier.
+
 ## Students and early careers
 
 Open **Career profile → Students and early careers** and select Student, Recent graduate, Entry-level candidate or Career changer. This optional section uses the existing profile and sharing settings. An early career profile needs no work history or school. Choosing **Leave this section off my profile** and saving removes all details in this section.
@@ -54,6 +67,48 @@ Open **Project portfolio → Portfolio insights** or follow the link from **Job 
 - Counts start when tracking is enabled. Browser settings and blocked scripts can reduce counts. Your own visits, previews, administrators and known bots are excluded. Hiding projects preserves earlier counts. Deleting a project removes its activity.
 
 Staff with reporting access can open **Analytics → Portfolios** to see platform totals and trends. Current sharing totals reflect the profile and project audiences in effect today. The report excludes identities, project content and individual activity.
+
+## Reporting profiles and projects
+
+Choose **Report profile** beside the profile actions or **Report project** below a work sample. For projects with photos, choose the entire project, the before photo or the after photo. Choose a reason and include any details that help the reviewer, such as a link to the original work. Details are required for **Other concern**. **Send report** confirms submission on the same page.
+
+Visitors can report public content. Employers can also report work they can access through a recruiting record. Quick Apply checks the current application, project selection and audience before accepting a report. Owners cannot report their own content. If a revision changes, refresh the page and check the content again.
+
+Authorized staff receive a generic notification. Submitting a report leaves the content visible to its existing audience.
+
+## Disputes and appeals
+
+Verified members can follow their cases under **Account → My disputes & appeals** on the app host. Filing a case keeps the current audience, holds and endorsements in effect. Open **Needs your reply** to answer a request for more information. Only the requester and eligible moderators see the case conversation. Keep private documents and personal information out of the statement.
+
+- **Appeal decision** appears on an active correction notice in the profile editor or portfolio. Explain why the decision should change. You can appeal each new instruction once. An accepted appeal ends that correction request and lifts its hold, subject to the current privacy settings. If declined, you can still send corrections for review.
+- **Dispute endorsement** appears on active endorsements for the candidate and the original endorser. Either can open one case per endorsement. Acceptance removes the endorsement and sends a separate generic update to the other party.
+- **Report project → Stolen photo or work** lets a signed-in member with a verified email opt into an ownership claim. Select the project or a specific photo, explain the claim and provide an original source if available. You can file once per item and project revision. An accepted claim places the whole project on hold for correction or appeal. It does not transfer the work or decide legal ownership. Ordinary reports remain available without an account.
+
+Staff use **Moderation → Disputes & appeals** on the admin host. The initial queue shows new cases and replies, oldest first. Filter by type or status, review the linked report and current shared content, then request more information, accept, decline or close without action. The requester receives the explanation. Resolve a linked case here before acting on the underlying report. If content has changed, refresh and review the latest version before deciding.
+
+## Content moderation
+
+Staff with account viewing and moderation permissions can open **Moderation → Content moderation**. Filter reports by content or reason. **Open** lists new reports, **Waiting for candidate** lists outstanding correction requests and **Ready for review** lists responses. **Hidden** includes held items from either correction queue. **Reviewed** contains closed reports. The decision history records staff actions, instructions, candidate responses and private staff notes.
+
+Use **Review content** to inspect the current version. Staff see whether it changed since the report. Opening the preview creates an audit event. A private or deleted item has no preview. Use **Mark reviewed** to close an initial report without a change. For duplicate reports, follow the active review link to manage the existing request.
+
+- **Request changes** sends instructions and keeps the current visibility. Asking for another correction does not lift an existing hold.
+- **Hide project** hides one project and its photos, including live links in Quick Apply. A photo report concerns its containing project.
+- **Hide profile** hides the entire profile and portfolio from discovery, direct links and recruiting views. Existing private conversations, interviews and offers continue under their normal consent and account checks.
+- **Lift hold** closes the review. The candidate’s current audience choices govern access. **Close report** ends a correction request without a hold. Staff can also close a report if the project was removed.
+
+Candidates see instructions in **Professional profile** or **Project portfolio**. Save edits, then choose **Send for review**. Explain any change made outside the item, such as a credential update, if the saved version is unchanged. A candidate response returns the case to staff. Holds last until a moderator explicitly lifts them. Making content private still applies the normal privacy rules, including removing affected Quick Apply project links.
+
+## Trust and safety analytics
+
+Open **Analytics → Trust & safety** at `/analytics/trust-safety` on the admin host. Staff with `admin.access` and `reports.view` can compare 7, 30 or 90 UTC calendar days including today against the preceding period. The default is 30 days. The content and dispute queues link to the report. Each queue still requires its own permissions.
+
+- **Reports** cover profiles, projects, individual project photos, messages and job listings. Counts use the submission date for intake and the final review date for resolutions. Average resolution time includes the full time from submission to closure for each report resolved within the period, including earlier submissions. A temporary hold leaves a report open.
+- **Outstanding work** includes all open reports and cases regardless of the period. An ownership claim creates a linked project report. An appeal reuses its original report. Keep report totals and case totals separate.
+- **Cases** include moderation appeals, endorsement disputes and ownership claims. Outcomes and average time use the resolution date. The appeal acceptance rate divides accepted appeals by accepted plus declined appeals. Open cases, requests for information and closures without action do not affect the rate.
+- **Repeat violations** count accounts with at least two distinct confirmed content or message reports within the same period. Confirmed message decisions include messaging pauses. A job report, content hold or correction request alone never establishes a finding. Reports with a deleted sender still contribute to confirmed findings but cannot identify an account for repeat counting.
+
+When closing an active correction request or lifting a hold on shared content, moderators can select **Confirm a policy violation** and must then explain the finding in a private staff note. This is optional, creates an audit entry and does not change account access. Historical content reviews have no inferred findings. An accepted appeal closes its review without recording a violation. The dashboard reads retained data, so deleting a profile and its reports can change historical totals.
 
 ## Skill endorsements
 

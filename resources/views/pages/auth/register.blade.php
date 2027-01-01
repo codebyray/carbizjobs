@@ -118,6 +118,16 @@
                 </details>
             @endif
 
+            @if (\App\Services\Newsletter::showSignup())
+                <label class="flex items-start gap-2.5 text-sm leading-5 text-slate-700">
+                    <input type="checkbox" name="newsletter" value="1" class="mt-0.5 size-4 shrink-0 accent-[#0676d7]"
+                        @checked(old('newsletter') === '1') @disabled(! \App\Services\Newsletter::configured())>
+                    <span>Send me the Car Business Jobs newsletter with career tips, hiring events and industry news.
+                        <span class="block text-xs text-slate-500">Optional. Unsubscribe anytime.</span>
+                    </span>
+                </label>
+            @endif
+
             <div class="flex items-center justify-end">
                 <flux:button type="submit" variant="primary" class="w-full" data-test="register-user-button">
                     {{ $signup ? 'Create account with '.$signup['provider'] : __('Create account') }}

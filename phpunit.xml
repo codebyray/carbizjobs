@@ -41,6 +41,8 @@
         <env name="DB_DATABASE" force="true" value="carbizjobs_testing_db"/>
         <env name="DB_URL" force="true" value=""/>
         <env name="VAPID_PRIVATE_KEY" value="" force="true"/>
+        <env name="EMAILOCTOPUS_API_KEY" value="" force="true"/>
+        <env name="EMAILOCTOPUS_LIST_ID" value="" force="true"/>
         <env name="MAIL_MAILER" force="true" value="array"/>
         <env name="QUEUE_CONNECTION" force="true" value="redis"/>
         <env name="SESSION_DRIVER" force="true" value="redis"/>

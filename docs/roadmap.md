@@ -146,3 +146,13 @@ Keep basic postings free, with optional paid promotion. Use structured listing i
 | 42.3 | Complete | [Professional references](candidate-profiles.md#professional-references) with email invitations, writer consent, candidate-selected employer access, expiration and withdrawal |
 | 42.4 | Complete | [Portfolios in recruiting](candidate-profiles.md#portfolios-in-recruiting) with optional Quick Apply links, work samples in candidate records, sourcing shortcuts and side-by-side comparison |
 | 42.5 | Complete | [Portfolio engagement analytics](candidate-profiles.md#portfolio-insights) with private project trends, photo engagement, recruiting sources and aggregate platform reporting |
+
+## Phase 43 · Profile trust, safety and privacy
+
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 43.1 | Complete | [Profile and portfolio reporting](candidate-profiles.md#reporting-profiles-and-projects) for impersonation, false credentials, stolen photos, misrepresented work and inappropriate content |
+| 43.2 | Complete | [Content moderation center](candidate-profiles.md#content-moderation) with audited previews, temporary profile or project holds, correction requests, candidate responses and decision history |
+| 43.3 | Complete | [Candidate privacy center](candidate-profiles.md#privacy-center) with visibility controls, audience previews and individual or bulk sharing revocation |
+| 43.4 | Complete | [Disputes and appeals](candidate-profiles.md#disputes-and-appeals) for moderation decisions, endorsements and portfolio ownership with resolution updates |
+| 43.5 | Complete | [Trust and safety analytics](candidate-profiles.md#trust-and-safety-analytics) covering report volume, resolution time, open queues, repeat violations and appeal outcomes |

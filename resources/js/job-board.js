@@ -2,6 +2,7 @@ import './job-comparison';
 import './impressions';
 import './job-report';
 import './feedback';
+import './newsletter';
 
 document.addEventListener('alpine:init', () => {
     Alpine.data('zipLookup', (endpoint, zip) => ({

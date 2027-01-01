@@ -67,6 +67,9 @@
                     </form>
                 </div>
             @endif
+            @if ($row->status === 'endorsed')
+                <x-open-dispute :action="route('disputes.endorsement', $row)" :existing="$row->disputes->first()?->id"/>
+            @endif
         </article>
     @empty
         <section class="em-card em-empty">

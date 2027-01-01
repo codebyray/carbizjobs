@@ -22,6 +22,7 @@ final class SkillEndorsementController
         $skills = $profile ? SkillEndorsement::skills($profile) : [];
         $contacts = $profile ? $profile->contactRequests()->professionalConnection()->with('company:id,name')->latest('id')->get() : collect();
         $records = $profile ? SkillEndorsement::forProfile($profile)->with('contact.company:id,name')
+            ->with(['disputes' => fn ($q) => $q->where('requester_id', $request->user()->id)->select('id', 'skill_endorsement_id')])
             ->when($request->has('endorsement'), fn ($q) => $q->whereKey($request->integer('endorsement')))
             ->where('status', '!=', 'removed')->latest('updated_at')->latest('id')->paginate(12) : null;
 
@@ -32,6 +33,7 @@ final class SkillEndorsementController
     {
         // Allow withdrawal even when profile access has ended. Do not render the candidate in that case.
         $records = SkillEndorsement::forEmployer($request->user())->whereIn('status', ['pending', 'endorsed'])
+            ->with(['disputes' => fn ($q) => $q->where('requester_id', $request->user()->id)->select('id', 'skill_endorsement_id')])
             ->when($request->has('endorsement'), fn ($q) => $q->whereKey($request->integer('endorsement')))
             ->where(fn ($q) => $q->where('status', 'endorsed')->orWhere(fn ($pending) => $pending->available()))
             ->with(['contact.company:id,name', 'contact.profile:id,display_name,handle,skills,specialties,career_stage,practical_skills'])

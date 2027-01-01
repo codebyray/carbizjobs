@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 final class CandidateProfile extends Model
@@ -40,6 +41,11 @@ final class CandidateProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function moderation(): HasOne
+    {
+        return $this->hasOne(ProfileReport::class)->whereNull('portfolio_project_id')->pending();
     }
 
     public function portfolioProjects(): HasMany
@@ -155,6 +161,13 @@ final class CandidateProfile extends Model
 
     #[Scope]
     protected function shared(Builder $query): void
+    {
+        $query->sharingEnabled()->whereDoesntHave('moderation', fn ($q) => $q->whereNotNull('hidden_at'));
+    }
+
+    // Existing private conversations and scheduling still depend on the candidate's own consent.
+    #[Scope]
+    protected function sharingEnabled(Builder $query): void
     {
         $query->whereIn('visibility', ['public', 'employers'])
             ->whereHas('user', fn ($user) => $user->activePortalMember('candidate', 'candidate.dashboard.view', 'profile.own.view'));

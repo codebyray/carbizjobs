@@ -1,4 +1,7 @@
 @props(['templatesOnly' => false])
+@if (! $templatesOnly && (session('newsletter_error') || $errors->newsletter->any()))
+    <x-portal-toast :error="true">{{ session('newsletter_error') ?? $errors->newsletter->first() }}</x-portal-toast>
+@endif
 @if (! $templatesOnly && session('notice'))
     <x-portal-toast>
         {{ session('notice') }}

@@ -19,6 +19,10 @@
             if (form.hasAttribute('data-listings')) {
                 this.changes = Array.from(form.querySelectorAll('[data-listing]:checked'), input => input.dataset.listing)
             }
+            if (form.hasAttribute('data-privacy')) {
+                this.changes = Array.from(form.querySelectorAll('[data-revoke]:checked'), input => input.dataset.revoke)
+                if (!this.changes.length) return
+            }
             this.$root.showModal()
         },
         proceed() {

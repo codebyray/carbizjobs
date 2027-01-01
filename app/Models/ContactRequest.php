@@ -105,7 +105,7 @@ final class ContactRequest extends Model
     protected function activeConversation(Builder $query): void
     {
         $query->where('status', 'accepted')
-            ->whereHas('profile', fn ($p) => $p->shared()->whereColumn('candidate_profiles.user_id', '!=', 'contact_requests.sender_id'))
+            ->whereHas('profile', fn ($p) => $p->sharingEnabled()->whereColumn('candidate_profiles.user_id', '!=', 'contact_requests.sender_id'))
             ->whereHas('company', fn ($company) => $company->whereColumn('employers.user_id', 'contact_requests.sender_id')->where('status', EmployerStatus::Active))
             ->whereHas('sender', fn ($sender) => $sender->activePortalMember('employer', 'employer.dashboard.view'));
     }
@@ -115,7 +115,8 @@ final class ContactRequest extends Model
     {
         $query->activeConversation()
             ->whereNotIn('sender_id', MessageReport::paused()->select('sender_id'))
-            ->whereHas('profile', fn ($profile) => $profile->whereNotIn('user_id', MessageReport::paused()->select('sender_id')));
+            ->whereHas('profile', fn ($profile) => $profile->whereDoesntHave('moderation', fn ($q) => $q->whereNotNull('hidden_at'))
+                ->whereNotIn('user_id', MessageReport::paused()->select('sender_id')));
     }
 
     #[Scope]

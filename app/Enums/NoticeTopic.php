@@ -23,6 +23,10 @@ enum NoticeTopic: string
     case ApplicationUpdates = 'application_updates';
     case ApplicantActivity = 'applicant_activity';
     case FollowUp = 'application_follow_up';
+    case ContentModeration = 'content_moderation';
+    case Disputes = 'content_disputes';
+    case DisputeQueue = 'content_dispute_queue';
+    case ProfileReports = 'profile_reports';
     case MessageReports = 'message_reports';
     case MessageSafety = 'message_safety';
     case InterviewDay = 'interview_day';
@@ -81,6 +85,10 @@ enum NoticeTopic: string
             self::ApplicationUpdates => 'Quick Apply and general application updates',
             self::ApplicantActivity => 'New applications, withdrawals and candidate replies',
             self::FollowUp => 'Application follow-up reminders',
+            self::ContentModeration => 'Profile and portfolio corrections',
+            self::Disputes => 'Disputes and appeals',
+            self::DisputeQueue => 'Disputes awaiting moderation',
+            self::ProfileReports => 'Profile and portfolio reports',
             self::MessageReports => 'Private message review queue',
             self::MessageSafety => 'Message report decisions and sending limits',
             self::InterviewDay => 'Interview reminders · 24 hours before',
@@ -139,13 +147,14 @@ enum NoticeTopic: string
 
         return match ($this) {
             self::SupportQueue => $user->can(['admin.access', 'support.manage']),
-            self::Support, self::Security => true,
+            self::Disputes, self::Support, self::Security => true,
             self::Billing => $user->can(['employer-portal', 'company.own.view', 'subscription.own.view']),
             self::Onboarding => ! $user->can('admin.access') && ($user->can('employer-portal')
                 ? $user->can(['company.own.view', 'company.own.update', 'jobs.own.view', 'jobs.own.create', 'jobs.own.update', 'jobs.own.submit'])
                 : $user->can(['candidate-portal', 'profile.own.view', 'profile.own.update'])),
             self::Companies => $user->can(['employer-portal', 'company.own.view']),
             self::Listings, self::Expiration, self::WeeklyPerformance => $user->can(['employer-portal', 'jobs.own.view']),
+            self::DisputeQueue, self::ProfileReports => $user->can(['admin.access', 'users.view', 'users.moderate']),
             self::MessageReports => $user->can(['admin.access', 'messages.moderate']),
             self::ApplicantReminder, self::RecruitingEscalation, self::RecruitingDigest => EmployerActions::allowed($user),
             self::ApplicantActivity, self::HiringTeam, self::RecruitingFollowUp => $user->can(['employer-portal', 'jobs.own.view', 'applications.own.view']),
@@ -157,7 +166,7 @@ enum NoticeTopic: string
             self::References, self::Endorsements, self::MessageSafety, self::Messages => $user->can('use-messages'),
             self::CertificationQueue => $user->can(['admin.access', 'certifications.review']),
             self::InvitationResponses => $user->can(['employer-portal', ...JobInvitation::PERMISSIONS]),
-            self::JobInvitations, self::Inquiries, self::CertificationDecision, self::Certifications, self::CareerDigest => $user->can(['candidate-portal', 'profile.own.view']),
+            self::ContentModeration, self::JobInvitations, self::Inquiries, self::CertificationDecision, self::Certifications, self::CareerDigest => $user->can(['candidate-portal', 'profile.own.view']),
             self::CandidateMatches, self::InquiryResponses, self::Upgrades => $user->can('employer-portal'),
             self::JobSearchDigest, self::ApplicationUpdates, self::FollowUp => $user->can(['candidate-portal', 'applications.own.view']),
             self::Matches, self::Following => $user->can(['candidate-portal', 'job-alerts.own.view']),

@@ -39,7 +39,7 @@ final class PortfolioController
     public function index(Request $request): View
     {
         $profile = CandidateProfile::where('user_id', $request->user()->id)->first();
-        $projects = PortfolioProject::where('user_id', $request->user()->id)->latest('id')->get();
+        $projects = PortfolioProject::with('moderation.instructions')->where('user_id', $request->user()->id)->latest('id')->get();
 
         return view('candidate.portfolio.index', compact('profile', 'projects'));
     }
@@ -48,7 +48,9 @@ final class PortfolioController
     {
         $project = $id ? $this->own($request, $id) : new PortfolioProject;
 
-        return view('candidate.portfolio.edit', compact('project'));
+        $profileHeld = CandidateProfile::where('user_id', $request->user()->id)->whereHas('moderation', fn ($q) => $q->whereNotNull('hidden_at'))->exists();
+
+        return view('candidate.portfolio.edit', compact('project', 'profileHeld'));
     }
 
     private function own(Request $request, int $id, bool $lock = false): PortfolioProject
@@ -142,12 +144,7 @@ final class PortfolioController
             if ($data['visibility'] !== 'private' && ! CandidateProfile::where('user_id', $project->user_id)->exists()) {
                 throw ValidationException::withMessages(['visibility' => 'Create your professional profile before choosing a project audience.']);
             }
-            $project->visibility = $data['visibility'];
-            if ($project->visibility === 'private') {
-                PortfolioProject::unlinkApplications(PortfolioProject::whereKey($project->id));
-            }
-            $project->revision++;
-            $project->saveOrFail();
+            $project->updateAudience($data['visibility']);
         });
 
         return to_route('candidate.portfolio.index')->with('notice', 'Project visibility updated.');

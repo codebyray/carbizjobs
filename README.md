@@ -128,6 +128,14 @@ Run `php artisan migrate`, rebuild assets and restart workers. Go to **Admin →
 - Inviting requires both `users.view` and `users.update`. Confirm a seven-day email-bound employer invitation or approve a pending employer waitlist request. Use Early access to manage issued links, including revocation. Closing a prospect does not revoke a link. The optional Founding Employer invitation also requires `employers.view` and `subscriptions.manage` and an open program. Eligibility, review and the enrollment cap still apply.
 - A successful employer signup with the same email marks the prospect Registered and clears reminders, including for direct signups. This records registration before email verification or company approval. A candidate signup does not count. Staff with the appropriate company and subscription permissions can review the new owner’s companies and founding status.
 
+## EmailOctopus newsletter
+
+Set `EMAILOCTOPUS_API_KEY` and `EMAILOCTOPUS_LIST_ID` (the list UUID) in the server environment. Reload cached configuration if applicable and restart queue workers after changes. Use a dedicated test list for development. Once configured, **local submissions reach the configured list**. Without credentials, local and dev show a preview and other environments hide signup.
+
+The footer sends a rate-limited request from the web server. Candidate and employer registration, including invitation and social signups, offer an unchecked opt-in. Successful registration queues an encrypted job for that address and list, with retries independent of account creation. Use `composer workers` during development.
+
+Both paths use the [EmailOctopus v2 contact creation endpoint](https://emailoctopus.com/api-documentation/v2). Only the email address is sent. Existing contacts keep their preferences. Configure [double opt-in](https://help.emailoctopus.com/article/36-how-to-edit-double-opt-in) on the list to require email confirmation. Tests replace the credentials and simulate the provider.
+
 ## Marketing campaigns and attribution
 
 Run `php artisan migrate` and rebuild assets. Open **Admin → Analytics → Campaigns** at `/analytics/campaigns` on the admin host. Reporting requires `reports.view`. Creating, renaming, pausing and resuming campaigns and generating links also require `settings.manage`. These changes appear in the administrator audit log.
@@ -1184,6 +1192,8 @@ Open [Salary guide](/salaries) from the public footer or search results. Selecti
 ### Testing applications and recruiting
 
 Set `APP_ENV` to `local`, `dev` or `staging` on an isolated test installation. These three values enable sample hiring and a small environment banner on the public site, authentication pages and both portals. Production and unknown environments show no banner and block sample applications. Automated tests retain their normal preview behavior unless they explicitly test one of the three environments.
+
+For screenshots, set `SHOW_ENVIRONMENT_BANNER=false` in `.env`. Set it back to `true` to restore the banner. If configuration is cached, rebuild it with `php artisan config:cache`. This flag only controls the banner. Sample hiring still follows `APP_ENV`, and production never displays the banner.
 
 Use separate test databases, storage, queues and a mail catcher. The banner identifies the environment. Real outbound listings, notifications and configured integrations continue to work. Use fictional applicant information, test resumes and Stripe test keys. Refresh cached configuration and restart Horizon after changing environments.
 

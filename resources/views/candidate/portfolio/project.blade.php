@@ -25,7 +25,7 @@
             @if ($details['completed'])
                 <time datetime="{{ $details['completed'] }}">{{ \Carbon\CarbonImmutable::parse($details['completed'].'-01')->format('F Y') }}</time>
             @endif
-            @if ($owner)
+            @if ($owner && empty($audience))
                 <span class="portfolio-audience">{{ PortfolioProject::AUDIENCES[$project->visibility] }}</span>
             @endif
         </div>
@@ -72,3 +72,6 @@
         @endif
     @endforeach
 </div>
+@unless ($owner)
+    <x-profile-report-button :profile="$profile" :project="$project" :submission="$applicationPortfolio ?? null"/>
+@endunless

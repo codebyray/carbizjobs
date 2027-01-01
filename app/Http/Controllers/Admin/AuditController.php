@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\AdminAuditEvent;
 use App\Models\CertificationReview;
+use App\Models\ContentDispute;
 use App\Models\EarlyAccessInvitation;
 use App\Models\Employer;
 use App\Models\EmployerFeed;
@@ -17,6 +18,7 @@ use App\Models\JobReport;
 use App\Models\JobSource;
 use App\Models\MarketingCampaign;
 use App\Models\MessageReport;
+use App\Models\ProfileReport;
 use App\Models\ProviderMonth;
 use App\Models\SubscriptionPlan;
 use App\Models\SupportReply;
@@ -77,6 +79,7 @@ final class AuditController
         $title = fn ($query) => $query->select('id', 'title');
         $id = fn ($query) => $query->select('id');
         $subject->constrain([
+            ContentDispute::class => $id,
             CertificationReview::class => $id,
             FeatureIdea::class => $title,
             SupportReply::class => $title,
@@ -84,7 +87,7 @@ final class AuditController
             EmployerProspect::class => $name, MarketingCampaign::class => $name, SubscriptionPlan::class => $name, HelpCategory::class => $name, HelpArticle::class => $title,
             User::class => $name, Employer::class => $name, Role::class => $name,
             JobListing::class => $title, ExternalJob::class => $title,
-            EarlyAccessInvitation::class => $id, MessageReport::class => $id, JobReport::class => $id, EmployerFeed::class => $id, JobSource::class => $id, ProviderMonth::class => $id,
+            EarlyAccessInvitation::class => $id, MessageReport::class => $id, ProfileReport::class => $id, JobReport::class => $id, EmployerFeed::class => $id, JobSource::class => $id, ProviderMonth::class => $id,
         ]);
     }
 

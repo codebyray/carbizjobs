@@ -43,7 +43,7 @@ html:has(> body.board) {
 @media (prefers-reduced-motion: no-preference) {
     .board-header { transition: height .16s, margin-bottom .16s, box-shadow .16s }
 }
-.board-nav, .board-nav nav, .board-nav button, .board-actions, .board-button, .board-footer .board-wrap,
+.board-nav, .board-nav nav, .board-nav button, .board-actions, .board-button,
 .board-filters .board-wrap, .filter-options, .board-sort, .job-place, .job-meta, .section-head,
 .board h2, .rail-buttons, .board-search, .board-search label {
     display: flex; align-items: center;
@@ -323,16 +323,75 @@ html:has(.advanced-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
 .report-dialog .dismiss svg, .board-dialog .dismiss svg { width: 18px }
 .board-dialog .demo-note { background: #f2f6fa; border-radius: 10px; padding: 12px 16px; margin: 22px 0 0; font-size: 14px }
 html:has(.report-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
-.report-dialog .em-fields { margin: 0; padding: clamp(20px, 4vw, 32px) }
+.report-dialog .em-fields { background: var(--surface); margin: 0; padding: clamp(20px, 4vw, 32px) }
 .report-dialog h2 svg { color: var(--blue) }
 .report-dialog header p { margin-top: 5px }
 .report-dialog .em-row { justify-content: flex-end; gap: 10px; border-top: 1px solid var(--line); padding-top: 18px }
 .report-dialog button:disabled { opacity: .6; cursor: wait }
 .report-dialog textarea { resize: vertical }
-.board-footer { color: #d3deed; background: #071529; font-size: 14px }
-.board-footer .board-wrap { gap: 26px; padding-block: 42px; flex-wrap: wrap }
-.board-footer span { margin-left: auto; color: #afbdd2 }
-.board-footer :is(a,button):hover { color: #65bbff }
+.board-footer { color: #c8d5e7; background: #071529; font-size: 14px }
+.board-footer a:hover { color: #73c3ff; text-decoration: underline; text-underline-offset: 4px }
+.footer-newsletter, .footer-intro, .footer-newsletter form, .footer-newsletter button,
+.footer-base, .footer-base nav { display: flex; align-items: center }
+.footer-newsletter, .footer-base { justify-content: space-between; gap: 24px }
+.footer-newsletter {
+    padding-block: 32px; border-bottom: 1px solid #26374f;
+}
+.footer-intro { gap: 16px }
+.footer-envelope {
+    flex: none; display: grid; place-items: center; width: 48px; height: 48px;
+    border-radius: 14px; color: #71c2ff; background: #12335a;
+}
+.board-footer .footer-newsletter h2 { font-size: 21px; color: white; margin-bottom: 4px }
+.footer-newsletter form {
+    flex: 0 1 430px; min-width: 320px; padding: 5px; background: white; border-radius: 12px;
+}
+.footer-newsletter input {
+    min-width: 0; flex: 1; padding: 10px 12px; background: white; color: #101d33;
+    font-size: 16px; font-weight: 500; border-radius: 8px;
+}
+.footer-newsletter input::placeholder { color: #546981 }
+.footer-newsletter button {
+    gap: 10px; justify-content: center; background: #086dc4; color: white;
+    font-size: 15px; font-weight: 700; min-height: 44px; border-radius: 8px; padding: 0 18px;
+}
+.footer-newsletter button:hover { background: #05579f }
+.footer-newsletter button:disabled { opacity: .7; cursor: progress }
+.footer-newsletter :is(input,button):focus-visible { outline-offset: 0 }
+.footer-links {
+    display: grid; grid-template-columns: 1.45fr .85fr 1.18fr .98fr .8fr;
+    gap: 32px; padding-block: 36px; overflow-wrap: anywhere;
+}
+.footer-links > * { display: grid; align-content: start; justify-items: start; gap: 10px }
+.footer-links strong { color: white; font-size: 15px; margin-bottom: 4px }
+.footer-brand { gap: 14px }
+.footer-brand p { color: #aabad0; max-width: 235px; line-height: 1.6 }
+.footer-signup { color: #72c2ff; font-weight: 650 }
+.footer-signup::after { content: ' →' }
+.footer-credit { color: #72c2ff; font-weight: 650 }
+.footer-base { flex-wrap: wrap; padding-block: 20px; border-top: 1px solid #26374f; color: #aabad0; font-size: 13px }
+.footer-base nav { flex-wrap: wrap; gap: 10px 24px }
+@media (max-width: 1080px) {
+    .footer-links { grid-template-columns: 1fr 1.25fr 1fr .9fr; gap: 28px }
+    .footer-brand { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 16px 32px }
+    .footer-brand p { max-width: 310px }
+    .footer-brand img { width: 185px }
+    .footer-brand .footer-signup { margin-left: auto }
+}
+@media (max-width: 800px) {
+    .footer-newsletter { display: grid; gap: 18px; padding-block: 24px }
+    .footer-newsletter form { min-width: 0; width: 100% }
+    .footer-links { grid-template-columns: 1fr 1fr; gap: 28px 20px; padding-block: 26px }
+    .footer-brand { display: grid; gap: 10px }
+    .footer-brand .footer-signup { margin-left: 0 }
+    .footer-base { flex-direction: column; align-items: start; gap: 10px }
+    .footer-base nav { order: -1; column-gap: 16px }
+}
+@media (max-width: 520px) {
+    .footer-envelope, .footer-newsletter button svg { display: none }
+    .footer-newsletter button, .footer-newsletter input { padding-inline: 10px }
+    .footer-newsletter button { font-size: 14px }
+}
 @media (max-width: 1100px) {
     .board-wrap { width: 92% }
     .board-nav { font-size: 14px; gap: 12px }
@@ -374,7 +433,6 @@ html:has(.report-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
     .board-search label.search-radius { flex-basis: 140px }
     .search-radius select { padding-inline: 10px }
     .board-search input::placeholder { font-size: 14px }
-    .board-footer span { width: 100% }
 }
 @media (max-width: 735px) {
     .board-wrap { width: 90% }
@@ -409,8 +467,6 @@ html:has(.report-dialog[open]) { overflow: hidden; scrollbar-gutter: stable }
     .job-row .job-quick-actions { grid-column: 1/3; grid-row: auto }
     .company-icon { width: 44px; height: 44px }
     .job-title { font-size: 18px }
-    .board-footer .board-wrap { gap: 18px; padding-block: 30px }
-    .board-footer a:first-child { width: 100% }
 }
 @media (max-width: 379px) {
     .board-search { grid-template-columns: minmax(0, 1fr) }
