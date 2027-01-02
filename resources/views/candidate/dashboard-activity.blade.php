@@ -38,15 +38,18 @@
                     :href="route('interviews.index')" action="All interviews"/>
                 @foreach ($meetings as $meeting)
                     @php($start = $meeting->starts_at->setTimezone($meeting->timezone))
-                    <a class="listing-line" href="{{ route('interviews.show', $meeting) }}">
-                        <time class="iv-date shrink-0" datetime="{{ $start->toIso8601String() }}">{{ $start->format('M') }}<strong>{{ $start->format('j') }}</strong></time>
-                        <div class="em-main">
-                            <strong>{{ $meeting->position() }}</strong>
-                            <p>{{ $meeting->companyName() }}</p>
-                            <p>{{ $start->format('D, g:i A T') }} · {{ $meeting->duration }} min · {{ \App\Models\Interview::FORMATS[$meeting->format] }}</p>
-                        </div>
-                        <flux:icon.chevron-right class="size-4 shrink-0"/>
-                    </a>
+                    <div class="prep-row">
+                        <a class="listing-line" href="{{ route('interviews.show', $meeting) }}">
+                            <time class="iv-date shrink-0" datetime="{{ $start->toIso8601String() }}">{{ $start->format('M') }}<strong>{{ $start->format('j') }}</strong></time>
+                            <div class="em-main">
+                                <strong>{{ $meeting->position() }}</strong>
+                                <p>{{ $meeting->companyName() }}</p>
+                                <p>{{ $start->format('D, g:i A T') }} · {{ $meeting->duration }} min · {{ \App\Models\Interview::FORMATS[$meeting->format] }}</p>
+                            </div>
+                            <flux:icon.chevron-right class="size-4 shrink-0"/>
+                        </a>
+                        @include('interviews.prepare-link')
+                    </div>
                 @endforeach
             </section>
         @endif

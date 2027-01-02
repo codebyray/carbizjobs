@@ -114,7 +114,7 @@
                                 <flux:sidebar.item :href="route('admin.message-reports.index')" :current="request()->routeIs('admin.message-reports.*')">Message reports</flux:sidebar.item>
                             @endcan
                         </x-portal.nav-section>
-                        <x-portal.nav-section label="Support" icon="lifebuoy" :expanded="request()->routeIs('admin.support.*', 'admin.help.*')">
+                        <x-portal.nav-section label="Support" icon="lifebuoy" :expanded="request()->routeIs('admin.support.*', 'admin.help.*', 'admin.interview-questions.*')">
                             @can('support.manage')
                                 @php($feedbackQueue = request()->routeIs('admin.support.features') || (request()->routeIs('admin.support.index') && request('queue') === 'feedback'))
                                 <flux:sidebar.item :href="route('admin.support.index')" :current="request()->routeIs('admin.support.*') && ! $feedbackQueue">Support queue</flux:sidebar.item>
@@ -122,6 +122,7 @@
                             @endcan
                             @can('help.manage')
                                 <flux:sidebar.item :href="route('admin.help.index')" :current="request()->routeIs('admin.help.*')">Help articles</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('admin.interview-questions.index')" :current="request()->routeIs('admin.interview-questions.*')">Interview questions</flux:sidebar.item>
                             @endcan
                         </x-portal.nav-section>
                         @can('subscriptions.manage')
@@ -133,12 +134,13 @@
                                 <flux:sidebar.item :href="route('admin.orders.index')" :current="request()->routeIs('admin.orders.*')">Upgrade orders</flux:sidebar.item>
                             </x-portal.nav-section>
                         @endcan
-                        <x-portal.nav-section label="System" icon="cog-6-tooth" :expanded="request()->routeIs('admin.platform.*', 'admin.audit.*', 'admin.launch')">
+                        <x-portal.nav-section label="System" icon="cog-6-tooth" :expanded="request()->routeIs('admin.platform.*', 'admin.announcements.*', 'admin.audit.*', 'admin.launch')">
                             @can('settings.manage')
                                 @can('reports.view')
                                     <flux:sidebar.item :href="route('admin.launch')" :current="request()->routeIs('admin.launch')">Launch readiness</flux:sidebar.item>
                                 @endcan
                                 <flux:sidebar.item :href="route('admin.platform.edit')" :current="request()->routeIs('admin.platform.edit')">Platform settings</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('admin.announcements.index')" :current="request()->routeIs('admin.announcements.*')">Announcements</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('admin.platform.social')" :current="request()->routeIs('admin.platform.social')">Social sign-in</flux:sidebar.item>
                             @endcan
                             @can('audit.view')
@@ -280,6 +282,13 @@
                         @endcan
                         <flux:sidebar.item icon="lifebuoy" :href="route('support.index')" :current="request()->routeIs('support.*')">My support requests</flux:sidebar.item>
                         <flux:sidebar.item icon="scale" :href="route('disputes.index')" :current="request()->routeIs('disputes.*')">My disputes &amp; appeals</flux:sidebar.item>
+                        @can('view-announcements')
+                            @php($unreadAnnouncements = \App\Models\Announcement::visibleTo($user)->unreadFor($user)->count())
+                            <flux:sidebar.item icon="megaphone" :href="route('announcements.index')" :current="request()->routeIs('announcements.*')">
+                                Announcements
+                                <span data-announcement-badge @if (!$unreadAnnouncements) hidden @endif class="ms-1 rounded-full bg-white px-2 text-xs text-blue-800"><span data-announcement-number>{{ $unreadAnnouncements }}</span><span class="sr-only"> unread announcements</span></span>
+                            </flux:sidebar.item>
+                        @endcan
                         <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')">Notifications</flux:sidebar.item>
                     </div>
                 @endif
@@ -310,6 +319,16 @@
                     <button type="button" class="feedback-trigger" data-feedback-open aria-label="Send feedback" aria-haspopup="dialog" title="Send feedback">
                         <flux:icon.chat-bubble-left-ellipsis class="size-4"/><span>Feedback</span>
                     </button>
+                    @if (isset($unreadAnnouncements))
+                        <flux:button variant="ghost" square size="sm" class="relative cursor-pointer" data-test="announcement-button"
+                            title="Announcements" aria-label="Announcements, {{ $unreadAnnouncements }} unread" aria-haspopup="dialog" aria-controls="announcement-panel">
+                            <x-portal.inbox-icon icon="megaphone" :count="$unreadAnnouncements"/>
+                        </flux:button>
+                    @elseif ($user->can(['admin.access', 'settings.manage']))
+                        <flux:button variant="ghost" square size="sm" :href="route('admin.announcements.index')" title="Manage announcements" aria-label="Manage announcements">
+                            <flux:icon.megaphone class="size-5 -rotate-12"/>
+                        </flux:button>
+                    @endif
                     <x-notification-bell />
                 @endif
                 <x-appearance-selector />
@@ -319,6 +338,22 @@
                 <x-portal.app-status :installable="$installable" />
             @endif
         </flux:header>
+
+        @isset($unreadAnnouncements)
+            <dialog id="announcement-panel" class="announcement-panel" aria-label="Announcements"
+                data-url="{{ route('announcements.panel') }}">
+                <button type="button" class="announcement-close" aria-label="Close announcements" autofocus><flux:icon.x-mark class="size-5"/></button>
+                <header>
+                    <span class="announcement-emblem"><flux:icon.megaphone class="size-6 -rotate-12" variant="solid"/></span>
+                    <div>
+                        <h2>Announcements</h2>
+                        <p>Updates from Car Business Jobs</p>
+                    </div>
+                </header>
+                <div data-panel-content></div>
+                <div role="status" class="announcement-progress"></div>
+            </dialog>
+        @endisset
 
         {{ $slot }}
 

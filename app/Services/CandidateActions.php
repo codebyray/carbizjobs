@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ApplicationTemplate;
 use App\Models\Interview;
+use App\Models\InterviewPreparation;
 use App\Models\JobApplication;
 use App\Models\JobListing;
 use App\Models\JobOffer;
@@ -38,6 +39,20 @@ final class CandidateActions
             ]);
         }
 
+        $reminders = InterviewPreparation::pendingFor($viewer)
+            ->with(['interview:id,application_submission_id,contact_request_id,job_listing_id',
+                'interview.submission:id,job_title,company_name', 'interview.listing:id,title',
+                'interview.contact:id,employer_id', 'interview.contact.company:id,name'])
+            ->get(['interview_id', 'follow_up_at']);
+        foreach ($reminders as $reminder) {
+            $meeting = $reminder->interview;
+            $tasks->push([
+                'kind' => 'follow', 'id' => $meeting->id, 'route' => 'interviews.follow-up',
+                'label' => 'Interview follow-up', 'job' => $meeting->position(), 'company' => $meeting->companyName(),
+                'at' => $reminder->follow_up_at->setTimezone(JobApplication::TIMEZONE)->endOfDay(),
+            ]);
+        }
+
         // A request's arrival time orders replies. It is never a deadline.
         $counts = $tasks->countBy('kind');
         $total = $tasks->count();
@@ -58,7 +73,9 @@ final class CandidateActions
             'path' => route('candidate.actions.index'), 'query' => ['kind' => $kind],
         ]);
 
-        return compact('actions', 'counts', 'total', 'kind', 'preview', 'now', 'soon');
+        $hasInterviewFollowUps = $reminders->isNotEmpty();
+
+        return compact('hasInterviewFollowUps', 'actions', 'counts', 'total', 'kind', 'preview', 'now', 'soon');
     }
 
     private function replies(User $viewer, Collection $tasks): void
@@ -128,7 +145,7 @@ final class CandidateActions
 
     private function withFollowUps(User $viewer, Collection $items): Collection
     {
-        $ids = $items->where('kind', 'follow')->pluck('id');
+        $ids = $items->where('route', 'candidate.applications.edit')->pluck('id');
         if ($ids->isEmpty()) {
             return $items;
         }
@@ -136,7 +153,7 @@ final class CandidateActions
             ->get(['id', 'label', 'private_company', 'job_listing_id', 'external_job_id'])->keyBy('id');
 
         return $items->map(function ($task) use ($entries) {
-            if ($task['kind'] !== 'follow') {
+            if ($task['route'] !== 'candidate.applications.edit') {
                 return $task;
             }
             $entry = $entries->get($task['id']);

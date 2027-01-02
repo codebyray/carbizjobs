@@ -21,6 +21,7 @@ use App\Models\FinalistReview;
 use App\Models\HiringEvent;
 use App\Models\HiringMember;
 use App\Models\Interview;
+use App\Models\InterviewPreparation;
 use App\Models\JobInvitation;
 use App\Models\JobListing;
 use App\Models\JobOffer;
@@ -280,6 +281,9 @@ final class PortalNotice extends Notification
             NoticeTopic::CandidateMatches => app(CandidateSearchAlerts::class)->current($user, $parameters['search'], $parameters['batch']),
             NoticeTopic::InquiryResponses => ContactRequest::sentBy($user)->whereKey($parameters['request'])
                 ->where('status', $this->details['context']['status'])->exists(),
+            NoticeTopic::InterviewFollowUp => $this->topic->allowed($user) && InterviewPreparation::pendingFor($user)
+                ->where('interview_id', $parameters['interview'])->whereNotNull('follow_up_reminded_at')
+                ->where('follow_up_version', $this->details['context']['version'])->where('follow_up_at', '<=', now())->exists(),
             NoticeTopic::FollowUp => $user->applications()->active()->whereKey($parameters['id'])
                 ->whereDate('follow_up_on', $parameters['date'])->whereNotNull('reminded_at')->exists(),
             NoticeTopic::Billing => $user->employers()->whereKey($parameters['company'])->exists()

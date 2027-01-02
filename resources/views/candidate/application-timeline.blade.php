@@ -1,5 +1,12 @@
 <section class="em-card submission-panel" aria-labelledby="application-timeline">
-    <header><h2 id="application-timeline"><flux:icon.clock class="size-5"/> Application timeline</h2></header>
+    <header class="em-row">
+        <h2 id="application-timeline"><flux:icon.clock class="size-5"/> Application timeline</h2>
+        @if ($appointment?->isScheduled() && auth()->user()->can('use-interviews'))
+            @include('interviews.prepare-link', ['meeting' => $appointment])
+        @elseif ($appointment?->canRecord() && auth()->user()->can('use-interviews'))
+            @include('interviews.follow-up-link', ['meeting' => $appointment])
+        @endif
+    </header>
     <div class="submission-body">
         <p class="text-sm text-[var(--muted)]">Newest first · Only shared updates and application milestones appear here. Private hiring notes and evaluations stay with the employer.</p>
         <ol class="application-timeline">

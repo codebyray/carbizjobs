@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\SupportRecord;
 use App\Models\AdminAuditEvent;
+use App\Models\Announcement;
 use App\Models\CertificationReview;
 use App\Models\ContentDispute;
 use App\Models\EarlyAccessInvitation;
@@ -16,6 +17,7 @@ use App\Models\FeatureIdea;
 use App\Models\HelpArticle;
 use App\Models\HelpCategory;
 use App\Models\HiringReviewCase;
+use App\Models\InterviewQuestion;
 use App\Models\JobListing;
 use App\Models\JobReport;
 use App\Models\JobSource;
@@ -73,6 +75,8 @@ final class AuditLog
         ],
         'Subscription plans' => ['plan-created' => 'Plan created', 'plan-updated' => 'Plan updated',
             'plan-granted' => 'Complimentary plan granted', 'plan-revoked' => 'Complimentary plan revoked'],
+        'Interview questions' => ['question-create' => 'Practice question created', 'question-update' => 'Practice question updated', 'question-delete' => 'Practice question deleted'],
+        'Announcements' => ['announcement-create' => 'Announcement created', 'announcement-update' => 'Announcement updated', 'announcement-delete' => 'Announcement deleted'],
         'Platform settings' => ['platform-settings' => 'Platform settings updated', 'social-provider' => 'Social sign-in provider updated'],
         'Support' => [
             'feature-created' => 'Feature request created', 'feature-updated' => 'Feature request updated',
@@ -164,6 +168,8 @@ final class AuditLog
         'prospect' => EmployerProspect::class,
         'campaign' => MarketingCampaign::class,
         'plan' => SubscriptionPlan::class,
+        'interview-question' => InterviewQuestion::class,
+        'announcement' => Announcement::class,
         'platform' => PlatformSetting::class,
         'automation' => SupportAutomationSetting::class,
         'feature' => FeatureIdea::class,
@@ -195,9 +201,9 @@ final class AuditLog
                 'Employer prospects' => ['prospects.manage'],
                 'Campaigns' => ['reports.view', 'settings.manage'],
                 'Campaign spend' => ['reports.view', 'settings.manage', 'subscriptions.manage'],
-                'Platform settings' => ['settings.manage'],
+                'Platform settings', 'Announcements' => ['settings.manage'],
                 'Support' => ['support.manage'],
-                'Help Center' => ['help.manage'],
+                'Help Center', 'Interview questions' => ['help.manage'],
                 'Companies' => ['employers.view'],
                 'Job listings' => ['employers.view', 'jobs.view', 'jobs.moderate'],
                 'Business verification' => ['employers.verify'],
@@ -244,7 +250,7 @@ final class AuditLog
             'ticket' => $subject?->number(),
             'user', 'company', 'category', 'plan', 'campaign', 'prospect' => $subject?->name,
             'role' => $event->reference ?? $subject?->name,
-            'job', 'partner-job', 'article', 'reply', 'feature' => $subject?->title,
+            'job', 'partner-job', 'article', 'reply', 'feature', 'announcement', 'interview-question' => $subject?->title,
             'feed', 'statement' => $event->reference,
             default => null,
         } : null;
@@ -276,6 +282,8 @@ final class AuditLog
             str_starts_with($event->action, 'founding-') && $event->subject instanceof Employer => route('admin.founding.index', ['company' => $event->subject_id]),
             in_array($event->action, ['plan-granted', 'plan-revoked'], true) && $event->subject instanceof Employer => route('admin.plans.company', $event->subject_id),
             $event->action === 'social-provider' => route('admin.platform.social'),
+            $event->subject instanceof InterviewQuestion => route('admin.interview-questions.edit', $event->subject),
+            $event->subject instanceof Announcement => route('admin.announcements.edit', $event->subject),
             $event->subject instanceof PlatformSetting => route('admin.platform.edit'),
             $event->subject instanceof SupportAutomationSetting => route('admin.support.automation'),
             $event->subject instanceof SupportReply => route('admin.support.replies').'#reply-'.$event->subject_id,

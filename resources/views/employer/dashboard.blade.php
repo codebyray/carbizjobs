@@ -1,4 +1,5 @@
 <x-employer.layout :title="$title">
+    <div data-announcement-preview>@include('announcements.dashboard')</div>
     <div class="em-heading">
         <div>
             <h1>{{ $title }}</h1>

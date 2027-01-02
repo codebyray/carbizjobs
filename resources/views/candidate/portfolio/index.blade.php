@@ -51,9 +51,9 @@
                 @include('candidate.portfolio.project', ['owner' => true])
                 <x-content-correction :item="$project"/>
             </div>
-            @can('profile.own.update')
+            @if (auth()->user()->can('profile.own.update') || auth()->user()->can(['use-interviews', 'applications.own.update']))
                 <div class="portfolio-actions">
-                    @if ($profile)
+                    @if ($profile && auth()->user()->can('profile.own.update'))
                         <form method="POST" action="{{ route('candidate.portfolio.visibility', $project) }}"
                             x-data="{ audience: @js($project->visibility) }"
                             data-confirm="Update who can see this project and its photos?"
@@ -75,16 +75,21 @@
                         </form>
                     @endif
                     <div class="em-row">
-                        <a class="em-btn" href="{{ route('candidate.portfolio.edit', $project) }}"><flux:icon.pencil-square class="size-4"/> Edit</a>
-                        <form method="POST" action="{{ route('candidate.portfolio.destroy', $project) }}"
-                            data-confirm="Permanently delete “{{ $project->title }}” and its photos?">
-                            @csrf @method('DELETE')
-                            <input type="hidden" name="revision" value="{{ $project->revision }}">
-                            <button class="em-btn danger"><flux:icon.trash class="size-4"/> Delete project</button>
-                        </form>
+                        @if (auth()->user()->can(['use-interviews', 'applications.own.update']))
+                            <a class="em-btn compact" href="{{ route('interviews.answers.create', ['project' => $project->id]) }}">Add accomplishment</a>
+                        @endif
+                        @can('profile.own.update')
+                            <a class="em-btn" href="{{ route('candidate.portfolio.edit', $project) }}"><flux:icon.pencil-square class="size-4"/> Edit</a>
+                            <form method="POST" action="{{ route('candidate.portfolio.destroy', $project) }}"
+                                data-confirm="Permanently delete “{{ $project->title }}” and its photos?">
+                                @csrf @method('DELETE')
+                                <input type="hidden" name="revision" value="{{ $project->revision }}">
+                                <button class="em-btn danger"><flux:icon.trash class="size-4"/> Delete project</button>
+                            </form>
+                        @endcan
                     </div>
                 </div>
-            @endcan
+            @endif
         </article>
     @empty
         <section class="em-card em-empty">

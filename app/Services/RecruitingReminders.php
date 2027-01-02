@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\NoticeTopic;
 use App\Models\FinalistReview;
 use App\Models\Interview;
+use App\Models\InterviewPreparation;
 use App\Models\PipelineEntry;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,7 +43,40 @@ final class RecruitingReminders
             }, 100);
         }
 
-        return $count + $this->finalists($preview);
+        return $count + $this->finalists($preview) + $this->candidateFollowUps($preview);
+    }
+
+    private function candidateFollowUps(bool $preview): int
+    {
+        $due = InterviewPreparation::whereNull('follow_up_reminded_at')->whereNull('follow_up_done_at')
+            ->where('follow_up_at', '<=', now());
+        $count = 0;
+        $due->clone()->select('id')->eachById(function ($row) use ($due, $preview, &$count) {
+            $count += DB::transaction(function () use ($row, $due, $preview) {
+                $draft = $due->clone()->lockForUpdate()->find($row->id);
+                if (! $draft) {
+                    return 0;
+                }
+
+                $user = User::find($draft->user_id);
+                $topic = NoticeTopic::InterviewFollowUp;
+                $eligible = $user && $topic->allowed($user) && Interview::endedFor($user)->whereKey($draft->interview_id)->exists();
+                if ($preview) {
+                    return (int) $eligible;
+                }
+                // Consume muted or inaccessible reminders without changing the candidate's edit revision.
+                $draft->timestamps = false;
+                $draft->follow_up_reminded_at = now();
+                $draft->saveOrFail();
+
+                return (int) ($eligible && NoticeCenter::send($user, $topic,
+                    'Interview follow-up', 'You scheduled a follow-up. Open your private interview notes to review your next steps.',
+                    'interviews.follow-up', ['interview' => $draft->interview_id],
+                    "interview-follow-up-{$draft->id}-{$draft->follow_up_version}", ['version' => $draft->follow_up_version]));
+            }, 3);
+        }, 100);
+
+        return $count;
     }
 
     private function finalists(bool $preview): int

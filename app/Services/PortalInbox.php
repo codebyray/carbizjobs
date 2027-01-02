@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Announcement;
 use App\Models\ContactRequest;
 use App\Models\EmployerQuestion;
 use App\Models\User;
@@ -24,6 +25,18 @@ final class PortalInbox
         $recent = $user->inbox()->limit(4)->get();
 
         return compact('unreadCount', 'recent');
+    }
+
+    public static function announcements(Request $request): array
+    {
+        $user = $request->user();
+        $unread = $request->boolean('unread');
+        $announcements = Announcement::visibleTo($user)
+            ->when($unread, fn ($q) => $q->unreadFor($user))
+            ->withExists(['readers as is_read' => fn ($q) => $q->whereKey($user->id)])
+            ->prioritized()->paginate(10)->withPath(route('announcements.index'))->appends($request->only('unread'));
+
+        return compact('announcements', 'unread');
     }
 
     public static function notifications(Request $request): array

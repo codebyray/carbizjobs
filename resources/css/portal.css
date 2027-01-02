@@ -110,6 +110,10 @@
     background: var(--panel);
     padding-inline: clamp(16px, 3vw, 40px);
 }
+/* Match each glyph to its own live unread badge, including the first render. */
+.portal-inbox-icon { display: grid; place-items: center }
+.portal-inbox-icon > span[hidden] ~ svg[fill="currentColor"],
+.portal-inbox-icon > span:not([hidden]) ~ svg[fill="none"] { display: none }
 .portal-topbar [data-flux-menu] {
     --menu-tint: color-mix(in srgb, var(--action) 11%, var(--panel));
     max-height: calc(100dvh - 6.5rem);

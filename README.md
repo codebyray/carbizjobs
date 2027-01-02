@@ -96,6 +96,16 @@ The automated checks use phone, tablet and desktop viewports. Before release, re
 
 Verified candidates and employers can use **Notifications → Preferences → Set up this device** to select inbox topics, enable browser notifications and send a test. Each browser requires explicit permission. See [Web Push setup and device management](docs/notifications.md#browser-push) for environment keys, queue requirements and troubleshooting.
 
+## Portal announcements
+
+Run `php artisan migrate` and `npm run build` when deploying. Under **Admin → System → Announcements**, staff with `settings.manage` can create, preview, filter, edit, unpublish or delete announcements. New messages start unpublished. Choose **All employers and candidates**, **Employers only** or **Candidates only**. Members with both portal roles see both sets. Staff-only accounts and public visitors do not receive announcements.
+
+Select **Publish now or at the scheduled start** to go live. Optional start and end times use UTC. Visibility is checked on each page load, including at the start time and excluding the end time. No scheduler, email or device push is involved. To pause an announcement, edit its visibility and save as unpublished.
+
+The dashboard previews the highest-priority unread update. Urgent messages come first, then warnings, then information and good news, newest first within each group. The bullhorn next to the notification bell tracks announcements separately. Each icon is outlined when caught up and solid with a blue count when there are unread items. Select it to open the announcement drawer, switch between Unread and All, or mark individual or all announcements read. The full page is under **Account → Announcements**. Administrators with settings access can use the bullhorn to manage announcements. Marking an update read removes it from that member’s dashboard. Current messages remain available under **All**.
+
+The admin list counts members who have marked each announcement read. Editing the title, message, priority or audience clears those marks. Schedule and visibility changes preserve them. Deleting an announcement also deletes its read receipts. Staff changes are recorded in **System → Audit log → Announcements**.
+
 ## Search and launch
 
 Open **Administration → System → Launch readiness** on the admin host or use `php artisan jobs:launch-check` for the same read-only production checks. Add `--json` for automation. Local hosts, demo accounts and draft policies intentionally block a public launch. The separate `php artisan health:check` covers running services.
@@ -993,6 +1003,61 @@ Use **Interviews → Calendar** to browse a month and select a day. The calendar
 - After the appointment ends, open **Attendance** to record **Completed**, **No-show** or **Cancelled**. Only the owner sees that record. Marking a round completed enables **Schedule next round**. A time change or an expired offer keeps the same round number. The owner can correct attendance until someone submits feedback or another round is created.
 
 Run `php artisan migrate` and `npm run build` when upgrading. Existing interviews start at round one without a named recruiter or recorded attendance. The existing reminder scheduler covers approved assignments.
+
+### Interview preparation workspace
+
+Candidates can select **Prepare for interview** from the dashboard, upcoming interviews, interview details or the Quick Apply application timeline. Preparation is free for each scheduled interview, including interviews arranged through accepted contact requests.
+
+- Review the time and time zone, role description, qualifications and your original qualification answers. The workspace includes published employer FAQs and workplace details for the job’s city and state when available. Confidential listings keep the employer private. Unpublished listing edits are excluded.
+- Use the checklist for the format, round and qualifications. Enter talking points and notes and select **Save preparation**. To clear a saved entry, remove the text or uncheck the tasks and save again.
+- Only the scheduled candidate can open the workspace. Progress and text are encrypted separately from the employer brief and never appear in the employer’s activity, messages or scorecards. A stale tab preserves your unsaved text for copying before you reload.
+- Access ends when the interview ends, is cancelled or becomes inaccessible. Rescheduling the same interview retains its preparation. A new interview has its own workspace.
+
+Run `php artisan migrate` and `npm run build` when upgrading.
+
+### Automotive interview practice
+
+Candidates can open **Applications → Interview practice** any time, or choose **Practice questions** in a scheduled interview’s preparation workspace to start with its job category when available. Practice is free and requires no booking.
+
+- Choose a role and topic, then **Apply filters**. A mixed session draws one question from each available topic. Focused sessions include up to three questions. Both favor prompts specific to the selected role. Candidates can also rehearse a single question from the library.
+- Practice aloud or write an answer. Open the coaching tip for guidance. Choose **Needs work**, **Getting there** or **Confident** and optionally record what to improve. Save a draft to resume later, or continue to the next question.
+- **My sessions** lists drafts and completed sessions. Only the candidate can review or delete their work. Answers, ratings and reflections are encrypted together. The app records no audio and shares no results with employers or staff. Past sessions keep the original prompts. After a booking ends or becomes inaccessible, the candidate can still practice without access to that booking through the session.
+
+Administrators with Help management access can open **Support → Interview questions** to filter the library, create and edit prompts and coaching tips, publish, return questions to draft or delete them. The audit log tracks changes to the library. Run `php artisan migrate` and `npm run build` when upgrading. The migration loads 82 starter questions for 35 automotive roles and shared topics once. Routine seeding leaves staff edits intact.
+
+### Professional accomplishments and answer library
+
+Candidates can open **Applications → Answer library** for free, even without a scheduled interview. Filter entries by type, automotive role and competency.
+
+- Choose **Add accomplishment** to record what you did and the result. Starting from a portfolio project brings over the title, completion month, result and matching profile skills. The project description stays available for reference while you write.
+- Choose **New STAR answer** to describe the situation, task, action and result. **Build STAR answer** starts a separate entry from an accomplishment or shows a completed practice response alongside the original question. Check the sample for an example from a service department.
+- Each entry can link to one portfolio project, one certification and up to 12 profile skills. These links are private and leave sharing settings unchanged. Removing a linked project or certification keeps the story. Only skills still on your profile appear.
+- In practice or interview preparation, open **Use a saved example**, preview the text and append it to your answer or talking points. Save the draft or preparation to keep the copy. Only the story is copied. Editing or deleting the original leaves saved copies intact.
+
+Titles, stories, questions, months and skill selections are encrypted at rest. Employers and staff have no library access. Run `php artisan migrate` and `npm run build` when upgrading.
+
+### Interview questions and follow-up
+
+Before a scheduled round, open **Prepare for interview → Questions to ask the employer**. Add questions about the role, pay, schedule, tools, training or next steps. Edit the suggestions or write your own and select **Save preparation**.
+
+After the scheduled end, open **Interviews → History → Interview follow-up**. The link also appears on interview details and the application timeline for the latest eligible round. Each round has its own private workspace. Access follows the original application or accepted contact and excludes cancelled or declined appointments and expired invitations without a booking. Candidates can reflect without waiting for an employer to record attendance.
+
+- **Private reflection** brings forward your saved questions. Record answers, what went well, what to practice and any agreed next steps. These entries stay separate from employer evaluations and hiring feedback.
+- **Thank-you note** offers a brief thank-you, a skill highlight and a shop visit template. Preview and append a template, replace bracketed prompts and copy the message to your preferred email or conversation. You can mark it sent for your records. CarBizJobs never sends the draft.
+- **Follow-up reminder** schedules one personal reminder per round at 9 AM in the interview time zone. Choosing today after 9 AM makes it due on the next scheduler run. Save a different date to reschedule, clear it to cancel or mark the follow-up complete. Open items appear under **Action center → Follow-ups**.
+- Select **Save follow-up** to keep changes. The questions, reflection and draft are encrypted at rest. Reminders contain no private notes or employer details. **Notifications → Notification preferences → My post-interview follow-ups** controls inbox and email delivery. Existing application follow-up preferences apply until customized. Push is optional per device.
+
+Run `php artisan migrate` and `npm run build` when upgrading. The existing `recruiting:remind` schedule checks every five minutes. Use `php artisan recruiting:remind --dry-run` to count due records without sending.
+
+### Interview readiness
+
+Open **Applications → Interview readiness** in the candidate portal. The next interview card uses the same checklist as the preparation workspace. It also shows whether you saved employer questions and talking points and finished practice for this appointment. If you have no upcoming booking, the card shows your answer library instead.
+
+- **Recommended next steps** link to unfinished preparation, due follow-ups, reflection, focused practice, STAR answers and development tools. Practice suggestions prioritize the topic with the most “Needs work” ratings, then “Getting there”, then topics you haven’t rated. These are self-assessments. They have no effect on employer search, application rankings or hiring decisions.
+- **Practice history** shows the five most recent sessions finished in the selected 7, 30 or 90 calendar days, including today, Eastern time. You can resume the latest draft or open all sessions. Confidence is the share of submitted answers marked “Confident” in finished sessions. Each topic shows the previous period’s counts where available. Deleting a session removes its contribution.
+- **Outcomes by round** counts accessible bookings that ended in the period, excluding cancelled and declined appointments. A reflection requires at least one written response to a reflection prompt. A later round requires a booking with a higher round number for the same job and application or contact. An initial offer counts once against the latest eligible round that ended before it. A booking alone does not establish attendance.
+
+The report is private to the candidate. It reads existing records on demand and excludes employer scorecards, internal attendance outcomes and the text of your private answers and reflections. No additional migration or scheduled task is required for this report. Run `npm run build` to update the portal styles.
 
 ### Interview feedback and scorecards
 

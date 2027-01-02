@@ -154,3 +154,119 @@
     .iv-assessment button.em-btn { width: 100% }
     .iv-result { grid-template-columns: 112px minmax(20px,1fr) 50px; gap: 8px; font-size: 13px }
 }
+
+/* Keep the details link and the private preparation action independently focusable. */
+.prep-row { display: flex; flex-wrap: wrap; align-items: center }
+.prep-row + .prep-row { border-top: 1px solid var(--line) }
+.prep-row .listing-line { flex: 1 1 490px; min-width: 0 }
+.prep-row > .prep-link { margin: 0 22px 0 auto }
+.portal-section .prep-row .listing-line { flex-basis: 100%; padding-bottom: 10px }
+.portal-section .prep-row > .prep-link { margin: 0 16px 16px 94px }
+.prep-appointment { padding: 18px 22px }
+.prep-appointment .em-main { flex-basis: 210px }
+.prep-jump { display: none }
+.prep-workspace > * { scroll-margin-top: 110px }
+.prep-workspace { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 22px; align-items: start }
+.prep-workspace .em-fields { grid-template-columns: minmax(0, 1fr) }
+.prep-workspace h2, .prep-heading { display: flex; align-items: center; gap: 10px }
+.prep-workspace h2 svg { color: var(--blue); flex: none }
+.prep-heading { justify-content: space-between; flex-wrap: wrap }
+.prep-workspace progress { width: 100%; height: 9px; border-radius: 8px; overflow: hidden; border: 0; accent-color: var(--action); background: var(--soft) }
+.prep-workspace progress::-webkit-progress-bar { background: var(--soft) }
+.prep-workspace progress::-webkit-progress-value { background: var(--action) }
+.prep-tasks .em-check { align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--stroke) }
+.prep-tasks .em-check:first-child { padding-top: 0 }
+.prep-tasks input { margin-top: 2px }
+.prep-tasks input:checked + span { color: var(--muted); text-decoration: line-through }
+.prep-context h3, .prep-context summary { font-weight: 650 }
+.prep-context summary { cursor: pointer; color: var(--blue) }
+.prep-facts > div { display: grid; grid-template-columns: 2fr 3fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--stroke); font-size: 14px }
+.prep-facts dt { color: var(--muted) }
+.prep-facts dd { font-weight: 600 }
+@media (max-width: 800px), (min-width: 901px) and (max-width: 1100px) {
+    .prep-jump { display: inline-block; margin-bottom: 14px; font-size: 14px }
+    .prep-workspace { grid-template-columns: minmax(0, 1fr); gap: 0 }
+    .prep-row .listing-line { flex-basis: 100%; padding-bottom: 10px }
+    .prep-row > .prep-link, .portal-section .prep-row > .prep-link { margin: 0 16px 16px 16px }
+    .prep-appointment { padding: 16px }
+}
+
+.practice-layout { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(300px, 1fr); gap: 22px; align-items: start }
+.practice-layout .em-fields, .practice-answer { grid-template-columns: minmax(0, 1fr) }
+.practice-picker { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end }
+.practice-picker select { text-overflow: ellipsis }
+.practice-start, .practice-item { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 16px 0 }
+.practice-start > div, .practice-item > div { flex: 1 1 245px; min-width: 0 }
+.practice-start p, .practice-history p { margin-top: 5px; font-size: 14px }
+.practice-start, .practice-hint { padding: 16px; border-radius: 12px; background: var(--soft); font-size: 14px }
+.practice-hint summary, .practice-group summary { color: var(--blue); cursor: pointer; font-weight: 650 }
+.practice-group summary { padding-block: 8px }
+.practice-history, .practice-review { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px }
+.practice-history:hover strong { color: var(--blue) }
+.practice-item { border-top: 1px solid var(--line) }
+.portal-section > .practice-item { padding: 18px 22px }
+.practice-ratings { display: flex; flex-wrap: wrap; gap: 10px }
+.practice-ratings label { display: flex; align-items: center; gap: 9px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; flex: 1 1 150px }
+.practice-ratings label:has(:checked) { color: var(--blue); background: var(--soft); border-color: currentColor }
+.em-fields .practice-ratings input[type=radio] { width: 17px; height: 17px; padding: 0; margin: 0; accent-color: var(--action) }
+.practice-jump { display: none }
+@media (max-width: 1180px) {
+    .practice-jump { display: inline-block }
+    .practice-layout { grid-template-columns: minmax(0, 1fr); gap: 0 }
+}
+@media (max-width: 640px) {
+    .practice-picker { grid-template-columns: minmax(0, 1fr) }
+}
+
+.answer-entry { display: grid; gap: 10px; padding: clamp(16px, 3vw, 24px); border-top: 1px solid var(--line) }
+.answer-story, .answer-evidence { display: grid; gap: 12px; margin-top: 12px; min-width: 0 }
+.answer-story { border-radius: 12px; background: var(--soft); padding: 16px }
+.answer-story dt { font-size: 14px; font-weight: 650; color: var(--blue); margin-bottom: 3px }
+.answer-part { display: flex; align-items: center; gap: 8px; font-size: 16px }
+.answer-part > span { color: var(--blue); background: var(--soft); border: 1px solid var(--line); padding: 4px; min-width: 32px; border-radius: 8px; text-align: center }
+.answer-picker, .answer-editor aside { min-width: 0 }
+.answer-picker select, .answer-editor select { text-overflow: ellipsis }
+.answer-picker .em-link { margin-top: 0 }
+.answer-skills { display: grid; gap: 10px; overflow-y: auto; max-height: 230px; padding: 4px }
+.answer-skills legend { font-weight: 650; margin-bottom: 8px }
+.answer-save { grid-column: 1 / -1; padding-bottom: 12px }
+.answer-editor { row-gap: 0 }
+
+.answer-filters { flex-wrap: wrap }
+.answer-filters select { flex: 1 1 255px; min-width: 0; text-overflow: ellipsis }
+.answer-entry, .answer-editor, .answer-picker { overflow-wrap: anywhere }
+.answer-entry .answer-delete { color: var(--negative) }
+
+.interview-draft { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px }
+.interview-suggestions { display: grid; margin-top: 8px }
+.interview-suggestions button { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; text-align: left; border-top: 1px solid var(--line); cursor: pointer }
+.interview-suggestions strong { display: block; color: var(--blue); margin-bottom: 3px }
+.interview-suggestions button:hover strong { text-decoration: underline }
+.interview-recap { row-gap: 0; overflow-wrap: anywhere }
+.interview-recap .recap-save { grid-column: 1 / -1; justify-content: flex-start; padding-bottom: 12px }
+
+.readiness, .readiness-grid, .readiness-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px }
+.readiness { font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+.readiness .em-stats { margin: 0 }
+.readiness-body { padding: clamp(16px, 2vw, 22px); gap: 16px }
+.readiness :is(p, small, dt) { color: var(--muted) }
+.readiness small { font-size: 13px }
+.readiness h3 { font-size: 17px; font-weight: 700 }
+.readiness progress { width: 100%; display: block; height: 9px; margin: 8px 0; background: var(--soft); border: 0; border-radius: 6px; overflow: hidden; accent-color: var(--action) }
+.readiness progress::-webkit-progress-bar { background: var(--soft) }
+.readiness progress::-webkit-progress-value { background: var(--action) }
+.readiness-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px clamp(16px, 2vw, 22px); color: var(--blue) }
+.readiness-row + .readiness-row { border-top: 1px solid var(--stroke) }
+.readiness-row small { display: block; margin-top: 3px }
+.readiness-row:hover { background: var(--soft) }
+.readiness-row:hover strong { text-decoration: underline }
+.readiness-row .em-badge { flex: none }
+.readiness-round { display: grid; gap: 12px; align-items: center }
+.readiness-round + .readiness-round { border-top: 1px solid var(--stroke); padding-top: 16px }
+.readiness-round dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
+.readiness-round dd { font-size: 20px; font-weight: 700 }
+@media (min-width: 801px) and (max-width: 900px), (min-width: 1101px) {
+    .readiness-grid { grid-template-columns: repeat(2,minmax(0,1fr)) }
+    .readiness-round { grid-template-columns: 1fr 5fr }
+    .readiness-round dl { grid-template-columns: repeat(4,minmax(0,1fr)) }
+}

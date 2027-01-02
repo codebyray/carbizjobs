@@ -9,6 +9,9 @@
         <div class="em-heading">
             <div>
                 <h1>Job search insights</h1>
+                @can('use-interviews')
+                    <a class="em-link text-sm me-3" href="{{ route('interviews.readiness', ['days' => $days]) }}">Interview readiness →</a>
+                @endcan
                 @can('profile.own.view')
                     <a class="em-link text-sm" href="{{ route('candidate.portfolio.analytics', ['days' => $days]) }}">Portfolio insights →</a>
                 @endcan

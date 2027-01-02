@@ -1,4 +1,5 @@
 <x-employer.layout title="Candidate dashboard">
+    <div data-announcement-preview>@include('announcements.dashboard')</div>
     <section class="candidate-search" style="--hero-image: url('{{ asset('images/automotive.webp') }}')">
         <div class="candidate-welcome">
             <h1>Welcome, {{ Str::before($user->name, ' ') }}</h1>

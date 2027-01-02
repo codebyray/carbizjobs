@@ -29,6 +29,7 @@ enum NoticeTopic: string
     case ProfileReports = 'profile_reports';
     case MessageReports = 'message_reports';
     case MessageSafety = 'message_safety';
+    case InterviewFollowUp = 'interview_follow_up';
     case InterviewDay = 'interview_day';
     case InterviewHour = 'interview_hour';
     case InterviewResponse = 'interview_response';
@@ -93,6 +94,7 @@ enum NoticeTopic: string
             self::ProfileReports => 'Profile and portfolio reports',
             self::MessageReports => 'Private message review queue',
             self::MessageSafety => 'Message report decisions and sending limits',
+            self::InterviewFollowUp => 'My post-interview follow-ups',
             self::InterviewDay => 'Interview reminders · 24 hours before',
             self::InterviewHour => 'Interview reminders · 1 hour before',
             self::InterviewResponse => 'Unanswered interview invitations',
@@ -172,6 +174,7 @@ enum NoticeTopic: string
             self::InvitationResponses => $user->can(['employer-portal', ...JobInvitation::PERMISSIONS]),
             self::ContentModeration, self::JobInvitations, self::Inquiries, self::CertificationDecision, self::Certifications, self::CareerDigest => $user->can(['candidate-portal', 'profile.own.view']),
             self::CandidateMatches, self::InquiryResponses, self::Upgrades => $user->can('employer-portal'),
+            self::InterviewFollowUp => $user->can(['candidate-portal', 'use-interviews']),
             self::JobSearchDigest, self::ApplicationUpdates, self::FollowUp => $user->can(['candidate-portal', 'applications.own.view']),
             self::Matches, self::Following => $user->can(['candidate-portal', 'job-alerts.own.view']),
             self::Prospects => $user->can(['admin.access', 'prospects.manage']),
@@ -208,6 +211,10 @@ enum NoticeTopic: string
 
         if ($this === self::EventReminders && $user->can('candidate-portal')) {
             return $user->notification_preferences[$this->value][$channel] ?? self::HiringEvents->enabled($user, $channel);
+        }
+
+        if ($this === self::InterviewFollowUp) {
+            return $user->notification_preferences[$this->value][$channel] ?? self::FollowUp->enabled($user, $channel);
         }
 
         if ($this === self::HireReminder) {

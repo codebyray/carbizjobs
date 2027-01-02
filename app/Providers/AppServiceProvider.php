@@ -154,6 +154,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('share-referrals', fn (User $user) => $user->hasVerifiedEmail() && ! $user->can('admin.access')
             && ($user->can('candidate-portal') || $user->can(['employer-portal', 'company.own.view'])));
 
+        Gate::define('view-announcements', fn (User $user) => $user->hasVerifiedEmail() && $user->canAny(['candidate-portal', 'employer-portal']));
+
         Gate::define('candidate-portal', fn (User $user) => $user->status === UserStatus::Active && $user->hasVerifiedEmail() && $user->hasRole('candidate') && $user->can('candidate.dashboard.view'));
 
         Gate::define('employer-portal', fn (User $user) => $user->status === UserStatus::Active && $user->hasRole('employer') && $user->can('employer.dashboard.view'));

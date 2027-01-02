@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountSecurityController;
 use App\Http\Controllers\Admin\AnalyticsController as AdminAnalyticsController;
+use App\Http\Controllers\Admin\AnnouncementController as AdminAnnouncementController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\CampaignController;
 use App\Http\Controllers\Admin\CertificationReviewController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Admin\EmployerReputationController;
 use App\Http\Controllers\Admin\EmployerVerificationController;
 use App\Http\Controllers\Admin\FeedController;
 use App\Http\Controllers\Admin\HelpController;
+use App\Http\Controllers\Admin\InterviewQuestionController;
 use App\Http\Controllers\Admin\InvitationController;
 use App\Http\Controllers\Admin\MessageReviewController;
 use App\Http\Controllers\Admin\ModerationController;
@@ -25,6 +27,7 @@ use App\Http\Controllers\Admin\SupportAutomationController;
 use App\Http\Controllers\Admin\SupportReplyController;
 use App\Http\Controllers\Admin\SupportReportController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\ApplicationCommunicationController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\CandidateCertificationController;
@@ -99,10 +102,15 @@ use App\Http\Controllers\HireOutcomeController;
 use App\Http\Controllers\HireTaskController;
 use App\Http\Controllers\HiringFeedbackController;
 use App\Http\Controllers\HiringReviewCaseController;
+use App\Http\Controllers\InterviewAnswerController;
 use App\Http\Controllers\InterviewAvailabilityController;
 use App\Http\Controllers\InterviewCalendarController;
 use App\Http\Controllers\InterviewController;
+use App\Http\Controllers\InterviewFollowUpController;
 use App\Http\Controllers\InterviewManagementController;
+use App\Http\Controllers\InterviewPracticeController;
+use App\Http\Controllers\InterviewPreparationController;
+use App\Http\Controllers\InterviewReadinessController;
 use App\Http\Controllers\InterviewScorecardController;
 use App\Http\Controllers\JobAlertController;
 use App\Http\Controllers\JobComparisonController;
@@ -391,6 +399,42 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
     Route::middleware(['auth', 'verified', 'can:use-interviews'])->prefix('interviews')->name('interviews.')
         ->where(['entry' => '[0-9]+', 'interview' => '[0-9]+'])->controller(InterviewController::class)->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('readiness', InterviewReadinessController::class)->middleware('can:candidate-portal')->name('readiness');
+            Route::middleware('can:candidate-portal')->prefix('answers')->name('answers.')
+                ->controller(InterviewAnswerController::class)->where(['id' => '[1-9][0-9]*'])->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::get('choices', 'choices')->name('choices');
+                    Route::get('{id}/text', 'text')->name('text');
+                    Route::middleware('can:applications.own.update')->group(function () {
+                        Route::get('create', 'create')->name('create');
+                        Route::get('{id}/edit', 'edit')->name('edit');
+                        Route::middleware('throttle:40,1,interview-answers-')->group(function () {
+                            Route::post('/', 'save')->name('store');
+                            Route::put('{id}', 'save')->name('update');
+                            Route::delete('{id}', 'destroy')->name('destroy');
+                        });
+                    });
+                });
+            Route::middleware('can:candidate-portal')->prefix('practice')->name('practice.')
+                ->controller(InterviewPracticeController::class)->where(['id' => '[0-9]+'])->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::get('{id}', 'show')->name('show');
+                    Route::middleware(['can:applications.own.update', 'throttle:40,1,interview-practice-'])->group(function () {
+                        Route::post('/', 'store')->name('store');
+                        Route::put('{id}', 'answer')->name('answer');
+                        Route::delete('{id}', 'destroy')->name('destroy');
+                    });
+                });
+            Route::middleware('can:candidate-portal')->controller(InterviewFollowUpController::class)->group(function () {
+                Route::get('{interview}/follow-up', 'show')->name('follow-up');
+                Route::put('{interview}/follow-up', 'save')
+                    ->middleware(['can:applications.own.update', 'throttle:30,1,interview-follow-up-'])->name('follow-up.save');
+            });
+            Route::get('{interview}/prepare', [InterviewPreparationController::class, 'show'])
+                ->middleware('can:candidate-portal')->name('prepare');
+            Route::put('{interview}/prepare', [InterviewPreparationController::class, 'save'])
+                ->middleware(['can:candidate-portal', 'can:applications.own.update', 'throttle:30,1,interview-prep-'])
+                ->name('preparation.save');
             Route::middleware('can:applications.own.update')->group(function () {
                 Route::get('availability', [InterviewAvailabilityController::class, 'edit'])->name('availability');
                 Route::put('availability', [InterviewAvailabilityController::class, 'update'])->name('availability.update');
@@ -461,6 +505,13 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             Route::delete('{id}', 'destroy')->whereUuid('id')->name('destroy');
             Route::post('{id}/test', 'test')->whereUuid('id')->middleware('throttle:3,1,push-tests-')->name('test');
         });
+
+    Route::middleware(['auth', 'verified', 'can:view-announcements'])->controller(AnnouncementController::class)->group(function () {
+        Route::get('announcements', 'index')->name('announcements.index');
+        Route::get('announcements/panel', 'panel')->name('announcements.panel');
+        Route::patch('announcements/read-all', 'readAll')->middleware('throttle:20,1,announcement-all-')->name('announcements.read-all');
+        Route::patch('announcements/{id}', 'update')->whereNumber('id')->middleware('throttle:60,1,announcement-read-')->name('announcements.update');
+    });
 
     Route::middleware(['auth', 'verified'])->prefix('notifications')->name('notifications.')->controller(NotificationController::class)->group(function () {
         Route::get('/', 'index')->name('index');
@@ -1097,6 +1148,23 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
             Route::post('/', 'store')->middleware('throttle:30,1,invite-create-')->name('store');
             Route::patch('{invitation}/{action}', 'update')->whereNumber('invitation')->whereIn('action', ['approve', 'decline', 'resend', 'revoke'])
                 ->middleware('throttle:60,1,invite-action-')->name('update');
+        });
+        Route::middleware('can:help.manage')->prefix('interview-questions')->name('interview-questions.')
+            ->controller(InterviewQuestionController::class)->where(['id' => '[0-9]+'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('create', 'form')->name('create');
+                Route::post('/', 'save')->name('store');
+                Route::get('{id}/edit', 'form')->name('edit');
+                Route::put('{id}', 'save')->name('update');
+                Route::delete('{id}', 'destroy')->name('destroy');
+            });
+        Route::middleware('can:settings.manage')->prefix('announcements')->name('announcements.')->controller(AdminAnnouncementController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('create', 'create')->name('create');
+            Route::post('/', 'save')->name('store');
+            Route::get('{announcement}/edit', 'edit')->whereNumber('announcement')->name('edit');
+            Route::put('{id}', 'save')->whereNumber('id')->name('update');
+            Route::delete('{id}', 'destroy')->whereNumber('id')->name('destroy');
         });
         Route::middleware('can:settings.manage')->controller(PlatformSettingsController::class)->group(function () {
             Route::get('platform-settings', 'edit')->name('platform.edit');

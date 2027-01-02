@@ -71,6 +71,12 @@ final class Interview extends Model
             ->whereNotIn('status', ['cancelled', 'declined']);
     }
 
+    public function isScheduled(): bool
+    {
+        return $this->starts_at && $this->active_until->isFuture()
+            && ! in_array($this->status, ['cancelled', 'declined'], true);
+    }
+
     public function canRecord(): bool
     {
         return $this->starts_at && ! $this->active_until->isFuture()
@@ -145,6 +151,14 @@ final class Interview extends Model
                         ->whereColumn('application_submissions.job_listing_id', 'interviews.job_listing_id')
                         ->where(fn ($people) => $people->where('owner_id', $viewer->id)->orWhere('user_id', $viewer->id))));
         });
+    }
+
+    #[Scope]
+    protected function endedFor(Builder $query, User $candidate): void
+    {
+        // A candidate can reflect when the appointment ends, independently of private staff attendance records.
+        $query->visibleTo($candidate)->forCandidate($candidate->id)->whereNotNull('starts_at')
+            ->where('active_until', '<=', now())->whereNotIn('status', ['cancelled', 'declined']);
     }
 
     #[Scope]

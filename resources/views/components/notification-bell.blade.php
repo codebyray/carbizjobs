@@ -2,10 +2,7 @@
 <flux:dropdown position="bottom" align="end">
     <flux:button variant="ghost" square size="sm" class="relative cursor-pointer" data-test="notification-bell"
         aria-label="Notifications, {{ $unreadCount }} unread">
-        <flux:icon.bell class="size-5" variant="solid" />
-        <span data-live-count @if (!$unreadCount) hidden @endif class="absolute -end-1 -top-1 min-w-4 rounded-full bg-sky-600 px-1 text-[10px] font-bold leading-4 text-white" aria-hidden="true">
-            {{ $unreadCount > 99 ? '99+' : $unreadCount }}
-        </span>
+        <x-portal.inbox-icon icon="bell" :count="$unreadCount"/>
     </flux:button>
     <flux:menu class="w-88 max-w-[calc(100vw-1.5rem)]">
         <div class="portal-menu-header">

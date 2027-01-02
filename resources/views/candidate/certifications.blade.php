@@ -37,7 +37,7 @@
                         $editing = $errors->any() && ! $errors->has('revision') && old('editing') === (string) $item->id
                             && old('revision') === (string) $item->revision;
                     @endphp
-                    <article class="resume-item" x-data="{ editing: @js($editing) }">
+                    <article id="credential-{{ $item->id }}" class="resume-item scroll-mt-28" x-data="{ editing: @js($editing) }">
                         <div class="resume-info">
                             <span class="resume-format"><flux:icon.academic-cap class="size-6"/></span>
                             <div class="em-main">

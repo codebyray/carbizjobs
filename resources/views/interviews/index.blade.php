@@ -4,6 +4,12 @@
             <h1>Interviews</h1>
             <p>Review invitations, confirm times and manage schedule changes.</p>
         </div>
+        @can('candidate-portal')
+            <div class="em-row">
+                <a class="em-btn" href="{{ route('interviews.readiness') }}"><flux:icon.chart-bar class="size-4"/> Interview readiness</a>
+                <a class="em-btn primary" href="{{ route('interviews.practice.index') }}"><flux:icon.chat-bubble-left-right class="size-4"/> Interview practice</a>
+            </div>
+        @endcan
         @if ($viewer->can(['employer-portal', 'jobs.own.view', 'applications.own.update']))
             <div class="em-row">
                 <a class="em-btn primary" href="{{ route('employer.applicants.index') }}"><flux:icon.inbox class="size-4"/> Open applicants</a>
@@ -51,28 +57,35 @@
                     $employer = $meeting->ownerId() === $viewer->id;
                     $time = $meeting->starts_at ?? ($meeting->booking_until ? null : collect($meeting->availableSlots())->first());
                 @endphp
-                <a class="listing-line iv-item" href="{{ route('interviews.show', $meeting) }}">
-                    <div class="iv-date">
-                        @if ($time)
-                            {{ $time->setTimezone($meeting->timezone)->format('M') }}
-                            <strong>{{ $time->setTimezone($meeting->timezone)->format('j') }}</strong>
-                        @else
-                            <flux:icon.calendar-days class="size-6"/>
-                        @endif
-                    </div>
-                    <div class="em-main">
-                        <strong>{{ $meeting->position() }}</strong>
-                        <p>{{ $employer ? $meeting->candidateName().' · ' : '' }}{{ $meeting->companyName() }}</p>
-                        <p>{{ $meeting->roundLabel() }} · {{ \App\Models\Interview::FORMATS[$meeting->format] }} · {{ $meeting->duration }} min</p>
-                    </div>
-                    <div class="iv-summary">
-                        <span class="em-badge {{ $past ? 'draft' : ($meeting->label() === 'Confirmed' ? 'active' : 'pending') }}">{{ $employer ? $meeting->outcome() : $meeting->label() }}</span>
-                        @if ($time)
-                            <small>{{ !$meeting->starts_at ? 'First option · ' : '' }}{{ $time->setTimezone($meeting->timezone)->format('D, M j · g:i A T') }}</small>
-                        @endif
-                    </div>
-                    <flux:icon.chevron-right class="size-4"/>
-                </a>
+                <div class="prep-row">
+                    <a class="listing-line iv-item" href="{{ route('interviews.show', $meeting) }}">
+                        <div class="iv-date">
+                            @if ($time)
+                                {{ $time->setTimezone($meeting->timezone)->format('M') }}
+                                <strong>{{ $time->setTimezone($meeting->timezone)->format('j') }}</strong>
+                            @else
+                                <flux:icon.calendar-days class="size-6"/>
+                            @endif
+                        </div>
+                        <div class="em-main">
+                            <strong>{{ $meeting->position() }}</strong>
+                            <p>{{ $employer ? $meeting->candidateName().' · ' : '' }}{{ $meeting->companyName() }}</p>
+                            <p>{{ $meeting->roundLabel() }} · {{ \App\Models\Interview::FORMATS[$meeting->format] }} · {{ $meeting->duration }} min</p>
+                        </div>
+                        <div class="iv-summary">
+                            <span class="em-badge {{ $past ? 'draft' : ($meeting->label() === 'Confirmed' ? 'active' : 'pending') }}">{{ $employer ? $meeting->outcome() : $meeting->label() }}</span>
+                            @if ($time)
+                                <small>{{ !$meeting->starts_at ? 'First option · ' : '' }}{{ $time->setTimezone($meeting->timezone)->format('D, M j · g:i A T') }}</small>
+                            @endif
+                        </div>
+                        <flux:icon.chevron-right class="size-4"/>
+                    </a>
+                    @if (!$employer && $meeting->isScheduled())
+                        @include('interviews.prepare-link')
+                    @elseif (!$employer && $meeting->canRecord())
+                        @include('interviews.follow-up-link')
+                    @endif
+                </div>
             @endforeach
         </div>
         {{ $interviews->links() }}

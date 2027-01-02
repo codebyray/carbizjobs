@@ -92,14 +92,19 @@ test('private socket signals refresh unread counts, conversations and replies wi
 test('polling mode refreshes the filtered notification list on return without a page reload', function () {
     $candidate = User::factory()->create()->assignRole('candidate');
     $this->actingAs($candidate);
-    $page = visit('/notifications?unread=1')->assertSeeIn('[data-live-status]', 'Auto-refresh');
+    $page = visit('/notifications?unread=1')->assertSeeIn('[data-live-status]', 'Auto-refresh')
+        ->assertVisible('[data-test="notification-bell"] svg[fill="none"]')
+        ->assertVisible('[data-test="announcement-button"] svg[fill="none"]');
     NoticeCenter::send($candidate, NoticeTopic::Matches, 'Matching openings',
         'Open the board to see these jobs.', 'jobs.index');
     $page->script('window.dispatchEvent(new Event("online"))');
     $page->assertSeeIn('[data-live-list]', 'Matching openings')->assertSeeIn('[data-live-count]', '1');
+    $page->assertVisible('[data-test="notification-bell"] svg[fill="currentColor"]')
+        ->assertVisible('[data-test="announcement-button"] svg[fill="none"]');
     $candidate->inbox()->sole()->markAsRead();
     $page->script('document.dispatchEvent(new Event("visibilitychange"))');
     $page->assertDontSeeIn('[data-live-list]', 'Matching openings')
         ->assertScript('document.querySelector("[data-live-count]").hidden')
+        ->assertVisible('[data-test="notification-bell"] svg[fill="none"]')
         ->assertNoJavaScriptErrors();
 });

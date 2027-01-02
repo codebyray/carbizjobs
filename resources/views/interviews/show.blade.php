@@ -11,7 +11,14 @@
             <h1>{{ $meeting->position() }}</h1>
             <p>{{ $employer ? $meeting->candidateName().' · ' : '' }}{{ $meeting->companyName() }}</p>
         </div>
-        <span class="em-badge {{ $active ? ($meeting->label() === 'Confirmed' ? 'active' : 'pending') : 'draft' }}">{{ $employer ? $meeting->outcome() : $meeting->label() }}</span>
+        <div class="em-row">
+            <span class="em-badge {{ $active ? ($meeting->label() === 'Confirmed' ? 'active' : 'pending') : 'draft' }}">{{ $employer ? $meeting->outcome() : $meeting->label() }}</span>
+            @if (!$employer && $meeting->isScheduled())
+                @include('interviews.prepare-link')
+            @elseif (!$employer && $meeting->canRecord())
+                @include('interviews.follow-up-link')
+            @endif
+        </div>
     </div>
     @include('candidate.hiring-feedback.prompt')
     @include('messages.pause', ['until'=>$paused])

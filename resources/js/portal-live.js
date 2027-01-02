@@ -120,6 +120,7 @@ function connect(root) {
             if (!response.ok) throw new Error();
             const data = await response.json();
             if (signal.aborted) return;
+            window.dispatchEvent(new CustomEvent('announcement-count', { detail: data.announcementCount }));
             const bell = document.querySelector('[data-test="notification-bell"]');
             bell?.setAttribute('aria-label', 'Notifications, ' + data.unread + ' unread');
             const count = bell?.querySelector('[data-live-count]');

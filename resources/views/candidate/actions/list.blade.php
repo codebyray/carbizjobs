@@ -21,7 +21,7 @@
     </header>
     @if ($preview && $counts->get('follow'))
         <a href="{{ route('candidate.actions.index', ['kind' => 'follow']) }}" class="em-link block px-5 py-3 text-sm">
-            Application follow-ups ({{ $counts->get('follow') }}) →
+            {{ $hasInterviewFollowUps ? 'Follow-ups' : 'Application follow-ups' }} ({{ $counts->get('follow') }}) →
         </a>
     @endif
     @forelse ($actions as $action)
