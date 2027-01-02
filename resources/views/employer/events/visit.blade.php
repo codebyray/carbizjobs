@@ -12,7 +12,7 @@
         </div>
         <span class="em-badge {{ $guest->checked_in_at ? 'active' : 'pending' }}">{{ $guest->checked_in_at ? 'Checked in · '.$guest->checked_in_at->setTimezone($zone)->format('M j, g:i A T') : 'No-show' }}</span>
     </div>
-    @if ($guest->checked_in_at)
+    @if ($guest->checked_in_at && !$event->visit_type)
         <div class="grid items-start gap-x-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
             <div class="min-w-0">
                 <form method="post" action="{{ $url }}" class="em-card em-fields">

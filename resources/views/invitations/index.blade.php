@@ -19,6 +19,11 @@
             </div>
         @endif
     </div>
+    @can('applications.own.view')
+        <a class="em-link mb-4 inline-block" href="{{ route($incoming ? 'candidate.interests.index' : 'employer.interests.index') }}">
+            Invitations from introductions · {{ $incoming ? 'My interests' : 'Candidate interest' }} →
+        </a>
+    @endcan
     @if (isset($filters['invitation']))
         <a class="em-link mb-4 inline-block" href="{{ route($route) }}">← All invitations</a>
     @else

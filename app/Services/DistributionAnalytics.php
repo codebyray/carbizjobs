@@ -5,11 +5,9 @@ namespace App\Services;
 use App\Models\ApplicationSubmission;
 use App\Models\Employer;
 use App\Models\GeneralApplication;
-use App\Models\Interview;
 use App\Models\JobAlert;
 use App\Models\JobCampaign;
 use App\Models\JobListing;
-use App\Models\JobOffer;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -84,23 +82,12 @@ final readonly class DistributionAnalytics
     // Cohort by submission date. Never join on candidate identity, session, or approximate dates.
     private function outcomes(): iterable
     {
-        $interview = Interview::completed()->whereColumn('application_submission_id', 'application_submissions.id')
-            ->whereColumn('interviews.job_listing_id', 'application_submissions.job_listing_id')
-            ->whereColumn('active_until', '>=', 'application_submissions.created_at')->where('active_until', '<=', $this->end);
-        $hire = JobOffer::whereColumn('application_submission_id', 'application_submissions.id')
-            ->whereColumn('job_offers.job_listing_id', 'application_submissions.job_listing_id')
-            ->whereColumn('candidate_id', 'application_submissions.user_id')
-            ->where('job_offers.owner_id', $this->owner->id)->where('employer_id', $this->company->id)
-            ->whereNull('superseded_at')->where('status', 'accepted')
-            ->whereColumn('job_offers.hired_at', '>=', 'application_submissions.created_at')->where('job_offers.hired_at', '<=', $this->end);
-
         $entries = ApplicationSubmission::contactable()->where('owner_id', $this->owner->id)
             ->whereIn('job_listing_id', $this->positions())
             ->whereBetween('application_submissions.created_at', [$this->start, $this->end])
             ->leftJoin('application_origins as origin', 'origin.application_submission_id', 'application_submissions.id')
             ->select('origin.source', 'origin.job_campaign_id', 'origin.share_channel')
-            ->selectSub($interview->select('id')->limit(1), 'completed_round')
-            ->selectSub($hire->select('id')->limit(1), 'placement');
+            ->withHiringOutcomes($this->company, $this->end);
 
         return DB::query()->fromSub($entries, 'entries')->groupBy('source', 'job_campaign_id', 'share_channel')
             ->selectRaw('source, job_campaign_id, share_channel, count(*) as applications,

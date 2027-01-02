@@ -9,12 +9,15 @@
     <div class="em-heading">
         <div>
             <h1>{{ $title }}</h1>
-            <p>{{ $incoming ? 'Review introductions from approved employers. Your account email stays private.' : 'Track introductions sent from your companies to candidates who welcome requests.' }}</p>
+            <p>{{ $incoming ? 'Review introductions from approved employers. Your account email stays private.' : 'Track candidate responses and follow up on your introductions.' }}</p>
         </div>
         @if ($incoming)
             <a class="em-btn" href="{{ route('candidate.profile.edit') }}"><flux:icon.adjustments-horizontal class="size-4"/> Contact preferences</a>
         @else
-            <a class="em-btn primary" href="{{ route('employer.shortlists.index') }}"><flux:icon.bookmark class="size-4"/> Candidate shortlists</a>
+            <div class="em-row">
+                <a class="em-btn" href="{{ route('employer.endorsements.index') }}"><flux:icon.hand-thumb-up class="size-4"/> Endorsement requests</a>
+                <a class="em-btn primary" href="{{ route('employer.shortlists.index') }}"><flux:icon.bookmark class="size-4"/> Candidate shortlists</a>
+            </div>
         @endif
     </div>
     @unless ($incoming)
@@ -45,7 +48,7 @@
             $active = !$incoming || $contact->senderEligible();
             $job = $contact->job?->employer_id === $company?->id && $active ? $contact->job : null;
         @endphp
-        <article class="em-card contact-card">
+        <article @class(['em-card contact-card', 'sent-request' => !$incoming])>
             <header class="contact-row">
                 @if ($incoming && $company)
                     <x-employer.logo :company="$company"/>
@@ -72,36 +75,36 @@
                 @if ($incoming && $active && ($pending || $contact->status === 'accepted'))
                     <x-recruiting-identity :company="$company" :sender="$contact->sender_id" :recruiter="$contact->recruiter"/>
                 @endif
-                <div class="whitespace-pre-line">{{ $contact->introduction }}</div>
+                <div class="contact-intro whitespace-pre-line">{{ $contact->introduction }}</div>
                 @if ($incoming)<x-recruitment-safety :text="$contact->introduction"/>@endif
                 @if ($incoming && $active && $pending && $company)
                     <p class="text-sm">Accepting lets this employer contact you about other jobs at {{ $company->name }} and invite you to its hiring events. It does not give other companies permission to message you.</p>
                 @endif
                 @if ($job)
-                    <a class="em-link inline-flex items-center gap-2" href="{{ $job->publicUrl() }}"><flux:icon.briefcase class="size-4"/> {{ $job->title }} <flux:icon.arrow-up-right class="size-4"/></a>
+                    <a class="contact-job em-link inline-flex items-center gap-2" href="{{ $job->publicUrl() }}"><flux:icon.briefcase class="size-4"/> {{ $job->title }} <flux:icon.arrow-up-right class="size-4"/></a>
                 @elseif ($contact->job_listing_id)
                     <p class="text-sm">The attached job is no longer available.</p>
                 @endif
-                @if (!$incoming && in_array($contact->status, ['pending', 'accepted'], true) && auth()->user()->can(['jobs.own.view', 'applications.own.view', 'applications.own.update']))
-                    <a class="em-btn" href="{{ route('employer.pipeline.index', ['candidate' => $contact->candidate_profile_id, 'listing' => $job?->id]) }}"><flux:icon.view-columns class="size-4"/> Add to pipeline</a>
-                @endif
-                @if (!$incoming && $contact->status === 'accepted')
-                    <x-employer.invite-button :profile="$contact->profile" :targets="$inviteTargets" :company-id="$company->id"/>
-                @endif
-                @if ($incoming && $pending && !$active)
-                    <p class="text-sm">This employer can no longer receive an acceptance.</p>
-                @elseif ($contact->status === 'accepted')
-                    @if ($active && (!$incoming || $profile?->visibility !== 'private'))
-                        <a class="em-btn primary" href="{{ route('messages.show', $contact->id) }}"><flux:icon.chat-bubble-left-right class="size-4"/> Open conversation</a>
-                        @if ($incoming && auth()->user()->can('profile.own.update'))
-                            <a class="em-btn" href="{{ route('candidate.endorsements.index', ['contact' => $contact->id]) }}"><flux:icon.hand-thumb-up class="size-4"/> Request endorsement</a>
-                        @elseif (!$incoming)
-                            <a class="em-btn" href="{{ route('employer.endorsements.index') }}">Endorsement requests</a>
-                        @endif
-                    @else
-                        <p class="text-sm">Messaging is paused while this connection is unavailable.</p>
+                <div class="contact-actions">
+                    @if (!$incoming && in_array($contact->status, ['pending', 'accepted'], true) && auth()->user()->can(['jobs.own.view', 'applications.own.view', 'applications.own.update']))
+                        <a class="em-btn compact" href="{{ route('employer.pipeline.index', ['candidate' => $contact->candidate_profile_id, 'listing' => $job?->id]) }}"><flux:icon.view-columns class="size-4"/> Add to pipeline</a>
                     @endif
-                @endif
+                    @if (!$incoming && $contact->status === 'accepted')
+                        <x-employer.invite-button :profile="$contact->profile" :targets="$inviteTargets" :company-id="$company->id" secondary/>
+                    @endif
+                    @if ($incoming && $pending && !$active)
+                        <p class="text-sm">This employer can no longer receive an acceptance.</p>
+                    @elseif ($contact->status === 'accepted')
+                        @if ($active && (!$incoming || $profile?->visibility !== 'private'))
+                            <a class="em-btn primary compact" href="{{ route('messages.show', $contact->id) }}"><flux:icon.chat-bubble-left-right class="size-4"/> Open conversation</a>
+                            @if ($incoming && auth()->user()->can('profile.own.update'))
+                                <a class="em-btn" href="{{ route('candidate.endorsements.index', ['contact' => $contact->id]) }}"><flux:icon.hand-thumb-up class="size-4"/> Request endorsement</a>
+                            @endif
+                        @else
+                            <p class="text-sm">Messaging is paused while this connection is unavailable.</p>
+                        @endif
+                    @endif
+                </div>
             </div>
             @if ($latest)
                 @can('profile.own.update')

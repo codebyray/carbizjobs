@@ -70,6 +70,10 @@
                     </a>
                 @endif
                 <x-board.compare-button :job="$job" :kind="$kind" class="job-action"/>
+                @if ($companyUrl && !$demo)
+                    <x-board.express-interest :company="$job->employer" :job="$job"/>
+                    <x-board.ask-employer :company="$job->employer" :job="$job"/>
+                @endif
                 <x-board.report-link :job="$job" :kind="$kind"/>
             </div>
         </div>

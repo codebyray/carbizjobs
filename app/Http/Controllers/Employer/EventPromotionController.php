@@ -44,7 +44,7 @@ final class EventPromotionController
     {
         $owner = $request->user();
         $event = HiringEvent::ownedBy($owner)->visible()->where('starts_at', '>', now())->findOrFail($id);
-        $source = $request->validate(['audience' => 'sometimes|in:contacts,community'])['audience'] ?? 'contacts';
+        $source = $request->validate(['audience' => 'sometimes|in:contacts,community,interests'])['audience'] ?? 'contacts';
         $art = SharingKit::assets($event->company, HiringEvent::CHANNELS, $event->shareUrl(...)) + [
             'kind' => 'event', 'id' => $id, 'title' => $event->title, 'schedule' => $event->schedule(),
             'location' => $event->format === 'virtual' ? 'Virtual event' : implode(' · ', array_filter([$event->venue, $event->location()])),
@@ -63,7 +63,7 @@ final class EventPromotionController
     public function invite(Request $request, int $id): RedirectResponse
     {
         $input = $request->validate([
-            'revision' => 'required|integer|min:1', 'audience' => 'required|in:contacts,community',
+            'revision' => 'required|integer|min:1', 'audience' => 'required|in:contacts,community,interests',
             'recipients' => 'required|array|list|min:1|max:5', 'recipients.*' => 'integer|min:1|distinct',
             'message' => ['nullable', 'string', 'min:20', 'max:500', ContactCandidate::NO_CONTACT_DETAILS],
         ], ['message.not_regex' => 'Leave out links, phone numbers and email addresses.']);
@@ -88,7 +88,11 @@ final class EventPromotionController
             foreach ($targets as $userId => $row) {
                 $invite = $event->invitations()->forceCreate([
                     'sender_id' => $owner->id, 'user_id' => $userId, 'message' => $input['message'] ?? null,
-                    ($contacts ? 'contact_request_id' : 'general_application_id') => $row->id,
+                    match ($input['audience']) {
+                        'contacts' => 'contact_request_id',
+                        'interests' => 'candidate_interest_id',
+                        'community' => 'general_application_id',
+                    } => $row->id,
                 ]);
                 NoticeCenter::send(User::findOrFail($userId), NoticeTopic::EventInvitations, 'Hiring event invitation',
                     $event->company->name.' invited you to '.$event->title.'. Review the event in My events.',

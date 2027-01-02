@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ApplicationTemplate;
 use App\Enums\EmployerStatus;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -129,6 +130,25 @@ final class ApplicationSubmission extends Model
             (bool) $this->reviewed_at => 'Reviewed',
             default => 'Submitted',
         };
+    }
+
+    // Shared by distribution and engagement reports. Repeated interview rounds count once.
+    #[Scope]
+    protected function withHiringOutcomes(Builder $query, Employer $company, CarbonImmutable $end): void
+    {
+        $interview = Interview::completed()->whereColumn('application_submission_id', 'application_submissions.id')
+            ->whereColumn('interviews.job_listing_id', 'application_submissions.job_listing_id')
+            ->whereColumn('active_until', '>=', 'application_submissions.created_at')->where('active_until', '<=', $end);
+        $hire = JobOffer::whereColumn('application_submission_id', 'application_submissions.id')
+            ->whereColumn('job_offers.job_listing_id', 'application_submissions.job_listing_id')
+            ->whereColumn('candidate_id', 'application_submissions.user_id')
+            ->where('job_offers.owner_id', $company->user_id)->where('employer_id', $company->id)
+            ->whereNull('superseded_at')->where('status', 'accepted')
+            ->whereColumn('job_offers.hired_at', '>=', 'application_submissions.created_at')->where('job_offers.hired_at', '<=', $end);
+
+        $query
+            ->selectSub($interview->select('id')->limit(1), 'completed_round')
+            ->selectSub($hire->select('id')->limit(1), 'placement');
     }
 
     // Both parties must still be eligible, even when acting on a previous invitation.

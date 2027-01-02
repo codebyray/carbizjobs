@@ -20,7 +20,7 @@
 .quality-next { margin-top: 7px }
 .quality-back { margin-left: auto }
 .quality-back:hover, .quality-next:hover { text-decoration: underline }
-.portal .em-editor :is(section, label, #quality, #profile-location)[id] { scroll-margin-top: 95px }
+.portal .em-editor :is(section, label, #quality, #profile-location)[id] { scroll-margin-top: var(--posting-offset, 95px) }
 .quality-panel summary { list-style: none; padding: 18px 22px; gap: 16px; cursor: pointer; border-radius: 14px }
 .quality-panel summary::-webkit-details-marker { display: none }
 .quality-panel summary:hover { background: var(--subtle) }

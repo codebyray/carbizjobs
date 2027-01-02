@@ -41,7 +41,8 @@ test('owners can follow overdue responses from the mobile action center to a pos
 test('staff can inspect a company and change the period without losing their selection', function () {
     $this->actingAs(User::factory()->create()->assignRole('admin'));
     visit(route('admin.analytics', absolute: false))->on()->mobile()
-        ->click('Responsiveness')->assertSee('Companies by wait time')->assertDontSee('Casey Taylor')
+        ->click('.report-tabs summary')
+        ->click('.report-options a[href*="analytics/responsiveness"]')->assertSee('Companies by wait time')->assertDontSee('Casey Taylor')
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
         ->click('.billing-row')->click('.analytics-period a[href*="days=90"]')
         ->assertQueryStringHas('company', (string) $this->company->id)->assertSee('Summit Motors')

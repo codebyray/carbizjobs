@@ -41,7 +41,8 @@ final class EventReminders
                 && ! $user->notifications()->where('event_key', NoticeCenter::eventKey($user, $topic, $key))->exists();
         }
 
-        $title = $hours === 24 ? 'Hiring event in 24 hours' : 'Hiring event starts soon';
+        $activity = $event->visit_type ? HiringEvent::VISIT_TYPES[$event->visit_type] : 'Hiring event';
+        $title = $activity.($hours === 24 ? ' in 24 hours' : ' starts soon');
         $message = $event->title.' · '.$event->schedule();
         if ($entry?->slot) {
             $message .= ' · Your interview: '.$entry->slot->label($event->timezone);

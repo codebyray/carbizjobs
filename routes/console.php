@@ -75,6 +75,8 @@ Schedule::call(function () {
     foreach (['launch_activity_days', 'verification_activity_days', 'distribution_days', 'portfolio_activity_days', 'employer_discovery_days'] as $table) {
         DB::table($table)->where('active_on', '<', $cutoff->toDateString())->delete();
     }
+    DB::table('candidate_interests')->whereNotNull('application_submission_id')->where('created_at', '<', $cutoff)
+        ->update(['application_submission_id' => null]);
     // Keep duplicate protection after the analytics window closes.
     foreach (['job_alert_deliveries', 'external_job_alert_deliveries'] as $table) {
         DB::table($table)->where('clicked_at', '<', $cutoff)->update(['clicked_at' => null]);

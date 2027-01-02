@@ -7,7 +7,7 @@
         <section class="board-hero" style="--hero-image: url('{{ asset('images/automotive.webp') }}')">
             <div class="board-wrap">
                 <h1>Hiring events</h1>
-                <p>Meet automotive employers in person or online. Find open interviews and hiring days near you.</p>
+                <p>Meet automotive employers at shop tours, workplace visits and hiring days near you.</p>
                 <form class="company-search" action="{{ route('events.index') }}" method="get" role="search">
                     <label><flux:icon.magnifying-glass class="size-5"/>
                         <input type="search" name="q" maxlength="100" aria-label="Event, company or job" placeholder="Event, company or job" value="{{ $filters['q'] ?? '' }}">
@@ -16,7 +16,7 @@
                         <input type="search" name="location" maxlength="100" aria-label="City, state or ZIP" placeholder="City, state or ZIP" value="{{ $filters['location'] ?? '' }}">
                     </label>
                     <label><select name="format" aria-label="Event format">
-                        @foreach ([''=>'All formats','in_person'=>'In person','virtual'=>'Virtual'] as $value=>$label)
+                        @foreach ([''=>'All formats','in_person'=>'In person','virtual'=>'Virtual','visits'=>'Tours & visits'] + \App\Models\HiringEvent::VISIT_TYPES as $value=>$label)
                             <option value="{{ $value }}" @selected(($filters['format'] ?? '') === $value)>{{ $label }}</option>
                         @endforeach
                     </select></label>
@@ -63,11 +63,12 @@
                             <div class="grid gap-2 text-sm text-slate-600">
                                 <div class="flex gap-2"><flux:icon.clock class="size-4"/> {{ $event->schedule() }}</div>
                                 <div class="flex gap-2"><flux:icon :icon="$event->format === 'virtual' ? 'video-camera' : 'map-pin'" class="size-4"/> {{ $event->location() }}</div>
+                                @if ($event->visit_type)<strong class="text-blue-700">{{ $event->visitLabel() }}</strong>@endif
                                 @if ($event->slots_count)<div class="flex gap-2"><flux:icon.calendar-days class="size-4"/> Interviews offered</div>@endif
                             </div>
                             <div class="mt-auto flex items-center justify-between gap-3 border-t border-slate-200 pt-4 text-sm font-semibold">
                                 <span class="rounded-lg bg-blue-50 px-2 py-1 text-blue-800">{{ $event->registrationLabel() }}</span>
-                                <span class="text-blue-700">View event →</span>
+                                <span class="text-blue-700">{{ $event->visit_type ? 'View visit' : 'View event' }} →</span>
                             </div>
                         </a>
                     @endforeach

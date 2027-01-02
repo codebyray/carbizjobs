@@ -34,6 +34,31 @@ body:has(.contact-dialog[open]) { overflow: hidden }
 .contact-card { overflow: hidden }
 .contact-body { padding: 20px 22px; display: grid; gap: 14px; line-height: 1.65 }
 .contact-card footer form:last-child { margin-left: auto }
+.contact-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
+.contact-actions:not(:has(> *)) { display: none }
+.sent-request .contact-row { border-bottom: 0; padding-bottom: 12px }
+.sent-request .shortlist-initials { width: 44px; height: 44px; font-size: 16px }
+.sent-request .contact-body {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 0 22px 14px;
+    gap: 14px;
+}
+.sent-request .contact-intro { flex-basis: 100% }
+.sent-request .contact-body:has(.contact-job, p, .contact-actions > *) .contact-intro {
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--stroke);
+}
+.sent-request .contact-job { font-size: 14px }
+.sent-request .contact-job svg { flex: none }
+.sent-request .contact-actions { margin-inline-start: auto }
+.sent-request .contact-actions .em-btn.compact { min-height: 38px; line-height: 20px; padding: 8px 12px }
+@media (max-width: 760px) {
+    .sent-request .contact-body { padding: 0 16px 16px; gap: 10px }
+    .sent-request .contact-actions { width: 100% }
+    .sent-request .contact-actions .em-btn.compact { flex: 1 1 auto; min-height: 44px }
+}
 @media(max-width:600px) {
     .contact-card footer form:last-child { margin-left: 0 }
     .contact-row, .contact-body { padding: 16px }

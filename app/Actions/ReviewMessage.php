@@ -6,6 +6,7 @@ use App\Enums\NoticeTopic;
 use App\Events\PortalChanged;
 use App\Models\AdminAuditEvent;
 use App\Models\ContactRequest;
+use App\Models\EmployerQuestion;
 use App\Models\MessageReport;
 use App\Models\PrivateMessage;
 use App\Models\User;
@@ -48,9 +49,12 @@ final class ReviewMessage
                 }
                 if ($report->resolution === 'confirmed' && $report->private_message_id) {
                     // Never overwrite a participant's block or close a later introduction.
-                    $thread = PrivateMessage::whereKey($report->private_message_id)->value('contact_request_id');
-                    if (ContactRequest::whereKey($thread)->where('status', 'accepted')
-                        ->update(['status' => 'closed', 'responded_at' => now()])) {
+                    $message = PrivateMessage::find($report->private_message_id);
+                    $closed = $message?->employer_question_id
+                        ? EmployerQuestion::whereKey($message->employer_question_id)->whereNull('closed_at')->update(['closed_at' => now()])
+                        : ContactRequest::whereKey($message?->contact_request_id)->where('status', 'accepted')
+                            ->update(['status' => 'closed', 'responded_at' => now()]);
+                    if ($closed) {
                         PortalChanged::notify($report->reporter, User::find($report->sender_id));
                     }
                 }

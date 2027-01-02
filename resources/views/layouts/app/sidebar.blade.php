@@ -19,7 +19,7 @@
         @include('partials.head')
     </head>
     <body class="portal min-h-screen" @if ($installable) data-portal-app @endif>
-        <flux:sidebar sticky collapsible="mobile" class="portal-sidebar">
+        <flux:sidebar sticky collapsible="mobile" class="portal-sidebar" data-sidebar-user="{{ $user->getKey() }}">
             <flux:sidebar.header>
                 <a href="{{ route($dashboard) }}" class="min-w-0">
                     <img src="{{ asset('images/logo_white.png') }}" alt="Car Business Jobs" width="196" height="28">
@@ -170,7 +170,7 @@
                             @endcan
                         </x-portal.nav-section>
                         @can('applications.own.view')
-                            <x-portal.nav-section label="Applications" icon="clipboard-document-list" :expanded="request()->routeIs('candidate.actions.*', 'candidate.insights.*', 'candidate.hiring-feedback.*', 'candidate.general.*', 'candidate.submissions.*', 'candidate.applications.*', 'interviews.*', 'offers.*', 'hires.*')">
+                            <x-portal.nav-section label="Applications" icon="clipboard-document-list" :expanded="request()->routeIs('candidate.actions.*', 'candidate.insights.*', 'candidate.hiring-feedback.*', 'candidate.interests.*', 'candidate.general.*', 'candidate.submissions.*', 'candidate.applications.*', 'interviews.*', 'offers.*', 'hires.*')">
                                 <flux:sidebar.item :href="route('candidate.actions.index')" :current="request()->routeIs('candidate.actions.*')">{{ $employer ? 'Candidate actions' : 'Action center' }}</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.applications.board')" :current="request()->routeIs('candidate.applications.board')">Job workspace</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.insights.index')" :current="request()->routeIs('candidate.insights.*')">Job search insights</flux:sidebar.item>
@@ -179,6 +179,7 @@
                                     <flux:sidebar.item :href="route('candidate.hiring-feedback.index')" :current="request()->routeIs('candidate.hiring-feedback.*')">Hiring feedback</flux:sidebar.item>
                                 @endcan
                                 <flux:sidebar.item :href="route('candidate.general.index')" :current="request()->routeIs('candidate.general.*')">General applications</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('candidate.interests.index')" :current="request()->routeIs('candidate.interests.*')">My interests</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.applications.index')" :current="request()->routeIs('candidate.applications.*') && ! request()->routeIs('candidate.applications.board')">Private tracker</flux:sidebar.item>
                                 @include('layouts.app.interview-links')
                             </x-portal.nav-section>
@@ -202,12 +203,13 @@
                     <div class="portal-nav-group">
                         <h2>Hiring</h2>
                         @if ($user->can(['jobs.own.view', 'applications.own.view']))
-                            <x-portal.nav-section label="Recruiting" icon="view-columns" :expanded="request()->routeIs('dashboard', 'employer.actions.*', 'employer.general.*', 'employer.applicants.*', 'employer.finalists.*', 'employer.pipeline.*') || (! $candidate && request()->routeIs('interviews.*', 'offers.*', 'hires.*'))">
+                            <x-portal.nav-section label="Recruiting" icon="view-columns" :expanded="request()->routeIs('dashboard', 'employer.actions.*', 'employer.interests.*', 'employer.general.*', 'employer.applicants.*', 'employer.finalists.*', 'employer.pipeline.*') || (! $candidate && request()->routeIs('interviews.*', 'offers.*', 'hires.*'))">
                                 @can('applications.own.update')
                                     <flux:sidebar.item :href="route('employer.actions.index')" :current="request()->routeIs('employer.actions.*')">Action center</flux:sidebar.item>
                                 @endcan
                                 <flux:sidebar.item :href="route('employer.applicants.index')" :current="request()->routeIs('employer.applicants.*')">Applicants</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('employer.general.index')" :current="request()->routeIs('employer.general.*')">General applications</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('employer.interests.index')" :current="request()->routeIs('employer.interests.*')">Candidate interest</flux:sidebar.item>
                                 @can('applications.own.update')
                                     <flux:sidebar.item :href="route('employer.finalists.index')" :current="request()->routeIs('employer.finalists.*')">Finalists</flux:sidebar.item>
                                 @endcan

@@ -87,6 +87,10 @@
                 @endif
             </dl>
             @include('components.board.job-actions')
+            @if ($companyUrl && !$demo)
+                <x-board.express-interest :company="$job->employer" :job="$job"/>
+                <x-board.ask-employer :company="$job->employer" :job="$job"/>
+            @endif
             @if (isset($job->is_saved))
                 @can($job->is_saved ? 'jobs.saved.delete' : 'jobs.saved.create')
                     <form action="{{ route('candidate.bookmark', [$kind, $job->id, 'school' => $via === 'school' ? request()->query('school') : null]) }}" method="POST">
@@ -128,6 +132,9 @@
                     @endif
                     <div class="listing-company-actions">
                         <a href="{{ $companyUrl }}">View company and open positions →</a>
+                        @if (\App\Models\EmployerFaq::publishedFor($job->employer)->exists())
+                            <a href="{{ $companyUrl }}#faqs">Employer FAQs →</a>
+                        @endif
                         <x-board.follow :company="$job->employer" from="listing" :job-id="$job->id"/>
                     </div>
                 </section>

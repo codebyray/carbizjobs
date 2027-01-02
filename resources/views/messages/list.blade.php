@@ -3,7 +3,10 @@
         <flux:icon.chat-bubble-left-right class="size-7"/>
         @if ($folder === 'inbox')
             <h2>No conversations yet</h2>
-            <p>Once a candidate accepts an employer’s request, either person can start the conversation here.</p>
+            <p>Private questions and accepted contact requests will appear here.</p>
+        @elseif ($folder === 'questions')
+            <h2>No questions yet</h2>
+            <p>Candidates can start a private conversation from a job listing or company page.</p>
         @else
             <h2>{{ $folder === 'unread' ? 'You’re all caught up' : 'No archived conversations' }}</h2>
             <a class="em-link" href="{{ route('messages.index') }}">Return to inbox →</a>
@@ -13,19 +16,31 @@
     <section class="em-card pm-list" aria-label="Conversations">
         @foreach ($threads as $thread)
             @php
-                $employer = $thread->sender_id === $viewer->id;
+                $question = $thread instanceof \App\Models\EmployerQuestion;
+                $employer = $thread->isEmployer($viewer);
                 $last = $thread->latestMessage;
             @endphp
-            <a class="pm-preview" href="{{ route('messages.show', $thread->id) }}">
+            <a class="pm-preview" href="{{ route($question ? 'messages.questions.show' : 'messages.show', $thread->id) }}">
                 @include('messages.avatar')
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
-                        <strong class="truncate">{{ $employer ? $thread->profile->display_name : $thread->company->name }}</strong>
+                        <strong class="truncate">{{ $employer ? ($question ? $thread->candidateLabel() : $thread->profile->display_name) : $thread->company->name }}</strong>
                         @if ($thread->unread_count)
                             <span class="pm-unread">{{ $thread->unread_count }}<span class="sr-only"> unread messages</span></span>
                         @endif
                     </div>
-                    @if ($employer)
+                    @if ($question)
+                        @if ($employer || $thread->job?->employer_id === $thread->employer_id)
+                            <small class="block truncate">
+                                @if ($employer){{ $thread->company->name }}@endif
+                                @if ($thread->job?->employer_id === $thread->employer_id){{ $employer ? ' · ' : '' }}{{ $thread->job->title }}@endif
+                            </small>
+                        @endif
+                        <div class="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                            <span class="em-badge {{ $thread->answered_at ? 'active' : 'pending' }}">{{ $thread->statusLabel() }}</span>
+                            {{ $thread->label() }}
+                        </div>
+                    @elseif ($employer)
                         <small class="block truncate">{{ $thread->company->name }}</small>
                     @elseif ($thread->company->ownerIdentity || $thread->recruiter)
                         <small class="block truncate">{{ $thread->company->ownerIdentity?->name ?? 'Company owner' }}@if ($thread->recruiter) · Recruiting contact · {{ $thread->recruiter->name }}@endif</small>

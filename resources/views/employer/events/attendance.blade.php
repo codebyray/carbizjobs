@@ -4,7 +4,7 @@
         <span class="em-badge active">{{ $event->confirmed_count }} confirmed · {{ $event->waiting_count }} waitlisted</span>
     </div>
     @if ($event->cancelled_at)
-        <p>This event and its interview times have been cancelled. Counts reflect signups before cancellation.</p>
+        <p>{{ $event->visit_type ? 'This visit was cancelled.' : 'This event and its interview times have been cancelled.' }} Counts reflect signups before cancellation.</p>
     @endif
     @forelse ($guests as $guest)
         <div class="em-row justify-between border-t border-[var(--line)] pt-3 wrap-anywhere">
@@ -22,6 +22,7 @@
     @endforelse
     {{ $guests->links() }}
 </section>
+@unless ($event->visit_type)
 <section class="em-card em-fields">
     <h2>Interview slots</h2>
     <p>Offer optional one-on-one interviews during the event. Confirmed attendees can reserve one time each.</p>
@@ -67,3 +68,4 @@
         </form>
     @endif
 </section>
+@endunless

@@ -11,7 +11,9 @@ test('an owner can compare workforce periods for one opening on mobile', functio
     $this->get($job->publicUrl('training'))->assertOk();
     $this->actingAs($owner);
 
-    visit('/analytics/distribution')->on()->mobile()->click('Workforce')
+    visit('/analytics/distribution')->on()->mobile()
+        ->click('.report-tabs summary')
+        ->click('.report-options a[href*="analytics/workforce"]')
         ->assertSee('Workforce development')->assertSee('Apprenticeships')->assertSee('School and training referrals')
         ->select('listing', (string) $job->id)->press('Filter')
         ->assertQueryStringHas('listing', (string) $job->id)
@@ -24,7 +26,8 @@ test('an owner can compare workforce periods for one opening on mobile', functio
 test('platform reporting includes candidate progress on a narrow screen', function () {
     $this->actingAs(User::factory()->create()->assignRole('admin'));
     visit(route('admin.analytics', absolute: false))->on()->mobile()
-        ->click('Workforce')->assertSee('Learning activity')->assertSee('Career and certification progress')
+        ->click('.report-tabs summary')
+        ->click('.report-options a[href*="analytics/workforce"]')->assertSee('Learning activity')->assertSee('Career and certification progress')
         ->click('.analytics-period a[href*="days=90"]')->assertQueryStringHas('days', '90')
         ->assertSee('Goals completed')
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')

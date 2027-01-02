@@ -95,6 +95,7 @@
                     @endif
                     @if ($company->status->value !== 'suspended' && auth()->user()->can('company.own.update'))
                         <a class="em-btn compact" href="{{ route('employer.companies.careers', $company) }}"><flux:icon.building-office class="size-4"/> Career page</a>
+                        <a class="em-btn compact" href="{{ route('employer.companies.faqs.index', $company) }}"><flux:icon.question-mark-circle class="size-4"/> FAQs</a>
                     @endif
                     @if ($company->status->value === 'active' && auth()->user()->can('company.own.update'))
                         <a class="em-btn compact" href="{{ route('employer.companies.ratings', $company) }}"><flux:icon.star class="size-4"/> Hiring ratings</a>

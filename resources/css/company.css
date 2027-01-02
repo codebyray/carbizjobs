@@ -102,6 +102,29 @@
 .careers-empty svg { color: var(--blue); margin: 0 auto 12px }
 .careers-empty h3 { font-weight: 700; font-size: 20px }
 .careers-empty p { margin: 8px auto 14px; color: var(--muted); max-width: 440px }
+.careers-faq { margin-block: 32px; overflow-wrap: anywhere }
+.careers-faq h2 { margin-bottom: 4px }
+.careers-faq > p, .careers-faq form, .faq-result { color: var(--muted); font-size: 14px }
+.faq-filters, .faq-result, .careers-faq form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block: 16px }
+.faq-filters label { min-width: 0; flex: 1 1 200px; font-size: 14px; font-weight: 600 }
+.faq-filters label:first-child { flex-basis: 260px }
+.faq-filters :is(input,select) {
+    display: block; width: 100%; padding: 10px 12px; margin-top: 5px; background: white;
+    font-size: 16px; font-weight: 400; border: 1px solid var(--line); border-radius: 9px;
+}
+.faq-result, .careers-faq form { justify-content: space-between }
+.faq-result button { font-weight: 600; color: var(--blue); cursor: pointer }
+.careers-faq details { background: white; border: 1px solid var(--line); border-radius: 14px; margin-top: 10px }
+.careers-faq summary {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 14px; padding: 18px 20px;
+    cursor: pointer; font-weight: 650; list-style: none;
+}
+.careers-faq summary::-webkit-details-marker { display: none }
+.careers-faq summary svg { grid-area: 1 / 2 / 3 / 3; align-self: center; color: var(--blue) }
+.careers-faq details[open] summary svg { transform: rotate(180deg) }
+.faq-label { color: var(--muted); font-size: 13px; font-weight: 600 }
+.careers-faq details p { white-space: pre-line; padding: 0 20px 18px; line-height: 1.65 }
+.careers-faq form { border-top: 1px solid var(--line); margin: 0 20px; padding-block: 12px }
 .careers-media { margin-bottom: 32px }
 .careers-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px }
 .careers-photos > button { position: relative; cursor: zoom-in; border-radius: 13px; overflow: hidden; background: #071529 }

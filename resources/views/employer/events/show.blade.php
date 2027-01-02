@@ -1,8 +1,8 @@
-<x-employer.layout title="Hiring event">
+<x-employer.layout :title="$event->visit_type ? 'Visit details' : 'Hiring event'">
     <a class="em-link" href="{{ route('employer.events.index', ['company' => $event->employer_id, 'tab' => match ($event->status()) {'Draft' => 'drafts', 'Ended', 'Cancelled' => 'history', default => 'upcoming'}]) }}">← Hiring events</a>
     <div class="em-heading">
         <div class="min-w-0">
-            <div class="em-kicker">{{ $event->status() }} · {{ $event->company->name }}</div>
+            <div class="em-kicker">{{ $event->status() }} · {{ $event->company->name }}@if ($event->visit_type) · {{ $event->visitLabel() }}@endif</div>
             <h1>{{ $event->title }}</h1>
             <p>{{ $event->schedule() }}</p>
         </div>
@@ -17,12 +17,12 @@
                 <a class="em-btn primary" href="{{ route('employer.events.promote',$event) }}"><flux:icon.megaphone class="size-4"/> Promote event</a>
             @endif
             @if ($event->editable())
-                <a class="em-btn" href="{{ route('employer.events.edit', $event) }}"><flux:icon.pencil-square class="size-4"/> Edit event</a>
+                <a class="em-btn" href="{{ route('employer.events.edit', $event) }}"><flux:icon.pencil-square class="size-4"/> {{ $event->visit_type ? 'Edit visit' : 'Edit event' }}</a>
             @endif
             @if ($event->published_at && $event->ends_at->isFuture())
                 <a class="em-btn primary" href="{{ $event->publicUrl() }}" target="_blank" rel="noopener">View public page <flux:icon.arrow-up-right class="size-4"/></a>
             @else
-                <a class="em-btn" href="{{ route('employer.events.preview', $event) }}"><flux:icon.eye class="size-4"/> Preview event</a>
+                <a class="em-btn" href="{{ route('employer.events.preview', $event) }}"><flux:icon.eye class="size-4"/> {{ $event->visit_type ? 'Preview visit' : 'Preview event' }}</a>
             @endif
         </div>
     </div>
@@ -34,6 +34,10 @@
             <section class="em-card em-fields">
                 <h2>What to expect</h2>
                 <p class="whitespace-pre-line">{{ $event->description }}</p>
+                @if ($event->visit_type)
+                    <h2>Visitor requirements</h2>
+                    <p class="whitespace-pre-line">{{ $event->visitor_requirements }}</p>
+                @endif
                 <h2>How to attend</h2>
                 <p class="whitespace-pre-line">{{ $event->instructions }}</p>
             </section>
@@ -68,7 +72,7 @@
                             @csrf @method('PATCH')
                             <input type="hidden" name="revision" value="{{ $event->revision }}">
                             <input type="hidden" name="action" value="publish">
-                            <button class="em-btn primary"><flux:icon.globe-alt class="size-4"/> Publish event</button>
+                            <button class="em-btn primary"><flux:icon.globe-alt class="size-4"/> {{ $event->visit_type ? 'Publish visit' : 'Publish event' }}</button>
                         </form>
                     @else
                         <p>Publishing is temporarily paused.</p>
@@ -90,7 +94,7 @@
                         @csrf @method('PATCH')
                         <input type="hidden" name="revision" value="{{ $event->revision }}">
                         <input type="hidden" name="action" value="{{ $event->published_at ? 'cancel' : 'discard' }}">
-                        <button class="em-btn danger"><flux:icon.x-circle class="size-4"/> {{ $event->published_at ? 'Cancel event' : 'Discard draft' }}</button>
+                        <button class="em-btn danger"><flux:icon.x-circle class="size-4"/> {{ $event->published_at ? ($event->visit_type ? 'Cancel visit' : 'Cancel event') : 'Discard draft' }}</button>
                     </form>
                 @endif
             </section>

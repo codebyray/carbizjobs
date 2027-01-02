@@ -5,6 +5,29 @@ import './feedback';
 import './newsletter';
 
 document.addEventListener('alpine:init', () => {
+    Alpine.data('employerFaqs', () => ({
+        search: '', site: '', count: 0,
+        init() {
+            const entries = Array.from(this.$root.querySelectorAll('details[data-site]'), el => ({
+                el, text: [el.querySelector('summary'), el.querySelector('p')]
+                    .map(node => node.textContent.trim()).join(' ').toLowerCase(),
+            }));
+            const filter = () => {
+                const query = this.search.trim().toLowerCase();
+                let count = 0;
+                for (const {el, text} of entries) {
+                    const site = el.dataset.site;
+                    el.hidden = !!(this.site && site !== 'company' && site !== this.site) || !text.includes(query);
+                    el.open = !el.hidden && query !== '';
+                    if (!el.hidden) count++;
+                }
+                this.count = count;
+            };
+            this.$watch('search', filter);
+            this.$watch('site', filter);
+        },
+    }));
+
     Alpine.data('zipLookup', (endpoint, zip) => ({
         zip,
         place: '',
@@ -200,12 +223,12 @@ document.addEventListener('submit', async (event) => {
 
 document.addEventListener('submit', async (event) => {
     const form = event.target;
-    if (!form.matches('#article-feedback') || !event.submitter) return;
+    if (!form.matches('#article-feedback, [data-faq-feedback]') || !event.submitter) return;
 
     event.preventDefault();
     if (form.hasAttribute('aria-busy')) return;
 
-    const body = new FormData(form, event.submitter);
+    const body = new URLSearchParams(new FormData(form, event.submitter));
     form.setAttribute('aria-busy', 'true');
     try {
         const response = await fetch(form.action, {
@@ -214,7 +237,7 @@ document.addEventListener('submit', async (event) => {
         if (!response.ok) {
             const message = response.status === 429
                 ? 'Please wait a minute before voting again.'
-                : 'Unable to save feedback. Refresh the article and try again.';
+                : 'Unable to save feedback. Refresh the page and try again.';
             showBoardToast({message, error: true});
             return;
         }

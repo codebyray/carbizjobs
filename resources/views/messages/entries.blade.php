@@ -10,7 +10,7 @@
                 @if ($entry->report_exists)
                     <a class="pm-report-link" href="{{ route('messages.reports.index') }}"><flux:icon.flag class="size-3.5"/> Reported</a>
                 @else
-                    <button type="button" class="pm-report-link" aria-haspopup="dialog" data-report-message="{{ route('messages.reports.store', [$entry->contact_request_id, $entry->id]) }}">
+                    <button type="button" class="pm-report-link" aria-haspopup="dialog" data-report-message="{{ route($entry->employer_question_id ? 'messages.questions.reports.store' : 'messages.reports.store', [$entry->employer_question_id ?? $entry->contact_request_id, $entry->id]) }}">
                         <flux:icon.flag class="size-3.5"/> Report
                     </button>
                 @endif

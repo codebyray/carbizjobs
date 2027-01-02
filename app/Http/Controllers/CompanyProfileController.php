@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\Workplace;
 use App\Models\Employer;
+use App\Models\EmployerFaq;
 use App\Models\EmployerReputation;
 use App\Models\GeneralApplication;
 use App\Models\HiringEvent;
@@ -91,12 +92,16 @@ final class CompanyProfileController
             EmployerDiscoveryTraffic::profile($request, $company);
         }
 
-        $events = HiringEvent::visible()->where('employer_id', $company->id)->orderBy('starts_at')->orderBy('id')->get();
+        $events = HiringEvent::visible()->withCount('confirmed')->where('employer_id', $company->id)->orderBy('starts_at')->orderBy('id')->get();
 
         $trust = EmployerTrust::forCompany($company);
 
         $reputation = EmployerReputation::publishedFor([$company->id])[$company->id] ?? null;
 
-        return view('company', compact('trust', 'reputation', 'events', 'canApply', 'company', 'jobs', 'places', 'place', 'photos', 'video', 'preview', 'canonical', 'indexable', 'location', 'title', 'description', 'benefits', 'website'));
+        $faqs = EmployerFaq::publishedFor($company)->latest('published_at')->latest('id')->get();
+        $canVote = ! $preview && $request->user()?->id !== $company->user_id;
+        $votes = $canVote && $faqs->isNotEmpty() ? EmployerFaq::readerVotes($request, $faqs) : collect();
+
+        return view('company', compact('faqs', 'canVote', 'votes', 'trust', 'reputation', 'events', 'canApply', 'company', 'jobs', 'places', 'place', 'photos', 'video', 'preview', 'canonical', 'indexable', 'location', 'title', 'description', 'benefits', 'website'));
     }
 }

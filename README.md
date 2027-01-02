@@ -476,6 +476,16 @@ In the employer portal, open **Hiring events → New event**. Owners of approved
 
 Run `php artisan migrate` and `npm run build` before serving the update.
 
+### Shop tours and workplace visits
+
+Under **Hiring events → Schedule a visit**, choose the company, **Shop tour** or **Workplace visit**, and a one-on-one appointment or a group capacity. The same shortcut is on the career page editor. Include the public address, arrival instructions, accessibility information and any safety or equipment requirements. Save a draft, preview it and publish when ready. Schedule each visit separately. The time, venue, visit type and individual or group format lock once candidates register.
+
+Candidates can use **My events → Find tours & visits**, filter **Events** by format or follow the tours section on a public company page. Review the requirements and agree to share your name and reservation status. Each visitor reserves one place. Full sessions use the same waitlist as hiring events. Cancel from **My events** before the start and before check-in.
+
+Hosts and confirmed visitors can download a private calendar file. Update imported entries manually if plans change. The existing event reminder preferences and scheduler cover visits. Hosts and confirmed visitors receive a reminder 24 hours before the visit, and confirmed visitors receive another one hour before it starts.
+
+Use **Check-in desk** to record arrivals, mark no-shows and correct attendance. Visits are for registered guests. They do not create applications or grant recruiting access. Walk-ins, interviews and pipeline actions are available on ordinary hiring events.
+
 ### Event discovery and RSVPs
 
 Browse **Events** at `/events` by event, company, public job title, city, state abbreviation, ZIP, format and upcoming date range. A verified candidate can register from an event page and manage upcoming registrations in **My events** at `/my-events`.
@@ -532,6 +542,48 @@ On **Companies**, open **Advanced filters** to narrow the directory. Visitors ca
 - **Shop facilities** and workplace features must all match one employer-reported site. For example, selecting a heated and air-conditioned shop, a minimum of ten bays and ASE exam reimbursement finds employers offering all three at one location. Select **Workplace match** on a company card to inspect the site. The job location filter applies to openings, which may be at different sites.
 
 Selections stay in the directory URL through sorting and pagination and are preserved when signed-in candidates follow or unfollow an employer. The existing [workplace profiles](#automotive-workplace-profiles) migration and a frontend rebuild are required.
+
+### Ask an employer
+
+Choose **Ask an employer** on a company page or a live, non-confidential direct listing. Sign in with a verified candidate account, choose a topic and ask about pay, shifts, equipment, culture, training or another workplace detail. The conversation is free for both sides and uses no recruiting credits.
+
+The employer sees **Private candidate** unless you check **Share my name**. This shares your current account name for that conversation only. Your email, resume and profile remain private. Leave identifying details out of the message if you wish to stay private. Asking creates no application or permission for recruiting outreach.
+
+The candidate and the original company owner can reply under **Messages → Questions**. The thread shows **Awaiting reply**, **Answered** or **Follow-up pending** and records the first reply time. New replies restore archived threads. Alerts follow [private message preferences](docs/notifications.md#live-portal-updates) and omit names and message text.
+
+Use **Report** on a received message to send that message and your explanation for staff review. **End conversation** closes just that thread. **Block questions** closes all question threads between those two accounts across the owner’s companies. Lift a block from **Messages → Questions → Manage blocked questions**. Closed threads stay closed. The broader **Block employer** action on a contact request also stops questions.
+
+### Employer engagement analytics
+
+Open **Analytics → Engagement** or **Recruiting → Candidate interest → Engagement analytics**. Approved company owners can select a company, a position and the last 7, 30 or 90 UTC calendar days, including today. The report follows the company’s advanced analytics entitlement. Hiring team access alone does not grant reporting access.
+
+- **Questions** counts available conversations started in the period. The first employer reply sets the response time. Later follow-ups can require attention without resetting it. The summary shows the median across answered threads. The topic table shows the average per topic, current published FAQ counts and the latest helpfulness votes updated in the period.
+- **Tours and visits** counts completed, published sessions starting in the period. Attendance divides check-ins by confirmed reservations. Waitlisted and cancelled reservations are excluded. Only a recorded absence counts as a no-show. Unmarked reservations appear separately. The position filter omits company-wide FAQ and attendance figures.
+- **Introductions** groups interest by where it started. Review, invitation and conversion rates use introductions sent in the period. Closing or withdrawing an introduction removes it and its link from the report. Results can change as candidates apply and recruiting progresses.
+- **Quick Apply** credits one introduction per new submission for the same candidate, company, owner and publication. A valid invitation takes priority over a direct listing introduction. Company-wide interest needs an invitation to the specific opening. Position reports include only introductions started on that listing. Earlier submissions are never matched retroactively.
+- **Interviewed and hired** count eligible linked applications once for each outcome, even after several rounds. Only completed interviews and confirmed hires on accepted offers count. Withdrawn applications, external destinations, private questions and visit attendance do not earn application credit.
+
+The report contains totals without candidate identities, private messages, introductions or visit notes. The daily analytics cleanup removes outcome links after the 180-day retention window without deleting either original record. Run `php artisan migrate` and `npm run build` when deploying this update.
+
+### Express interest
+
+Choose **I'm interested** on a public company page, an eligible direct listing or its job preview. Sign in as a candidate, write a short introduction and confirm who receives it. The owner sees your name and introduction. This creates no application or messaging connection and attaches no résumé. The form leaves contact details out of the introduction and stores the submitted text encrypted.
+
+You can include a link to an already shared professional profile and highlight its visible portfolio. The link follows your current visibility and moderation settings. When the company accepts general applications, you can also opt into talent community event invitations. This permission covers hiring events and workplace visits only. You can manage a separate general application under **General applications**.
+
+Open **Applications → My interests** to review your introductions and invitations, remove a profile link, leave the community or withdraw. Withdrawal and employer closure erase the introduction and end the permissions it granted. Previously created pipeline cards and separately submitted applications remain independent.
+
+Company owners use **Recruiting → Candidate interest** to filter introductions by company and status, mark them reviewed or close them. Each introduction allows one invitation to apply, subject to blocks, cooldowns and contact limits. A listing introduction applies only to that opening. A company introduction lets the owner choose a live, non-confidential opening at that company. Invitations last up to 14 days and take the candidate to the usual application process. An explicitly shared searchable profile can also be added to the **Interested** pipeline stage. The private introduction stays out of team notes.
+
+For hiring events, choose **Promote event → Community introductions** to invite candidates who opted in. Leaving the community removes access to outstanding event invitations from that introduction.
+
+### Employer FAQs and knowledge sharing
+
+Company owners can open **Companies → FAQs → Add FAQ** or **Career page → Manage FAQs** on any plan. Choose all locations, the main workplace or a saved location. Start with an automotive template or write a question and answer. Save a draft or publish to the career page. Published answers are visible only while the page is public. Removing a workplace returns its answers to draft until you choose a new location and republish.
+
+From **Messages → Questions**, choose **Create FAQ from this topic**. The editor uses only the topic to suggest a general question. Write a new answer without personal details. Publishing leaves the private conversation and its reply status unchanged.
+
+Visitors can search questions and answers on the company page. Filtering by workplace keeps company-wide answers visible. Readers can change their thumbs-up or thumbs-down vote. Owners see totals for each FAQ. Changes to the question, answer, topic or workplace clear earlier feedback.
 
 ### Employer discovery analytics
 

@@ -15,8 +15,10 @@
         <div class="em-heading">
             <div><h1>Career page</h1><p>{{ $company->name }}</p></div>
             <div class="em-row">
+                <a class="em-btn" href="{{ route('employer.companies.faqs.index', $company) }}"><flux:icon.question-mark-circle class="size-4"/> Manage FAQs</a>
                 @if ($company->status->value === 'active')
                     @can('jobs.own.view')
+                        <a class="em-btn" href="{{ route('employer.events.create', [$company, 'visit' => 1]) }}"><flux:icon.map-pin class="size-4"/> Schedule a visit</a>
                         @can('applications.own.view')
                             <a class="em-btn" href="{{ route('employer.analytics.distribution', ['company' => $company->id]) }}"><flux:icon.chart-bar class="size-4"/> Distribution analytics</a>
                         @endcan

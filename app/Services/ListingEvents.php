@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ApplicationSubmission;
+use App\Models\CandidateInterest;
 use App\Models\ExternalJob;
 use App\Models\HiringEvent;
 use App\Models\JobListing;
@@ -104,6 +105,7 @@ final class ListingEvents
 
     public static function submitted(Request $request, JobListing $job, ApplicationSubmission $submission): void
     {
+        CandidateInterest::recordApplication($submission, $job);
         $source = self::applicationSource($request, $job, submitted: true);
         // Credit the verified placement visited, never a school supplied by the application form.
         $school = $source === 'school' ? $request->session()->get('job_origins.'.$job->id.'.school') : null;

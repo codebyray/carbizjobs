@@ -11,10 +11,10 @@
         </div>
         <span class="em-badge {{ $source->is_enabled ? 'active' : '' }}">{{ $source->is_enabled ? 'Enabled' : 'Paused' }}</span>
     </div>
-    <nav aria-label="Provider settings" class="em-tabs">
+    <x-portal.section-tabs aria-label="Provider settings">
         <a href="#settings">Settings</a><a href="#performance">Clicks &amp; revenue</a>
         @unless ($live)<a href="#inventory">Listings</a>@endunless
-    </nav>
+    </x-portal.section-tabs>
     <form data-confirm="{{ $source->name }}" class="em-card em-fields" action="{{ route('admin.feeds.settings',$slug) }}" method="POST" id="settings">
         @csrf @method('PUT')
         <h2>{{ $live ? 'Live search' : 'Import settings' }}</h2>

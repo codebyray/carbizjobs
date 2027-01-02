@@ -36,6 +36,8 @@
                         <x-board.company-compare-button :company="$company"/>
                         <x-board.save-employer :company="$company" from="profile" :saved="(bool) \App\Models\SavedEmployer::savedIds(auth()->user(), [$company->id])"/>
                         <x-board.follow :company="$company" from="profile"/>
+                        <x-board.express-interest :company="$company"/>
+                        <x-board.ask-employer :company="$company"/>
                     </div>
                 @endunless
             </div>
@@ -45,6 +47,8 @@
             <div class="board-wrap">
                 <nav aria-label="Company profile">
                     <a href="#openings"><span class="hidden sm:inline">Open positions</span><span class="sm:hidden">Jobs</span> <span class="careers-count">{{ $jobs->total() }}</span></a>
+                    @if ($events->whereNotNull('visit_type')->isNotEmpty())<a href="#visits">Tours &amp; visits</a>@endif
+                    @if ($faqs->isNotEmpty())<a href="#faqs">FAQs</a>@endif
                     @if ($reputation)
                         <a href="#hiring-ratings"><flux:icon.star variant="solid" class="size-4 text-amber-500"/> {{ number_format($reputation['categories']['overall']['average'], 1) }} · Hiring ratings</a>
                     @endif
@@ -67,12 +71,16 @@
                 @if ($photos || $video)
                     @include('career-media')
                 @endif
-                @if ($events->isNotEmpty())
-                    <section class="mb-6">
-                        <h2>Upcoming hiring events</h2>
-                        @foreach ($events as $event)
+                @foreach (['visits' => $events->whereNotNull('visit_type'), 'events' => $events->whereNull('visit_type')] as $section => $sessions)
+                    @continue($sessions->isEmpty())
+                    <section id="{{ $section }}" class="mb-6">
+                        <h2>{{ $section === 'visits' ? 'Shop tours and workplace visits' : 'Upcoming hiring events' }}</h2>
+                        @foreach ($sessions as $event)
                             <a class="careers-opening" href="{{ $event->publicUrl() }}">
                                 <div>
+                                    @if ($event->visit_type)
+                                        <div class="mb-2 text-sm font-semibold text-blue-700">{{ $event->visitLabel() }} · {{ $event->registrationLabel() }}</div>
+                                    @endif
                                     <h3>{{ $event->title }}</h3>
                                     <div class="careers-facts">
                                         <span><flux:icon.calendar-days class="size-4"/> {{ $event->schedule() }}</span>
@@ -83,7 +91,7 @@
                             </a>
                         @endforeach
                     </section>
-                @endif
+                @endforeach
                 @if ($canApply)
                     <section class="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-blue-50 p-5">
                         <div class="min-w-0 flex-1 basis-64">
@@ -140,6 +148,9 @@
                     @endforelse
                     {{ $jobs->fragment('openings')->links('pagination::tailwind') }}
                 </section>
+                @if ($faqs->isNotEmpty())
+                    @include('employer-faqs')
+                @endif
                 <x-workplace-profiles :profiles="$workplaces"/>
                 @if ($reputation)
                     <section id="hiring-ratings" class="mt-6" aria-label="Candidate hiring ratings">

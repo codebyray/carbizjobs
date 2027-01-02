@@ -190,3 +190,13 @@ Start with private, voluntary feedback from verified recruiting interactions. Ke
 | 46.3 | Complete | [Advanced employer discovery](../README.md#advanced-employer-discovery) with verified businesses, published hiring and interview scores, specialty and brand searches, workplace filters and rating sort |
 | 46.4 | Complete | [Personalized employer matches and private shortlists](../README.md#employer-matches-and-private-shortlists) with match explanations, encrypted notes and optional opening alerts through Following |
 | 46.5 | Complete | [Employer discovery analytics](../README.md#employer-discovery-analytics) for owners and administrators covering engagement, comparisons, workplace features, applications and recommendation effectiveness |
+
+## Phase 47 · Candidate-led employer engagement
+
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 47.1 | Complete | [Ask an employer](../README.md#ask-an-employer) with free private questions from listings and company pages, optional name sharing, reply tracking, notifications, reporting and blocking |
+| 47.2 | Complete | [Employer FAQs and knowledge sharing](../README.md#employer-faqs-and-knowledge-sharing) with company and workplace answers, automotive templates, topic-only shortcuts from private questions, search and helpfulness feedback |
+| 47.3 | Complete | [Shop tours and workplace visits](../README.md#shop-tours-and-workplace-visits) with individual and group appointments, visitor requirements, reservations, waitlists, cancellations, calendars, reminders and attendance |
+| 47.4 | Complete | [Express interest](../README.md#express-interest) with private company or listing introductions, optional profile and portfolio links, talent community opt-in, invitations to apply and recruiting pipeline actions |
+| 47.5 | Complete | [Employer engagement analytics](../README.md#employer-engagement-analytics) with question topics, reply times, FAQ feedback, visit attendance and introductions through Quick Apply, interviews and hires |

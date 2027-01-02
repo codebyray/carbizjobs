@@ -132,6 +132,16 @@ final class ContactRequest extends Model
             ->orWhere(fn ($q) => $q->where('sender_id', '!=', $viewer->id)->where('candidate_archived', $archived)));
     }
 
+    public function isEmployer(User $viewer): bool
+    {
+        return $this->sender_id === $viewer->id;
+    }
+
+    public function otherParticipant(User $viewer): User
+    {
+        return $this->isEmployer($viewer) ? $this->profile->user : $this->sender;
+    }
+
     public function archiveColumn(User $viewer): string
     {
         return $this->sender_id === $viewer->id ? 'employer_archived' : 'candidate_archived';

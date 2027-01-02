@@ -28,11 +28,13 @@ final class HiringEventController
 
     public function index(Request $request): View
     {
-        $input = $request->validate(['company' => 'nullable|integer|min:1', 'tab' => 'sometimes|in:upcoming,drafts,history']);
+        $input = $request->validate(['company' => 'nullable|integer|min:1', 'tab' => 'sometimes|in:upcoming,drafts,history', 'visits' => 'sometimes|boolean']);
         $companies = $this->companies($request)->orderBy('name')->get(['id', 'name']);
         $company = isset($input['company']) ? $companies->find($input['company']) ?? abort(404) : null;
         $tab = $input['tab'] ?? 'upcoming';
+        $visits = $request->boolean('visits');
         $query = HiringEvent::ownedBy($request->user())->with('company:id,name')
+            ->when($visits, fn ($q) => $q->whereNotNull('visit_type'))
             ->when($company, fn ($q) => $q->where('employer_id', $company->id));
         $events = match ($tab) {
             'drafts' => $query->whereNull('published_at')->latest('updated_at'),
@@ -42,12 +44,18 @@ final class HiringEventController
         };
         $events = $events->orderBy('id')->paginate(12)->withQueryString();
 
-        return view('employer.events.index', compact('events', 'companies', 'company', 'tab'));
+        return view('employer.events.index', compact('events', 'companies', 'company', 'tab', 'visits'));
     }
 
     public function create(Request $request, int $company): View
     {
-        return $this->form($this->companies($request)->findOrFail($company), new HiringEvent);
+        $event = new HiringEvent;
+        if ($request->boolean('visit')) {
+            $event->visit_type = 'shop_tour';
+            $event->capacity = 1;
+        }
+
+        return $this->form($this->companies($request)->findOrFail($company), $event);
     }
 
     public function edit(Request $request, int $id): View
@@ -75,6 +83,9 @@ final class HiringEventController
             if ($id !== null) {
                 $event = $this->locked($request, $id);
                 abort_unless($event->employer_id === $host->id && $event->editable(), 404);
+                if ((bool) $event->visit_type !== (bool) $details['visit_type']) {
+                    throw ValidationException::withMessages(['visit_type' => 'Create a separate appointment to switch between a visit and a hiring event.']);
+                }
                 $event->revision++;
             } else {
                 $event->owner_id = $request->user()->id;
@@ -97,7 +108,7 @@ final class HiringEventController
             $event->saveOrFail();
             $event->jobs()->sync($ids);
             if ($event->published_at && $event->accept_rsvps) {
-                if ($event->wasChanged(['instructions', 'registration_closes_at', 'title'])) {
+                if ($event->wasChanged(['instructions', 'visitor_requirements', 'registration_closes_at', 'title'])) {
                     NotifyEventAttendees::dispatch($event->id, 'updated')->afterCommit();
                 }
                 EventAttendance::promote($event);

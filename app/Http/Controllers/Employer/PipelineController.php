@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Employer;
 
 use App\Enums\HiringStage;
 use App\Models\ApplicationSubmission;
+use App\Models\CandidateInterest;
+use App\Models\CandidateProfile;
 use App\Models\ContactRequest;
 use App\Models\Employer;
 use App\Models\HiringMember;
@@ -11,6 +13,7 @@ use App\Models\Interview;
 use App\Models\JobListing;
 use App\Models\JobOffer;
 use App\Models\PipelineEntry;
+use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Support\ContactOptions;
 use Illuminate\Contracts\View\View;
@@ -188,6 +191,7 @@ final class PipelineController
     {
         $data = $request->validate([
             'candidate_profile_id' => 'required|integer|min:1',
+            'interest' => 'sometimes|integer|min:1',
             'job_listing_id' => 'required|integer|min:1',
             'stage' => ['required', Rule::enum(HiringStage::class)],
             'note' => 'nullable|string|max:3000',
@@ -198,7 +202,16 @@ final class PipelineController
             $listing = JobListing::visible()->whereHas('employer', fn ($q) => $q->hiringFor($viewer, true))->lockForUpdate()->findOrFail($data['job_listing_id']);
             $company = Employer::hiringFor($viewer, true)->lockForUpdate()->findOrFail($listing->employer_id);
             $this->lockRecruiter($company->id, $company->user_id, $viewer);
-            $profile = PipelineEntry::eligibleProfiles($viewer)->where('user_id', '!=', $company->user_id)->lockForUpdate()->findOrFail($data['candidate_profile_id']);
+            if (isset($data['interest'])) {
+                $entry = CandidateInterest::receivedBy($viewer)->where('employer_id', $company->id)
+                    ->where('candidate_profile_id', $data['candidate_profile_id'])->lockForUpdate()->findOrFail($data['interest']);
+                abort_unless($data['stage'] === HiringStage::Interested->value && PlatformSetting::option('candidate_directory')
+                    && $entry->openings()->whereKey($listing)->exists(), 404);
+                $profile = CandidateProfile::visibleTo($viewer)->where('discoverable', true)
+                    ->where('user_id', $entry->user_id)->lockForUpdate()->findOrFail($entry->candidate_profile_id);
+            } else {
+                $profile = PipelineEntry::eligibleProfiles($viewer)->where('user_id', '!=', $company->user_id)->lockForUpdate()->findOrFail($data['candidate_profile_id']);
+            }
             $card = PipelineEntry::firstOrNew([
                 'user_id' => $company->user_id, 'candidate_profile_id' => $profile->id, 'job_listing_id' => $listing->id,
             ]);

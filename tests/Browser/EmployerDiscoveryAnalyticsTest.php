@@ -13,7 +13,9 @@ beforeEach(function () {
 
 test('owners can inspect daily discovery activity and switch to one position on mobile', function () {
     $this->actingAs($this->owner);
-    visit('/analytics/distribution')->on()->mobile()->click('Employer discovery')
+    visit('/analytics/distribution')->on()->mobile()
+        ->click('.report-tabs summary')
+        ->click('.report-options a[href*="analytics/discovery"]')
         ->assertSee('Vehicle lifts')->assertSee('Appearances by day')
         ->click('.recruiting-switch button:nth-child(3)')->assertSee('Job views by day')
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')
@@ -28,7 +30,8 @@ test('owners can inspect daily discovery activity and switch to one position on 
 test('administrators can see aggregated employer engagement and explore longer periods', function () {
     $this->actingAs(User::factory()->create()->assignRole('admin'));
     visit(route('admin.analytics', absolute: false))->on()->mobile()
-        ->click('Employer discovery')->assertSee('Personalized matches')
+        ->click('.report-tabs summary')
+        ->click('.report-options a[href*="analytics/discovery"]')->assertSee('Personalized matches')
         ->click('.analytics-period a[href*="days=90"]')->assertQueryStringHas('days', '90')
         ->assertSee('Vehicle lifts')->assertDontSee($this->shop->name)
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')

@@ -37,6 +37,10 @@ final class EventInvitation extends Model
     public static function audience(HiringEvent $event, User $owner, string $source): Builder
     {
         $excluded = EventInvitation::where('hiring_event_id', $event->id)->select('user_id')->unionAll(EventRegistration::where('hiring_event_id', $event->id)->select('user_id'));
+        if ($source === 'interests') {
+            return CandidateInterest::receivedBy($owner)->whereNotNull('community_at')
+                ->where('employer_id', $event->employer_id)->whereNotIn('user_id', $excluded);
+        }
         if ($source === 'community') {
             return GeneralApplication::receivedBy($owner)->community()->where('employer_id', $event->employer_id)
                 ->where('withdrawn', false)->where('user_id', '!=', $owner->id)->whereNotIn('user_id', $excluded);
@@ -67,6 +71,10 @@ final class EventInvitation extends Model
                         ->whereColumn('contact_requests.employer_id', 'hiring_events.employer_id')
                         ->whereColumn('contact_requests.sender_id', 'event_invitations.sender_id')
                         ->whereHas('profile', fn ($profile) => $profile->where('accepts_contact', true)))
+                    ->orWhereExists(CandidateInterest::active()->whereNotNull('community_at')->where('user_id', $candidate->id)
+                        ->whereColumn('candidate_interests.id', 'event_invitations.candidate_interest_id')
+                        ->whereColumn('candidate_interests.employer_id', 'hiring_events.employer_id')
+                        ->whereColumn('candidate_interests.owner_id', 'event_invitations.sender_id'))
                     ->orWhereExists(GeneralApplication::community()->where('withdrawn', false)->where('user_id', $candidate->id)
                         ->whereColumn('general_applications.id', 'event_invitations.general_application_id')
                         ->whereColumn('general_applications.employer_id', 'hiring_events.employer_id')

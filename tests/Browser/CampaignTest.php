@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\Notification;
 test('admins can generate, copy and pause campaign links on mobile', function () {
     $this->actingAs(User::factory()->create()->assignRole('admin'));
     visit(route('admin.analytics', absolute: false))->on()->mobile()
-        ->click('.em-tabs a[href*="analytics/campaigns"]')
+        ->click('.report-tabs summary')
+        ->click('.report-options a[href*="analytics/campaigns"]')
         ->fill('name', 'Spring hiring')
         ->fill('slug', 'spring-hiring')
         ->press('Create campaign')

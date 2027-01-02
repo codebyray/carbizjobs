@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\NoticeTopic;
-use App\Models\ContactRequest;
 use App\Models\MessageReport;
+use App\Models\PrivateMessage;
 use App\Services\NoticeCenter;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -31,8 +31,8 @@ final class MessageReportController
         ]);
         $viewer = $request->user();
 
-        $created = DB::transaction(function () use ($viewer, $contact, $message, $data) {
-            $thread = ContactRequest::conversationsFor($viewer)->lockForUpdate()->findOrFail($contact);
+        $created = DB::transaction(function () use ($request, $viewer, $contact, $message, $data) {
+            $thread = PrivateMessage::threadsFor($viewer, $request->routeIs('messages.questions.*'))->lockForUpdate()->findOrFail($contact);
             $entry = $thread->messages()->where('recipient_id', $viewer->id)->where('sender_id', '!=', $viewer->id)
                 ->lockForUpdate()->findOrFail($message);
             if ($entry->report()->exists()) {

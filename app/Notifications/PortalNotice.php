@@ -7,6 +7,7 @@ use App\Enums\ListingStatus;
 use App\Enums\NoticeTopic;
 use App\Enums\SupportAction;
 use App\Models\CandidateCertification;
+use App\Models\CandidateInterest;
 use App\Models\CertificationReview;
 use App\Models\ContactRequest;
 use App\Models\ContentDispute;
@@ -28,6 +29,7 @@ use App\Models\MessageReport;
 use App\Models\NewHire;
 use App\Models\PipelineEntry;
 use App\Models\PlanBilling;
+use App\Models\PrivateMessage;
 use App\Models\ProfessionalReference;
 use App\Models\ProfessionalReferenceShare;
 use App\Models\ProfileReport;
@@ -56,6 +58,13 @@ final class PortalNotice extends Notification
     {
         $parameters = $this->details['parameters'];
         $id = $parameters[0] ?? null;
+        if ($interest = $this->details['context']['interest'] ?? null) {
+            return $this->topic->allowed($user) && match ($this->topic) {
+                NoticeTopic::ApplicantActivity => CandidateInterest::receivedBy($user)->whereKey($interest)->exists(),
+                NoticeTopic::JobInvitations => CandidateInterest::invited()->where('user_id', $user->id)->whereKey($interest)->exists(),
+                default => false,
+            };
+        }
 
         if ($this->topic === NoticeTopic::References) {
             $context = $this->details['context'];
@@ -248,7 +257,8 @@ final class PortalNotice extends Notification
             ),
             NoticeTopic::RecruitingDigest => $this->topic->allowed($user),
             NoticeTopic::InterviewDay, NoticeTopic::InterviewHour, NoticeTopic::InterviewResponse, NoticeTopic::RecruitingFollowUp => RecruitingReminders::current($this->topic, $user, $parameters, $this->details['context'], $forDelivery),
-            NoticeTopic::Messages => ContactRequest::conversationsFor($user)->whereKey($parameters['contact'])
+            NoticeTopic::Messages => PrivateMessage::threadsFor($user, isset($parameters['question']))
+                ->whereKey($parameters['question'] ?? $parameters['contact'])
                 ->whereHas('messages', fn ($q) => $q->unreadBy($user)->whereKey($this->details['context']['message_id']))->exists(),
             NoticeTopic::BusinessQueue => $this->topic->allowed($user) && EmployerVerification::reviewableBy($user)
                 ->whereKey($parameters['verification'])->exists(),

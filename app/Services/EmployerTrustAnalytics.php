@@ -113,7 +113,12 @@ final readonly class EmployerTrustAnalytics
             ->whereColumn('r.sender_id', 'c.sender_id')->whereNotNull('c.employer_id')
             ->where('r.resolution', 'confirmed')->whereBetween('r.reviewed_at', $window)
             ->select('c.employer_id', 'm.id');
-        $companies = DB::query()->fromSub($jobs->unionAll($messages), 'findings')
+        $answers = DB::table('message_reports as r')->join('private_messages as m', 'm.id', '=', 'r.private_message_id')
+            ->join('employer_questions as q', 'q.id', '=', 'm.employer_question_id')
+            ->whereColumn('r.sender_id', 'q.owner_id')
+            ->where('r.resolution', 'confirmed')->whereBetween('r.reviewed_at', $window)
+            ->select('q.employer_id', 'm.id');
+        $companies = DB::query()->fromSub($jobs->unionAll($messages)->unionAll($answers), 'findings')
             ->groupBy('employer_id')->selectRaw('employer_id, count(*) as findings');
         $stats = DB::query()->fromSub($companies, 'companies')
             ->selectRaw('sum(findings) as total, count(*) as companies, sum(case when findings > 1 then 1 else 0 end) as repeats')->first();

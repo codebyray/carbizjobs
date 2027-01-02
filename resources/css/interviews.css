@@ -113,8 +113,6 @@
     .iv-days small span { display: none }
     .iv-calendar header { padding: 14px }
     .iv-month header .em-row { gap: 5px }
-    .portal .em-tabs.iv-tabs { gap: 0 8px; flex-wrap: wrap; justify-content: space-between; overflow: visible }
-    .portal .em-tabs.iv-tabs a { font-size: 12px }
 }
 
 .iv-scorecard { grid-template-columns: minmax(0, 1.4fr) minmax(355px, 1fr) }

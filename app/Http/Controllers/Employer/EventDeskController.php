@@ -38,10 +38,14 @@ final class EventDeskController
             'expected' => ['Expected', (clone $guests)->where('status', 'confirmed')->count()],
             'waiting' => ['Waitlist', (clone $guests)->where('status', 'waiting')->count()],
             'here' => ['Checked in', (clone $visits)->whereNotNull('checked_in_at')->count()],
-            'queue' => ['Interview queue', (clone $visits)->interviewQueue()->count()],
+            'queue' => ['Interview queue', $event->visit_type ? 0 : (clone $visits)->interviewQueue()->count()],
             'absent' => ['No-shows', (clone $visits)->whereNull('checked_in_at')->count()],
-            'follow' => ['Follow-ups', (clone $visits)->outstanding()->count()],
+            'follow' => ['Follow-ups', $event->visit_type ? 0 : (clone $visits)->outstanding()->count()],
         ];
+        if ($event->visit_type) {
+            unset($tabs['queue'], $tabs['follow']);
+            abort_unless(isset($tabs[$tab]), 404);
+        }
         $registered = in_array($tab, ['expected', 'waiting'], true);
         $query = match ($tab) {
             'expected','waiting' => $guests->where('status', $tab === 'waiting' ? 'waiting' : 'confirmed')->with(['user:id,name', 'slot']),
@@ -114,6 +118,7 @@ final class EventDeskController
         }
         $visit = DB::transaction(function () use ($request, $id, $input) {
             $event = $this->host($request, $id, true);
+            abort_if($event->visit_type, 403);
             if ($event->starts_at->isFuture() || $event->ends_at->lte(now())) {
                 throw ValidationException::withMessages(['event' => 'Add walk-ins while the event is in progress.']);
             }
@@ -135,10 +140,10 @@ final class EventDeskController
         $guest = EventVisit::availableAt($event)->with(['registration.user:id,name', 'registration.slot'])->findOrFail($visit);
         $viewer = $request->user();
         $candidate = $guest->registration?->user_id;
-        $conversation = $candidate && $viewer->can('use-messages') && $guest->checked_in_at
+        $conversation = ! $event->visit_type && $candidate && $viewer->can('use-messages') && $guest->checked_in_at
             ? ContactRequest::conversationsFor($viewer)->where('sender_id', $viewer->id)->where('employer_id', $event->employer_id)
                 ->whereHas('profile', fn ($p) => $p->where('user_id', $candidate))->value('id') : null;
-        $canRecruit = $candidate && $guest->checked_in_at && $viewer->can(['applications.own.view', 'applications.own.update']);
+        $canRecruit = ! $event->visit_type && $candidate && $guest->checked_in_at && $viewer->can(['applications.own.view', 'applications.own.update']);
         $card = $canRecruit && $guest->pipeline_entry_id ? PipelineEntry::accessibleTo($viewer)->with('listing')->find($guest->pipeline_entry_id) : null;
         $jobs = $canRecruit && ! $guest->pipeline_entry_id ? EventRecruiting::options($event, $viewer, $candidate) : collect();
 
@@ -165,6 +170,7 @@ final class EventDeskController
         DB::transaction(function () use ($request, $id, $visit, $input, $action) {
             $event = $this->host($request, $id, true);
             $guest = $this->lockedVisit($event, $visit, $request);
+            abort_if($event->visit_type && $action !== 'undo', 403);
             if ($action === 'undo') {
                 if (! $guest->canUndo()) {
                     throw ValidationException::withMessages(['guest' => 'This attendee already has interview, follow-up or recruiting activity.']);
@@ -222,6 +228,7 @@ final class EventDeskController
         DB::transaction(function () use ($request, $id, $visit, $input) {
             $event = $this->host($request, $id, true);
             $guest = $this->lockedVisit($event, $visit, $request);
+            abort_if($event->visit_type, 403);
             abort_unless($guest->checked_in_at && $guest->event_registration_id && ! $guest->pipeline_entry_id, 404);
             $card = EventRecruiting::link($event, $request->user(), $guest->registration->user_id, $input);
             $guest->pipeline_entry_id = $card->id;

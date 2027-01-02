@@ -2,7 +2,7 @@
 @php
     $next = array_values($quality->missing)[0]['tip'] ?? 'All checks complete.';
 @endphp
-<details id="{{ $id }}" class="em-card quality-panel" @if ($live) x-ref="quality" @else x-data x-init="if (location.hash === '#' + $el.id) $el.open = true" @endif>
+<details {{ $attributes }} id="{{ $id }}" class="em-card quality-panel" @if ($live) x-ref="quality" @else x-data x-init="if (location.hash === '#' + $el.id) $el.open = true" @endif>
     <summary>
         <span class="quality-ring" style="--completion: {{ $quality->score }}%" @if ($live) :style="{ '--completion': score + '%' }" @endif>
             <strong @if ($live) x-text="score + '%'" @endif>{{ $quality->score }}%</strong>

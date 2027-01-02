@@ -59,7 +59,8 @@ test('opening a recruiting record only counts the expanded project', function ()
 test('administrators can navigate to aggregate portfolio activity on mobile', function () {
     $this->actingAs(User::factory()->create()->assignRole('admin'));
     visit(route('admin.analytics', absolute: false))->on()->mobile()
-        ->click('Portfolios')->assertSee('Candidates sharing work')->assertDontSee('Camshaft replacement')
+        ->click('.report-tabs summary')
+        ->click('.report-options a[href*="analytics/portfolios"]')->assertSee('Candidates sharing work')->assertDontSee('Camshaft replacement')
         ->click('90 days')->assertQueryStringHas('days', '90')
         ->assertScript('document.querySelectorAll(".activity-bars > span").length === 90')
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth')

@@ -93,6 +93,7 @@ final class CandidateProfile extends Model
         $query->where('accepts_contact', true)->where('user_id', '!=', $viewer->id)
             ->whereDoesntHave('contactRequests', fn ($requests) => $requests->preventsContact($viewer))
             ->whereDoesntHave('jobInvitations', fn ($invitations) => $invitations->preventsContact($viewer))
+            ->whereNotIn('user_id', CandidateInterest::invited()->where('owner_id', $viewer->id)->select('user_id'))
             ->unless($companyCard, fn ($profiles) => $profiles->whereDoesntHave('contactRequests', fn ($requests) => $requests
                 ->where('sender_id', $viewer->id)->where('status', 'accepted')));
     }

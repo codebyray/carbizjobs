@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class HiringEvent extends Model
 {
+    public const VISIT_TYPES = ['shop_tour' => 'Shop tour', 'workplace_visit' => 'Workplace visit'];
+
     public const CHANNELS = [
         'link' => 'Shared link', 'email' => 'Email', 'linkedin' => 'LinkedIn', 'facebook' => 'Facebook',
         'social' => 'Other social media', 'graphic' => 'Graphic QR', 'flyer' => 'Flyer QR or URL', 'qr' => 'Standalone QR',
@@ -86,13 +88,22 @@ final class HiringEvent extends Model
         return $this->capacity !== null && ($this->confirmed_count ?? $this->confirmed()->count()) >= $this->capacity;
     }
 
+    public function visitLabel(): string
+    {
+        return self::VISIT_TYPES[$this->visit_type].' · '.($this->capacity === 1 ? 'One-on-one' : 'Group of up to '.number_format($this->capacity));
+    }
+
     public function registrationLabel(): string
     {
         if ($this->registrationClosed()) {
             return $this->accept_rsvps || $this->registration_url || $this->registration_closes_at ? 'Registration closed' : 'See instructions';
         }
 
-        return $this->accept_rsvps ? ($this->full() ? 'Join waitlist' : 'RSVP') : ($this->registration_url ? 'Register with employer' : 'See instructions');
+        if (! $this->accept_rsvps) {
+            return $this->registration_url ? 'Register with employer' : 'See instructions';
+        }
+
+        return $this->full() ? 'Join waitlist' : ($this->visit_type ? 'Reserve a visit' : 'RSVP');
     }
 
     public function openings(): BelongsToMany

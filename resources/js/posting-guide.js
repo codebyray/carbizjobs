@@ -47,7 +47,7 @@ document.addEventListener('alpine:init', () => {
         all: hasErrors,
         index: 0,
         get last() { return this.index === this.labels.length - 1; },
-        get panels() { return this.$root.querySelectorAll('form > section.em-fields'); },
+        get panels() { return this.$root.querySelectorAll('form > section.em-fields, .posting-fields > section.em-fields'); },
         init() {
             this.render();
             this.followAnchor();

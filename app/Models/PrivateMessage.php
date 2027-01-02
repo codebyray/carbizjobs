@@ -22,6 +22,11 @@ final class PrivateMessage extends Model
         return $this->belongsTo(ContactRequest::class);
     }
 
+    public static function threadsFor(User $viewer, bool $question): Builder
+    {
+        return $question ? EmployerQuestion::conversationsFor($viewer) : ContactRequest::conversationsFor($viewer);
+    }
+
     public function report(): HasOne
     {
         return $this->hasOne(MessageReport::class);

@@ -2,6 +2,7 @@ import './job-board';
 import './weekly-pay';
 import './skill-gap';
 import './pricing-engagement';
+import './portal-navigation';
 import './portal-install';
 import './portal-push';
 import './portal-live';

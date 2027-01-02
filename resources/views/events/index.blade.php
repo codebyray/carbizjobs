@@ -1,7 +1,10 @@
 <x-employer.layout title="My events">
     <div class="em-heading">
         <div><h1>My events</h1><p>Manage upcoming RSVPs, waitlists and interview times.</p></div>
-        <a class="em-btn primary" href="{{ route('events.index') }}"><flux:icon.magnifying-glass class="size-4"/> Find events</a>
+        <div class="em-row">
+            <a class="em-btn" href="{{ route('events.index', ['format' => 'visits']) }}"><flux:icon.map-pin class="size-4"/> Find tours &amp; visits</a>
+            <a class="em-btn primary" href="{{ route('events.index') }}"><flux:icon.magnifying-glass class="size-4"/> Find events</a>
+        </div>
     </div>
     @if ($invitations->isNotEmpty())
         <section class="portal-section mb-5">
@@ -34,6 +37,7 @@
             <a class="listing-line" href="{{ route('candidate.events.show', $event) }}">
                 <flux:icon.calendar-days class="size-6 text-blue-500"/>
                 <div class="em-main">
+                    @if ($event->visit_type)<div class="em-kicker">{{ $event->visitLabel() }}</div>@endif
                     <strong class="em-link">{{ $event->title }}</strong>
                     <p>{{ $event->company->name }} · {{ $event->location() }}</p>
                     <small>{{ $event->schedule() }}</small>

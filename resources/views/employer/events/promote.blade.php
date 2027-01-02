@@ -25,7 +25,7 @@
             <div class="em-fields p-5">
                 <p>Only people who accepted contact from {{ $event->company->name }} or joined its talent community can be invited. Invitations do not reserve seats.</p>
                 <nav class="em-tabs" aria-label="Invitation audience">
-                    @foreach (['contacts'=>'Accepted contacts','community'=>'Talent community'] as $key=>$label)
+                    @foreach (['contacts'=>'Accepted contacts','community'=>'Talent community', 'interests'=>'Community introductions'] as $key=>$label)
                         <a href="{{ route('employer.events.promote',[$event,'audience'=>$key]) }}#invite" @if ($source === $key) aria-current="page" @endif>{{ $label }}</a>
                     @endforeach
                 </nav>
@@ -41,7 +41,7 @@
                             <legend class="mb-3 text-sm font-semibold">Select up to five candidates <span class="ml-1 text-sm" aria-live="polite" x-text="selected.length + ' selected'"></span></legend>
                             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                 @foreach ($recipients as $person)
-                                    @php($name = $source === 'contacts' ? $person->profile->display_name : $person->applicant['name'])
+                                    @php($name = $source === 'contacts' ? $person->profile->display_name : ($source === 'interests' ? $person->introduction['name'] : $person->applicant['name']))
                                     <label class="em-check cursor-pointer rounded-xl border border-[var(--stroke)] p-3 has-checked:border-[var(--action)]">
                                         <input type="checkbox" name="recipients[]" value="{{ $person->id }}" x-model="selected" :disabled="selected.length >= 5 && !selected.includes($el.value)" data-listing="{{ $name }}">
                                         <span class="min-w-0 wrap-anywhere">{{ $name }}</span>

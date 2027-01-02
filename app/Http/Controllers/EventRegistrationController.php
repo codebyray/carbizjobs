@@ -21,7 +21,7 @@ final class EventRegistrationController
     {
         $filters = $request->validate([
             'q' => 'nullable|string|max:100', 'location' => 'nullable|string|max:100',
-            'format' => 'nullable|in:virtual,in_person', 'days' => 'nullable|in:7,30,90',
+            'format' => 'nullable|in:virtual,in_person,shop_tour,workplace_visit,visits', 'days' => 'nullable|in:7,30,90',
             'page' => 'sometimes|integer|min:1',
         ]);
         $query = HiringEvent::visible()->with(['company' => fn ($q) => $q->withBusinessBadge()])->withCount(['confirmed', 'slots']);
@@ -39,7 +39,11 @@ final class EventRegistrationController
             }
         }
         if ($format = $filters['format'] ?? null) {
-            $query->where('format', $format);
+            match ($format) {
+                'visits' => $query->whereNotNull('visit_type'),
+                'in_person', 'virtual' => $query->where('format', $format),
+                default => $query->where('visit_type', $format),
+            };
         }
         if ($days = $filters['days'] ?? null) {
             $query->where('starts_at', '<=', now()->addDays((int) $days));
@@ -97,7 +101,7 @@ final class EventRegistrationController
             'count' => 'required_without:remove|integer|between:1,24',
         ]);
         DB::transaction(function () use ($request, $id, $input) {
-            $event = HiringEvent::ownedBy($request->user())->where('accept_rsvps', true)->lockForUpdate()->findOrFail($id);
+            $event = HiringEvent::ownedBy($request->user())->whereNull('visit_type')->where('accept_rsvps', true)->lockForUpdate()->findOrFail($id);
             abort_if($event->registrationClosed(), 403);
             if ($event->revision !== (int) $input['revision']) {
                 throw ValidationException::withMessages(['revision' => 'Review the updated event before changing the schedule.']);
@@ -139,7 +143,7 @@ final class EventRegistrationController
             abort_unless($host && $kind === 'interview', 404);
             $entry = $event->confirmed()->eligibleFor($event)->findOrFail($request->integer('booking'));
         } else {
-            $entry = $event->confirmed()->where('user_id', $request->user()->id)->first();
+            $entry = $event->confirmed()->eligibleFor($event)->where('user_id', $request->user()->id)->first();
         }
         abort_unless($host || ($request->user()->can('candidate-portal') && $entry), 404);
         $slot = $kind === 'interview' ? $entry?->slot : null;
@@ -150,7 +154,7 @@ final class EventRegistrationController
             $slot ? $entry->updated_at->max($event->updated_at) : $event->updated_at,
             $slot?->starts_at ?? $event->starts_at, $slot?->ends_at ?? $event->ends_at,
             ($slot ? 'Interview · ' : '').$event->title.' · '.$event->company->name,
-            $location, $event->instructions."\n".$event->publicUrl());
+            $location, implode("\n", array_filter([$event->instructions, $event->visitor_requirements, $event->publicUrl()])));
 
         return response($data, 200, ['Content-Type' => 'text/calendar; charset=utf-8',
             'Cache-Control' => 'private, no-store', 'Content-Disposition' => 'attachment; filename="'.$uid.'.ics"']);

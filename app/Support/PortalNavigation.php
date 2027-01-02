@@ -64,6 +64,8 @@ final class PortalNavigation
             'health' => $listings ? ['employer.listings.health', 'Listing health', 'heart'] : null,
             'analytics' => $listings ? ['employer.analytics', 'Analytics', 'chart-bar'] : null,
             'companies' => $employer && $user->can('company.own.view') ? ['employer.companies.index', 'Companies', 'building-office'] : null,
+            'interests' => $applied ? ['candidate.interests.index', 'My interests', 'hand-raised'] : null,
+            'candidate-interest' => $recruiting ? ['employer.interests.index', 'Candidate interest', 'hand-raised'] : null,
             'general' => $applied ? ['candidate.general.index', 'General applications', 'inbox'] : null,
             'community' => $recruiting ? ['employer.general.index', 'General applicants', 'user-group'] : null,
             'notifications' => ['notifications.index', 'Notifications', 'bell'],

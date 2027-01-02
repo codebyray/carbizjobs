@@ -21,7 +21,8 @@ test('launch checks and next steps fit the mobile administrator dashboard', func
 test('admins can compare launch periods from the mobile analytics navigation', function () {
     $this->actingAs(User::factory()->create()->assignRole('admin'));
     visit(route('admin.analytics', absolute: false))->on()->mobile()
-        ->click('.em-tabs a[href*="analytics/launch"]')
+        ->click('.report-tabs summary')
+        ->click('.report-options a[href*="analytics/launch"]')
         ->assertSee('Launch analytics')
         ->assertSee('Invitations and registration')
         ->click('.analytics-period a[href*="days=90"]')

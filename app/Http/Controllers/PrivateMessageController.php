@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\SendPrivateMessage;
 use App\Enums\NoticeTopic;
 use App\Events\PortalChanged;
 use App\Models\ContactRequest;
+use App\Models\EmployerQuestion;
 use App\Models\PrivateMessage;
 use App\Models\User;
-use App\Services\NoticeCenter;
 use App\Services\PortalInbox;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -15,7 +16,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 final class PrivateMessageController
 {
@@ -27,8 +27,13 @@ final class PrivateMessageController
     public function show(Request $request, int $contact): View|JsonResponse
     {
         $viewer = $request->user();
-        $thread = ContactRequest::conversationsFor($viewer)->findOrFail($contact);
-        $employer = $thread->sender_id === $viewer->id;
+        $thread = PrivateMessage::threadsFor($viewer, $request->routeIs('messages.questions.*'))->findOrFail($contact);
+        $employer = $thread->isEmployer($viewer);
+        $question = $thread instanceof EmployerQuestion;
+        $identity = ['company.ownerIdentity', 'company.currentVerification'];
+        if (! $question) {
+            $identity['recruiter'] = fn ($q) => $q->forRecipient($viewer->id);
+        }
 
         if ($request->expectsJson()) {
             if ($request->hasHeader('X-Portal-Channel')) {
@@ -38,7 +43,7 @@ final class PrivateMessageController
             $entries = $thread->messages()->withExists('report')->where('id', '>', $after)->orderBy('id')->limit(30)->get();
 
             if (! $employer) {
-                $thread->load(['company.ownerIdentity', 'company.currentVerification', 'recruiter' => fn ($q) => $q->forRecipient($viewer->id)]);
+                $thread->load($identity);
             }
 
             return response()->json([
@@ -46,80 +51,53 @@ final class PrivateMessageController
                 'html' => view('messages.entries', compact('entries', 'viewer', 'employer'))->render(),
                 'last' => $entries->last()?->id ?? (int) $after,
                 'more' => $entries->count() === 30,
+                'question_status' => $question ? $thread->statusLabel() : null,
                 'archived' => (bool) $thread->{$thread->archiveColumn($viewer)},
             ]);
         }
 
-        $thread->load(['company' => fn ($q) => $q->withExists('publicOpenings'), 'profile:id,user_id,handle,display_name', 'job']);
+        $thread->load(['company' => fn ($q) => $q->withExists('publicOpenings'), 'job']);
+        if (! $question) {
+            $thread->load('profile:id,user_id,handle,display_name');
+        }
         if (! $employer) {
-            $thread->loadMissing(['company.ownerIdentity', 'company.currentVerification', 'recruiter' => fn ($q) => $q->forRecipient($viewer->id)]);
+            $thread->loadMissing($identity);
         }
         $page = $thread->messages()->withExists('report')->latest('id')->cursorPaginate(30);
         $entries = $page->getCollection()->reverse();
 
-        return view('messages.show', compact('thread', 'viewer', 'employer', 'page', 'entries'));
+        return view('messages.show', compact('thread', 'viewer', 'employer', 'page', 'entries', 'question'));
     }
 
     public function store(Request $request, int $contact): JsonResponse|RedirectResponse
     {
         $viewer = $request->user();
         $data = $request->validate([
-            'body' => ['required', 'string', 'max:3000', 'regex:/[^\s\p{C}]/u'],
+            'body' => SendPrivateMessage::BODY,
             'client_id' => ['required', 'uuid'],
         ], ['body.regex' => 'Enter a message before sending.']);
 
-        DB::transaction(function () use ($contact, $viewer, $data) {
+        DB::transaction(function () use ($request, $contact, $viewer, $data) {
             $viewer = User::lockForUpdate()->findOrFail($viewer->id);
-            $thread = ContactRequest::conversationsFor($viewer)->lockForUpdate()->findOrFail($contact);
+            $thread = PrivateMessage::threadsFor($viewer, $request->routeIs('messages.questions.*'))->lockForUpdate()->findOrFail($contact);
             $this->authorizeChanges($thread, $viewer);
-            if ($viewer->messagingPauseUntil()) {
-                throw ValidationException::withMessages(['body' => 'Sending is temporarily paused. Check Messages for details.']);
-            }
-            // A retry after a lost response must not send another message or notification.
-            $previous = $thread->messages()->where('sender_id', $viewer->id)->where('client_id', $data['client_id'])->first();
-            if ($previous) {
-                if ($previous->body !== $data['body']) {
-                    throw ValidationException::withMessages(['body' => 'This form was already used. Refresh the conversation before sending again.']);
-                }
-
-                return;
-            }
-
-            $recipient = $thread->sender_id === $viewer->id ? $thread->profile->user : $thread->sender;
-            $notify = ! $thread->messages()->unreadBy($recipient)->exists();
-            $message = new PrivateMessage;
-            $message->sender_id = $viewer->id;
-            $message->recipient_id = $recipient->id;
-            $message->body = $data['body'];
-            $message->client_id = $data['client_id'];
-            $thread->messages()->save($message);
-            $thread->candidate_archived = $thread->employer_archived = false;
-            $thread->updated_at = now();
-            $thread->saveOrFail();
-
-            // Every reply wakes both inboxes, even when email and push alerts are grouped or muted.
-            PortalChanged::notify($viewer, $recipient);
-            if ($notify) {
-                NoticeCenter::send($recipient, NoticeTopic::Messages, 'New private message',
-                    'You have a new message. Sign in to read it and reply.',
-                    'messages.show', ['contact' => $thread->id], 'message-'.$message->id, ['message_id' => $message->id]);
-            }
+            SendPrivateMessage::handle($thread, $viewer, $data);
         });
 
         return $request->expectsJson() ? response()->json(['message' => 'Message sent.', 'next' => Str::uuid()], 201)
-            : to_route('messages.show', $contact)->with('notice', 'Message sent.');
+            : to_route($request->routeIs('messages.questions.*') ? 'messages.questions.show' : 'messages.show', $contact)->with('notice', 'Message sent.');
     }
 
     public function read(Request $request, int $contact): JsonResponse
     {
         $viewer = $request->user();
         $through = $request->validate(['through' => 'required|integer|min:1'])['through'];
-        DB::transaction(function () use ($viewer, $contact, $through) {
-            $thread = ContactRequest::conversationsFor($viewer)->lockForUpdate()->findOrFail($contact);
+        DB::transaction(function () use ($request, $viewer, $contact, $through) {
+            $thread = PrivateMessage::threadsFor($viewer, $request->routeIs('messages.questions.*'))->lockForUpdate()->findOrFail($contact);
             $thread->messages()->findOrFail($through);
             $changed = $thread->messages()->unreadBy($viewer)->where('id', '<=', $through)->update(['read_at' => now()]);
             $marked = $viewer->notifications()->where('topic', NoticeTopic::Messages->value)
-                ->where('data->parameters->contact', $thread->id)->where('data->context->message_id', '<=', (int) $through)
+                ->where($thread instanceof EmployerQuestion ? 'data->parameters->question' : 'data->parameters->contact', $thread->id)->where('data->context->message_id', '<=', (int) $through)
                 ->whereNull('read_at')->update(['read_at' => now()]);
             if ($changed || $marked) {
                 PortalChanged::notify($viewer);
@@ -133,18 +111,22 @@ final class PrivateMessageController
     {
         $viewer = $request->user();
         $action = $request->validate(['action' => 'required|in:archive,restore,end'])['action'];
-        DB::transaction(function () use ($contact, $viewer, $action) {
-            $thread = ContactRequest::conversationsFor($viewer)->lockForUpdate()->findOrFail($contact);
+        DB::transaction(function () use ($request, $contact, $viewer, $action) {
+            $thread = PrivateMessage::threadsFor($viewer, $request->routeIs('messages.questions.*'))->lockForUpdate()->findOrFail($contact);
             if ($action === 'end') {
                 $this->authorizeChanges($thread, $viewer);
-                $thread->status = 'closed';
-                $thread->responded_at = now();
+                if ($thread instanceof EmployerQuestion) {
+                    $thread->closed_at = now();
+                } else {
+                    $thread->status = 'closed';
+                    $thread->responded_at = now();
+                }
             } else {
                 $thread->{$thread->archiveColumn($viewer)} = $action === 'archive';
                 $thread->timestamps = false;
             }
             $thread->saveOrFail();
-            $other = $action === 'end' ? ($thread->sender_id === $viewer->id ? $thread->profile->user : $thread->sender) : null;
+            $other = $action === 'end' ? $thread->otherParticipant($viewer) : null;
             PortalChanged::notify($viewer, $other);
         });
 
@@ -155,8 +137,8 @@ final class PrivateMessageController
         });
     }
 
-    private function authorizeChanges(ContactRequest $thread, User $viewer): void
+    private function authorizeChanges(ContactRequest|EmployerQuestion $thread, User $viewer): void
     {
-        abort_unless($thread->sender_id === $viewer->id || $viewer->can('profile.own.update'), 403);
+        abort_unless($thread->isEmployer($viewer) || $viewer->can('profile.own.update'), 403);
     }
 }

@@ -110,6 +110,42 @@
     background: var(--panel);
     padding-inline: clamp(16px, 3vw, 40px);
 }
+.portal-topbar [data-flux-menu] {
+    --menu-tint: color-mix(in srgb, var(--action) 11%, var(--panel));
+    max-height: calc(100dvh - 6.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--stroke);
+    border-radius: 12px;
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: 0 10px 30px #07152926, 0 2px 6px #0715290d;
+}
+.portal-menu-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: -.3125rem -.3125rem .3125rem;
+    padding: 14px 16px;
+    background: var(--menu-tint);
+    border-bottom: 1px solid var(--stroke);
+}
+.portal-menu-header [data-live-total] {
+    margin-inline-start: auto;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--action);
+    font-size: 12px;
+    font-weight: 650;
+}
+.portal-topbar [data-flux-avatar] { background: var(--subtle); color: var(--action) }
+.portal-topbar [data-flux-menu] hr { margin: .3125rem -.3125rem; border-color: var(--stroke) }
+.portal-topbar :is([data-flux-menu-item], [data-flux-menu-radio], [data-flux-heading]) { color: var(--text) }
+.portal-topbar :is([data-flux-menu-item], [data-flux-menu-radio]) { padding: 9px 11px; cursor: pointer }
+.portal-topbar :is([data-flux-menu-item], [data-flux-menu-radio]):is([data-active], :focus-visible) { background: var(--menu-tint) }
+.portal-topbar :is([data-flux-text], [data-flux-menu-item-icon], .notice-detail) { color: var(--secondary) }
+.portal-topbar :is([data-flux-menu-radio][data-checked], [data-flux-menu-radio] [data-flux-menu-item-icon], .portal-menu-header svg) { color: var(--action) }
 .portal-role {
     background: color-mix(in srgb, var(--action) 11%, transparent);
     color: var(--action);
@@ -175,8 +211,51 @@
 .portal .em-fields :is(input,select,textarea) { border-color: color-mix(in srgb, var(--secondary) 30%, var(--panel)) }
 .portal .em-fields hr { border-color: var(--stroke) }
 .portal .em-fields :is(input,select,textarea):focus { border-color: var(--action); outline: 3px solid color-mix(in srgb, var(--action) 20%, transparent); outline-offset: 0 }
-.portal .em-tabs { border-bottom: 1px solid var(--stroke); margin-bottom: 20px; padding: 0; gap: 2px 20px }
-.portal .em-tabs a { margin-bottom: -1px; padding-block: 12px; font-size: 14px }
+.portal .em-heading { justify-content: flex-end }
+.portal .em-heading > :first-child { min-width: 0; margin-inline-end: auto }
+.portal .em-heading > .em-row:not(:first-child) { justify-content: flex-end; gap: 10px }
+.portal .em-tabs {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 20px;
+    padding: 5px;
+    border: 1px solid var(--stroke);
+    border-radius: 12px;
+    background: var(--panel);
+}
+.portal .em-tabs a {
+    padding: 9px 13px;
+    border: 0;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 650;
+    color: var(--secondary);
+}
+.portal .em-tabs[data-stuck] {
+    --secondary: #cedbf0;
+    --subtle: #1c3553;
+    --action: white;
+    background: #071529;
+    border-color: #344d6c;
+    box-shadow: 0 5px 14px #07152930;
+}
+.portal .em-tabs a:hover { background: var(--subtle); color: var(--action) }
+.portal .em-tabs a[aria-current] {
+    color: white;
+    background: var(--button-primary);
+    box-shadow: 0 1px 3px #07152924;
+}
+.portal .em-tabs a:focus-visible { outline-offset: 0 }
+.portal .application-tabs a[aria-current] span { background: #ffffff30 }
+@media (max-width: 760px) {
+    .portal .em-heading, .portal .em-heading > .em-row:not(:first-child) { justify-content: flex-start }
+    .portal .em-heading > :first-child { flex-basis: 100% }
+    .portal .em-heading > .em-row > .em-btn { flex: 1 1 auto }
+    .portal .em-tabs a { padding: 10px; font-size: 13px }
+    .portal .em-tabs:has(> a:nth-child(6)) { flex-wrap: nowrap; scrollbar-width: thin }
+}
 .portal .employer .message.success { color: var(--positive); background: color-mix(in srgb, var(--positive) 8%, var(--panel)) }
 .portal-settings { max-width: 880px; margin: auto; padding: clamp(16px, 3vw, 32px) }
 .portal .employer.em-tabs { margin: 12px 0 24px }
@@ -279,9 +358,48 @@
 .portal-providers progress::-webkit-progress-bar { background: var(--stroke) }
 .portal-providers progress::-webkit-progress-value { background: var(--action) }
 .portal-providers progress::-moz-progress-bar { background: var(--action) }
-.portal :is([id], :focus) { scroll-margin-top: 88px }
-.portal .posting-steps { position: sticky; top: 64px; z-index: 2; background: var(--canvas) }
-.portal .posting-steps ~ form section { scroll-margin-top: 130px }
+/* Only page content needs clearance below the sticky header when focus moves. */
+.portal :where([data-flux-main]) :is([id], :focus) { scroll-margin-top: 88px }
+.portal .posting-editor {
+    --header-height: 64px;
+    --posting-offset: calc(var(--header-height) + 16px);
+    max-width: none;
+}
+.portal:has(.portal-topbar > .environment-banner) .posting-editor { --header-height: 90px }
+.posting-editor:has(.posting-steps) { --posting-offset: calc(var(--header-height) + 78px) }
+.portal .posting-steps { position: sticky; top: calc(var(--header-height) + 8px); z-index: 2 }
+.posting-company { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 14px }
+.posting-company select { flex-basis: 100% }
+@media (min-width: 1200px) {
+    .posting-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(320px, 25vw, 370px);
+        align-items: start;
+        gap: 24px;
+    }
+    .posting-fields { grid-area: 1 / 1; min-width: 0 }
+    .posting-form .quality-panel {
+        grid-area: 1 / 2;
+        position: sticky;
+        top: var(--posting-offset);
+        max-height: calc(100dvh - var(--posting-offset) - 16px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        margin: 0;
+    }
+    .posting-form .quality-panel summary { padding: 16px; gap: 12px }
+    .posting-form .quality-checks { padding: 0 16px; font-size: 13px }
+    .posting-form .quality-check {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: start;
+        padding: 12px 0;
+        gap: 4px 9px;
+    }
+    .posting-form .quality-check > div { grid-area: 1 / 2 / span 2 }
+    .posting-form .quality-check .em-link { grid-column: 3; text-align: end }
+    .posting-form .quality-back { display: none }
+}
 
 /* Search and listing performance */
 .portal-filter {
@@ -412,7 +530,7 @@
     .portal-section-title a { font-size: 13px }
     .portal-section .em-status { max-width: 100% }
     .portal .posting-steps { position: static }
-    .portal .posting-steps ~ form section { scroll-margin-top: 76px }
+    .posting-editor:has(.posting-steps) { --posting-offset: calc(var(--header-height) + 16px) }
 }
 @media (max-width: 540px) {
     .portal-metrics { gap: 10px; margin-bottom: 18px }

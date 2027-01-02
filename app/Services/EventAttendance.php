@@ -23,6 +23,9 @@ final class EventAttendance
             if ($event->isDirty(['starts_at', 'ends_at', 'timezone', 'accept_rsvps', 'format', 'venue', 'address', 'zip_code'])) {
                 throw ValidationException::withMessages(['schedule' => 'The schedule, venue and registration method cannot change with active RSVPs.']);
             }
+            if ($event->visit_type && ($event->isDirty('visit_type') || ($event->capacity === 1) !== ($event->getOriginal('capacity') === 1))) {
+                throw ValidationException::withMessages(['capacity' => 'The visit type and one-on-one or group format are locked while there are reservations.']);
+            }
             if ($event->capacity && $event->confirmed()->count() > $event->capacity) {
                 throw ValidationException::withMessages(['capacity' => 'Capacity cannot be lower than the confirmed guest count.']);
             }
@@ -54,7 +57,12 @@ final class EventAttendance
 
     public static function notify(EventRegistration $entry, string $action): void
     {
-        $title = match ($action) {
+        $title = $entry->event->visit_type ? match ($action) {
+            'promoted' => 'A spot opened up · Visit confirmed',
+            'cancelled' => 'Visit cancelled by the host',
+            'updated' => 'Visit details changed',
+            default => $entry->status === 'waiting' ? 'Visit waitlist joined' : 'Visit confirmed',
+        } : match ($action) {
             'promoted' => 'A spot opened up · RSVP confirmed',
             'cancelled' => 'Hiring event cancelled',
             'updated' => 'Hiring event details changed',
@@ -114,7 +122,7 @@ final class EventAttendance
                 $entry->setRelation('event', $event)->setRelation('user', $candidate);
                 self::notify($entry, 'joined');
 
-                return $entry->status === 'waiting' ? 'You joined the waitlist.' : 'Your RSVP is confirmed.';
+                return $entry->status === 'waiting' ? 'You joined the waitlist.' : ($event->visit_type ? 'Your visit is confirmed.' : 'Your RSVP is confirmed.');
             }
             abort_unless($entry && $entry->status !== 'cancelled', 404);
             if (! $event->starts_at->isFuture()) {
@@ -146,7 +154,7 @@ final class EventAttendance
             if ($action === 'cancel') {
                 self::promote($event);
 
-                return 'Your RSVP was cancelled.';
+                return $event->visit_type ? 'Your visit reservation was cancelled.' : 'Your RSVP was cancelled.';
             }
             $entry->setRelation('event', $event)->setRelation('user', $candidate);
             self::notify($entry, 'slot');

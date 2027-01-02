@@ -43,7 +43,7 @@
             <div class="board-wrap">
                 <x-employer.logo :company="$company"/>
                 <div class="careers-identity">
-                    <div class="careers-eyebrow">{{ $cancelled ? 'Cancelled' : ($online ? 'Virtual hiring event' : 'In-person hiring event') }}</div>
+                    <div class="careers-eyebrow">{{ $cancelled ? 'Cancelled' : ($event->visit_type ? $event->visitLabel() : ($online ? 'Virtual hiring event' : 'In-person hiring event')) }}</div>
                     <h1>{{ $event->title }}</h1>
                     <div class="careers-facts">
                         @if ($careers)<a href="{{ $company->publicUrl() }}">{{ $company->name }} ↗</a>@else<span>{{ $company->name }}</span>@endif
@@ -65,6 +65,10 @@
                     <section>
                         <h2>What to expect</h2>
                         <p>{{ $event->description }}</p>
+                        @if ($event->visit_type)
+                            <h2>Visitor requirements</h2>
+                            <p class="whitespace-pre-line">{{ $event->visitor_requirements }}</p>
+                        @endif
                         <h2>How to attend</h2>
                         <p>{{ $event->instructions }}</p>
                     </section>
@@ -102,7 +106,12 @@
                                 @if (!$online)<p>{{ $event->address }}<br>{{ $event->location() }} {{ $event->zip_code }}</p>@endif
                             </div>
                         </div>
-                        @if ($event->capacity)
+                        @if ($event->visit_type)
+                            <div class="rounded-xl bg-blue-50 p-4 text-sm text-blue-950">
+                                <strong>{{ $event->visitLabel() }}</strong>
+                                <p class="mt-1">Each visitor needs a reservation. Visiting does not submit a job application.</p>
+                            </div>
+                        @elseif ($event->capacity)
                             <div class="flex items-center gap-3"><flux:icon.users class="size-5 text-blue-600"/> Capacity of {{ number_format($event->capacity) }}</div>
                         @endif
                         @if ($event->accept_rsvps)
@@ -117,7 +126,11 @@
                                 @if (auth()->guest() || auth()->user()->can('candidate-portal'))
                                     <a class="board-button justify-center" href="{{ route('candidate.events.show', $event) }}">
                                         <flux:icon.calendar-days class="size-5"/>
-                                        {{ $registered ? 'Manage RSVP' : (auth()->guest() ? 'Sign in to '.($event->full() ? 'join waitlist' : 'RSVP') : $event->registrationLabel()) }}
+                                        @if ($event->visit_type)
+                                            {{ $registered ? 'Manage reservation' : (auth()->guest() ? 'Sign in to '.lcfirst($event->registrationLabel()) : $event->registrationLabel()) }}
+                                        @else
+                                            {{ $registered ? 'Manage RSVP' : (auth()->guest() ? 'Sign in to '.($event->full() ? 'join waitlist' : 'RSVP') : $event->registrationLabel()) }}
+                                        @endif
                                     </a>
                                 @else
                                     <p class="text-sm">A candidate account is required to RSVP.</p>

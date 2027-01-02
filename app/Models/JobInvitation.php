@@ -77,6 +77,7 @@ final class JobInvitation extends Model
         return JobListing::publiclyAttributed()->forHiring()
             ->whereHas('employer', fn ($company) => $company->where('user_id', $owner->id))
             ->whereDoesntHave('submissions', fn ($entries) => $entries->where('user_id', $profile->user_id))
+            ->whereNotIn('id', CandidateInterest::where('user_id', $profile->user_id)->whereNotNull('invited_job_id')->select('invited_job_id'))
             ->whereNotIn('id', self::where('candidate_profile_id', $profile->id)->select('job_listing_id'));
     }
 

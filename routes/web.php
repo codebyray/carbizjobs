@@ -30,6 +30,7 @@ use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\CandidateCertificationController;
 use App\Http\Controllers\CandidateController;
 use App\Http\Controllers\CandidateDirectoryController;
+use App\Http\Controllers\CandidateInterestController;
 use App\Http\Controllers\CandidatePrivacyController;
 use App\Http\Controllers\CandidateProfileController;
 use App\Http\Controllers\CandidateResumeController;
@@ -53,6 +54,7 @@ use App\Http\Controllers\Employer\CareerPageController;
 use App\Http\Controllers\Employer\CollaborationController;
 use App\Http\Controllers\Employer\CompanyController;
 use App\Http\Controllers\Employer\DistributionAnalyticsController;
+use App\Http\Controllers\Employer\EngagementAnalyticsController;
 use App\Http\Controllers\Employer\EventAnalyticsController;
 use App\Http\Controllers\Employer\EventDeskController;
 use App\Http\Controllers\Employer\EventPromotionController;
@@ -80,9 +82,11 @@ use App\Http\Controllers\Employer\ShortlistController;
 use App\Http\Controllers\Employer\SourcingAnalyticsController;
 use App\Http\Controllers\Employer\TalentPoolController;
 use App\Http\Controllers\EmployerDiscoveryAnalyticsController;
+use App\Http\Controllers\EmployerFaqController;
 use App\Http\Controllers\EmployerFeedController;
 use App\Http\Controllers\EmployerFollowController;
 use App\Http\Controllers\EmployerMatchController;
+use App\Http\Controllers\EmployerQuestionController;
 use App\Http\Controllers\EmployerShortlistController;
 use App\Http\Controllers\EventRegistrationController;
 use App\Http\Controllers\FeatureIdeaController;
@@ -423,12 +427,24 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         ->where(['contact' => '[0-9]+'])->controller(PrivateMessageController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('reports', [MessageReportController::class, 'index'])->name('reports.index');
-            Route::post('{contact}/report/{message}', [MessageReportController::class, 'store'])
-                ->whereNumber('message')->middleware('throttle:6,1,message-report-')->name('reports.store');
-            Route::get('{contact}', 'show')->name('show');
-            Route::post('{contact}', 'store')->middleware('throttle:'.config('recruiting.messages_per_minute').',1,message-send-')->name('store');
-            Route::post('{contact}/read', 'read')->middleware('throttle:60,1,message-read-')->name('read');
-            Route::patch('{contact}', 'update')->middleware('throttle:30,1,message-update-')->name('update');
+            $conversation = static function (string $key) {
+                Route::post($key.'/report/{message}', [MessageReportController::class, 'store'])
+                    ->whereNumber('message')->middleware('throttle:6,1,message-report-')->name('reports.store');
+                Route::get($key, 'show')->name('show');
+                Route::post($key, 'store')->middleware('throttle:'.config('recruiting.messages_per_minute').',1,message-send-')->name('store');
+                Route::post($key.'/read', 'read')->middleware('throttle:60,1,message-read-')->name('read');
+                Route::patch($key, 'update')->middleware('throttle:30,1,message-update-')->name('update');
+            };
+            Route::prefix('questions')->name('questions.')->where(['question' => '[0-9]+', 'listing' => '[0-9]+'])->group(function () use ($conversation) {
+                Route::get('ask/{slug}/{listing?}', [EmployerQuestionController::class, 'create'])->name('create');
+                Route::post('ask/{slug}/{listing?}', [EmployerQuestionController::class, 'store'])
+                    ->middleware('throttle:'.config('recruiting.hourly_limit').',60,ask-employer-')->name('ask');
+                Route::get('blocks', [EmployerQuestionController::class, 'blocks'])->name('blocks');
+                Route::post('{question}/block', [EmployerQuestionController::class, 'block'])->name('block');
+                Route::delete('{question}/block', [EmployerQuestionController::class, 'unblock'])->name('unblock');
+                $conversation('{question}');
+            });
+            $conversation('{contact}');
         });
 
     Route::middleware(['auth', 'verified'])->prefix('live')->name('live.')
@@ -614,6 +630,14 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             ->middleware('can:applications.own.view')->name('insights.index');
         Route::get('applications/actions', [CandidateController::class, 'actions'])
             ->middleware('can:applications.own.view')->name('actions.index');
+        Route::prefix('my-interests')->name('interests.')->controller(CandidateInterestController::class)
+            ->middleware('can:applications.own.view')->where(['id' => '[0-9]+', 'listing' => '[0-9]+'])->group(function () {
+                Route::get('/', 'history')->name('index');
+                Route::get('express/{slug}/{listing?}', 'create')->middleware('can:applications.own.create')->name('create');
+                Route::post('express/{slug}/{listing?}', 'store')->middleware(['can:applications.own.create', 'throttle:10,1,interest-apply-'])->name('store');
+                Route::get('{id}', 'receipt')->name('show');
+                Route::patch('{id}', 'withdraw')->middleware(['can:applications.own.withdraw', 'throttle:20,1,interest-withdraw-'])->name('withdraw');
+            });
         Route::prefix('general-applications')->name('general.')->controller(GeneralApplicationController::class)
             ->middleware('can:applications.own.view')->where(['id' => '[0-9]+'])->group(function () {
                 Route::get('/', 'history')->name('index');
@@ -788,6 +812,12 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                     Route::delete('{entry}', 'remove')->name('remove');
                 });
             });
+        Route::prefix('candidate-interest')->name('interests.')->controller(CandidateInterestController::class)
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->where(['id' => '[0-9]+', 'listing' => '[0-9]+'])->group(function () {
+                Route::get('/', 'inbox')->name('index');
+                Route::get('{id}', 'show')->name('show');
+                Route::patch('{id}', 'review')->middleware(['can:applications.own.update', 'throttle:40,1,interest-review-'])->name('review');
+            });
         Route::prefix('general-applicants')->name('general.')->controller(GeneralApplicationController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->where(['id' => '[0-9]+'])->group(function () {
                 Route::get('/', 'inbox')->name('index');
@@ -845,6 +875,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.workforce');
         Route::get('analytics/screening', ScreeningAnalyticsController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.screening');
+        Route::get('analytics/engagement', EngagementAnalyticsController::class)
+            ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.engagement');
         Route::get('analytics/events', EventAnalyticsController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view', 'can:company.own.view', 'can:company.own.update'])->name('analytics.events');
         Route::get('analytics/distribution', DistributionAnalyticsController::class)
@@ -884,6 +916,15 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('companies/{company}/preview', [CompanyProfileController::class, 'preview'])
             ->middleware('can:company.own.view')->name('companies.preview');
         Route::middleware('can:company.own.update')->name('companies.')->group(function () {
+            Route::prefix('companies/{company}/faqs')->middleware('can:company.own.view')->name('faqs.')
+                ->controller(EmployerFaqController::class)->where(['company' => '[0-9]+', 'faq' => '[0-9]+'])->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::get('create', 'form')->name('create');
+                    Route::get('{faq}/edit', 'form')->name('edit');
+                    Route::post('/', 'save')->middleware('throttle:20,1,faq-write-')->name('store');
+                    Route::put('{faq}', 'save')->middleware('throttle:20,1,faq-write-')->name('update');
+                    Route::delete('{faq}', 'destroy')->name('destroy');
+                });
             Route::prefix('companies/{company}/hiring-ratings')->middleware('can:company.own.view')
                 ->controller(HiringResponseController::class)->where(['company' => '[0-9]+'])->group(function () {
                     Route::get('/', 'show')->name('ratings');
@@ -1009,6 +1050,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
 });
 
 // Keep the account /companies/create route first on single-host installations.
+Route::domain($domain)->post('/companies/{slug}/faqs/{faq}/feedback', [EmployerFaqController::class, 'feedback'])
+    ->where('slug', '[a-z0-9-]+')->whereNumber('faq')->middleware('throttle:30,1,faq-feedback-')->name('companies.faqs.feedback');
 Route::domain($domain)->get('/companies/{slug}/photos/{photo}', [CompanyProfileController::class, 'photo'])
     ->where('slug', '[a-z0-9-]+')->whereUuid('photo')->name('companies.photo');
 Route::domain($domain)->get('/companies/{slug}', [CompanyProfileController::class, 'show'])

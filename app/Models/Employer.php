@@ -61,6 +61,12 @@ class Employer extends Model
                 RecruiterProfile::where('employer_id', $company->id)->delete();
             }
 
+            if ($company->wasChanged('career_locations')) {
+                EmployerFaq::forCompany($company)->whereNotNull('published_at')
+                    ->whereNotIn('site', array_keys(EmployerFaq::sites($company)))
+                    ->increment('revision', 1, ['published_at' => null]);
+            }
+
             if ($company->wasChanged('name')) {
                 $company->jobListings()->eachById(function (JobListing $job) use ($company) {
                     JobListing::whereKey($job->id)->toBase()->update([

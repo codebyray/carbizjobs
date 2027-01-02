@@ -103,6 +103,8 @@ document.addEventListener('alpine:init', () => {
                     if (expanded) identity.querySelector('details')?.setAttribute('open', '');
                 }
                 this.$root.querySelector('[data-archived]').hidden = !result.archived;
+                const status = this.$root.querySelector('[data-question-status]');
+                if (status && result.question_status) status.textContent = result.question_status;
                 const archive = document.querySelector('[data-archive]');
                 if (archive) {
                     archive.elements.action.value = result.archived ? 'restore' : 'archive';

@@ -10,8 +10,8 @@
         class="cursor-pointer"
     />
 
-    <flux:menu class="w-64 max-w-[calc(100vw-1.5rem)]">
-        <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
+    <flux:menu class="w-72 max-w-[calc(100vw-1.5rem)]">
+        <div class="portal-menu-header text-start text-sm">
             <flux:avatar :name="$user->name" :initials="$user->initials()" />
             <div class="grid min-w-0 flex-1 leading-tight">
                 <flux:heading class="truncate">{{ $user->name }}</flux:heading>
@@ -20,7 +20,6 @@
             </div>
         </div>
 
-        <flux:menu.separator />
         <flux:menu.item :href="route($user->dashboardRoute())" icon="chart-bar">
             {{ $role === 'Account' ? 'Dashboard' : $role.' dashboard' }}
         </flux:menu.item>
@@ -38,7 +37,7 @@
                 data-install-open hidden aria-haspopup="dialog" aria-controls="portal-install">Install app</flux:menu.item>
         @endif
 
-        <flux:menu.separator />
+        <hr>
         <form method="POST" action="{{ route('logout') }}" class="w-full">
             @csrf
             <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle"

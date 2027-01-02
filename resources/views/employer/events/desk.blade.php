@@ -14,14 +14,14 @@
                 <h1>{{ $event->title }}</h1>
                 <p>{{ $event->schedule() }}</p>
             </div>
-            @if ($live)
+            @if ($live && !$event->visit_type)
                 <button class="em-btn primary" @click="walkIn = !walkIn; if (walkIn) $nextTick(() => $refs.name.focus())"
                         :aria-expanded="walkIn" aria-controls="walk-in" @disabled($full)>
                     <flux:icon.user-plus class="size-4"/> Add walk-in
                 </button>
             @endif
         </div>
-        @if ($live && !$full)
+        @if ($live && !$full && !$event->visit_type)
             <form x-show="walkIn" x-cloak id="walk-in" class="em-card em-fields" method="post"
                 action="{{ route('employer.events.walk-in',$event) }}" data-confirm="Record this walk-in as present? No account or application will be created.">
                 @csrf
@@ -47,7 +47,9 @@
             <span class="em-badge {{ $full ? 'pending' : 'active' }}">{{ number_format($used) }}{{ $event->capacity ? ' of '.number_format($event->capacity) : '' }} seats held</span>
         </div>
         <p>
-            @if (!$event->deskOpen())
+            @if ($event->visit_type)
+                Check in reserved visitors from one hour before the start. Once the visit starts you can mark no-shows or admit waitlisted visitors if space opens up.
+            @elseif (!$event->deskOpen())
                 Check-in opens one hour before the event. Walk-ins and waitlist admissions open at the start.
             @elseif ($event->starts_at->isFuture())
                 Confirmed guests can check in now. Waitlist admissions and walk-ins open at the start.
@@ -116,7 +118,7 @@
                         <span class="em-badge pending">Follow up {{ $row->follow_up_on->format('M j, Y') }}</span>
                     @endif
                     <a class="em-btn {{ $row->checked_in_at ? 'primary' : '' }}" href="{{ route('employer.events.visit',[$event,$row]) }}">
-                        <flux:icon.clipboard-document-list class="size-4"/> {{ $row->checked_in_at ? 'Interview & follow-up' : 'Review absence' }}
+                        <flux:icon.clipboard-document-list class="size-4"/> {{ $event->visit_type ? 'Review attendance' : ($row->checked_in_at ? 'Interview & follow-up' : 'Review absence') }}
                     </a>
                 @endif
             </article>
