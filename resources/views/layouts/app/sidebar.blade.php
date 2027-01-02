@@ -152,9 +152,13 @@
                     <div class="portal-nav-group">
                         <h2>Candidate</h2>
                         <flux:sidebar.item icon="calendar-days" :href="route('candidate.events.index')" :current="request()->routeIs('candidate.events.*')">My events</flux:sidebar.item>
-                        <x-portal.nav-section label="Job search" icon="magnifying-glass" :expanded="request()->routeIs('dashboard', 'candidate.recommendations.*', 'candidate.skills-gap', 'candidate.saved', 'candidate.following.*', 'candidate.alerts.*')">
+                        <x-portal.nav-section label="Job search" icon="magnifying-glass" :expanded="request()->routeIs('dashboard', 'candidate.recommendations.*', 'candidate.employers.*', 'candidate.skills-gap', 'candidate.saved', 'candidate.following.*', 'candidate.alerts.*')">
                             @can('jobs.view')
                                 <flux:sidebar.item :href="route('candidate.recommendations.index')" :current="request()->routeIs('candidate.recommendations.*')">Recommended jobs</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('candidate.employers.index')" :current="request()->routeIs('candidate.employers.index')">Employer matches</flux:sidebar.item>
+                                @can('jobs.saved.view')
+                                    <flux:sidebar.item :href="route('candidate.employers.saved')" :current="request()->routeIs('candidate.employers.saved')">Saved employers</flux:sidebar.item>
+                                @endcan
                                 <flux:sidebar.item :href="route('candidate.skills-gap')" :current="request()->routeIs('candidate.skills-gap')">Skills gap</flux:sidebar.item>
                             @endcan
                             @can('jobs.saved.view')

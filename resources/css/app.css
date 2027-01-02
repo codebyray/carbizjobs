@@ -5,6 +5,7 @@
 @import "./salaries.css";
 @import "./career-paths.css";
 @import "./company.css";
+@import "./workplace-profiles.css";
 @import "./employer-trust.css";
 @import "./hiring-feedback.css";
 @import "./listing.css";
@@ -37,6 +38,7 @@
 @import "./contacts.css";
 @import "./messages.css";
 @import "./recommendations.css";
+@import "./employer-matches.css";
 @import "./skill-gap.css";
 @import "./development.css";
 @import "./portfolio.css";

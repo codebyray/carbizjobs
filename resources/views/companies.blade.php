@@ -1,3 +1,4 @@
+@php($savedCompanies = \App\Models\SavedEmployer::savedIds(auth()->user(), $companies->pluck('id')->all()))
 <x-board.layout>
     <x-slot:head>
         <x-board.meta :title="'Automotive companies hiring now'.($companies->currentPage() > 1 ? ' · Page '.$companies->currentPage() : '')"
@@ -9,7 +10,7 @@
         <section class="board-hero" style="--hero-image: url('{{ asset('images/automotive.webp') }}')">
             <div class="board-wrap">
                 <h1>Companies hiring now</h1>
-                <p>Explore automotive employers with open positions across the US.</p>
+                <p>Explore open positions and compare up to four employers side by side.</p>
                 <form id="company-search" action="{{ route('companies.index') }}" method="GET" role="search" class="company-search">
                     <label>
                         <flux:icon.magnifying-glass class="size-5"/>
@@ -40,6 +41,7 @@
         </section>
 
         <section id="results" class="board-wrap company-results" aria-labelledby="company-results-heading">
+            @include('company-discovery')
             <div class="company-results-bar">
                 <h2 id="company-results-heading">{{ number_format($companies->total()) }} {{ Str::plural('company', $companies->total()) }}</h2>
                 @if ($filters)
@@ -50,6 +52,7 @@
                         <option value="name" @selected($sort === 'name')>Company name</option>
                         <option value="openings" @selected($sort === 'openings')>Most openings</option>
                         <option value="newest" @selected($sort === 'newest')>Newest jobs</option>
+                        <option value="rating" @selected($sort === 'rating')>Highest hiring rating</option>
                     </select>
                 </label>
                 <noscript><button type="submit" form="company-search" class="board-clear">Apply sort</button></noscript>
@@ -62,7 +65,7 @@
                     <flux:icon.building-office class="size-9"/>
                     @if ($filters)
                         <h3>No matching companies</h3>
-                        <p>Try another job title, a wider radius or a different business type.</p>
+                        <p>Remove a filter, try another job title or widen your search radius.</p>
                         <a class="board-button" href="{{ route('companies.index') }}">Browse all companies</a>
                     @else
                         <h3>No companies hiring here yet</h3>
@@ -75,7 +78,7 @@
                     @foreach ($companies as $company)
                         <article class="company-card" id="company-{{ $company->id }}">
                             <div class="follow-heading">
-                                <a class="company-identity" href="{{ $company->publicUrl() }}">
+                                <a class="company-identity" href="{{ $company->publicUrl() }}?via=directory">
                                     <x-employer.logo :company="$company"/>
                                     <div>
                                         <h3>{{ $company->name }}</h3>
@@ -88,11 +91,20 @@
                             </div>
                             @isset($reputations[$company->id])
                                 @php($score = $reputations[$company->id]['categories']['overall'])
-                                <a class="hiring-rating-link" href="{{ $company->publicUrl() }}#hiring-ratings">
+                                <a class="hiring-rating-link" href="{{ $company->publicUrl() }}?via=directory#hiring-ratings">
                                     <flux:icon.star variant="solid" class="size-4 text-amber-500"/>
                                     <strong>{{ number_format($score['average'], 1) }}/5</strong> · {{ number_format($score['count']) }} hiring ratings
                                 </a>
+                                @if (isset($filters['interview'], $reputations[$company->id]['categories']['interview']))
+                                    <p class="company-interview">Interview experience · {{ number_format($reputations[$company->id]['categories']['interview']['average'], 1) }}/5</p>
+                                @endif
                             @endisset
+                            @if ($discovery->filtersWorkplace())
+                                <a class="company-site-match" href="{{ $company->publicUrl() }}?via=directory&amp;workplace=1#facilities{{ $company->matching_branch ? '-'.$company->matching_branch['position'] : '' }}">
+                                    <flux:icon.wrench-screwdriver class="size-4"/>
+                                    <span>Workplace match · {{ $company->matching_branch['name'] ?? 'Main workplace' }}</span>
+                                </a>
+                            @endif
                             <ul>
                                 @foreach ($company->publicOpenings as $job)
                                     <li>
@@ -107,8 +119,10 @@
                                 @endforeach
                             </ul>
                             <footer>
-                                <span>{{ $company->openings }} {{ $search !== '' || $location !== '' ? 'matching' : 'open' }} {{ Str::plural('job', $company->openings) }}</span>
-                                <a href="{{ $company->publicUrl() }}" aria-label="View profile for {{ $company->name }}">View profile <flux:icon.arrow-right class="size-4"/></a>
+                                <span>{{ $company->openings }} {{ $search !== '' || $location !== '' || $discovery->filtersJobs() ? 'matching' : 'open' }} {{ Str::plural('job', $company->openings) }}</span>
+                                <x-board.save-employer :company="$company" from="directory" :filters="$filters + ['page' => $companies->currentPage()]" :saved="in_array($company->id, $savedCompanies)"/>
+                                <x-board.company-compare-button :company="$company"/>
+                                <a href="{{ $company->publicUrl() }}?via=directory" aria-label="View profile for {{ $company->name }}">View profile <flux:icon.arrow-right class="size-4"/></a>
                             </footer>
                         </article>
                     @endforeach

@@ -10,6 +10,7 @@ use App\Models\HiringEvent;
 use App\Rules\PublicWebLink;
 use App\Services\CareerMedia;
 use App\Services\DistributionTraffic;
+use App\Services\EmployerDiscoveryTraffic;
 use App\Services\EmployerTrust;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -66,6 +67,10 @@ final class CompanyProfileController
 
         $media = ($company->career_photos || $company->career_video) && CareerMedia::allowed($company);
         $photos = $media ? ($company->career_photos ?? []) : [];
+        foreach ($photos as $index => $photo) {
+            $photos[$index]['url'] = $preview ? route('employer.companies.photo', [$company, $photo['id']])
+                : route('companies.photo', [$company->profile_slug, $photo['id']]);
+        }
         $video = $media ? CareerMedia::embed($company->career_video) : null;
 
         $canonical = $company->publicUrl().(! $place && $page > 1 ? '?page='.$page : '');
@@ -83,6 +88,7 @@ final class CompanyProfileController
 
         if (! $preview) {
             DistributionTraffic::career($request, $company);
+            EmployerDiscoveryTraffic::profile($request, $company);
         }
 
         $events = HiringEvent::visible()->where('employer_id', $company->id)->orderBy('starts_at')->orderBy('id')->get();

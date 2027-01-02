@@ -1,0 +1,35 @@
+.employer-saved { display: inline-flex; align-items: center; gap: 6px; color: var(--blue, #066dc4); font-weight: 650 }
+.match-grid {
+    display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+    margin-bottom: 20px;
+}
+.match-grid > :only-child { grid-column: 1 / -1 }
+.match-grid .match-card {
+    display: flex; flex-direction: column; gap: 16px; padding: clamp(16px, 2vw, 24px);
+    margin: 0; font-size: 14px; min-width: 0;
+}
+.match-card h2 a:hover { color: var(--blue) }
+.match-card .em-main p { margin-top: 4px }
+.match-highlight { background: var(--soft); border-radius: 10px; padding: 14px 16px }
+.employer .match-actions { gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); margin-top: auto }
+.match-actions .company-compare { min-height: 36px; font-size: 14px; padding: 7px 12px }
+.match-delivery { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; padding: 12px 0 }
+.match-delivery svg { color: var(--blue) }
+.match-options summary { cursor: pointer; font-weight: 650; color: var(--blue); padding: 6px 0 }
+.match-options.em-card summary { padding: 18px 22px }
+.match-options summary span { display: block; color: var(--muted); font-size: 14px; font-weight: 500; margin-top: 4px }
+.match-options.em-card[open] summary { border-bottom: 1px solid var(--line) }
+.match-card .em-fields { padding: 12px 0 0; gap: 12px }
+.match-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; margin-top: 10px }
+.match-lists .em-row { gap: 10px; max-width: 100%; min-width: 0 }
+.match-lists input[name=name] { margin-top: 0 }
+.employer-list-link { background: var(--soft); border-radius: 8px; font-size: 14px; font-weight: 600; padding: 9px 12px }
+.employer-list-link:hover { color: var(--blue) }
+.employer-list-link[aria-current] { background: #066dc4; color: white }
+@media (max-width: 540px) {
+    .employer .match-links { gap: 8px }
+    .employer .match-links .em-btn { font-size: 13px; padding-inline: 10px }
+    .match-lists .em-row label { width: 100% }
+    .match-actions form, .match-actions .company-compare { flex: 1 0 auto }
+    .employer .match-actions form .em-btn { width: 100% }
+}

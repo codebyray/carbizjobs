@@ -76,6 +76,7 @@
                             <p>{{ $site['name'] }} · {{ $site['city'] }}, {{ $site['state'] }}</p>
                         @endforeach
                     </div>
+                    <x-workplace-profiles :profiles="App\Support\WorkplaceProfile::profiles($company)"/>
                     @if ($video = App\Services\CareerMedia::canonical($company->career_video))
                         <a class="em-link" target="_blank" rel="noopener noreferrer" href="{{ $video }}">Review introduction video ↗</a>
                     @endif
@@ -84,7 +85,12 @@
                             @foreach ($company->career_photos as $photo)
                                 <figure>
                                     <img class="w-full rounded-lg" src="{{ route('admin.companies.photo', [$company, $photo['id']]) }}" alt="{{ $photo['caption'] }}">
-                                    <figcaption class="mt-2 text-sm">{{ $photo['caption'] }}</figcaption>
+                                    <figcaption class="mt-2 text-sm">
+                                        {{ $photo['caption'] }}
+                                        @if ($siteName = App\Support\WorkplaceProfile::photoLabel($company, $photo))
+                                            <strong class="block">{{ $siteName }}</strong>
+                                        @endif
+                                    </figcaption>
                                 </figure>
                             @endforeach
                         </div>

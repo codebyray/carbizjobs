@@ -405,13 +405,24 @@ For local demos, `php artisan jobs:demo --profiles-only` fills empty business ty
 
 In **Companies & teams → Companies → Career page**, select **Keep this page public between openings** to keep the same company link available to visitors when hiring pauses. The company and owner must both remain active. Candidates can [follow the employer](#following-employers) from the page to hear about new jobs. With no public openings the page stays out of the hiring directory and sitemap, and asks search engines not to index it.
 
-- Add career advancement information and up to 20 named work locations. Enter a US ZIP code to look up the city and state. Only the name, city and state appear publicly. Listings still control their own locations. The filter groups live openings by city and state, with remote jobs shown separately.
+- Add career advancement information and up to 20 named work locations. Enter a US ZIP code to look up the city and state. The ZIP stays private. The name, city, state and any workplace details you add appear publicly. Listings still control their own locations. The filter groups live openings by city and state, with remote jobs shown separately.
 - **Edit profile** manages the logo, cover, company story, culture, benefits and primary city. Use **Preview saved page** to review saved content privately.
 - **Career page gallery and video** is enabled for Pro and Premium by default. Administrators can change this under **Billing → Subscription plans**. When plan enforcement is off, all companies can use the feature.
 - Add up to six workplace photos with descriptions. Each JPG, PNG or WebP must be 320 × 200 through 4096 × 4096 pixels and at most 4 MB. Photos are resized to at most 1600 pixels on the long edge, re-encoded as JPEG and served from private storage. Paste a public YouTube or Vimeo URL for a click-to-load introduction.
 - Adding a new photo or changing to a new video sends the company back for approval. Staff can inspect the photos and video link under **Company review**. A plan downgrade hides saved media until access returns. Owners can remove it at any time while the company is editable.
 
 Deploy with `php artisan migrate` and `npm run build`. Keep the local disk's `career-photos/` directory persistent and shared across web nodes. Allow enough request space for up to six 4 MB files plus form data, or upload photos in smaller batches.
+
+### Automotive workplace profiles
+
+Open **Companies & teams → Companies → Career page → Automotive workplace**. All plans include a main workplace profile. Expand **Workplace details for this location** under any of the 20 optional work locations to describe a specific shop. Each site has its own fields. A branch never inherits the main workplace’s details.
+
+- Add service bay and technician counts, shop climate, equipment, tools, training, certification assistance, uniforms and amenities. Use the two optional notes for equipment and training specifics. Leave out personal contact details and street addresses.
+- On plans with career page media, use **Photo location** on new or existing photos. Choose **Main workplace**, a named site or **Company gallery only**. Tagged photos appear in both the gallery and the matching workplace card. Renaming a location keeps its tags. Removing it returns the photos to the general gallery. The six-photo total and new upload review still apply.
+- Leave unknown counts blank. Enter zero only when the count is zero. Clear fields and uncheck options to remove details. Save and choose **Preview saved page** to check the result.
+- Public career pages and [employer comparisons](#employer-comparison) show employer-provided facts under the existing career page visibility rules. Workplace details do not affect verification or the benefits of individual job listings. Admins can inspect them in company review.
+
+Deploy with `php artisan migrate` and `npm run build`. Existing companies start with no workplace details.
 
 ### Embeddable job listings
 
@@ -510,7 +521,49 @@ The public **Companies** link opens `/companies` on the public site. On single-h
 
 The directory lists approved employers with at least one live, non-confidential direct opening. Searches combine company names and job titles with job locations. A city or ZIP uses the board’s 25-mile default, with exact and other distance options. A state also includes remote jobs open to that state. A company's headquarters alone cannot satisfy a location filter. The cards show up to two matching jobs and the count is scoped to that search. A profile link opens all of the company's public positions.
 
-Sort by name, number of matching openings or most recent matching posting. Filters and sorting are preserved in pagination links. Filtered searches and empty results are marked noindex.
+Sort by company name, number of matching openings, newest matching job or highest published overall hiring rating. Unrated companies appear last when sorted by rating. Filtered searches and empty results are marked noindex.
+
+### Advanced employer discovery
+
+On **Companies**, open **Advanced filters** to narrow the directory. Visitors can use the filters without signing in. Select **Apply filters** and remove individual filters above the results, or use **Reset advanced filters** to keep the original search and sort.
+
+- **Trust and hiring experience** uses current business verification and published overall and interview scores. Select **Any published score** to require a rating without setting a minimum. Pending and held ratings are excluded from search and sorting.
+- **Current openings** searches for a specialty or vehicle brand within the structured details on a live, public job. Specialty searches include required and preferred specialties. Title, location, specialty and brand must match the same opening.
+- **Shop facilities** and workplace features must all match one employer-reported site. For example, selecting a heated and air-conditioned shop, a minimum of ten bays and ASE exam reimbursement finds employers offering all three at one location. Select **Workplace match** on a company card to inspect the site. The job location filter applies to openings, which may be at different sites.
+
+Selections stay in the directory URL through sorting and pagination and are preserved when signed-in candidates follow or unfollow an employer. The existing [workplace profiles](#automotive-workplace-profiles) migration and a frontend rebuild are required.
+
+### Employer discovery analytics
+
+Open **Analytics → Employer discovery** for the last 7, 30 or 90 UTC days, daily trends and totals for the preceding period. Administrators with reporting access see platform totals. Owners of approved companies with advanced analytics can select one company and optionally one position. Selecting a position limits the report to job activity.
+
+- **Appearances** count companies returned on a directory results page, included in an opened comparison of at least two companies, or shown in Employer matches. Recently hiring separates the initial feed from personalized recommendations. Each source counts a company once per browser session per UTC day. The chart measures company appearances, so a comparison of three companies contributes three appearances.
+- **Engagement rate** is the share of appearances followed by an open of the profile or an included job from that source on the same day. Opening both counts once. The session holds up to 200 recent company and source records and up to 12 shown job IDs per record for attribution and repeat protection.
+- **Workplace interest** shows which selected directory filters matched a company and how often the workplace link was opened. A visitor can match multiple features. The new daily counters contain no candidate IDs, search text, private preferences, shortlist names, notes or comparison sets.
+- **Job activity** tracks direct links from discovery pages. An impression requires at least half the job link to be visible for a second. Impressions and views are each deduplicated per session, job and UTC day across sources. Jobs opened from a career page still use the career page source in [Distribution](#career-page-and-distribution-analytics).
+- **Applications** use the recorded Quick Apply source with the existing seven-day visit window and alert attribution rules. Withdrawn and ineligible submissions are excluded. Outbound clicks are the last measurable step for external applications.
+- Daily counters follow the existing 180-day cleanup. Earlier directory job events can appear in the report. Company appearances and separate recommendation and comparison sources start when tracking is deployed.
+
+### Employer matches and private shortlists
+
+Candidates can open **Job search → Employer matches** to see up to 12 companies with an eligible public opening. Each card explains why the opening appeared. With no matching signals, recent openings provide a starting point.
+
+- **Edit job preferences** controls location, job categories, work arrangement and automotive preferences. Matching also uses eligible skills and certifications, early career preferences, saved jobs, follows, active job alerts and optional search history. Saving an employer helps surface similar business types. The ranking never uses private notes or shortlist names.
+- **Employer preferences** can require business verification, a published overall rating and specific workplace features at one site. These filters apply only to employer recommendations. A matching workplace may be different from the job location.
+- The strongest eligible opening per company appears first, with newer openings winning ties. Confidential jobs, third-party feeds, saved or tracked jobs, dismissed jobs and already saved companies are excluded.
+- Choose **Save** in Companies, on a career page or comparison, or save from matches or Following. **Job search → Saved employers** lets you organize companies in up to 30 private shortlists. Shortlist names and notes are encrypted at rest. Deleting a shortlist keeps the saved companies and notes. Removing a company deletes its note and all its shortlist entries.
+- Choose **Follow for openings** separately to start weekly job updates. Manage schedules under **Following** and channels under **Delivery preferences**. Saving, editing or removing an employer leaves those settings unchanged.
+
+### Employer comparison
+
+On **Companies** or a public career page, choose **Compare** for up to four employers. Open **Compare employers** in the selection tray to review them at `/compare/companies`. The selection follows the current browser session, including for guests. It stores company IDs separately from job comparisons. The URL contains no selections.
+
+- Compare current business verification, public Quick Apply response windows, approved hiring ratings, benefits, locations, [workplace details](#automotive-workplace-profiles), culture and advancement opportunities. A dash means the information is unavailable. Choose **Show differences only** to hide shared details.
+- Each column includes up to three recent public openings, prioritizing those with numeric pay. Pay stays attached to its role and original pay basis. The job count opens the company's complete list, independent of directory filters.
+- Swipe or use the arrow buttons on smaller screens. The employer names and row labels stay in view. Remove an employer with the × button or use **Clear all**.
+- Only public career pages are eligible, including companies that keep their page public between openings. Losing eligibility removes the company from the next comparison. Confidential positions, private previews, pending ratings and verification evidence stay out of the report.
+
+Rebuild frontend assets with `npm run build`. No database migration is required.
 
 ## Admin moderation
 

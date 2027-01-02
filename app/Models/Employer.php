@@ -37,6 +37,7 @@ class Employer extends Model
             'keep_careers_live' => 'boolean',
             'accept_general_applications' => 'boolean',
             'career_locations' => 'array',
+            'workplace_profile' => 'array',
             'career_photos' => 'array',
         ];
     }

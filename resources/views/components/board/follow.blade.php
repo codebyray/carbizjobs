@@ -16,7 +16,9 @@
                     @csrf @method($following ? 'DELETE' : 'PUT')
                     <input type="hidden" name="from" value="{{ $from }}">
                     @foreach ($filters as $key => $value)
-                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                        @foreach (Arr::wrap($value) as $item)
+                            <input type="hidden" name="{{ $key }}{{ is_array($value) ? '[]' : '' }}" value="{{ $item }}">
+                        @endforeach
                     @endforeach
                     @if ($jobId)<input type="hidden" name="job" value="{{ $jobId }}">@endif
                     <button type="submit" class="follow-button" aria-pressed="{{ $following ? 'true' : 'false' }}"

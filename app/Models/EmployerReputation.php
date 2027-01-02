@@ -46,6 +46,12 @@ final class EmployerReputation extends Model
             ->whereNull('employers.deleted_at')->where('employers.status', EmployerStatus::Active);
     }
 
+    #[Scope]
+    protected function publiclyRated(Builder $query): void
+    {
+        $query->current()->where('on_hold', false)->whereNotNull('published');
+    }
+
     // Use the same approved snapshot on the directory and career page. Never load raw totals there.
     public static function publishedFor(array $companies): array
     {
@@ -53,8 +59,8 @@ final class EmployerReputation extends Model
             return [];
         }
 
-        return self::query()->current()->whereIn('employer_id', $companies)->where('on_hold', false)
-            ->whereNotNull('published')->get(['employer_id', 'published', 'published_response'])
+        return self::query()->publiclyRated()->whereIn('employer_id', $companies)
+            ->get(['employer_id', 'published', 'published_response'])
             ->mapWithKeys(fn (self $profile) => [$profile->employer_id => $profile->summary()])->all();
     }
 

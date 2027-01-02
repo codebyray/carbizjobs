@@ -9,6 +9,7 @@
             @endif
         </div>
         <div class="em-row">
+            <a class="em-btn" href="{{ route('candidate.employers.index') }}"><flux:icon.building-office class="size-5"/> Employer matches</a>
             <a class="em-btn" href="{{ route('candidate.skills-gap') }}"><flux:icon.arrow-trending-up class="size-5"/> Skills gap</a>
             <a class="em-btn primary" href="{{ route('candidate.recommendations.preferences') }}">
                 <flux:icon.adjustments-horizontal class="size-5"/> Job preferences

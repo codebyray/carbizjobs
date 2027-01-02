@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\AlertAttribution;
+use App\Services\EmployerDiscoveryTraffic;
 use App\Services\JobCampaignAttribution;
 use App\Services\ListingEvents;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -28,6 +29,7 @@ class ListingView extends Model
             JobCampaignAttribution::remember($request, $job);
         }
         if ($job instanceof JobListing && ! $job->is_confidential && $source !== 'campaign') {
+            EmployerDiscoveryTraffic::opening($request, $job, $source);
             if ($source === 'widget') {
                 $request->attributes->set('widget_landing', true);
             }

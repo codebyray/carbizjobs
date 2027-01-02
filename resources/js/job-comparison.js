@@ -1,4 +1,18 @@
 document.addEventListener('alpine:init', () => {
+    Alpine.data('comparisonColumns', () => ({
+        previous: false,
+        next: false,
+        measure() {
+            const view = this.$root;
+            this.previous = view.scrollLeft > 1;
+            this.next = view.scrollLeft + view.clientWidth < view.scrollWidth - 1;
+        },
+        move(direction) {
+            const width = this.$root.querySelector('thead th:nth-child(2)').offsetWidth;
+            this.$root.scrollBy({ left: direction * width });
+        },
+    }));
+
     Alpine.store('comparison', {
         items: [],
         busy: false,
@@ -9,8 +23,9 @@ document.addEventListener('alpine:init', () => {
             if (this.busy) return;
             this.busy = true;
             try {
-                const origin = action === 'add' ? new URLSearchParams(location.search).get('location') : null;
-                const response = await fetch('/jobs/compare', {
+                const endpoint = document.querySelector('[data-compare-endpoint]')?.dataset.compareEndpoint;
+                const origin = !endpoint && action === 'add' ? new URLSearchParams(location.search).get('location') : null;
+                const response = await fetch(endpoint || '/jobs/compare', {
                     method: 'POST',
                     headers: {
                         Accept: 'application/json',

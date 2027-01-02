@@ -6,6 +6,8 @@ use App\Enums\BusinessType;
 use App\Models\Employer;
 use App\Models\EmployerReputation;
 use App\Models\JobListing;
+use App\Services\EmployerDiscoveryTraffic;
+use App\Support\EmployerDiscovery;
 use App\Support\JobLocation;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,12 +31,14 @@ final class CompanyDirectoryController
             ? $input('radius') : JobLocation::DEFAULT_MILES;
         $area = new JobLocation($location, $radius);
         $type = BusinessType::tryFrom($input('type'));
-        $sort = in_array($input('sort'), ['openings', 'newest'], true) ? $input('sort') : 'name';
+        $discovery = new EmployerDiscovery($request->query());
+        $sort = in_array($input('sort'), ['openings', 'newest', 'rating'], true) ? $input('sort') : 'name';
 
         // Use the same opening for the title and location match, including the card previews.
         $terms = preg_split('/\s+/u', $search, 8, PREG_SPLIT_NO_EMPTY);
-        $match = function (Builder $jobs) use ($area, $terms) {
+        $match = function (Builder $jobs) use ($area, $terms, $discovery) {
             $area->apply($jobs);
+            $discovery->applyToJobs($jobs);
             foreach (array_unique($terms) as $term) {
                 $like = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
                 $jobs->where(fn ($query) => $query->whereRaw("title LIKE ? ESCAPE '!'", [$like])
@@ -48,7 +52,7 @@ final class CompanyDirectoryController
 
         $companies = Employer::query()
             ->joinSub($totals, 'hiring', 'hiring.employer_id', '=', 'employers.id')
-            ->select(['employers.id', 'name', 'profile_slug', 'business_type', 'logo_path', 'hiring.openings'])
+            ->select(['employers.id', 'employers.user_id', 'name', 'profile_slug', 'business_type', 'logo_path', 'hiring.openings'])
             ->withFoundingBadge()->withBusinessBadge()
             ->when($request->user()?->can(['candidate-portal', 'job-alerts.own.view']), fn ($query) => $query
                 ->withExists(['followers as is_followed' => fn ($q) => $q->where('user_id', $request->user()->id)]))
@@ -58,7 +62,8 @@ final class CompanyDirectoryController
                 $jobs->select(['id', 'employer_id', 'title', 'workplace', 'eligible_states', 'city', 'state_code'])
                     ->latest('published_at')->latest('id')->limit(2);
             }])
-            ->when($sort !== 'name', fn ($query) => $query->orderByDesc('hiring.'.$sort))
+            ->tap(fn ($query) => $discovery->applyToCompanies($query, $sort))
+            ->when(in_array($sort, ['openings', 'newest'], true), fn ($query) => $query->orderByDesc('hiring.'.$sort))
             ->orderBy('name')->orderBy('employers.id')
             ->paginate(12, page: $page);
 
@@ -69,7 +74,7 @@ final class CompanyDirectoryController
             'radius' => $location !== '' && $radius !== JobLocation::DEFAULT_MILES ? $radius : null,
             'type' => $type?->value,
             'sort' => $sort !== 'name' ? $sort : null,
-        ], fn ($value) => filled($value));
+        ], fn ($value) => filled($value)) + $discovery->filters;
         $companies->appends($filters)->fragment('results');
 
         $canonical = route('companies.index', ! $filters && $page > 1 ? ['page' => $page] : []);
@@ -77,6 +82,8 @@ final class CompanyDirectoryController
 
         $reputations = EmployerReputation::publishedFor($companies->pluck('id')->all());
 
-        return view('companies', compact('companies', 'reputations', 'search', 'location', 'radius', 'area', 'type', 'sort', 'filters', 'canonical', 'indexable'));
+        EmployerDiscoveryTraffic::shown($request, 'directory', $companies, $discovery);
+
+        return view('companies', compact('companies', 'discovery', 'reputations', 'search', 'location', 'radius', 'area', 'type', 'sort', 'filters', 'canonical', 'indexable'));
     }
 }

@@ -1,3 +1,4 @@
+@php($workplaces = App\Support\WorkplaceProfile::profiles($company, $photos))
 <x-board.layout>
     <x-slot:head>
         <x-board.meta :title="$title" :description="$description" :canonical="$canonical" :indexable="$indexable" :image="$company->coverUrl()" />
@@ -31,7 +32,11 @@
                     </div>
                 </div>
                 @unless ($preview)
-                    <x-board.follow :company="$company" from="profile"/>
+                    <div class="careers-company-actions">
+                        <x-board.company-compare-button :company="$company"/>
+                        <x-board.save-employer :company="$company" from="profile" :saved="(bool) \App\Models\SavedEmployer::savedIds(auth()->user(), [$company->id])"/>
+                        <x-board.follow :company="$company" from="profile"/>
+                    </div>
                 @endunless
             </div>
         </header>
@@ -46,6 +51,7 @@
                     @if ($company->description || $company->culture)<a href="#about">About</a>@endif
                     @if ($benefits->isNotEmpty())<a href="#benefits">Benefits</a>@endif
                     @if ($company->career_growth)<a href="#growth">Career growth</a>@endif
+                    @if ($workplaces)<a href="#facilities">Workplace</a>@endif
                     @if ($company->career_locations)<a href="#locations">Locations</a>@endif
                     @if ($photos || $video)<a href="#workplace">Inside the company</a>@endif
                 </nav>
@@ -134,6 +140,7 @@
                     @endforelse
                     {{ $jobs->fragment('openings')->links('pagination::tailwind') }}
                 </section>
+                <x-workplace-profiles :profiles="$workplaces"/>
                 @if ($reputation)
                     <section id="hiring-ratings" class="mt-6" aria-label="Candidate hiring ratings">
                         <x-employer-reputation :summary="$reputation"/>

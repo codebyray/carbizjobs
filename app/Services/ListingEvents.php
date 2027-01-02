@@ -25,7 +25,7 @@ final class ListingEvents
         'training' => 'Training and apprenticeship pages',
         'campaign' => 'Recruitment campaigns',
         'shared' => 'Shared jobs',
-        'directory' => 'Employer directory',
+        ...EmployerDiscoveryTraffic::SOURCES,
         'alerts' => 'Email alerts',
         'saved' => 'Saved jobs & tracker',
         'comparison' => 'Job comparison',
@@ -37,6 +37,9 @@ final class ListingEvents
     public static function source(Request $request, JobListing|ExternalJob $job): string
     {
         $source = $request->input('via');
+        if (is_string($source) && isset(EmployerDiscoveryTraffic::SOURCES[$source])) {
+            return $job instanceof JobListing && EmployerDiscoveryTraffic::eligible($request, $source, $job) ? $source : 'direct';
+        }
         if ($source === 'school') {
             $id = $request->query('school');
             if (! ($job instanceof JobListing) || $job->is_confidential || ! is_string($id) || ! preg_match('/^[1-9][0-9]{0,17}$/D', $id)) {
@@ -61,7 +64,7 @@ final class ListingEvents
         if ($source === 'campaign') {
             return $job instanceof JobListing && JobCampaignAttribution::resolve($request, $job) ? 'campaign' : 'direct';
         }
-        if (in_array($source, ['shared', 'company', 'directory', 'event'], true) && (! ($job instanceof JobListing) || $job->is_confidential)) {
+        if (in_array($source, ['shared', 'company', 'event'], true) && (! ($job instanceof JobListing) || $job->is_confidential)) {
             return 'direct';
         }
         if ($source === 'event' && ! HiringEvent::visible()->where('employer_id', $job->employer_id)
@@ -147,7 +150,8 @@ final class ListingEvents
                 ->get(['id', 'employer_id', 'is_confidential']);
         $rows = [];
         foreach ($jobs as $job) {
-            if (! $partner && $job->is_confidential && in_array($source, ['company', 'directory'], true)) {
+            if (! $partner && (($source === 'company' && $job->is_confidential)
+                || (isset(EmployerDiscoveryTraffic::SOURCES[$source]) && ! EmployerDiscoveryTraffic::eligible($request, $source, $job)))) {
                 continue;
             }
             if (ListingView::countable($request, $job)) {

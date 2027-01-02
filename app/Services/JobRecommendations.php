@@ -3,10 +3,12 @@
 namespace App\Services;
 
 use App\Models\CandidateProfile;
+use App\Models\Employer;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\User;
 use App\Support\AutomotiveDetails;
+use App\Support\EmployerDiscovery;
 use App\Support\JobFacets;
 use App\Support\JobLocation;
 use App\Support\JobSearch;
@@ -111,7 +113,21 @@ final class JobRecommendations
         return $jobs->count() === 3 ? $jobs : $jobs->concat($this->partners(3 - $jobs->count()));
     }
 
-    private function rank(Builder $jobs, int $limit): Collection
+    public function employers(EmployerDiscovery $criteria): Collection
+    {
+        $openings = JobListing::publiclyAttributed();
+        if ($criteria->filters) {
+            $companies = Employer::query();
+            $criteria->applyToCompanies($companies, 'name');
+            // Resolve each company's workplace filters before joining its eligible openings.
+            $openings->joinSub($companies->select('employers.id as eligible_company_id')->distinct(),
+                'eligible_companies', 'eligible_companies.eligible_company_id', '=', 'job_listings.employer_id');
+        }
+
+        return $this->rank($openings, 12, $criteria);
+    }
+
+    private function rank(Builder $jobs, int $limit, ?EmployerDiscovery $employers = null): Collection
     {
         $model = $jobs->getModel();
         $direct = $model instanceof JobListing;
@@ -144,6 +160,15 @@ final class JobRecommendations
             $jobs->selectRaw("CASE WHEN $condition THEN $weight ELSE 0 END AS $column", $bindings);
         };
 
+        if ($employers && $this->user->can('jobs.saved.view')) {
+            $saved = $this->user->savedEmployers()->select('employer_id');
+            $jobs->whereNotIn('employer_id', $saved);
+            $types = Employer::publicCareers()->whereIn('id', $saved)->whereNotNull('business_type')->distinct()->pluck('business_type');
+            if ($types->isNotEmpty()) {
+                $similar = Employer::whereIn('business_type', $types)->select('id')->toBase();
+                $signal('Same business type as a saved employer', 2, 'employer_id IN ('.$similar->toSql().')', $similar->getBindings());
+            }
+        }
         if ($direct && $this->early) {
             (new EarlyCareerMatch)->forCandidate($this->early, $signal);
         }
@@ -173,21 +198,39 @@ final class JobRecommendations
         }
 
         $scores = [...AutomotiveMatch::selectScores($jobs, $this->automotive), ...array_keys($reasons)];
+        $filtered = $this->hasFilters() || $employers?->filters;
         if ($scores) {
             // Rank the full eligible set before limiting results. The inner query applies visibility and soft deletes.
             $score = implode(' + ', $scores);
             $jobs = $model->newQueryWithoutScopes()->fromSub($jobs->toBase(), $table)->select("$table.*")
                 ->selectRaw("($score) as relevance")->orderByDesc('relevance');
-            if (! $this->hasFilters()) {
+            if (! $filtered) {
                 // Keep a genuine match visible even when a requirement needs review.
                 $jobs->whereAny($scores, '>', 0);
             }
-        } elseif ($this->personalized && ! $this->hasFilters()) {
+        } elseif ($this->personalized && ! $filtered) {
             // Employer follows alone cannot match third-party company names.
             return collect();
         }
 
-        $results = $jobs->with($direct ? 'employer' : 'source')->latest('published_at')->latest('id')->limit($limit)->get();
+        if ($employers) {
+            // Pick the best eligible opening per company before limiting the feed.
+            $order = ($scores ? 'relevance desc, ' : '').'published_at desc, id desc';
+            $best = DB::query()->fromSub($jobs->reorder()->toBase(), 'ranked')->select('ranked.*')
+                ->selectRaw("row_number() over (partition by employer_id order by $order) as company_rank");
+            $jobs = $model->newQueryWithoutScopes()->fromSub($best, $table)->where('company_rank', 1)->orderByRaw($order);
+            $jobs->with(['employer' => function ($query) use ($employers) {
+                $query->publicCareers()->select('employers.id', 'employers.user_id', 'name', 'profile_slug', 'logo_path', 'business_type')
+                    ->withBusinessBadge()->withCount('publicOpenings');
+                $employers->applyToCompanies($query->getQuery(), 'name');
+            }]);
+        } else {
+            $jobs->with($direct ? 'employer' : 'source')->latest('published_at')->latest('id');
+        }
+        $results = $jobs->limit($limit)->get();
+        if ($employers) {
+            $results = $results->filter(fn ($job) => $job->employer !== null)->values();
+        }
         $this->facets->attachEmploymentTypes($results);
         foreach ($results as $job) {
             $labels = [];
@@ -197,6 +240,20 @@ final class JobRecommendations
                 }
             }
             $job->automotive_match = AutomotiveMatch::explain($job, $this->automotive);
+            if ($employers) {
+                if ($this->area->summary) {
+                    $labels[] = 'Jobs '.$this->area->summary;
+                }
+                if (! empty($this->preferences['categories'])) {
+                    $labels[] = 'Preferred job category';
+                }
+                if ($workplace) {
+                    $labels[] = $this->facets->options['workplace'][$workplace];
+                }
+                if ($employers->filters) {
+                    $labels[] = 'Matches your employer preferences';
+                }
+            }
             if (! $labels && ! $job->automotive_match) {
                 $labels[] = match (true) {
                     ! $this->personalized => 'Latest opening',

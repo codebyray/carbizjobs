@@ -180,3 +180,13 @@ Start with private, voluntary feedback from verified recruiting interactions. Ke
 | 45.3 | Complete | [Employer responses and improvement recommendations](../README.md#employer-responses-and-improvement-recommendations), staff-reviewed public replies, owner guidance and opt-in recurring themes |
 | 45.4 | Complete | [Hiring review moderation and candidate protection](../README.md#hiring-review-moderation-and-candidate-protection), aggregate fraud signals, private reports, company disputes, independent appeals and retaliation warnings |
 | 45.5 | Complete | [Reputation analytics and improvement plans](../README.md#reputation-analytics-and-improvement-plans), interview benchmarks, category trends, private owner goals and aggregate administrator oversight |
+
+## Phase 46 · Employer discovery and workplace transparency
+
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 46.1 | Complete | [Side-by-side employer comparison](../README.md#employer-comparison) for up to four public employers, including trust indicators, hiring ratings, benefits, career growth, locations, openings and advertised pay |
+| 46.2 | Complete | [Automotive workplace profiles](../README.md#automotive-workplace-profiles) with main and location-specific shop details in employer comparisons and tagged career page photos |
+| 46.3 | Complete | [Advanced employer discovery](../README.md#advanced-employer-discovery) with verified businesses, published hiring and interview scores, specialty and brand searches, workplace filters and rating sort |
+| 46.4 | Complete | [Personalized employer matches and private shortlists](../README.md#employer-matches-and-private-shortlists) with match explanations, encrypted notes and optional opening alerts through Following |
+| 46.5 | Complete | [Employer discovery analytics](../README.md#employer-discovery-analytics) for owners and administrators covering engagement, comparisons, workplace features, applications and recommendation effectiveness |

@@ -1,3 +1,4 @@
+@php($savedCompanies = $compact ? [] : \App\Models\SavedEmployer::savedIds(auth()->user(), $follows->pluck('employer_id')->all()))
 <div class="em-card em-list">
     @forelse ($follows as $follow)
         @php($company = $follow->employer)
@@ -20,6 +21,9 @@
                     · {{ $follow->is_enabled ? ucfirst($follow->frequency).' updates' : 'Updates paused' }}
                 </p>
                 @include('candidate.alert-next', ['alert' => $follow])
+                @if (!$compact && $company)
+                    <x-board.save-employer :company="$company" from="following" :filters="['page' => $follows->currentPage()]" :saved="in_array($company->id, $savedCompanies)" portal/>
+                @endif
                 @if (!$compact && auth()->user()->can('job-alerts.own.update'))
                     <details class="mt-2">
                         <summary class="em-link cursor-pointer">Change schedule</summary>

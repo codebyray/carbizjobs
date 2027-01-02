@@ -5,6 +5,9 @@
 @if (! $templatesOnly && session('notice'))
     <x-portal-toast>
         {{ session('notice') }}
+        @if (session('savedCompany'))
+            <a href="{{ route('candidate.employers.saved', ['company' => session('savedCompany')]) }}">Add private note</a>
+        @endif
         @if (session('followCompany'))
             <a href="{{ route('candidate.following.index') }}">Manage follows</a>
         @endif

@@ -26,6 +26,8 @@
     @endunless
     @if ($livewireBoard || request()->routeIs('jobs.listing', 'jobs.partner'))
         <x-board.compare-tray/>
+    @elseif (request()->routeIs('companies.index', 'companies.show'))
+        <x-board.compare-tray :employers="true"/>
     @endif
     <x-board.feedback/>
     <x-board.toasts/>

@@ -1,0 +1,60 @@
+.careers .facility-profiles { margin-top: 28px }
+.careers .facility-profiles h2 { margin-bottom: 6px }
+.facility-profiles > p { color: var(--muted); font-size: 14px; margin-bottom: 16px }
+
+.facility-editor, .facility-card {
+    background: var(--surface, white);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+fieldset .facility-editor, .facility-card + .facility-card { margin-top: 14px }
+:is(.facility-editor, .facility-card) > summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    color: var(--ink);
+    font-weight: 700;
+    border-radius: inherit;
+    background: var(--soft, #f5f8fc);
+}
+:is(.facility-editor, .facility-card) > summary::-webkit-details-marker { display: none }
+:is(.facility-editor, .facility-card) > summary:hover { color: var(--blue) }
+:is(.facility-editor, .facility-card) > summary svg { flex: none; color: var(--blue) }
+:is(.facility-editor, .facility-card) > summary svg:last-child { margin-left: auto }
+:is(.facility-editor, .facility-card)[open] > summary { border-radius: 12px 12px 0 0 }
+:is(.facility-editor, .facility-card)[open] > summary svg:last-child { transform: rotate(180deg) }
+.facility-form { padding: 16px; display: grid; gap: 18px }
+.facility-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 10px; margin-top: 10px }
+
+.facility-photo-label {
+    position: absolute; top: 8px; left: 8px;
+    max-width: calc(100% - 16px);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    border-radius: 6px; padding: 4px 8px; font-weight: 600; font-size: 13px;
+    background: #071529db; color: white;
+}
+.facility-thumbnails { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 16px }
+.facility-thumbnails button { width: min(136px, calc(50% - 5px)); cursor: zoom-in }
+.facility-thumbnails img { width: 100%; aspect-ratio: 3/2; object-fit: cover; border-radius: 8px }
+.facility-thumbnails button:hover img { opacity: .85 }
+
+.facility-card { font-size: 15px; container-type: inline-size }
+.facility-card:target { scroll-margin-top: 110px; border-color: var(--blue) }
+.facility-card summary small { display: block; font-size: 13px; font-weight: 500; color: var(--muted) }
+.facility-card dl { padding: 0 16px }
+.facility-card dl div { padding: 12px 0 }
+.facility-card dl div + div { border-top: 1px solid var(--line) }
+.facility-card dt { color: var(--muted); font-size: 14px; font-weight: 600 }
+.facility-card dd { white-space: pre-line; color: var(--ink) }
+@container (min-width: 480px) {
+    .facility-card dl div { display: grid; grid-template-columns: 32% 1fr; gap: 16px }
+}
+.employer-comparison .facility-card { font-size: 14px }
+.employer-comparison .facility-card summary { padding: 10px; gap: 6px }
+.employer-comparison .facility-card summary svg:first-child { display: none }
+.employer-comparison .facility-card dl { padding: 0 10px }

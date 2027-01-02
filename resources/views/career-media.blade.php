@@ -18,15 +18,16 @@
     @if ($photos)
         <div class="careers-photos">
             @foreach ($photos as $photo)
-                @php($url = $preview ? route('employer.companies.photo', [$company, $photo['id']]) : route('companies.photo', [$company->profile_slug, $photo['id']]))
-                <button type="button" aria-label="Enlarge photo · {{ $photo['caption'] }}" @click="$refs.photo{{ $loop->index }}.showModal()">
-                    <img src="{{ $url }}" alt="{{ $photo['caption'] }}" loading="lazy">
+                @php($siteName = App\Support\WorkplaceProfile::photoLabel($company, $photo))
+                <button type="button" aria-label="Enlarge photo · {{ $photo['caption'] }}{{ $siteName ? ' · '.$siteName : '' }}" @click="$refs.photo{{ $loop->index }}.showModal()">
+                    <img src="{{ $photo['url'] }}" alt="{{ $photo['caption'] }}" loading="lazy">
+                    @if ($siteName)<span class="facility-photo-label">{{ $siteName }}</span>@endif
                     <flux:icon.arrows-pointing-out class="size-5"/>
                 </button>
-                <dialog class="careers-lightbox" x-ref="photo{{ $loop->index }}" @click.self="$el.close()" aria-label="{{ $photo['caption'] }}">
+                <dialog id="company-photo-{{ $loop->index }}" class="careers-lightbox" x-ref="photo{{ $loop->index }}" @click.self="$el.close()" aria-label="{{ $photo['caption'] }}">
                     <div>
-                        <form method="dialog"><strong>{{ $photo['caption'] }}</strong><button aria-label="Close photo"><flux:icon.x-mark class="size-5"/></button></form>
-                        <img src="{{ $url }}" alt="{{ $photo['caption'] }}" loading="lazy">
+                        <form method="dialog"><strong>{{ $photo['caption'] }}{{ $siteName ? ' · '.$siteName : '' }}</strong><button aria-label="Close photo"><flux:icon.x-mark class="size-5"/></button></form>
+                        <img src="{{ $photo['url'] }}" alt="{{ $photo['caption'] }}" loading="lazy">
                     </div>
                 </dialog>
             @endforeach

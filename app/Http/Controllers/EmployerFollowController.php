@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Employer;
 use App\Models\JobListing;
 use App\Support\AlertSchedule;
+use App\Support\EmployerDiscovery;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,9 +77,13 @@ final class EmployerFollowController
     {
         // Public and account pages can live on different hosts. Rebuild known URLs only.
         if ($request->input('from') === 'directory') {
-            $filters = array_filter($request->only('q', 'location', 'radius', 'type', 'sort', 'page'), 'is_scalar');
-
-            return redirect()->to(route('companies.index', $filters).'#company-'.$company);
+            return redirect()->to(EmployerDiscovery::directoryUrl($request, $company));
+        }
+        if ($request->input('from') === 'matches') {
+            return to_route('candidate.employers.index');
+        }
+        if ($request->input('from') === 'shortlist') {
+            return to_route('candidate.employers.saved', ['company' => $company]);
         }
         if ($request->input('from') === 'profile' && $employer = Employer::publicCareers()->find($company)) {
             return redirect()->to($employer->publicUrl());
