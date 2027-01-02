@@ -20,7 +20,7 @@ final class ContactOptions
         }
         $companies = $viewer->employers()->where('status', EmployerStatus::Active)
             ->when($companyId, fn ($query) => $query->whereKey($companyId))
-            ->with(['publicOpenings' => fn ($jobs) => $jobs->select('id', 'title', 'employer_id', 'city', 'state_code')->orderBy('title')])
+            ->with(['authorizedRecruiters', 'publicOpenings' => fn ($jobs) => $jobs->select('id', 'title', 'employer_id', 'city', 'state_code')->orderBy('title')])
             ->orderBy('name')->get(['id', 'name']);
 
         return compact('eligible', 'companies');

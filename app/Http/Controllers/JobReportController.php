@@ -58,7 +58,7 @@ final class JobReportController
     public function index(Request $request): View
     {
         $reviewed = $request->boolean('reviewed');
-        $reports = JobReport::with(['jobListing', 'externalJob.source', 'reviewer']);
+        $reports = JobReport::with(['jobListing.employer', 'externalJob.source', 'reviewer']);
         if ($request->user()->can('support.manage')) {
             $reports->with('tickets:id,reference,related_report_id');
         }
@@ -75,12 +75,13 @@ final class JobReportController
 
     public function resolve(Request $request, JobReport $report): RedirectResponse
     {
-        $result = $request->validate(['resolution' => 'required|in:resolved,dismissed']);
+        $result = $request->validate(['resolution' => 'required|in:resolved,dismissed,confirmed']);
         $updated = DB::transaction(function () use ($request, $report, $result) {
             $row = JobReport::lockForUpdate()->findOrFail($report->id);
             if ($row->reviewed_at) {
                 return false;
             }
+            abort_if($result['resolution'] === 'confirmed' && ! $row->canConfirmViolation($request->user()), 403);
             $row->forceFill($result + ['reviewed_at' => now(), 'reviewed_by' => $request->user()->id])->saveOrFail();
             AdminAuditEvent::report($row);
 

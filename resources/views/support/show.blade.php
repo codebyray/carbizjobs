@@ -206,6 +206,9 @@
                         <button class="em-btn primary" type="submit">Save details</button>
                     </form>
                 </section>
+                @if ($ticket->category === 'messaging_appeal' && $ticket->related_user_id && auth()->user()->can('messages.moderate'))
+                    <a class="em-btn" href="{{ route('admin.message-reports.index', ['sender' => $ticket->related_user_id, 'status' => 'confirmed']) }}">Review messaging restrictions →</a>
+                @endif
                 @include('support.related')
             @else
                 <section class="em-card em-fields">

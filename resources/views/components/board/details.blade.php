@@ -2,6 +2,7 @@
 <p class="preview-byline">
     @if ($companyUrl)
         <a class="company-link" href="{{ $companyUrl }}">{{ $company }}</a>
+        @if ($job->employer->is_business_verified ?? false)<x-business-badge/>@endif
     @else
         {{ $company }}
     @endif

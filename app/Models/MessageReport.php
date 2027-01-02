@@ -11,6 +11,8 @@ final class MessageReport extends Model
 {
     public const REASONS = [
         'scam' => 'Scam or request for money',
+        'impersonation' => 'Company or recruiter impersonation',
+        'sensitive' => 'Request for sensitive information',
         'harassment' => 'Harassment or threats',
         'discrimination' => 'Discrimination',
         'privacy' => 'Misuse of personal information',

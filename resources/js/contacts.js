@@ -16,7 +16,8 @@ document.addEventListener('click', (event) => {
     error.hidden = true;
     company.onchange = () => {
         job.value = '';
-        for (const option of job.querySelectorAll('[data-company]')) {
+        if (form.elements.recruiter_profile_id) form.elements.recruiter_profile_id.value = '';
+        for (const option of form.querySelectorAll('option[data-company]')) {
             option.hidden = option.disabled = option.dataset.company !== company.value;
         }
     };

@@ -8,7 +8,7 @@
 
     <x-slot:skipLink><a href="#listing" class="sr-only focus:not-sr-only">Skip to job</a></x-slot:skipLink>
     <main id="listing" class="listing">
-        <x-board.job :job="$job" standalone>
+        <x-board.job :job="$job" :trust="$trust" standalone>
             @if ($related->isNotEmpty())
                 <section class="listing-panel listing-related">
                     <h2>Similar openings</h2>

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 
 final class HiringMember extends Model
@@ -18,6 +19,20 @@ final class HiringMember extends Model
     protected function casts(): array
     {
         return ['expires_at' => 'immutable_datetime', 'accepted_at' => 'immutable_datetime'];
+    }
+
+    protected static function booted(): void
+    {
+        self::updated(function (self $seat) {
+            if ($seat->wasChanged(['role', 'user_id', 'owner_id', 'employer_id', 'accepted_at'])) {
+                $seat->recruiterProfile()->delete();
+            }
+        });
+    }
+
+    public function recruiterProfile(): HasOne
+    {
+        return $this->hasOne(RecruiterProfile::class);
     }
 
     public function company(): BelongsTo

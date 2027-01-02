@@ -24,9 +24,10 @@ final class HiringTeamController
         $input = $request->validate(['company' => 'nullable|integer|min:1']);
         $companies = $viewer->employers()->where('status', EmployerStatus::Active)->orderBy('name')->get();
         $company = isset($input['company']) ? $companies->find($input['company']) ?? abort(404) : $companies->first();
-        $members = $company?->hiringMembers()->where('owner_id', $viewer->id)->with('user:id,name,email')->latest('id')->get() ?? collect();
+        $company?->load(['ownerIdentity', 'currentVerification']);
+        $members = $company?->hiringMembers()->where('owner_id', $viewer->id)->with(['user:id,name,email', 'recruiterProfile'])->latest('id')->get() ?? collect();
         $teams = HiringMember::availableTo($viewer)->where(fn ($q) => $q->whereNotNull('accepted_at')->orWhere('expires_at', '>', now()))
-            ->with('company.user:id,name')->latest('id')->get();
+            ->with(['company.user:id,name', 'company.currentVerification', 'recruiterProfile'])->latest('id')->get();
 
         return view('employer.teams', compact('companies', 'company', 'members', 'teams'));
     }

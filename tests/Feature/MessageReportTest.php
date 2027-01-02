@@ -7,6 +7,7 @@ use App\Models\ContactRequest;
 use App\Models\Employer;
 use App\Models\MessageReport;
 use App\Models\PrivateMessage;
+use App\Models\SupportTicket;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Facades\DB;
@@ -46,6 +47,31 @@ beforeEach(function () {
         return $case;
     };
     $this->review = fn ($decision) => $this->actingAs($this->admin)->patch($this->decide, ['action' => $decision, 'note' => 'Internal reviewer decision']);
+});
+
+test('candidate warnings appear on initial and live messages without copying unrelated private data to staff', function () {
+    $this->entry->forceFill(['body' => 'Please send a gift card and your bank account number.'])->save();
+    $this->actingAs($this->owner)->get($this->url)->assertDontSee('Before you respond');
+    $this->actingAs($this->candidate)->get($this->url)->assertSee('Do not pay to apply')->assertSee('Do not share identity documents')
+        ->assertSee('Safety tips')->assertSee('Company or recruiter impersonation');
+    $this->getJson($this->url.'?after=0')->assertSee('Before you respond')->assertSee('Do not pay to apply');
+    expect(MessageReport::count())->toBe(0);
+    $this->postJson($this->urlReport, ['reason' => 'sensitive'])->assertCreated();
+    expect(MessageReport::sole()->evidence)->toBe($this->entry->body);
+});
+
+test('only a paused sender can appeal their own restriction without changing it', function () {
+    $data = ['category' => 'messaging_appeal', 'priority' => 'low', 'subject' => 'Restriction review', 'body' => 'Please review this case.'];
+    $this->actingAs($this->owner)->post(route('support.store'), $data)->assertForbidden();
+    $case = ($this->submit)();
+    ($this->review)('pause')->assertSessionHas('notice');
+    $this->actingAs($this->owner)->get($this->inbox)->assertSee('Appeal messaging restriction');
+    $this->post(route('support.store'), ['related_user_id' => $this->candidate->id] + $data)->assertSessionHas('notice');
+    $ticket = SupportTicket::sole();
+    expect($ticket->related_user_id)->toBe($this->owner->id)->and($ticket->priority)->toBe('high');
+    $this->actingAs($this->admin)->get(route('admin.support.show', $ticket))->assertSee('Review messaging restrictions');
+    $this->patch(route('admin.support.link', [$ticket, 'user']), ['revision' => 1, 'record' => $this->candidate->id])->assertForbidden();
+    expect($case->refresh()->pausedNow())->toBeTrue();
 });
 
 test('only recipients may report a specific received message once and tracked reports do not expose private data', function () {

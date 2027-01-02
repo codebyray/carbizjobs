@@ -37,8 +37,13 @@ final class PrivateMessageController
             $after = $request->validate(['after' => 'required|integer|min:0'])['after'];
             $entries = $thread->messages()->withExists('report')->where('id', '>', $after)->orderBy('id')->limit(30)->get();
 
+            if (! $employer) {
+                $thread->load(['company.ownerIdentity', 'company.currentVerification', 'recruiter' => fn ($q) => $q->forRecipient($viewer->id)]);
+            }
+
             return response()->json([
-                'html' => view('messages.entries', compact('entries', 'viewer'))->render(),
+                'identity' => $employer ? null : view('messages.identity', compact('thread'))->render(),
+                'html' => view('messages.entries', compact('entries', 'viewer', 'employer'))->render(),
                 'last' => $entries->last()?->id ?? (int) $after,
                 'more' => $entries->count() === 30,
                 'archived' => (bool) $thread->{$thread->archiveColumn($viewer)},
@@ -46,6 +51,9 @@ final class PrivateMessageController
         }
 
         $thread->load(['company' => fn ($q) => $q->withExists('publicOpenings'), 'profile:id,user_id,handle,display_name', 'job']);
+        if (! $employer) {
+            $thread->loadMissing(['company.ownerIdentity', 'company.currentVerification', 'recruiter' => fn ($q) => $q->forRecipient($viewer->id)]);
+        }
         $page = $thread->messages()->withExists('report')->latest('id')->cursorPaginate(30);
         $entries = $page->getCollection()->reverse();
 

@@ -13,6 +13,7 @@ use App\Models\ContentDispute;
 use App\Models\Employer;
 use App\Models\EmployerFeed;
 use App\Models\EmployerProspect;
+use App\Models\EmployerVerification;
 use App\Models\EventInvitation;
 use App\Models\Finalist;
 use App\Models\FinalistReview;
@@ -30,6 +31,7 @@ use App\Models\PlanBilling;
 use App\Models\ProfessionalReference;
 use App\Models\ProfessionalReferenceShare;
 use App\Models\ProfileReport;
+use App\Models\RecruiterProfile;
 use App\Models\Referral;
 use App\Models\SkillEndorsement;
 use App\Models\SupportTicket;
@@ -77,6 +79,15 @@ final class PortalNotice extends Notification
             return $this->topic->allowed($user) && $user->can($incoming ? 'employer-portal' : ['candidate-portal', 'profile.own.view'])
                 && SkillEndorsement::available()->whereKey($context['id'])->where('status', $context['status'])
                     ->whereHas('contact', fn ($q) => $incoming ? $q->where('sender_id', $user->id) : $q->receivedBy($user))->exists();
+        }
+
+        if ($this->topic === NoticeTopic::HiringTeam && isset($this->details['context']['recruiter'])) {
+            $context = $this->details['context'];
+            $profile = RecruiterProfile::eligible()->whereKey($context['recruiter']);
+
+            return $this->topic->allowed($user) && ($context['pending']
+                ? $user->can('company.own.update') && $profile->where('owner_id', $user->id)->whereNull('approved_at')->exists()
+                : $profile->where('user_id', $user->id)->whereNotNull('approved_at')->exists());
         }
 
         if ($this->topic === NoticeTopic::HiringTeam && $this->details['route'] === 'employer.finalists.show') {
@@ -239,6 +250,12 @@ final class PortalNotice extends Notification
             NoticeTopic::InterviewDay, NoticeTopic::InterviewHour, NoticeTopic::InterviewResponse, NoticeTopic::RecruitingFollowUp => RecruitingReminders::current($this->topic, $user, $parameters, $this->details['context'], $forDelivery),
             NoticeTopic::Messages => ContactRequest::conversationsFor($user)->whereKey($parameters['contact'])
                 ->whereHas('messages', fn ($q) => $q->unreadBy($user)->whereKey($this->details['context']['message_id']))->exists(),
+            NoticeTopic::BusinessQueue => $this->topic->allowed($user) && EmployerVerification::reviewableBy($user)
+                ->whereKey($parameters['verification'])->exists(),
+            NoticeTopic::BusinessIdentity => $this->topic->allowed($user) && EmployerVerification::eligible()
+                ->where('owner_id', $user->id)->where('employer_id', $parameters['company'])
+                ->whereKey($this->details['context']['verification'])->where('status', $this->details['context']['status'])
+                ->when($this->details['context']['status'] === 'approved', fn ($q) => $q->current())->exists(),
             NoticeTopic::CertificationQueue => $this->topic->allowed($user) && CertificationReview::visibleToReviewer($user)->awaitingReview()
                 ->whereKey($parameters['review'])->exists(),
             NoticeTopic::CertificationDecision => $this->topic->allowed($user) && $user->certifications()

@@ -13,6 +13,11 @@
                 <small>Report #{{ $report->id }} · {{ $report->created_at->diffForHumans() }}</small>
             </div>
             <h2>{{ $job?->title ?? 'Listing removed' }}</h2>
+            @if ($job?->apply_url)
+                @foreach (\App\Services\RecruitmentSafety::application($job) as $warning)
+                    <p class="font-semibold text-amber-800 dark:text-amber-200">{{ $warning }}</p>
+                @endforeach
+            @endif
             @if ($report->details)<p class="whitespace-pre-line">{{ $report->details }}</p>@endif
             <div class="em-row">
                 @if ($report->jobListing && $report->jobListing->status !== App\Enums\ListingStatus::Draft && auth()->user()->can(['jobs.view','employers.view']))
@@ -37,6 +42,10 @@
                     @csrf @method('PATCH')
                     <button class="em-btn primary" name="resolution" value="resolved">Mark resolved</button>
                     <button class="em-btn" name="resolution" value="dismissed">Dismiss</button>
+                    @if ($report->canConfirmViolation(auth()->user()))
+                        <button class="em-btn danger" name="resolution" value="confirmed">Confirm employer violation</button>
+                        <small>Confirm only if the posting company violated policy. This records a finding and leaves the listing unchanged.</small>
+                    @endif
                 </form>
             @endif
         </article>

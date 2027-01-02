@@ -31,8 +31,10 @@ final class TicketDesk
         $ticket->subject = $data['subject'];
         $ticket->feedback_type = $data['feedback_type'] ?? null;
         $ticket->category = $data['category'];
-        if ($ticket->category === 'dispute') {
+        if (in_array($ticket->category, ['dispute', 'impersonation'], true)) {
             $ticket->related_company_id = $data['company_id'];
+        } elseif ($ticket->category === 'messaging_appeal') {
+            $ticket->related_user_id = $requester->id;
         }
         $ticket->priority = $data['priority'];
         $ticket->last_activity_at = now();

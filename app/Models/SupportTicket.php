@@ -13,13 +13,25 @@ final class SupportTicket extends Model
 {
     public const FEEDBACK = ['feedback' => 'General feedback', 'bug' => 'Bug report', 'idea' => 'Feature request'];
 
-    public const SAFETY = ['appeal' => 'Account suspension appeal', 'dispute' => 'Employer verification dispute', 'fraud' => 'Fraud or scam report'];
+    public const SAFETY = [
+        'appeal' => 'Account suspension appeal', 'dispute' => 'Employer verification dispute',
+        'fraud' => 'Fraud or scam report', 'impersonation' => 'Company impersonation',
+        'messaging_appeal' => 'Messaging restriction appeal',
+    ];
 
     public const DECISIONS = ['accepted' => 'Appeal or dispute accepted', 'upheld' => 'Original decision upheld', 'confirmed' => 'Report confirmed', 'dismissed' => 'Report dismissed', 'inconclusive' => 'Insufficient evidence'];
 
     public function decisions(User $agent): array
     {
+        if ($this->user_id === $agent->id) {
+            return [];
+        }
+
         $outcomes = match ($this->category) {
+            'impersonation' => $agent->can(['employers.view', 'employers.update'])
+                && ! Employer::whereKey($this->related_company_id)->where('user_id', $agent->id)->exists()
+                    ? ['confirmed', 'dismissed', 'inconclusive'] : [],
+            'messaging_appeal' => $agent->can(['messages.moderate', 'users.view', 'users.moderate']) ? ['accepted', 'upheld'] : [],
             'appeal' => $agent->can(['users.view', 'users.moderate']) ? ['accepted', 'upheld'] : [],
             'dispute' => $agent->can(['employers.view', 'employers.update']) ? ['accepted', 'upheld'] : [],
             'fraud' => $agent->can(['reports.view', 'jobs.moderate']) ? ['confirmed', 'dismissed', 'inconclusive'] : [],

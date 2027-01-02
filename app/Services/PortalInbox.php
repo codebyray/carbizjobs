@@ -39,7 +39,7 @@ final class PortalInbox
         $threads = ContactRequest::conversationsFor($viewer)
             ->archivedFor($viewer, $folder === 'archived')
             ->when($folder === 'unread', fn ($q) => $q->whereHas('messages', $unread))
-            ->with(['profile:id,user_id,display_name,handle', 'company', 'latestMessage'])
+            ->with(['profile:id,user_id,display_name,handle', 'company.ownerIdentity', 'recruiter' => fn ($q) => $q->forRecipient($viewer->id), 'latestMessage'])
             ->withCount(['messages as unread_count' => $unread])
             ->orderByDesc('updated_at')->orderByDesc('id')->paginate(15)
             ->withPath(route('messages.index'))->appends($request->only('folder'));

@@ -10,6 +10,7 @@ use App\Models\CandidateProfile;
 use App\Models\JobInvitation;
 use App\Models\JobInvitationTemplate;
 use App\Models\PipelineEntry;
+use App\Models\RecruiterProfile;
 use App\Models\User;
 use App\Services\NoticeCenter;
 use App\Services\PipelineProgress;
@@ -46,6 +47,7 @@ final class InviteCandidate
             $invite = new JobInvitation;
             $invite->sender_id = $owner->id;
             $invite->employer_id = $company->id;
+            $invite->recruiter_profile_id = RecruiterProfile::selectedId($company, $profile->user_id, $data['recruiter_profile_id'] ?? null);
             $invite->candidate_profile_id = $profile->id;
             $invite->job_listing_id = $job->id;
             $invite->listing_published_at = $job->published_at;

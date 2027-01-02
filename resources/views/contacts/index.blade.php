@@ -69,7 +69,11 @@
                 <span @class(['em-badge', 'active'=>$contact->status==='accepted','pending'=>$pending,'draft'=>!$pending && $contact->status!=='accepted'])>{{ $contact->label($incoming) }}</span>
             </header>
             <div class="contact-body">
+                @if ($incoming && $active && ($pending || $contact->status === 'accepted'))
+                    <x-recruiting-identity :company="$company" :sender="$contact->sender_id" :recruiter="$contact->recruiter"/>
+                @endif
                 <div class="whitespace-pre-line">{{ $contact->introduction }}</div>
+                @if ($incoming)<x-recruitment-safety :text="$contact->introduction"/>@endif
                 @if ($incoming && $active && $pending && $company)
                     <p class="text-sm">Accepting lets this employer contact you about other jobs at {{ $company->name }} and invite you to its hiring events. It does not give other companies permission to message you.</p>
                 @endif

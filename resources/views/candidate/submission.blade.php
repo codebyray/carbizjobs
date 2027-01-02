@@ -43,6 +43,7 @@
                     <p>{{ $submission->reviewed_at ? 'The employer has reviewed your application.' : 'Your application is with the employer.' }} No response date has been shared.</p>
                 @endif
                 @if ($guidance?->next_steps)
+                    <x-recruitment-safety :text="$guidance->next_steps"/>
                     <div><strong>Next steps from the employer</strong><p class="whitespace-pre-line">{{ $guidance->next_steps }}</p></div>
                 @endif
                 @if ($guidance?->expected_response_on)

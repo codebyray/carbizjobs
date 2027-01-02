@@ -28,6 +28,8 @@
                     <select name="category" x-model="category" required>
                         <option value="">Choose a category</option>
                         @foreach (\App\Models\SupportTicket::CATEGORIES as $key => $label)
+                            @continue($key === 'impersonation' && ! $target)
+                            @continue($key === 'messaging_appeal' && ! $paused)
                             @continue($key === 'dispute' && $companies->isEmpty())
                             <option value="{{ $key }}" @selected(old('category', request()->query('category')) === $key)>{{ $label }}</option>
                         @endforeach
@@ -43,6 +45,16 @@
             </div>
             <p x-cloak x-show="category === 'appeal'">Use the email on the affected account. Explain what happened and why you’re requesting another review. You can follow the appeal by email while signed out.</p>
             <p x-cloak x-show="category === 'fraud'">Include the listing URL and what seemed suspicious. Remove sensitive information from screenshots.</p>
+            @if ($target)
+                <div x-cloak x-show="category === 'impersonation'">
+                    <input type="hidden" name="reported_company" value="{{ $target->profile_slug }}">
+                    <strong>Reporting possible impersonation of {{ $target->name }}</strong>
+                    <p>Tell us where you saw the claim and how we can check it. Remove identity documents, payment details and login codes from evidence.</p>
+                </div>
+            @endif
+            @if ($paused)
+                <p x-cloak x-show="category === 'messaging_appeal'">Explain why the messaging restriction should be reviewed. It remains in effect during the review.</p>
+            @endif
             @if ($companies->isNotEmpty())
                 <label x-cloak x-show="category === 'dispute'">Company under review
                     <select name="company_id" :required="category === 'dispute'">
@@ -53,8 +65,8 @@
                     </select>
                 </label>
             @endif
-            <small x-cloak x-show="['appeal','dispute','fraud'].includes(category)">Safety cases receive high priority automatically.</small>
-            <label>Subject<input name="subject" value="{{ old('subject') }}" placeholder="What do you need help with?" maxlength="150" required></label>
+            <small x-cloak x-show="@js(array_keys(\App\Models\SupportTicket::SAFETY)).includes(category)">Safety cases receive high priority automatically.</small>
+            <label>Subject<input name="subject" value="{{ old('subject', $target ? Str::limit('Possible impersonation of '.$target->name, 145) : '') }}" placeholder="What do you need help with?" maxlength="150" required></label>
             <label>Message<textarea name="body" rows="7" maxlength="8000" required placeholder="Tell us what happened and what you expected.">{{ old('body') }}</textarea></label>
             @include('support.uploader')
             <div class="em-row">

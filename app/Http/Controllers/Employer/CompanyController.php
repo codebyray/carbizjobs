@@ -23,13 +23,25 @@ use Illuminate\Validation\ValidationException;
 
 class CompanyController
 {
-    public function index(Request $request): View
+    public function index(Request $request, ?array $verification = null): View
     {
+        $perPage = 12;
+        $page = null;
+        if ($verification) {
+            // Notification links should open over the page containing the selected company.
+            $selected = $verification['company'];
+            $preceding = $request->user()->employers()
+                ->whereRowValues(['name', 'id'], '<', [$selected->name, $selected->id])->count();
+            $page = intdiv($preceding, $perPage) + 1;
+        }
+
         return view('employer.companies.index', [
+            'verification' => $verification,
             'program' => FoundingProgram::overview(),
-            'companies' => $request->user()->employers()->with(['latestReview', 'foundingMembership.grant'])->withCount('jobListings')
+            'companies' => $request->user()->employers()->with(['latestReview', 'foundingMembership.grant', 'currentVerification'])
+                ->withExists(['verifications as verification_pending' => fn ($q) => $q->where('status', 'pending')])->withCount('jobListings')
                 ->withExists(['publicOpenings', 'openBilling', 'planGrants as has_grant' => fn ($q) => $q->current()])
-                ->orderBy('name')->paginate(12),
+                ->orderBy('name')->orderBy('id')->paginate($perPage, ['*'], 'page', $page)->withPath(route('employer.companies.index')),
         ]);
     }
 

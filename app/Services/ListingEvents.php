@@ -127,6 +127,12 @@ final class ListingEvents
     public static function record(JobListing|ExternalJob $job, string $event, string $source, ?int $school = null): void
     {
         $row = self::row($job, $event, $source);
+        // Capture the badge at the time of the action, without retaining a candidate identifier.
+        if ($job instanceof JobListing && in_array($event, ['view', 'save', 'click', 'apply_start', 'apply_submit'], true)
+            && ! $job->is_confidential && ! $job->isSample() && auth()->user()?->can('candidate-portal')
+            && ! auth()->user()->can('admin.access') && auth()->id() !== $job->employer->user_id) {
+            $row['candidate_verified_business'] = $job->employer->currentVerification()->exists();
+        }
         if ($source === 'school' && $job instanceof JobListing) {
             $row['trade_school_id'] = $school ?? request()->attributes->get('verified_school.'.$job->id);
         }

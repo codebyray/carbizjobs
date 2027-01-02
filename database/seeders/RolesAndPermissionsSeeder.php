@@ -25,6 +25,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
             'prospects.manage',
             'employers.view',
+            'employers.verify',
             'employers.create',
             'employers.update',
             'employers.delete',

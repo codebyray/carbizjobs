@@ -6,6 +6,7 @@ use App\Models\EmployerFeed;
 use App\Models\JobSource;
 use App\Models\LoginActivity;
 use App\Models\SupportTicket;
+use App\Services\BusinessVerificationMaintenance;
 use App\Services\PlatformHealth;
 use App\Services\PlatformSignals;
 use Illuminate\Foundation\Inspiring;
@@ -31,6 +32,9 @@ Schedule::command('auth:clear-resets')->hourly()->withoutOverlapping();
 
 Schedule::call(fn () => DB::table('candidate_suggestion_days')->where('shown_on', '<', today('UTC')->subDays(364))->delete())
     ->dailyAt('03:35')->name('candidate-suggestions:prune')->withoutOverlapping();
+
+Schedule::call(fn () => app(BusinessVerificationMaintenance::class)->run())
+    ->name('employers:verification-maintenance')->dailyAt('09:15')->withoutOverlapping();
 
 Schedule::call(fn () => LoginActivity::pruneHistory())->name('accounts:prune-history')->daily()->withoutOverlapping();
 

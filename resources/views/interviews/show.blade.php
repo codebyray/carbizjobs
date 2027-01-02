@@ -23,6 +23,9 @@
             @endforeach
         </nav>
     @endif
+    @if ($business && $active)
+        <x-recruiting-identity :company="$business" :sender="$meeting->ownerId()" :recruiter="$interviewerProfile" context="interview"/>
+    @endif
     @if (! $employer && $active && $meeting->interviewer)
         <section class="em-card em-fields iv-consent">
             <div>

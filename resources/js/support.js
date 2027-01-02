@@ -46,6 +46,15 @@ document.addEventListener('submit', event => {
         event.preventDefault();
         return;
     }
+    const attachments = form.querySelector('input[type="file"][name="attachments[]"]');
+    if (attachments) {
+        form.enctype = attachments.files.length ? 'multipart/form-data' : 'application/x-www-form-urlencoded';
+        if (!attachments.files.length) {
+            form.addEventListener('formdata', ({formData}) => {
+                if (!attachments.files.length) formData.delete(attachments.name);
+            }, {once: true});
+        }
+    }
     form.setAttribute('aria-busy', 'true');
 });
 window.addEventListener('pageshow', () => {

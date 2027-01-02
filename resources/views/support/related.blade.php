@@ -4,7 +4,7 @@
         <div class="em-fields">
             <p>Visible to authorized staff only. Linking a record keeps the original requester and access unchanged.</p>
             @foreach ($links as $type => $link)
-                @php($fixed = ($type === 'user' && $ticket->category === 'appeal' && $ticket->related_user_id) || ($type === 'company' && $ticket->category === 'dispute'))
+                @php($fixed = ($type === 'user' && in_array($ticket->category, ['appeal', 'messaging_appeal'], true) && $ticket->related_user_id) || ($type === 'company' && in_array($ticket->category, ['dispute', 'impersonation'], true)))
                 <div class="support-record" x-data="supportLookup(@js(route('admin.support.records', $type)))">
                     <div class="em-row">
                         <strong>{{ ucfirst($type) }}</strong>

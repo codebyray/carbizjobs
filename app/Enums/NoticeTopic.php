@@ -60,6 +60,8 @@ enum NoticeTopic: string
     case Matches = 'matches';
     case Prospects = 'prospect_follow_up';
     case FoundingQueue = 'founding_queue';
+    case BusinessQueue = 'business_queue';
+    case BusinessIdentity = 'business_identity';
     case CompanyQueue = 'company_queue';
     case JobQueue = 'job_queue';
     case Reports = 'reports';
@@ -122,6 +124,8 @@ enum NoticeTopic: string
             self::Matches => 'New matches for saved searches',
             self::Prospects => 'Employer prospect follow-ups',
             self::FoundingQueue => 'Founding employer applications',
+            self::BusinessQueue => 'Business verification queue',
+            self::BusinessIdentity => 'Business verification and renewals',
             self::CompanyQueue => 'Companies awaiting review',
             self::JobQueue => 'Jobs awaiting review',
             self::Reports => 'Reported jobs',
@@ -172,6 +176,8 @@ enum NoticeTopic: string
             self::Matches, self::Following => $user->can(['candidate-portal', 'job-alerts.own.view']),
             self::Prospects => $user->can(['admin.access', 'prospects.manage']),
             self::FoundingQueue => $user->can(['admin.access', 'employers.view', 'subscriptions.manage']),
+            self::BusinessQueue => $user->can(['admin.access', 'employers.verify']),
+            self::BusinessIdentity => $user->can(['employer-portal', 'company.own.view', 'company.own.update']),
             self::CompanyQueue => $user->can(['admin.access', 'employers.view']),
             self::JobQueue => $user->can(['admin.access', 'employers.view', 'jobs.view', 'jobs.moderate']),
             self::Reports => $user->can(['admin.access', 'jobs.moderate', 'reports.view']),

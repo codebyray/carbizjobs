@@ -25,7 +25,11 @@
                             <span class="pm-unread">{{ $thread->unread_count }}<span class="sr-only"> unread messages</span></span>
                         @endif
                     </div>
-                    @if ($employer)<small class="block truncate">{{ $thread->company->name }}</small>@endif
+                    @if ($employer)
+                        <small class="block truncate">{{ $thread->company->name }}</small>
+                    @elseif ($thread->company->ownerIdentity || $thread->recruiter)
+                        <small class="block truncate">{{ $thread->company->ownerIdentity?->name ?? 'Company owner' }}@if ($thread->recruiter) · Recruiting contact · {{ $thread->recruiter->name }}@endif</small>
+                    @endif
                     <p class="truncate">{{ $last ? ($last->sender_id === $viewer->id ? 'You · ' : '').$last->body : 'Request accepted · Send the first message' }}</p>
                 </div>
                 <time datetime="{{ $thread->updated_at->toAtomString() }}">{{ $thread->updated_at->isCurrentMinute() ? 'Just now' : $thread->updated_at->diffForHumans(short: true) }}</time>

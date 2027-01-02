@@ -95,6 +95,13 @@ document.addEventListener('alpine:init', () => {
                 const result = await response.json();
                 if (this.stopped) return;
                 const follow = this.nearBottom() || sent;
+                const identity = this.$root.querySelector('[data-recruiting-identity]');
+                if (identity && typeof result.identity === 'string' && identity.lastMarkup !== result.identity) {
+                    const expanded = identity.querySelector('details')?.open;
+                    identity.innerHTML = result.identity;
+                    identity.lastMarkup = result.identity;
+                    if (expanded) identity.querySelector('details')?.setAttribute('open', '');
+                }
                 this.$root.querySelector('[data-archived]').hidden = !result.archived;
                 const archive = document.querySelector('[data-archive]');
                 if (archive) {

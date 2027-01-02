@@ -15,8 +15,20 @@ class JobReport extends Model
         'broken' => 'Broken application link',
         'misleading' => 'Misleading job details',
         'scam' => 'Suspected scam',
+        'impersonation' => 'Company impersonation',
+        'destination' => 'Suspicious application link',
+        'payment' => 'Request for money or payment',
+        'sensitive' => 'Request for sensitive information',
         'other' => 'Other concern',
     ];
+
+    public function canConfirmViolation(User $actor): bool
+    {
+        $job = $this->jobListing;
+
+        return $job && ! $job->isSample() && $job->employer && $job->employer->user_id !== $actor->id
+            && $actor->can(['reports.view', 'jobs.moderate']);
+    }
 
     protected function casts(): array
     {

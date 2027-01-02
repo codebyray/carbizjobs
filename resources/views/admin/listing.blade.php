@@ -42,6 +42,9 @@
                         @else
                             <strong>{{ $job->link_type->value === 'apply' ? 'Application link' : 'Job details link' }}</strong>
                             <p>{{ $job->apply_url }}</p>
+                            @foreach (\App\Services\RecruitmentSafety::application($job) as $warning)
+                                <p class="font-semibold text-amber-800 dark:text-amber-200">{{ $warning }}</p>
+                            @endforeach
                         @endif
                     </div>
                 </section>

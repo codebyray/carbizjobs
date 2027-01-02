@@ -98,7 +98,7 @@ final class JobDirectoryController
         $indexable = $indexable && RegionalJobs::qualifies($bucket, isset($params['department']));
         $sections = $this->explore($region, $params, $route, $location);
 
-        $jobs = $query->with(['employer' => fn ($q) => $q->withFoundingBadge(), 'employmentType'])
+        $jobs = $query->with(['employer' => fn ($q) => $q->withFoundingBadge()->withBusinessBadge(), 'employmentType'])
             ->latest('published_at')->orderByDesc('id')->paginate(self::PER_PAGE, page: $page, total: $bucket['count']);
         abort_if($jobs->isEmpty(), 404);
         $canonical = route($route, $params + ($page > 1 ? ['page' => $page] : []));

@@ -13,7 +13,11 @@
                 @include('messages.avatar')
                 <div class="min-w-0">
                     <h1>{{ $name }}</h1>
-                    @if ($employer)<p>Messaging as {{ $thread->company->name }}</p>@endif
+                    @if ($employer)
+                        <p>Messaging as {{ $thread->company->name }}</p>
+                    @else
+                        <div data-recruiting-identity>@include('messages.identity')</div>
+                    @endif
                     @if ($latestPage)<x-portal.live-status />@endif
                     <small data-archived @if (!$archived) hidden @endif>Archived</small>
                 </div>
@@ -54,7 +58,12 @@
                         <label class="sr-only" for="pm-body">Message to {{ $name }}</label>
                         <textarea id="pm-body" name="body" rows="3" required maxlength="3000" placeholder="Write a message…" aria-describedby="pm-privacy" @keydown.ctrl.enter.prevent="$el.form.requestSubmit()" @keydown.meta.enter.prevent="$el.form.requestSubmit()"></textarea>
                         <div class="flex flex-wrap items-center gap-3">
-                            <small id="pm-privacy" class="min-w-32 flex-1">Your email stays private unless you share it.</small>
+                            <small id="pm-privacy" class="min-w-32 flex-1">
+                                Your email stays private unless you share it.
+                                @unless ($employer)
+                                    Never send money, bank details or login codes. <a class="em-link" href="{{ route('safety') }}">Safety tips</a>
+                                @endunless
+                            </small>
                             <button type="submit" class="em-btn primary"><flux:icon.paper-airplane class="size-4"/> Send</button>
                         </div>
                     </form>
@@ -69,6 +78,7 @@
             <section class="em-card pm-context">
                 <h2>Introduction</h2>
                 <div class="whitespace-pre-line">{{ $thread->introduction }}</div>
+                @unless ($employer)<x-recruitment-safety :text="$thread->introduction"/>@endunless
                 @if ($thread->job && $thread->job->employer_id === $thread->employer_id)
                     <a class="em-link" href="{{ $thread->job->publicUrl() }}"><flux:icon.briefcase class="size-4"/>{{ $thread->job->title }}</a>
                 @endif

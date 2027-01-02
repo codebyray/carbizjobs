@@ -8,11 +8,11 @@ use App\Models\CertificationReview;
 use App\Models\User;
 use App\Services\NoticeCenter;
 use App\Support\AutomotiveDetails;
+use App\Support\ReviewDocument;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -103,7 +103,7 @@ final class CandidateCertificationController
     private function persist(User $owner, ?int $id, array $data, bool $renew = false): RedirectResponse
     {
         $file = $data['file'] ?? null;
-        $document = $file ? $this->inspect($file) : null;
+        $document = $file ? ReviewDocument::inspect($file) : null;
         $path = $file ? 'certifications/'.$owner->id.'/'.Str::uuid().'.bin' : null;
 
         try {
@@ -324,26 +324,6 @@ final class CandidateCertificationController
         if ($path) {
             DB::afterCommit(fn () => Storage::disk('local')->delete($path));
         }
-    }
-
-    private function inspect(UploadedFile $file): array
-    {
-        $extension = strtolower($file->getClientOriginalExtension());
-        $mime = $file->getMimeType();
-        $valid = match ($mime) {
-            'application/pdf' => $extension === 'pdf' && str_starts_with($file->get(), '%PDF-') && str_contains(substr($file->get(), -4096), '%%EOF'),
-            'image/png', 'image/jpeg' => in_array($extension, $mime === 'image/png' ? ['png'] : ['jpg', 'jpeg'], true)
-                && ($image = @getimagesize($file->path())) && $image['mime'] === $mime && $image[0] * $image[1] <= 25000000,
-            default => false,
-        };
-        if (! $valid) {
-            throw ValidationException::withMessages(['file' => 'Choose a valid PDF, PNG or JPEG. Images must be 25 megapixels or smaller.']);
-        }
-
-        $name = Str::of(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME))
-            ->replaceMatches('/[\p{C}\/\\\\]+/u', ' ')->squish()->limit(100, '')->toString();
-
-        return ['filename' => ($name ?: 'Certification').'.'.$extension, 'size' => $file->getSize(), 'mime' => $mime];
     }
 
     public function file(Request $request, int $id): Response

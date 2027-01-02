@@ -48,8 +48,8 @@ final class SupportAdminController
             if ($current->revision !== (int) $data['revision']) {
                 throw ValidationException::withMessages(['revision' => 'This request changed. Reload before linking records.']);
             }
-            abort_if(($current->category === 'dispute' && $type === SupportRecord::Company)
-                || ($current->category === 'appeal' && $type === SupportRecord::Account && $current->related_user_id), 403);
+            abort_if((in_array($current->category, ['dispute', 'impersonation'], true) && $type === SupportRecord::Company)
+                || (in_array($current->category, ['appeal', 'messaging_appeal'], true) && $type === SupportRecord::Account && $current->related_user_id), 403);
             $field = $type->column();
             $previous = $current->$field;
             $current->$field = $data['record'] ? $type->query()->findOrFail($data['record'])->id : null;

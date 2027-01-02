@@ -28,6 +28,19 @@
                         @endforeach
                     </select>
                 </label>
+                @if ($contactOptions['companies']->contains(fn ($company) => $company->authorizedRecruiters->isNotEmpty()))
+                    <label>Recruiting contact (optional)
+                        <select name="recruiter_profile_id">
+                            <option value="">Company owner only</option>
+                            @foreach ($contactOptions['companies'] as $company)
+                                @foreach ($company->authorizedRecruiters as $person)
+                                    <option value="{{ $person->id }}" data-company="{{ $company->id }}">{{ $person->name }} · {{ $person->title }}</option>
+                                @endforeach
+                            @endforeach
+                        </select>
+                        <small>The candidate sees this recruiter’s profile. Only you can read and reply to messages.</small>
+                    </label>
+                @endif
                 <label>Introduction
                     <textarea name="introduction" rows="5" required minlength="20" maxlength="1500"
                         placeholder="Tell them about the opportunity and what stood out in their profile."></textarea>

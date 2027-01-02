@@ -9,6 +9,7 @@ use App\Models\HiringEvent;
 use App\Rules\PublicWebLink;
 use App\Services\CareerMedia;
 use App\Services\DistributionTraffic;
+use App\Services\EmployerTrust;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -85,6 +86,8 @@ final class CompanyProfileController
 
         $events = HiringEvent::visible()->where('employer_id', $company->id)->orderBy('starts_at')->orderBy('id')->get();
 
-        return view('company', compact('events', 'canApply', 'company', 'jobs', 'places', 'place', 'photos', 'video', 'preview', 'canonical', 'indexable', 'location', 'title', 'description', 'benefits', 'website'));
+        $trust = EmployerTrust::forCompany($company);
+
+        return view('company', compact('trust', 'events', 'canApply', 'company', 'jobs', 'places', 'place', 'photos', 'video', 'preview', 'canonical', 'indexable', 'location', 'title', 'description', 'benefits', 'website'));
     }
 }

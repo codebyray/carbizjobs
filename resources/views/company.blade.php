@@ -35,6 +35,7 @@
                 @endunless
             </div>
         </header>
+        <x-employer-trust :trust="$trust" :report-slug="$preview ? null : $company->profile_slug"/>
         <div class="careers-tools">
             <div class="board-wrap">
                 <nav aria-label="Company profile">

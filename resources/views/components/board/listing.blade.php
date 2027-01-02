@@ -27,6 +27,7 @@
         @endunless
     </div>
 </header>
+@if ($companyUrl)<x-employer-trust :trust="$trust" :report-slug="$job->employer->profile_slug"/>@endif
 <div class="board-wrap">
     <div class="listing-grid">
         <section class="listing-panel listing-overview">

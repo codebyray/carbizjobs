@@ -57,6 +57,7 @@
                                 </div>
                                 <div><h3 class="text-lg font-bold leading-tight">{{ $event->title }}</h3>
                                     <div class="mt-1 text-sm text-slate-600">{{ $event->company->name }}</div>
+                                    @if ($event->company->is_business_verified)<x-business-badge/>@endif
                                 </div>
                             </div>
                             <div class="grid gap-2 text-sm text-slate-600">

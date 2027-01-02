@@ -24,7 +24,7 @@ final class EventRegistrationController
             'format' => 'nullable|in:virtual,in_person', 'days' => 'nullable|in:7,30,90',
             'page' => 'sometimes|integer|min:1',
         ]);
-        $query = HiringEvent::visible()->with('company')->withCount(['confirmed', 'slots']);
+        $query = HiringEvent::visible()->with(['company' => fn ($q) => $q->withBusinessBadge()])->withCount(['confirmed', 'slots']);
         if ($term = $filters['q'] ?? null) {
             $match = '%'.addcslashes($term, '%_\\').'%';
             $query->where(fn ($q) => $q->where('title', 'like', $match)
@@ -56,7 +56,7 @@ final class EventRegistrationController
             ->with(['event.company', 'slot'])->orderBy(HiringEvent::select('starts_at')->whereColumn('hiring_events.id', 'event_registrations.hiring_event_id'))
             ->paginate(15);
 
-        $invitations = EventInvitation::pendingFor($request->user())->with('event.company')
+        $invitations = EventInvitation::pendingFor($request->user())->with(['event.company.ownerIdentity', 'event.company.currentVerification'])
             ->latest('id')->paginate(10, ['*'], 'invites');
 
         return view('events.index', compact('entries', 'invitations'));

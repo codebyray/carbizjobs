@@ -9,6 +9,7 @@ use App\Models\EarlyAccessInvitation;
 use App\Models\Employer;
 use App\Models\EmployerFeed;
 use App\Models\EmployerProspect;
+use App\Models\EmployerVerification;
 use App\Models\ExternalJob;
 use App\Models\FeatureIdea;
 use App\Models\HelpArticle;
@@ -80,6 +81,7 @@ final class AuditController
         $id = fn ($query) => $query->select('id');
         $subject->constrain([
             ContentDispute::class => $id,
+            EmployerVerification::class => $id,
             CertificationReview::class => $id,
             FeatureIdea::class => $title,
             SupportReply::class => $title,

@@ -156,3 +156,15 @@ Keep basic postings free, with optional paid promotion. Use structured listing i
 | 43.3 | Complete | [Candidate privacy center](candidate-profiles.md#privacy-center) with visibility controls, audience previews and individual or bulk sharing revocation |
 | 43.4 | Complete | [Disputes and appeals](candidate-profiles.md#disputes-and-appeals) for moderation decisions, endorsements and portfolio ownership with resolution updates |
 | 43.5 | Complete | [Trust and safety analytics](candidate-profiles.md#trust-and-safety-analytics) covering report volume, resolution time, open queues, repeat violations and appeal outcomes |
+
+## Phase 44 · Employer verification and candidate protection
+
+Business identity verification is free. Company approval and subscription level never grant verification.
+
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 44.1 | Complete | [Employer identity verification](employer-verification.md) through business email and domain checks or manual review, optional private evidence, administrator queue, expiration and renewal |
+| 44.2 | Complete | [Recruiter identity and authorization](employer-verification.md#recruiter-profiles), company-approved profiles, verified affiliations, identification in messages and invitations and automatic revocation when team access ends |
+| 44.3 | Complete | [Public employer trust indicators](employer-verification.md#public-employer-trust-indicators), badge explanations and dates, membership history and responsiveness on listings, company pages and hiring events |
+| 44.4 | Complete | [Recruitment fraud prevention](employer-verification.md#recruitment-fraud-prevention), suspicious application destinations, impersonation reports, payment and sensitive information warnings, conversation prompts and moderation and appeals integration |
+| 44.5 | Complete | [Employer trust analytics](employer-verification.md#employer-trust-analytics), verification adoption, completion and turnaround, fraud trends, repeat violations and candidate engagement with verified employers |

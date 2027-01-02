@@ -115,6 +115,10 @@ class User extends Authenticatable implements MustVerifyEmail
         });
 
         static::updated(function (User $user) {
+            if ($user->wasChanged(['name', 'email', 'status'])) {
+                RecruiterProfile::where('user_id', $user->id)->delete();
+            }
+
             if ($user->wasChanged(['email', 'password'])) {
                 // A password reset or email change before verification must not activate
                 // an identity supplied by someone who registered another person's address.

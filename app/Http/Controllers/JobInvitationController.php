@@ -37,8 +37,9 @@ final class JobInvitationController
                     ->whereColumn('pipeline_entries.candidate_profile_id', 'job_invitations.candidate_profile_id')
                     ->whereColumn('pipeline_entries.job_listing_id', 'job_invitations.job_listing_id')->limit(1)]);
         }
-        $invitations = $query->with(['company:id,name', 'job' => fn ($job) => $job->publiclyAttributed()->forHiring()])
-            ->when(! $incoming, fn ($q) => $q->with('profile:id,display_name,handle'))
+        $invitations = $query->with(['company:id,name,user_id', 'job' => fn ($job) => $job->publiclyAttributed()->forHiring()])
+            ->when($incoming, fn ($q) => $q->with(['company.ownerIdentity', 'company.currentVerification', 'recruiter' => fn ($q) => $q->forRecipient($user->id)]),
+                fn ($q) => $q->with('profile:id,display_name,handle'))
             ->when($filters['invitation'] ?? null, fn ($q, $id) => $q->whereKey($id))
             ->latest('id')->paginate(12)->appends($filters);
         $open = $active->whereKey($invitations->modelKeys())->pluck('id');
@@ -55,7 +56,7 @@ final class JobInvitationController
         if (! $candidate) {
             return to_route('employer.invitations.index')->withErrors(['candidate' => 'This candidate is unavailable for an invitation. Check for a pending request.']);
         }
-        $jobs = JobInvitation::openings($user, $candidate)->with('employer:id,name')->orderBy('title')
+        $jobs = JobInvitation::openings($user, $candidate)->with(['employer:id,name', 'employer.authorizedRecruiters'])->orderBy('title')
             ->when($input['company'] ?? null, fn ($q, $company) => $q->where('employer_id', $company))
             ->get(['id', 'title', 'employer_id', 'city', 'state_code', 'expires_at', 'link_type', 'apply_url']);
         $selected = $jobs->find($request->old('job_listing_id', $input['job'] ?? null));
@@ -69,6 +70,7 @@ final class JobInvitationController
         abort_unless(PlatformSetting::option('candidate_directory'), 404);
         $data = $request->validate([
             'employer_id' => 'required|integer|min:1',
+            'recruiter_profile_id' => 'nullable|integer|min:1',
             'job_listing_id' => 'required|integer|min:1',
             'message' => ContactCandidate::MESSAGE_RULES,
             'pipeline' => 'sometimes|boolean',

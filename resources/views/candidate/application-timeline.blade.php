@@ -16,6 +16,9 @@
                         @if ($event['body'])
                             <p class="whitespace-pre-line">{{ $event['body'] }}</p>
                         @endif
+                        @if ($update)
+                            <x-recruitment-safety :text="trim($event['body'].' '.($update !== $guidance ? $update->next_steps : ''))"/>
+                        @endif
                         @if ($update && $update !== $guidance)
                             @if ($update->next_steps)
                                 <p class="whitespace-pre-line"><strong>Next steps shared then</strong> · {{ $update->next_steps }}</p>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\SupportRecord;
 use App\Enums\UserStatus;
+use App\Models\Employer;
 use App\Models\FeatureIdea;
 use App\Models\SupportMessage;
 use App\Models\SupportReply;
@@ -103,13 +104,17 @@ final class SupportController
     {
         $guest = $request->routeIs('guest.support.*');
         if ($guest && $request->user()?->hasVerifiedEmail()) {
-            return to_route('support.create', $request->only('category'));
+            return to_route('support.create', $request->only('category', 'reported_company'));
         }
 
         $companies = ! $guest && $request->user()->can('employer-portal')
-            ? $request->user()->employers()->whereIn('status', ['rejected', 'suspended'])->pluck('name', 'id') : collect();
+            ? Employer::disputableBy($request->user())->pluck('name', 'id') : collect();
+        $reported = $request->query('reported_company');
+        $target = is_string($reported) && $reported !== ''
+            ? Employer::openToReports()->where('profile_slug', $reported)->firstOrFail(['name', 'profile_slug']) : null;
+        $paused = ! $guest && $request->user()->messagingPauseUntil();
 
-        return view('support.create', compact('guest', 'companies'));
+        return view('support.create', compact('guest', 'companies', 'target', 'paused'));
     }
 
     public function store(Request $request, TicketDesk $desk): RedirectResponse
@@ -118,6 +123,7 @@ final class SupportController
         $data = $request->validate($this->messageRules() + [
             'subject' => 'required|string|max:150',
             'company_id' => 'exclude_unless:category,dispute|required|integer|min:1',
+            'reported_company' => 'exclude_unless:category,impersonation|required|string|max:255',
             'category' => ['required', Rule::in(array_keys(SupportTicket::CATEGORIES))],
             'priority' => ['required', Rule::in(['low', 'normal', 'high'])],
         ] + ($guest ? [
@@ -127,7 +133,11 @@ final class SupportController
 
         if ($data['category'] === 'dispute') {
             abort_unless(! $guest && $request->user()->can('employer-portal'), 403);
-            $request->user()->employers()->whereIn('status', ['rejected', 'suspended'])->findOrFail($data['company_id']);
+            Employer::disputableBy($request->user())->findOrFail($data['company_id']);
+        } elseif ($data['category'] === 'impersonation') {
+            $data['company_id'] = Employer::openToReports()->where('profile_slug', $data['reported_company'])->firstOrFail()->id;
+        } elseif ($data['category'] === 'messaging_appeal') {
+            abort_unless(! $guest && $request->user()->messagingPauseUntil(), 403);
         }
         if (isset(SupportTicket::SAFETY[$data['category']])) {
             $data['priority'] = 'high';

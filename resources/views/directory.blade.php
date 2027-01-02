@@ -35,6 +35,7 @@
                             <time datetime="{{ $job->published_at->toDateString() }}">{{ $job->published_at->format('M j') }}</time>
                         </div>
                         <p>{{ $job->publicCompanyName() }} · {{ $job->workplace === App\Enums\Workplace::Remote ? 'Remote · '.implode(', ', $job->eligible_states ?: ['US']) : $job->city.', '.$job->state_code }}</p>
+                        @if (! $job->is_confidential && $job->employer->is_business_verified)<x-business-badge/>@endif
                         @if ($job->summary)<p>{{ Str::limit($job->summary, 180) }}</p>@endif
                         <div class="regional-tags">
                             <span>{{ $job->employmentType->name }}</span>

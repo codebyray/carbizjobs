@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\CampaignController;
 use App\Http\Controllers\Admin\CertificationReviewController;
 use App\Http\Controllers\Admin\CompanySubscriptionController;
+use App\Http\Controllers\Admin\EmployerVerificationController;
 use App\Http\Controllers\Admin\FeedController;
 use App\Http\Controllers\Admin\HelpController;
 use App\Http\Controllers\Admin\InvitationController;
@@ -44,6 +45,7 @@ use App\Http\Controllers\Employer\AnalyticsController;
 use App\Http\Controllers\Employer\ApplicantComparisonController;
 use App\Http\Controllers\Employer\ApplicantController;
 use App\Http\Controllers\Employer\BillingController;
+use App\Http\Controllers\Employer\BusinessVerificationController;
 use App\Http\Controllers\Employer\CandidateSearchController;
 use App\Http\Controllers\Employer\CareerPageController;
 use App\Http\Controllers\Employer\CollaborationController;
@@ -64,6 +66,7 @@ use App\Http\Controllers\Employer\ListingImportController;
 use App\Http\Controllers\Employer\OrderController;
 use App\Http\Controllers\Employer\PipelineController;
 use App\Http\Controllers\Employer\PlanController;
+use App\Http\Controllers\Employer\RecruiterProfileController;
 use App\Http\Controllers\Employer\RecruitingAnalyticsController;
 use App\Http\Controllers\Employer\RecruitingRecordController;
 use App\Http\Controllers\Employer\SchoolController;
@@ -256,6 +259,8 @@ Route::domain($domain)->group(function () use ($domain) {
     Route::get('/jobs/{kind}/{id}/report', [JobReportController::class, 'form'])->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('jobs.report');
     Route::post('/jobs/{kind}/{id}/report', [JobReportController::class, 'store'])->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->middleware('throttle:5,1,job-report-')->name('jobs.report.store');
     Route::post('/jobs/live/{slug}/out', LiveJobOutboundController::class)->middleware('throttle:30,1,live-out-')->name('jobs.live.out');
+    Route::post('/jobs/{kind}/{id}/out', JobOutboundController::class)
+        ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->middleware('signed')->name('jobs.continue');
     Route::get('/jobs/{kind}/{id}/out', JobOutboundController::class)
         ->whereIn('kind', ['direct', 'partner'])->whereNumber('id')->name('jobs.out');
 
@@ -714,6 +719,12 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->where(['company' => '[0-9]+', 'member' => '[0-9]+'])->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::post('companies/{company}', 'invite')->middleware(['can:company.own.update', 'throttle:10,1,hiring-invite-'])->name('invite');
+                Route::post('companies/{company}/profile', [RecruiterProfileController::class, 'store'])
+                    ->middleware('throttle:10,1,recruiter-profile-')->name('profiles.store');
+                Route::patch('profiles/{profile}', [RecruiterProfileController::class, 'approve'])
+                    ->whereNumber('profile')->middleware('can:company.own.update')->name('profiles.approve');
+                Route::delete('profiles/{profile}', [RecruiterProfileController::class, 'remove'])
+                    ->whereNumber('profile')->name('profiles.remove');
                 Route::post('{member}/accept', 'accept')->name('accept');
                 Route::patch('{member}', 'role')->middleware('can:company.own.update')->name('role');
                 Route::delete('{member}', 'remove')->name('remove');
@@ -819,6 +830,15 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('companies/{company}/preview', [CompanyProfileController::class, 'preview'])
             ->middleware('can:company.own.view')->name('companies.preview');
         Route::middleware('can:company.own.update')->name('companies.')->group(function () {
+            Route::prefix('companies/{company}/verification')->middleware('can:company.own.view')
+                ->controller(BusinessVerificationController::class)->where(['company' => '[0-9]+', 'verification' => '[0-9]+'])->group(function () {
+                    Route::get('/', 'show')->name('verification');
+                    Route::post('email', 'send')->middleware('throttle:3,15,business-email-')->name('verification.email');
+                    Route::post('{verification}/confirm', 'confirm')->middleware('throttle:6,15,business-confirm-')->name('verification.confirm');
+                    Route::post('{verification}/dns', 'dns')->middleware('throttle:6,1,business-dns-')->name('verification.dns');
+                    Route::post('/', 'submit')->middleware('throttle:8,60,business-submit-')->name('verification.submit');
+                    Route::delete('{verification}', 'withdraw')->name('verification.withdraw');
+                });
             Route::prefix('companies/{company}/widget')->middleware('can:company.own.view')->controller(JobWidgetController::class)->group(function () {
                 Route::get('/', 'edit')->name('widget');
                 Route::put('/', 'update')->middleware('throttle:20,1,widget-settings-')->name('widget.update');
@@ -1061,6 +1081,8 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
             ->middleware('can:reports.view')->name('analytics.social');
         Route::get('analytics/workforce', [WorkforceAnalyticsController::class, 'platform'])
             ->middleware('can:reports.view')->name('analytics.workforce');
+        Route::get('analytics/employer-trust', [AdminAnalyticsController::class, 'employerTrust'])
+            ->middleware('can:reports.view')->name('analytics.employer-trust');
         Route::get('analytics/trust-safety', [AdminAnalyticsController::class, 'trustSafety'])
             ->middleware('can:reports.view')->name('analytics.trust-safety');
         Route::get('analytics/portfolios', [AdminAnalyticsController::class, 'portfolios'])
@@ -1109,6 +1131,14 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
             Route::post('feeds/{slug}', [FeedController::class, 'update'])->middleware('throttle:10,1,feed-change-')->name('feeds.update');
         });
 
+        Route::middleware(['can:employers.verify', 'throttle:60,1,business-review-'])
+            ->prefix('business-verifications')->name('verifications.')->controller(EmployerVerificationController::class)
+            ->where(['verification' => '[1-9][0-9]*'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('{verification}/inspect', 'inspect')->name('inspect');
+                Route::get('{verification}/document', 'document')->name('document');
+                Route::patch('{verification}', 'decide')->name('decide');
+            });
         Route::middleware(['can:certifications.review', 'throttle:60,1,certification-review-'])
             ->prefix('certification-reviews')->name('certification-reviews.')->controller(CertificationReviewController::class)
             ->where(['review' => '[1-9][0-9]*'])->group(function () {

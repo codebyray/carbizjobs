@@ -5,6 +5,7 @@ namespace App\View\Components\Board;
 use App\Enums\Workplace;
 use App\Models\ExternalJob;
 use App\Models\JobListing;
+use App\Services\EmployerTrust;
 use App\Services\ListingEvents;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
@@ -12,7 +13,7 @@ use Illuminate\View\Component;
 
 class Job extends Component
 {
-    public function __construct(public JobListing|ExternalJob $job, public bool $featured = false, public bool $preview = false, public bool $standalone = false) {}
+    public function __construct(public JobListing|ExternalJob $job, public bool $featured = false, public bool $preview = false, public bool $standalone = false, public ?EmployerTrust $trust = null) {}
 
     public function render(): View
     {

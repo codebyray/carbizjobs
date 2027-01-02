@@ -93,7 +93,18 @@ final class InterviewController
             }
         }
 
-        return view('interviews.show', compact('slots', 'calendarError', 'reschedule', 'settings', 'choices', 'meeting', 'employer', 'editable', 'paused', 'rounds', 'seats', 'scored', 'canContinue'));
+        $business = null;
+        $interviewerProfile = null;
+        if (! $employer && $meeting->listing && ! $meeting->listing->is_confidential
+            && $meeting->listing->employer?->user_id === $meeting->ownerId()
+            && $meeting->companyName() === $meeting->listing->employer->name) {
+            $business = $meeting->listing->employer->load(['ownerIdentity', 'currentVerification']);
+            if ($meeting->interviewer_id) {
+                $interviewerProfile = $business->authorizedRecruiters()->forRecipient($viewer->id)->where('hiring_member_id', $meeting->interviewer_id)->first();
+            }
+        }
+
+        return view('interviews.show', compact('business', 'interviewerProfile', 'slots', 'calendarError', 'reschedule', 'settings', 'choices', 'meeting', 'employer', 'editable', 'paused', 'rounds', 'seats', 'scored', 'canContinue'));
     }
 
     private function options(User $owner, int $company, int $candidate, ?Interview $previous): array

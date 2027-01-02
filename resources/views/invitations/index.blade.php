@@ -53,7 +53,11 @@
                     </div>
                     <span class="em-badge {{ $active && !$invite->responded_at ? 'pending' : ($applied || $status === 'Accepted' ? 'active' : '') }}">{{ $status }}</span>
                 </div>
+                @if ($incoming && $active)
+                    <x-recruiting-identity :company="$invite->company" :sender="$invite->sender_id" :recruiter="$invite->recruiter" context="invitation"/>
+                @endif
                 <p class="whitespace-pre-line rounded-xl bg-[var(--subtle)] p-4">{{ $invite->message }}</p>
+                @if ($incoming)<x-recruitment-safety :text="$invite->message"/>@endif
                 <div class="em-row">
                     @if ($incoming && $active && $invite->status === 'pending' && auth()->user()->can('profile.own.update'))
                         @foreach (['accept' => 'Accept invitation', 'decline' => 'Decline'] as $action => $label)

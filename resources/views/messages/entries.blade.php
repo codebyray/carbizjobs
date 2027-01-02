@@ -2,6 +2,9 @@
     @php($mine = $entry->sender_id === $viewer->id)
     <article @class(['pm-entry', 'mine' => $mine]) data-message="{{ $entry->id }}" @if (!$mine && !$entry->read_at) data-unread @endif>
         <div>{{ $entry->body }}</div>
+        @unless ($mine || $employer)
+            <x-recruitment-safety :text="$entry->body" :reportable="! $entry->report_exists"/>
+        @endunless
         <small>{{ $mine ? 'You' : 'Received' }} · <time datetime="{{ $entry->created_at->toAtomString() }}">{{ $entry->created_at->format('M j, Y · H:i T') }}</time>
             @unless ($mine)
                 @if ($entry->report_exists)

@@ -125,6 +125,7 @@
                             <label for="answer-{{ $index }}">{{ $question['prompt'] }}
                                 <small>{{ $question['required'] ? 'Required' : 'Optional' }}</small>
                             </label>
+                            <x-recruitment-safety :text="$question['prompt']"/>
                             <div x-show="!reviewing">
                                 @if (in_array($question['type'], ['yes_no', 'choice']))
                                     <select id="answer-{{ $index }}" name="answers[{{ $index }}]" x-model="answer" @required($question['required'])>

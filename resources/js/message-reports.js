@@ -22,7 +22,7 @@ document.addEventListener('click', event => {
         error.hidden = true;
         try {
             const response = await fetch(form.action, {
-                method: 'POST', headers: {Accept: 'application/json'}, body: new FormData(form),
+                method: 'POST', headers: {Accept: 'application/json'}, body: new URLSearchParams(new FormData(form)),
                 signal: AbortSignal.timeout(15000),
             });
             const data = await response.json();
@@ -93,6 +93,8 @@ document.addEventListener('submit', async event => {
                         return;
                     }
                 }
+                const identity = decision.form.querySelector('[data-identity-check]');
+                if (identity) identity.required = decision.value === 'approved';
                 const feedback = decision.form.elements.namedItem('feedback');
                 if (feedback) feedback.required = decision.value !== 'approved';
                 const message = decision.form.elements.namedItem('message');

@@ -7,6 +7,7 @@ import './portal-push';
 import './portal-live';
 import './support';
 import './contacts';
+import './company-verification';
 import './messages';
 import './pipeline';
 import './applicant-comparison';

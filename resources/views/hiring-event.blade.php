@@ -53,6 +53,7 @@
                 </div>
             </div>
         </header>
+        <x-employer-trust :trust="$trust" :report-slug="$preview ? null : $company->profile_slug"/>
         <div class="board-wrap careers-body">
             @if ($cancelled)
                 <section class="careers-empty">

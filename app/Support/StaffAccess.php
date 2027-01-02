@@ -23,6 +23,7 @@ final class StaffAccess
         'Companies and jobs' => [
             'prospects.manage' => 'Manage employer prospects, private notes and follow-ups',
             'employers.view' => 'View companies and submissions',
+            'employers.verify' => 'Inspect private business evidence and verify or revoke employer identity',
             'employers.update' => 'Approve, suspend and reinstate companies',
             'jobs.view' => 'View listing details',
             'jobs.moderate' => 'Review and close job listings',

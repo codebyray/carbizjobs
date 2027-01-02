@@ -41,6 +41,9 @@
                         @csrf @method('DELETE')
                         <button class="em-btn danger">{{ $seat->accepted_at ? 'Leave team' : 'Decline' }}</button>
                     </form>
+                    @if ($seat->accepted_at && $seat->role === 'recruiter' && auth()->user()->can('applications.own.update'))
+                        @include('employer.team-profile', ['business' => $seat->company, 'identity' => $seat->recruiterProfile, 'mode' => 'self'])
+                    @endif
                 </div>
             @endforeach
         </section>
@@ -67,6 +70,9 @@
                             <p>{{ auth()->user()->email }}</p>
                         </div>
                         <span class="em-badge active">Owner</span>
+                        @can('company.own.update')
+                            @include('employer.team-profile', ['business' => $company, 'identity' => $company->ownerIdentity, 'mode' => 'owner'])
+                        @endcan
                     </div>
                     @foreach ($members as $member)
                         @php($expired = !$member->accepted_at && $member->expires_at->isPast())
@@ -79,7 +85,7 @@
                             @if ($member->accepted_at && auth()->user()->can('company.own.update'))
                                 @php($newRole = $member->role === 'viewer' ? 'recruiter' : 'viewer')
                                 <form method="post" action="{{ route('employer.teams.role',$member) }}"
-                                      data-confirm="Change {{ $member->user->name }} to {{ $newRole }} at {{ $company->name }}? {{ $newRole === 'viewer' ? 'Their assignments will be cleared.' : 'They can edit the pipeline and add team notes.' }}">
+                                      data-confirm="Change {{ $member->user->name }} to {{ $newRole }} at {{ $company->name }}? {{ $newRole === 'viewer' ? 'Their assignments and recruiter profile will be cleared.' : 'They can edit the pipeline and add team notes.' }}">
                                     @csrf @method('PATCH')
                                     <input type="hidden" name="role" value="{{ $newRole }}">
                                     <button class="em-btn" aria-label="Change role for {{ $member->user->name }}"> {{ HiringMember::ROLES[$member->role] }} <flux:icon.pencil-square class="size-4"/></button>
@@ -89,11 +95,14 @@
                             @endif
                             @can('company.own.update')
                                 <form method="post" action="{{ route('employer.teams.remove',$member) }}"
-                                      data-confirm="Remove {{ $member->user->email }} from {{ $company->name }}? Access ends immediately and any assignments are cleared.">
+                                      data-confirm="Remove {{ $member->user->email }} from {{ $company->name }}? Access ends immediately. Assignments and the recruiter profile are cleared.">
                                     @csrf @method('DELETE')
                                     <button class="em-btn danger"><flux:icon.x-mark class="size-4"/> {{ $member->accepted_at ? 'Remove' : ($expired ? 'Dismiss' : 'Revoke') }}</button>
                                 </form>
                             @endcan
+                            @if ($member->recruiterProfile && auth()->user()->can('company.own.update'))
+                                @include('employer.team-profile', ['business' => $company, 'identity' => $member->recruiterProfile, 'mode' => 'review'])
+                            @endif
                         </div>
                     @endforeach
                 </section>
@@ -143,6 +152,7 @@
                 <div><strong>Viewer</strong><p>See shared prospects in talent pools, company pipeline candidates, stage history, team notes, assignments, follow-ups and recruiting analytics.</p></div>
                 <div><strong>Recruiter</strong><p>Everything a viewer can do, plus create pools, organize candidates, move stages, write notes, assign recruiters and manage follow-ups.</p></div>
                 <div><strong>Owner</strong><p>Manage invitations, roles and membership. Only the owner can remove a candidate from a position or schedule an interview.</p></div>
+                <div><strong>Recruiter profiles</strong><p>Recruiters submit their name, title and introduction for owner approval. Owners can then identify them on outreach. Verified affiliation requires current business verification.</p></div>
                 <div><strong>What stays private</strong><p>Personal notes, shortlists, contact requests and messages stay private. Applicant pool entries require access to the original application. Only a named interviewer approved by the candidate can see a confirmed meeting brief. Joining a team gives no access to billing or company settings.</p></div>
             </div>
         </aside>

@@ -12,6 +12,7 @@
         <div class="company-name">
             @if ($companyUrl)
                 <a class="company-link" href="{{ $companyUrl }}">{{ $company }}</a>
+                @if ($job->employer->is_business_verified ?? false)<x-business-badge/>@endif
                 @if ($job->employer->is_founding ?? false)<x-founding-badge/>@endif
             @else
                 {{ $company }}

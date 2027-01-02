@@ -7,6 +7,7 @@ use App\Enums\ListingStatus;
 use App\Models\CertificationReview;
 use App\Models\ContentDispute;
 use App\Models\Employer;
+use App\Models\EmployerVerification;
 use App\Models\JobListing;
 use App\Models\JobOrder;
 use App\Models\JobReport;
@@ -65,6 +66,9 @@ final class AdminDashboard
         }
         if ($user->can('messages.moderate')) {
             $queues[] = ['chat-bubble-left-right', 'Reported messages', MessageReport::reviewableBy($user)->whereNull('reviewed_at')->count(), route('admin.message-reports.index')];
+        }
+        if ($user->can('employers.verify')) {
+            $queues[] = ['shield-check', 'Business verification', EmployerVerification::reviewableBy($user)->count(), route('admin.verifications.index')];
         }
         if ($user->can('certifications.review')) {
             $queues[] = ['academic-cap', 'Certification reviews', CertificationReview::visibleToReviewer($user)->awaitingReview()->count(), route('admin.certification-reviews.index')];

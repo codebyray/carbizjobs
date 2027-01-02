@@ -49,7 +49,17 @@ class Employer extends Model
             }
         });
 
+        static::deleted(function (self $company) {
+            EmployerVerification::invalidate($company);
+            RecruiterProfile::where('employer_id', $company->id)->delete();
+        });
+
         static::updated(function (self $company): void {
+            if ($company->wasChanged(['name', 'website', 'user_id']) || ($company->wasChanged('status') && $company->status === EmployerStatus::Suspended)) {
+                EmployerVerification::invalidate($company);
+                RecruiterProfile::where('employer_id', $company->id)->delete();
+            }
+
             if ($company->wasChanged('name')) {
                 $company->jobListings()->eachById(function (JobListing $job) use ($company) {
                     JobListing::whereKey($job->id)->toBase()->update([
@@ -90,6 +100,22 @@ class Employer extends Model
             ->where(fn ($visible) => $visible->where('keep_careers_live', true)->orHas('publicOpenings'));
     }
 
+    #[Scope]
+    protected function openToReports(Builder $query): void
+    {
+        $query->where(fn ($visible) => $visible->publicCareers()
+            ->orWhereIn('id', HiringEvent::visible()->select('employer_id')));
+    }
+
+    #[Scope]
+    protected function disputableBy(Builder $query, User $owner): void
+    {
+        $query->where('user_id', $owner->id)->where(fn ($q) => $q
+            ->whereIn('status', [EmployerStatus::Rejected, EmployerStatus::Suspended])
+            ->orWhereHas('verifications', fn ($checks) => $checks->where('owner_id', $owner->id)
+                ->whereIn('status', ['declined', 'revoked'])));
+    }
+
     // Lists and conversations already check owner access and preload publicOpenings.
     public function showsCareerLink(): bool
     {
@@ -117,6 +143,22 @@ class Employer extends Model
         return $this->hasOne(PlanBilling::class)->whereNull('closed_at');
     }
 
+    public function verifications(): HasMany
+    {
+        return $this->hasMany(EmployerVerification::class);
+    }
+
+    public function currentVerification(): HasOne
+    {
+        return $this->hasOne(EmployerVerification::class)->current();
+    }
+
+    #[Scope]
+    protected function withBusinessBadge(Builder $query): void
+    {
+        $query->withExists('currentVerification as is_business_verified');
+    }
+
     public function foundingMembership(): HasOne
     {
         return $this->hasOne(FoundingEmployer::class);
@@ -131,6 +173,16 @@ class Employer extends Model
     public function planGrants(): HasMany
     {
         return $this->hasMany(CompanySubscription::class);
+    }
+
+    public function ownerIdentity(): HasOne
+    {
+        return $this->hasOne(RecruiterProfile::class)->whereNull('hiring_member_id')->authorized();
+    }
+
+    public function authorizedRecruiters(): HasMany
+    {
+        return $this->hasMany(RecruiterProfile::class)->whereNotNull('hiring_member_id')->authorized()->orderBy('name');
     }
 
     public function hiringMembers(): HasMany

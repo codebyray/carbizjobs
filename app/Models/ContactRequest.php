@@ -42,6 +42,11 @@ final class ContactRequest extends Model
         return $this->belongsTo(CandidateProfile::class, 'candidate_profile_id');
     }
 
+    public function recruiter(): BelongsTo
+    {
+        return $this->belongsTo(RecruiterProfile::class, 'recruiter_profile_id')->authorized();
+    }
+
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_id');

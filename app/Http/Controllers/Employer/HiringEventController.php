@@ -8,6 +8,7 @@ use App\Jobs\NotifyEventAttendees;
 use App\Models\Employer;
 use App\Models\HiringEvent;
 use App\Models\PlatformSetting;
+use App\Services\EmployerTrust;
 use App\Services\EventAttendance;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -187,7 +188,9 @@ final class HiringEventController
         $careers = Employer::publicCareers()->whereKey($company)->exists();
         $jobs = $event->cancelled_at ? collect() : $event->openings()->with('employmentType')->get();
 
-        return response()->view('hiring-event', compact('event', 'company', 'jobs', 'careers', 'preview'))
+        $trust = $event->cancelled_at ? null : EmployerTrust::forCompany($company);
+
+        return response()->view('hiring-event', compact('trust', 'event', 'company', 'jobs', 'careers', 'preview'))
             ->header('Cache-Control', 'private, no-store');
     }
 }

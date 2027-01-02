@@ -52,6 +52,19 @@
                         @endforeach
                     </select>
                 </label>
+                @foreach ($jobs->pluck('employer')->unique('id') as $business)
+                    @if ($business->authorizedRecruiters->isNotEmpty())
+                        <label x-cloak x-show="opening?.companyId === {{ $business->id }}">Recruiting contact (optional)
+                            <select name="recruiter_profile_id" :disabled="opening?.companyId !== {{ $business->id }}">
+                                <option value="">Company owner only</option>
+                                @foreach ($business->authorizedRecruiters as $person)
+                                    <option value="{{ $person->id }}" @selected(old('recruiter_profile_id') == $person->id)>{{ $person->name }} · {{ $person->title }}</option>
+                                @endforeach
+                            </select>
+                            <small>The candidate sees this recruiter’s profile. You remain the sender.</small>
+                        </label>
+                    @endif
+                @endforeach
                 @if ($candidate->career_stage)
                     <x-early-career-summary :profile="$candidate"/>
                 @endif

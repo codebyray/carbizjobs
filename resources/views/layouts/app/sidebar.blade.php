@@ -96,7 +96,10 @@
                                 <flux:sidebar.item :href="route('admin.roles.index')" :current="request()->routeIs('admin.roles.*')">Roles &amp; permissions</flux:sidebar.item>
                             @endcan
                         </x-portal.nav-section>
-                        <x-portal.nav-section label="Moderation" icon="shield-check" :expanded="request()->routeIs('admin.reports.*', 'admin.disputes.*', 'admin.profile-reports.*', 'admin.message-reports.*', 'admin.certification-reviews.*')">
+                        <x-portal.nav-section label="Moderation" icon="shield-check" :expanded="request()->routeIs('admin.reports.*', 'admin.disputes.*', 'admin.profile-reports.*', 'admin.message-reports.*', 'admin.verifications.*', 'admin.certification-reviews.*')">
+                            @can('employers.verify')
+                                <flux:sidebar.item :href="route('admin.verifications.index')" :current="request()->routeIs('admin.verifications.*')">Business verification</flux:sidebar.item>
+                            @endcan
                             @can('certifications.review')
                                 <flux:sidebar.item :href="route('admin.certification-reviews.index')" :current="request()->routeIs('admin.certification-reviews.*')">Certification reviews</flux:sidebar.item>
                             @endcan

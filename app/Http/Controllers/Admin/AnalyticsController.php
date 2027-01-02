@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Models\PlatformSetting;
 use App\Services\AdminDigest;
 use App\Services\ConversionAnalytics;
+use App\Services\EmployerTrustAnalytics;
 use App\Services\GrowthAnalytics;
 use App\Services\LaunchAnalytics;
 use App\Services\LaunchReadiness;
@@ -60,6 +61,11 @@ final class AnalyticsController
     public function social(Request $request): View
     {
         return view('admin.social-analytics', SocialAnalytics::report($this->days($request)));
+    }
+
+    public function employerTrust(Request $request): View
+    {
+        return view('admin.employer-trust', (new EmployerTrustAnalytics($this->days($request)))->report());
     }
 
     public function trustSafety(Request $request): View

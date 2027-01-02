@@ -9,6 +9,7 @@ use App\Models\CandidateProfile;
 use App\Models\ContactRequest;
 use App\Models\Employer;
 use App\Models\JobInvitation;
+use App\Models\RecruiterProfile;
 use App\Models\User;
 use App\Services\CompanyEntitlements;
 use App\Services\NoticeCenter;
@@ -58,6 +59,7 @@ final class ContactCandidate
             $contact = new ContactRequest;
             $contact->sender_id = $sender->id;
             $contact->employer_id = $company->id;
+            $contact->recruiter_profile_id = RecruiterProfile::selectedId($company, $profile->user_id, $data['recruiter_profile_id'] ?? null);
             $contact->job_listing_id = $data['job_listing_id'] ?? null;
             $origin = SourcingAttribution::engage($data['origin'] ?? null, $sender, $profile->id, 'contacted', $company, $contact->job_listing_id);
             $contact->sourcing_channel = $origin['channel'] ?? null;

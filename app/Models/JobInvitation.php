@@ -43,6 +43,11 @@ final class JobInvitation extends Model
         return $this->belongsTo(JobListing::class, 'job_listing_id');
     }
 
+    public function recruiter(): BelongsTo
+    {
+        return $this->belongsTo(RecruiterProfile::class, 'recruiter_profile_id')->authorized();
+    }
+
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_id');

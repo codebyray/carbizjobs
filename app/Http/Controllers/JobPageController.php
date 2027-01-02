@@ -7,6 +7,7 @@ use App\Models\ExternalJob;
 use App\Models\JobListing;
 use App\Models\ListingView;
 use App\Services\AutomotiveMatch;
+use App\Services\EmployerTrust;
 use App\Support\JobDirectory;
 use App\Support\JobPosting;
 use Illuminate\Contracts\View\View;
@@ -53,6 +54,8 @@ final class JobPageController
 
         $links = $indexable ? JobDirectory::links($job) : [];
 
-        return view('candidate.job', compact('links', 'job', 'kind', 'title', 'description', 'posting', 'indexable', 'related'));
+        $trust = $direct && ! $job->is_confidential ? EmployerTrust::forCompany($job->employer) : null;
+
+        return view('candidate.job', compact('trust', 'links', 'job', 'kind', 'title', 'description', 'posting', 'indexable', 'related'));
     }
 }

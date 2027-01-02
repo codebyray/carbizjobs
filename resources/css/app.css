@@ -5,6 +5,7 @@
 @import "./salaries.css";
 @import "./career-paths.css";
 @import "./company.css";
+@import "./employer-trust.css";
 @import "./listing.css";
 @import "./company-directory.css";
 @import "./training.css";
@@ -16,6 +17,7 @@
 @import "./employer.css";
 @import "./platform-settings.css";
 @import "./portal.css";
+@import "./company-management.css";
 @import "./admin-dashboard.css";
 @import "./portal-install.css";
 @import "./portal-navigation.css";

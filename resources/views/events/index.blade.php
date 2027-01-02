@@ -14,6 +14,7 @@
                         <p>{{ $event->company->name }} · {{ $event->location() }}</p>
                         <p>{{ $event->schedule() }}</p>
                     </div>
+                    <x-recruiting-identity :company="$event->company" :sender="$invite->sender_id" context="invitation"/>
                     @if ($invite->message)<blockquote class="whitespace-pre-line rounded-xl bg-[var(--subtle)] p-4">{{ $invite->message }}</blockquote>@endif
                     <div class="em-row">
                         <a class="em-btn primary" href="{{ $event->accept_rsvps ? route('candidate.events.show',$event) : $event->publicUrl() }}">{{ $event->accept_rsvps ? 'Review RSVP' : 'View event' }}</a>

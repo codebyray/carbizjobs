@@ -17,6 +17,7 @@ final class ContactRequestController
     {
         $data = $request->validate([
             'employer_id' => 'required|integer|min:1',
+            'recruiter_profile_id' => 'nullable|integer|min:1',
             'job_listing_id' => 'nullable|integer|min:1',
             'introduction' => ContactCandidate::MESSAGE_RULES,
             'origin' => 'nullable|string|max:2048',
@@ -50,7 +51,7 @@ final class ContactRequestController
         $latest = (clone $query)->selectRaw("COALESCE(MAX(CASE WHEN status = 'blocked' THEN id END), MAX(id)) as latest_id")->groupBy('sender_id');
         $closed = $incoming ? ['declined', 'closed'] : ['declined', 'closed', 'blocked'];
         $requests = $query->with(['company' => fn ($company) => $company->withExists('publicOpenings'), 'job'])
-            ->when($incoming, fn ($q) => $q->with(['sender.roles.permissions', 'sender.permissions']),
+            ->when($incoming, fn ($q) => $q->with(['sender.roles.permissions', 'sender.permissions', 'company.ownerIdentity', 'company.currentVerification', 'recruiter' => fn ($q) => $q->forRecipient($viewer->id)]),
                 fn ($q) => $q->with('profile:id,display_name,handle,headline'))
             ->when($filters['request'] ?? null, fn ($q, $id) => $q->whereKey($id))
             ->when($status, fn ($q) => $q->whereIn('status', $status === 'closed' ? $closed : [$status]))

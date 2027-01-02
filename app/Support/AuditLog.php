@@ -10,6 +10,7 @@ use App\Models\EarlyAccessInvitation;
 use App\Models\Employer;
 use App\Models\EmployerFeed;
 use App\Models\EmployerProspect;
+use App\Models\EmployerVerification;
 use App\Models\ExternalJob;
 use App\Models\FeatureIdea;
 use App\Models\HelpArticle;
@@ -113,7 +114,14 @@ final class AuditLog
             'profile-restored' => 'Content hold lifted',
             'profile-corrections' => 'Content corrections requested',
         ],
-        'Reports' => ['report-resolved' => 'Report resolved', 'report-dismissed' => 'Report dismissed'],
+        'Reports' => ['report-resolved' => 'Report resolved', 'report-dismissed' => 'Report dismissed', 'report-confirmed' => 'Employer violation confirmed'],
+        'Business verification' => [
+            'business-inspect' => 'Business verification opened',
+            'business-document' => 'Business document previewed',
+            'business-approved' => 'Employer identity verified',
+            'business-declined' => 'Business verification declined',
+            'business-revoked' => 'Business verification revoked',
+        ],
         'Certification reviews' => [
             'credential-inspect' => 'Certification request opened',
             'credential-preview' => 'Certification document previewed',
@@ -138,6 +146,7 @@ final class AuditLog
     ];
 
     public const TYPES = [
+        'business-verification' => EmployerVerification::class,
         'certification-review' => CertificationReview::class,
         'message-report' => MessageReport::class,
         'dispute' => ContentDispute::class,
@@ -181,6 +190,7 @@ final class AuditLog
                 'Help Center' => ['help.manage'],
                 'Companies' => ['employers.view'],
                 'Job listings' => ['employers.view', 'jobs.view', 'jobs.moderate'],
+                'Business verification' => ['employers.verify'],
                 'Certification reviews' => ['certifications.review'],
                 'Messaging' => ['messages.moderate'],
                 'Profile reports' => ['users.view', 'users.moderate'],
@@ -247,6 +257,7 @@ final class AuditLog
         }
 
         return match (true) {
+            $event->subject instanceof EmployerVerification => route('admin.verifications.index', ['status' => 'history', 'verification' => $event->subject_id]),
             $event->subject instanceof EmployerFeed => route('admin.employer-feeds.show', $event->subject_id),
             $event->subject instanceof EmployerProspect => route('admin.prospects.show', $event->subject_id),
             $event->subject instanceof MarketingCampaign => route('admin.analytics.campaigns', ['campaign' => $event->subject_id]),
