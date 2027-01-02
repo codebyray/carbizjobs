@@ -70,6 +70,9 @@ final class RecruitmentSafety
     {
         $text = mb_strtolower(preg_replace('/\s+/u', ' ', $text));
         $warnings = [];
+        if (HiringReviewSafety::pressure($text)) {
+            $warnings[] = 'Hiring feedback is voluntary. You never need to prove, disclose or change a rating to be considered for a job. Report threats or pressure.';
+        }
         if (preg_match('~
             \b(?:
                 gift[ ]cards? | wire[ ](?:money|transfer) | cash[ ]?app | venmo | paypal\.me | crypto(?:currency)? | bitcoin

@@ -12,6 +12,7 @@ use App\Models\PipelineEntry;
 use App\Models\User;
 use App\Rules\PublicWebLink;
 use App\Services\ExternalAvailability;
+use App\Services\HiringFeedback;
 use App\Services\InterviewCalendar;
 use App\Services\InterviewHistory;
 use App\Services\InterviewManagement;
@@ -104,7 +105,10 @@ final class InterviewController
             }
         }
 
-        return view('interviews.show', compact('business', 'interviewerProfile', 'slots', 'calendarError', 'reschedule', 'settings', 'choices', 'meeting', 'employer', 'editable', 'paused', 'rounds', 'seats', 'scored', 'canContinue'));
+        $feedback = ! $employer && $meeting->starts_at && ! $meeting->active_until->isFuture() && $meeting->status === 'confirmed'
+            ? HiringFeedback::prompt($viewer, $meeting->job_listing_id) : null;
+
+        return view('interviews.show', compact('feedback', 'business', 'interviewerProfile', 'slots', 'calendarError', 'reschedule', 'settings', 'choices', 'meeting', 'employer', 'editable', 'paused', 'rounds', 'seats', 'scored', 'canContinue'));
     }
 
     private function options(User $owner, int $company, int $candidate, ?Interview $previous): array

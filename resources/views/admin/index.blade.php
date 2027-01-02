@@ -8,6 +8,9 @@
             <h1>{{ $title }}</h1>
             <p>{{ isset($companies) ? 'Review company profiles and check their listings.' : 'Review submissions and manage published jobs.' }}</p>
         </div>
+        @if (isset($companies) && auth()->user()->can('employers.update'))
+            <a class="em-btn" href="{{ route('admin.companies.reputations.index') }}"><flux:icon.star class="size-4"/> Review hiring ratings</a>
+        @endif
         <p>{{ $records->total() }} {{ Str::plural('result', $records->total()) }}</p>
     </div>
     <x-portal.filter class="em-card" :search="$search" :status="$status" :statuses="$statuses"

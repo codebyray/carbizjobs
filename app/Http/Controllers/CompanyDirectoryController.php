@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\BusinessType;
 use App\Models\Employer;
+use App\Models\EmployerReputation;
 use App\Models\JobListing;
 use App\Support\JobLocation;
 use Illuminate\Contracts\View\View;
@@ -74,6 +75,8 @@ final class CompanyDirectoryController
         $canonical = route('companies.index', ! $filters && $page > 1 ? ['page' => $page] : []);
         $indexable = ! $filters && $companies->isNotEmpty() && JobListing::discoverable()->where('is_confidential', false)->exists();
 
-        return view('companies', compact('companies', 'search', 'location', 'radius', 'area', 'type', 'sort', 'filters', 'canonical', 'indexable'));
+        $reputations = EmployerReputation::publishedFor($companies->pluck('id')->all());
+
+        return view('companies', compact('companies', 'reputations', 'search', 'location', 'radius', 'area', 'type', 'sort', 'filters', 'canonical', 'indexable'));
     }
 }

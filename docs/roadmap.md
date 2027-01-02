@@ -168,3 +168,15 @@ Business identity verification is free. Company approval and subscription level 
 | 44.3 | Complete | [Public employer trust indicators](employer-verification.md#public-employer-trust-indicators), badge explanations and dates, membership history and responsiveness on listings, company pages and hiring events |
 | 44.4 | Complete | [Recruitment fraud prevention](employer-verification.md#recruitment-fraud-prevention), suspicious application destinations, impersonation reports, payment and sensitive information warnings, conversation prompts and moderation and appeals integration |
 | 44.5 | Complete | [Employer trust analytics](employer-verification.md#employer-trust-analytics), verification adoption, completion and turnaround, fraud trends, repeat violations and candidate engagement with verified employers |
+
+## Phase 45 · Employer reputation and candidate feedback
+
+Start with private, voluntary feedback from verified recruiting interactions. Keep reputation independent of subscriptions. Public ratings require participation thresholds and moderation safeguards before release.
+
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 45.1 | Complete | [Verified candidate feedback](../README.md#verified-candidate-feedback), anonymous ratings, optional improvements and one response per candidate and job |
+| 45.2 | Complete | [Employer reputation profiles](../README.md#employer-reputation-profiles), opt-in scores, staff approval, category thresholds, distributions and trends |
+| 45.3 | Complete | [Employer responses and improvement recommendations](../README.md#employer-responses-and-improvement-recommendations), staff-reviewed public replies, owner guidance and opt-in recurring themes |
+| 45.4 | Complete | [Hiring review moderation and candidate protection](../README.md#hiring-review-moderation-and-candidate-protection), aggregate fraud signals, private reports, company disputes, independent appeals and retaliation warnings |
+| 45.5 | Complete | [Reputation analytics and improvement plans](../README.md#reputation-analytics-and-improvement-plans), interview benchmarks, category trends, private owner goals and aggregate administrator oversight |

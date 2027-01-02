@@ -1,3 +1,5 @@
+@import "./employer-reputation.css";
+
 .board .company-link {
     position: relative;
     z-index: 1;

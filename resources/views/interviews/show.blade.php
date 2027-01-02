@@ -13,6 +13,7 @@
         </div>
         <span class="em-badge {{ $active ? ($meeting->label() === 'Confirmed' ? 'active' : 'pending') : 'draft' }}">{{ $employer ? $meeting->outcome() : $meeting->label() }}</span>
     </div>
+    @include('candidate.hiring-feedback.prompt')
     @include('messages.pause', ['until'=>$paused])
     @if ($rounds->count() > 1)
         <nav class="em-row iv-rounds" aria-label="Interview rounds">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\Workplace;
 use App\Models\Employer;
+use App\Models\EmployerReputation;
 use App\Models\GeneralApplication;
 use App\Models\HiringEvent;
 use App\Rules\PublicWebLink;
@@ -88,6 +89,8 @@ final class CompanyProfileController
 
         $trust = EmployerTrust::forCompany($company);
 
-        return view('company', compact('trust', 'events', 'canApply', 'company', 'jobs', 'places', 'place', 'photos', 'video', 'preview', 'canonical', 'indexable', 'location', 'title', 'description', 'benefits', 'website'));
+        $reputation = EmployerReputation::publishedFor([$company->id])[$company->id] ?? null;
+
+        return view('company', compact('trust', 'reputation', 'events', 'canApply', 'company', 'jobs', 'places', 'place', 'photos', 'video', 'preview', 'canonical', 'indexable', 'location', 'title', 'description', 'benefits', 'website'));
     }
 }

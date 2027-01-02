@@ -79,6 +79,7 @@
                 @endif
             </div>
         </section>
+        @include('candidate.hiring-feedback.prompt')
         @include('candidate.application-timeline')
         @php($applicant = $submission->applicant)
         <section class="em-card submission-panel">

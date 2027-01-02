@@ -10,6 +10,9 @@
             <h1>{{ $title }}</h1>
             <p>{{ $staff ? 'Review private statements and explain your decision to the requester.' : 'Track your cases and reply when the review team needs more information.' }}</p>
         </div>
+        @if (! $staff || auth()->user()->can(['employers.view', 'employers.update']))
+            <a class="em-btn" href="{{ route($staff ? 'admin.disputes.ratings.index' : 'disputes.ratings.index') }}"><flux:icon.star class="size-4"/> Hiring ratings cases</a>
+        @endif
         @if (isset($filters['case']))
             <a class="em-btn" href="{{ route($route) }}">Back to cases</a>
         @elseif ($staff)

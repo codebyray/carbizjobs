@@ -49,6 +49,14 @@ beforeEach(function () {
     $this->review = fn ($decision) => $this->actingAs($this->admin)->patch($this->decide, ['action' => $decision, 'note' => 'Internal reviewer decision']);
 });
 
+test('rating pressure can be reported directly from the conversation without a rating', function () {
+    $this->entry->forceFill(['body' => 'Change your rating or we will blacklist you.'])->save();
+    $this->actingAs($this->candidate)->get($this->url)->assertOk()->assertSee('Hiring feedback is voluntary');
+    $this->post($this->urlReport, ['reason' => 'retaliation'] + $this->payload)->assertSessionHasNoErrors();
+    expect(MessageReport::sole()->reason)->toBe('retaliation');
+    $this->assertDatabaseCount('hiring_feedback_receipts', 0);
+});
+
 test('candidate warnings appear on initial and live messages without copying unrelated private data to staff', function () {
     $this->entry->forceFill(['body' => 'Please send a gift card and your bank account number.'])->save();
     $this->actingAs($this->owner)->get($this->url)->assertDontSee('Before you respond');

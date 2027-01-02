@@ -97,6 +97,10 @@
                         <a class="em-btn compact" href="{{ route('employer.companies.careers', $company) }}"><flux:icon.building-office class="size-4"/> Career page</a>
                     @endif
                     @if ($company->status->value === 'active' && auth()->user()->can('company.own.update'))
+                        <a class="em-btn compact" href="{{ route('employer.companies.ratings', $company) }}"><flux:icon.star class="size-4"/> Hiring ratings</a>
+                        @isset($responseStates[$company->id])
+                            <span class="em-badge pending">{{ $responseStates[$company->id] ? 'Response in review' : 'Response needs changes' }}</span>
+                        @endisset
                         <a class="em-btn compact" data-verify-business aria-haspopup="dialog" href="{{ route('employer.companies.verification', $company) }}">
                             <flux:icon.shield-check class="size-4"/>
                             <span data-verify-label>

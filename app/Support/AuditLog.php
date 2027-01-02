@@ -15,6 +15,7 @@ use App\Models\ExternalJob;
 use App\Models\FeatureIdea;
 use App\Models\HelpArticle;
 use App\Models\HelpCategory;
+use App\Models\HiringReviewCase;
 use App\Models\JobListing;
 use App\Models\JobReport;
 use App\Models\JobSource;
@@ -91,6 +92,14 @@ final class AuditLog
         ],
         'Companies' => [
             'school-verified' => 'Trade school verified', 'school-declined' => 'School verification declined', 'school-suspended' => 'School verification suspended',
+            'reputation-publish' => 'Hiring ratings published', 'reputation-hide' => 'Hiring ratings put on hold',
+            'reputation-restore' => 'Hiring ratings hold lifted',
+            'reputation-approve-response' => 'Hiring response approved',
+            'reputation-return-response' => 'Hiring response returned for changes',
+            'reputation-remove-response' => 'Hiring response removed',
+            'rating-case-dismiss' => 'Hiring report dismissed', 'rating-case-uphold' => 'Hiring concern confirmed',
+            'rating-case-hold' => 'Hiring ratings held on review', 'rating-case-restore' => 'Hiring ratings restored on review',
+            'rating-case-remove' => 'Hiring response removed on review',
             'company-approve' => 'Company approved', 'company-reject' => 'Company changes requested',
             'company-suspend' => 'Company suspended', 'company-reinstate' => 'Company reinstated',
         ],
@@ -150,6 +159,7 @@ final class AuditLog
         'certification-review' => CertificationReview::class,
         'message-report' => MessageReport::class,
         'dispute' => ContentDispute::class,
+        'rating-case' => HiringReviewCase::class,
         'profile-report' => ProfileReport::class,
         'prospect' => EmployerProspect::class,
         'campaign' => MarketingCampaign::class,

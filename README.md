@@ -1068,6 +1068,62 @@ Candidates with application access can open **Applications → Job search insigh
 - Daily activity compares event dates with the preceding period, including first replies on older applications. Other applications use the private tracker’s applied date and exclude cards linked to Quick Apply by receipt or listing. Private stage changes and offer comparison drafts never count as employer actions.
 - [Weekly job search summaries](docs/notifications.md#weekly-job-search-summary) are optional. The page works without notifications.
 
+## Verified candidate feedback
+
+Open **Applications → Hiring feedback** or choose **Rate experience** on an eligible submitted application or past interview. Participation is voluntary. A verified candidate with application viewing and updating permissions can rate each job once, including when several interview rounds and a final decision overlap.
+
+- A final Quick Apply decision (hire or rejection), a completed confirmed interview through Quick Apply or an accepted recruiting connection, or a confirmed hire on an accepted offer qualifies. Scheduling alone, cancelled appointments, no-shows, tracker entries and external clicks do not qualify.
+- The company must be active and named. A subscription or verified business badge is unnecessary. The system checks the original relationship again at submission. It excludes confidential jobs, withdrawn applications, the candidate’s own companies and companies where the candidate holds a hiring team seat.
+- Rate the overall process, communication, professionalism and listing accuracy from 1 to 5. Choose **I don’t have enough information** if you cannot assess accuracy. An interview rating appears only with a qualifying interview. Choose up to three optional improvements and confirm consent to send.
+- **Submitted** shows participation for jobs that remain eligible. Anonymous answers cannot be retrieved, edited or withdrawn. The employer receives no notice. Sharing scores in a company summary requires a separate opt-in. Existing private feedback stays private. Use **Trust & Safety** to report fraud separately.
+
+Deploy the new migration with `php artisan migrate` and rebuild the assets. See [security and privacy](docs/security-and-privacy.md#retention-and-account-deletion) for the separation of participation receipts and anonymous responses.
+
+## Employer reputation profiles
+
+Candidates can opt in to **Company ratings** when submitting verified hiring feedback. The checkbox starts unchecked. The first contribution per candidate and company counts toward the public summary. Later feedback on other jobs remains private. Improvement selections remain private unless the candidate also opts in to anonymous topic counts.
+
+- **Admin → Job board → Companies → Review hiring ratings** shows summaries ready to publish. Staff with company view and update permissions can publish, put all ratings on hold or lift a hold. A hold hides the summary in both public locations. Lifting it restores only previously approved results. New scores still need approval.
+- **Companies** links the overall rating and count to **Candidate hiring ratings** on the career page. The panel shows the one-to-five-star distribution, communication, professionalism, job description accuracy and interview scores. The overall score averages the overall question alone.
+- Each new group of ten distinct contributors prepares a summary. Each category uses only complete groups of ten numeric answers, so category counts can differ. Starting with the second group, history shows up to six consecutive groups of ten, with the month range and average for each. A missing score means there is too little data to publish.
+- Ratings are independent of paid plans and business verification. They are hidden for inactive companies, inactive owners or a change in company name or ownership. The public directory still requires a visible opening.
+
+Run `php artisan migrate` and rebuild the frontend. No private feedback is backfilled.
+
+## Employer responses and improvement recommendations
+
+Open **Companies & teams → Companies → Hiring ratings** on an active company. Only the owner with company view and update access can use this workspace. No subscription is required.
+
+- Published category scores below 4 out of 5 prompt specific suggestions. A recurring theme requires ten distinct candidates who also opted in to sharing the same improvement topic. Topics refresh with approved rating summaries. The owner sees guidance without individual answers, identities or topic counts. Earlier private suggestions stay private.
+- The owner can submit a public statement about the company’s hiring process. Use 30–800 characters and omit personal details, contact information, markup and links. An edited reply needs approval again. The current public reply remains visible during review. The owner can withdraw a draft or remove the public reply independently.
+- Staff use **Companies → Review hiring ratings → Employer responses** to approve a reply or request changes with a private explanation. Check for retaliation, identification of applicants and requests for private contact. The owner can see the review status on the company card and revise the response in Hiring ratings.
+- Each approved response appears with its publication date and the number of ratings it addressed. Staff can remove a response from **Published** without hiding the scores. A hold hides both ratings and response.
+
+Run `php artisan migrate` and rebuild the frontend. There is no change to existing published scores or feedback consent.
+
+## Hiring review moderation and candidate protection
+
+- Candidates can choose **Report a concern** from Hiring feedback before or after responding. Visitors can use **Report a ratings concern** on a public company summary. Reporting requires a verified account, and no rating is needed. The statement belongs to a private case. It does not identify the author of any anonymous rating.
+- Direct messages and application updates warn about possible pressure to give, disclose or change a rating. Report the specific message for **Hiring feedback pressure or retaliation** to preserve it in the existing message moderation workflow. Employer replies are screened for threatening language and unsafe requests at submission and approval.
+- Active company owners can open **Companies → Hiring ratings → Dispute hiring ratings** to challenge accuracy, company attribution or a moderation decision. They can only see cases they filed.
+- **My disputes & appeals → Hiring ratings cases** shows decisions and allows one appeal per case. A different staff member reviews the appeal. Avoid personal identifiers and individual answers in statements.
+- Staff open **Companies → Review hiring ratings → Reports & disputes**. The queue requires company view and update access and user view and moderation access. It prioritizes threats and privacy risks. Check the saved summary and reply, explain the decision to the requester and choose a finding or an available action. Putting ratings on hold hides the summary and response. Removing the response leaves scores intact. A dispute can lift the original hold when no other open cases remain. Changed content needs a fresh review.
+- A completed group with at least 90% identical one-star or five-star overall ratings, or an overall average moving at least 1.5 points from its published value, prompts investigation. These checks do not establish fraud. Publishing a flagged summary or releasing content with an open case requires a staff audit note. Reports alone never remove ratings. Staff cannot edit individual feedback or identify who left a rating.
+
+Run `php artisan migrate` before serving the updated pages. No backfill of private responses is required. Group checks start with the first complete group collected under these rules.
+
+## Reputation analytics and improvement plans
+
+Open **Employer → Analytics → Reputation** or **Companies → Hiring ratings → Reputation analytics**. Each active company owner with company view and update access can use this report on any plan. Switch companies to review overall, communication, professionalism, listing accuracy and interview ratings across positions.
+
+- Scores use the latest staff-approved summary. Each category updates in groups of ten numeric ratings from distinct candidates. Interview experience uses eligible completed interviews. Change compares cumulative averages when a category gains a new approved group. The overall chart shows up to six separate groups of ten.
+- Each public career page contributes an approved category average. We average those scores per owner and take the median across at least five other owners. All companies owned by the viewer are excluded. Each category uses the same business type when possible, then the labeled platform-wide group. Smaller samples show **Too few peers**. Gap is the company score minus the displayed median.
+- Under **Improvement plans**, choose a published category, a target equal to or above its current score, a future review date and a specific action. The report flags due dates. Only one plan per category can be active. Complete or stop a plan to freeze the latest approved result. The ten most recently closed plans stay visible. A target requires new published ratings to count as met. Earlier feedback may be included, so score changes cannot establish causation.
+
+**Admin → Analytics → Reputation** compares publication, moderation and improvement activity for 7, 30 or 90 UTC calendar days with the preceding period. Queues, response coverage, benchmark medians and score movement show the latest state across all dates. Staff see totals without plan text or individual feedback.
+
+Run `php artisan migrate` and `npm run build`. Existing approved ratings remain available. Changes appear after the next approval with additional ratings in that category.
+
 ## Candidate application tracker
 
 Run `php artisan migrate` and restart the queue workers. Existing bookmarks start as Saved on the app host at `/applications`. The migration adds the update permission to the existing candidate role. A full role reset is unnecessary.

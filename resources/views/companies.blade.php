@@ -86,6 +86,13 @@
                                 </a>
                                 <x-board.follow :company="$company" from="directory" :filters="$filters + ['page' => $companies->currentPage()]"/>
                             </div>
+                            @isset($reputations[$company->id])
+                                @php($score = $reputations[$company->id]['categories']['overall'])
+                                <a class="hiring-rating-link" href="{{ $company->publicUrl() }}#hiring-ratings">
+                                    <flux:icon.star variant="solid" class="size-4 text-amber-500"/>
+                                    <strong>{{ number_format($score['average'], 1) }}/5</strong> · {{ number_format($score['count']) }} hiring ratings
+                                </a>
+                            @endisset
                             <ul>
                                 @foreach ($company->publicOpenings as $job)
                                     <li>

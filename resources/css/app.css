@@ -6,6 +6,7 @@
 @import "./career-paths.css";
 @import "./company.css";
 @import "./employer-trust.css";
+@import "./hiring-feedback.css";
 @import "./listing.css";
 @import "./company-directory.css";
 @import "./training.css";
@@ -41,6 +42,7 @@
 @import "./portfolio.css";
 @import "./analytics.css";
 @import "./recruiting-analytics.css";
+@import "./reputation-analytics.css";
 @import "./platform-analytics.css";
 @import "./revenue.css";
 @import "./search-intelligence.css";

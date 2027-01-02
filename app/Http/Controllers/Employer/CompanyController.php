@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employer;
 use App\Enums\BusinessType;
 use App\Enums\EmployerStatus;
 use App\Models\Employer;
+use App\Models\EmployerReputation;
 use App\Models\PlatformSetting;
 use App\Models\ZipCode;
 use App\Rules\PublicWebLink;
@@ -35,13 +36,21 @@ class CompanyController
             $page = intdiv($preceding, $perPage) + 1;
         }
 
+        $companies = $request->user()->employers()->with(['latestReview', 'foundingMembership.grant', 'currentVerification'])
+            ->withExists(['verifications as verification_pending' => fn ($q) => $q->where('status', 'pending')])->withCount('jobListings')
+            ->withExists(['publicOpenings', 'openBilling', 'planGrants as has_grant' => fn ($q) => $q->current()])
+            ->orderBy('name')->orderBy('id')->paginate($perPage, ['*'], 'page', $page)->withPath(route('employer.companies.index'));
+        $responseStates = $request->user()->can('company.own.update')
+            ? EmployerReputation::current()->whereIn('employer_id', $companies->pluck('id'))
+                ->where('owner_id', $request->user()->id)->where('on_hold', false)->whereNotNull('published')
+                ->whereNotNull('response_draft')->pluck('response_pending', 'employer_id')
+            : [];
+
         return view('employer.companies.index', [
             'verification' => $verification,
             'program' => FoundingProgram::overview(),
-            'companies' => $request->user()->employers()->with(['latestReview', 'foundingMembership.grant', 'currentVerification'])
-                ->withExists(['verifications as verification_pending' => fn ($q) => $q->where('status', 'pending')])->withCount('jobListings')
-                ->withExists(['publicOpenings', 'openBilling', 'planGrants as has_grant' => fn ($q) => $q->current()])
-                ->orderBy('name')->orderBy('id')->paginate($perPage, ['*'], 'page', $page)->withPath(route('employer.companies.index')),
+            'companies' => $companies,
+            'responseStates' => $responseStates,
         ]);
     }
 

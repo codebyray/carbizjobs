@@ -15,6 +15,7 @@ use App\Models\PortfolioProject;
 use App\Models\User;
 use App\Services\ApplicationNotices;
 use App\Services\ApplicationTimeline;
+use App\Services\HiringFeedback;
 use App\Services\InterviewManagement;
 use App\Services\ListingEvents;
 use App\Services\ResumeDocument;
@@ -202,7 +203,9 @@ final class SubmissionController
             $submission->load(['portfolioProjects' => fn ($q) => $q->where('portfolio_projects.user_id', $request->user()->id)]);
         }
 
-        return view('candidate.submission', compact('submission', 'canReply', 'canAnswer', 'offer', 'timeline'));
+        $feedback = HiringFeedback::prompt($request->user(), $submission->job_listing_id);
+
+        return view('candidate.submission', compact('feedback', 'submission', 'canReply', 'canAnswer', 'offer', 'timeline'));
     }
 
     public function unlinkProject(Request $request, int $id, int $project): RedirectResponse

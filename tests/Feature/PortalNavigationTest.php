@@ -30,6 +30,7 @@ test('portal navigation opens the current section and highlights its link', func
     ['admin', 'admin.audit.index', 'System'],
     ['candidate', 'candidate.saved', 'Job search'],
     ['candidate', 'candidate.general.index', 'Applications'],
+    ['candidate', 'candidate.hiring-feedback.index', 'Applications'],
     ['employer', 'employer.general.index', 'Recruiting'],
     ['candidate', 'candidate.skills-gap', 'Job search'],
     ['candidate', 'candidate.resumes.index', 'Profile & resumes'],

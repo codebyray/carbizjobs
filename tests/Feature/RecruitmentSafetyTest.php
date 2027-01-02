@@ -37,6 +37,9 @@ test('only suspicious destinations and recruiting requests raise contextual prom
     foreach (['https://careers.ridgemotors.example', 'https://jobs.example.org/bit.ly', 'https://notbit.ly/apply'] as $link) {
         expect(RecruitmentSafety::destination($link, 'ridgemotors.example'))->toBeEmpty();
     }
+    expect(RecruitmentSafety::prompts('Please leave us a five-star review before the interview.'))->toHaveCount(1)
+        ->and(RecruitmentSafety::prompts('Show me a screenshot of your rating.'))->toHaveCount(1)
+        ->and(RecruitmentSafety::prompts('We welcome honest feedback about the interview.'))->toBeEmpty();
     expect(RecruitmentSafety::prompts('Pay a fee and send your SSN via WhatsApp.'))->toHaveCount(3)
         ->and(RecruitmentSafety::prompts('Send $250 for supplies'))->toHaveCount(1)
         ->and(RecruitmentSafety::prompts('We pay $25 per hour plus benefits.'))->toBeEmpty()

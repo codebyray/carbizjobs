@@ -14,6 +14,7 @@ final class MessageReport extends Model
         'impersonation' => 'Company or recruiter impersonation',
         'sensitive' => 'Request for sensitive information',
         'harassment' => 'Harassment or threats',
+        'retaliation' => 'Hiring feedback pressure or retaliation',
         'discrimination' => 'Discrimination',
         'privacy' => 'Misuse of personal information',
         'spam' => 'Spam or unwanted solicitation',

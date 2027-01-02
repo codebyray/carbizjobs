@@ -7,6 +7,9 @@
         <a class="em-link" href="{{ route('admin.dashboard') }}">← Review queue</a>
         <div class="em-heading">
             <h1>Company review</h1>
+            @can('employers.update')
+                <a class="em-btn" href="{{ route('admin.companies.reputations.index', ['company' => $company->id]) }}"><flux:icon.star class="size-4"/> Hiring ratings</a>
+            @endcan
             @can('employers.verify')
                 <a class="em-btn" href="{{ route('admin.verifications.index', ['company' => $company->id]) }}"><flux:icon.shield-check class="size-4"/> Business verification</a>
             @endcan

@@ -4,7 +4,12 @@
             <h1>Submitted applications</h1>
             <p>Open an application to see its timeline and next steps. Organize all your jobs in your <a class="em-link" href="{{ route('candidate.applications.board') }}">job workspace</a>. For applications without a job listing, visit <a class="em-link" href="{{ route('candidate.general.index') }}">General applications</a>.</p>
         </div>
-        <a class="em-btn primary" href="{{ route('jobs.index') }}"><flux:icon.magnifying-glass class="size-4"/> Find jobs</a>
+        <div class="em-row">
+            @can('applications.own.update')
+                <a class="em-btn" href="{{ route('candidate.hiring-feedback.index') }}"><flux:icon.star class="size-4"/> Hiring feedback</a>
+            @endcan
+            <a class="em-btn primary" href="{{ route('jobs.index') }}"><flux:icon.magnifying-glass class="size-4"/> Find jobs</a>
+        </div>
     </div>
     <section class="em-card submission-panel" aria-label="Application history">
         @forelse ($submissions as $entry)

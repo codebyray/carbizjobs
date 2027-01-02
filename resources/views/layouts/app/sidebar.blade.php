@@ -166,11 +166,14 @@
                             @endcan
                         </x-portal.nav-section>
                         @can('applications.own.view')
-                            <x-portal.nav-section label="Applications" icon="clipboard-document-list" :expanded="request()->routeIs('candidate.actions.*', 'candidate.insights.*', 'candidate.general.*', 'candidate.submissions.*', 'candidate.applications.*', 'interviews.*', 'offers.*', 'hires.*')">
+                            <x-portal.nav-section label="Applications" icon="clipboard-document-list" :expanded="request()->routeIs('candidate.actions.*', 'candidate.insights.*', 'candidate.hiring-feedback.*', 'candidate.general.*', 'candidate.submissions.*', 'candidate.applications.*', 'interviews.*', 'offers.*', 'hires.*')">
                                 <flux:sidebar.item :href="route('candidate.actions.index')" :current="request()->routeIs('candidate.actions.*')">{{ $employer ? 'Candidate actions' : 'Action center' }}</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.applications.board')" :current="request()->routeIs('candidate.applications.board')">Job workspace</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.insights.index')" :current="request()->routeIs('candidate.insights.*')">Job search insights</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.submissions.index')" :current="request()->routeIs('candidate.submissions.*')">Submitted applications</flux:sidebar.item>
+                                @can('applications.own.update')
+                                    <flux:sidebar.item :href="route('candidate.hiring-feedback.index')" :current="request()->routeIs('candidate.hiring-feedback.*')">Hiring feedback</flux:sidebar.item>
+                                @endcan
                                 <flux:sidebar.item :href="route('candidate.general.index')" :current="request()->routeIs('candidate.general.*')">General applications</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.applications.index')" :current="request()->routeIs('candidate.applications.*') && ! request()->routeIs('candidate.applications.board')">Private tracker</flux:sidebar.item>
                                 @include('layouts.app.interview-links')

@@ -40,6 +40,9 @@
             <div class="board-wrap">
                 <nav aria-label="Company profile">
                     <a href="#openings"><span class="hidden sm:inline">Open positions</span><span class="sm:hidden">Jobs</span> <span class="careers-count">{{ $jobs->total() }}</span></a>
+                    @if ($reputation)
+                        <a href="#hiring-ratings"><flux:icon.star variant="solid" class="size-4 text-amber-500"/> {{ number_format($reputation['categories']['overall']['average'], 1) }} · Hiring ratings</a>
+                    @endif
                     @if ($company->description || $company->culture)<a href="#about">About</a>@endif
                     @if ($benefits->isNotEmpty())<a href="#benefits">Benefits</a>@endif
                     @if ($company->career_growth)<a href="#growth">Career growth</a>@endif
@@ -131,6 +134,14 @@
                     @endforelse
                     {{ $jobs->fragment('openings')->links('pagination::tailwind') }}
                 </section>
+                @if ($reputation)
+                    <section id="hiring-ratings" class="mt-6" aria-label="Candidate hiring ratings">
+                        <x-employer-reputation :summary="$reputation"/>
+                        @unless ($preview)
+                            <a class="board-clear mt-3 inline-flex items-center gap-2 text-sm" rel="nofollow" href="{{ route('disputes.ratings.index', ['company' => $company->id]) }}"><flux:icon.flag class="size-4"/> Report a ratings concern</a>
+                        @endunless
+                    </section>
+                @endif
             </div>
             @if ($company->description || $company->culture || $benefits->isNotEmpty() || $company->career_growth || $company->career_locations)
                 <aside class="careers-info">

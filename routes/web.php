@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\CampaignController;
 use App\Http\Controllers\Admin\CertificationReviewController;
 use App\Http\Controllers\Admin\CompanySubscriptionController;
+use App\Http\Controllers\Admin\EmployerReputationController;
 use App\Http\Controllers\Admin\EmployerVerificationController;
 use App\Http\Controllers\Admin\FeedController;
 use App\Http\Controllers\Admin\HelpController;
@@ -56,6 +57,7 @@ use App\Http\Controllers\Employer\EventDeskController;
 use App\Http\Controllers\Employer\EventPromotionController;
 use App\Http\Controllers\Employer\FinalistController;
 use App\Http\Controllers\Employer\HiringEventController;
+use App\Http\Controllers\Employer\HiringResponseController;
 use App\Http\Controllers\Employer\HiringTeamController;
 use App\Http\Controllers\Employer\JobCampaignController;
 use App\Http\Controllers\Employer\JobTemplateController;
@@ -87,6 +89,8 @@ use App\Http\Controllers\HelpCenterController;
 use App\Http\Controllers\HireChecklistController;
 use App\Http\Controllers\HireOutcomeController;
 use App\Http\Controllers\HireTaskController;
+use App\Http\Controllers\HiringFeedbackController;
+use App\Http\Controllers\HiringReviewCaseController;
 use App\Http\Controllers\InterviewAvailabilityController;
 use App\Http\Controllers\InterviewCalendarController;
 use App\Http\Controllers\InterviewController;
@@ -119,6 +123,7 @@ use App\Http\Controllers\PushDeviceController;
 use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\ReferenceResponseController;
 use App\Http\Controllers\ReferralController;
+use App\Http\Controllers\ReputationAnalyticsController;
 use App\Http\Controllers\ResponsivenessController;
 use App\Http\Controllers\SalaryController;
 use App\Http\Controllers\SitemapController;
@@ -292,6 +297,11 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
 
     Route::middleware(['auth', 'verified'])->prefix('disputes')->name('disputes.')->controller(ContentDisputeController::class)->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('hiring-ratings', [HiringReviewCaseController::class, 'index'])->name('ratings.index');
+        Route::post('hiring-ratings/{company}', [HiringReviewCaseController::class, 'store'])
+            ->whereNumber('company')->middleware('throttle:5,1,hiring-concern-')->name('ratings.store');
+        Route::post('hiring-ratings/{id}/appeal', [HiringReviewCaseController::class, 'appeal'])
+            ->whereNumber('id')->middleware('throttle:5,1,hiring-appeal-')->name('ratings.appeal');
         Route::post('appeals/{report}', 'appeal')->whereNumber('report')
             ->middleware(['can:candidate-portal', 'can:profile.own.view', 'can:profile.own.update', 'throttle:8,1,content-appeal-'])->name('appeal');
         Route::post('endorsements/{endorsement}', 'endorsement')->whereNumber('endorsement')
@@ -566,6 +576,13 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                     Route::delete('{id}', 'destroy')->name('destroy');
                 });
             });
+        Route::prefix('applications/hiring-feedback')->name('hiring-feedback.')
+            ->middleware(['can:applications.own.view', 'can:applications.own.update'])
+            ->controller(HiringFeedbackController::class)->where(['listing' => '[1-9][0-9]*'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('{listing}', 'show')->name('show');
+                Route::post('{listing}', 'store')->middleware('throttle:10,1,hiring-feedback-')->name('store');
+            });
         Route::get('applications/insights', [CandidateController::class, 'insights'])
             ->middleware('can:applications.own.view')->name('insights.index');
         Route::get('applications/actions', [CandidateController::class, 'actions'])
@@ -787,6 +804,14 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('analytics', AnalyticsController::class)->middleware('can:jobs.own.view')->name('analytics');
         Route::get('analytics/responsiveness', ResponsivenessController::class)
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.responsiveness');
+        Route::prefix('analytics/reputation')->middleware(['can:company.own.view', 'can:company.own.update'])
+            ->controller(ReputationAnalyticsController::class)->group(function () {
+                Route::get('/', 'employer')->name('analytics.reputation');
+                Route::post('{company}/improvements', 'store')->whereNumber('company')
+                    ->middleware('throttle:10,1,reputation-plan-')->name('analytics.reputation.store');
+                Route::patch('{company}/improvements/{improvement}', 'finish')->whereNumber(['company', 'improvement'])
+                    ->middleware('throttle:10,1,reputation-finish-')->name('analytics.reputation.finish');
+            });
         Route::get('analytics/workforce', [WorkforceAnalyticsController::class, 'employer'])
             ->middleware(['can:jobs.own.view', 'can:applications.own.view'])->name('analytics.workforce');
         Route::get('analytics/screening', ScreeningAnalyticsController::class)
@@ -830,6 +855,11 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
         Route::get('companies/{company}/preview', [CompanyProfileController::class, 'preview'])
             ->middleware('can:company.own.view')->name('companies.preview');
         Route::middleware('can:company.own.update')->name('companies.')->group(function () {
+            Route::prefix('companies/{company}/hiring-ratings')->middleware('can:company.own.view')
+                ->controller(HiringResponseController::class)->where(['company' => '[0-9]+'])->group(function () {
+                    Route::get('/', 'show')->name('ratings');
+                    Route::post('/', 'update')->middleware('throttle:10,1,hiring-response-')->name('ratings.update');
+                });
             Route::prefix('companies/{company}/verification')->middleware('can:company.own.view')
                 ->controller(BusinessVerificationController::class)->where(['company' => '[0-9]+', 'verification' => '[0-9]+'])->group(function () {
                     Route::get('/', 'show')->name('verification');
@@ -1079,6 +1109,8 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
             ->middleware('can:reports.view')->name('analytics.responsiveness');
         Route::get('analytics/social-sign-in', [AdminAnalyticsController::class, 'social'])
             ->middleware('can:reports.view')->name('analytics.social');
+        Route::get('analytics/reputation', [ReputationAnalyticsController::class, 'platform'])
+            ->middleware('can:reports.view')->name('analytics.reputation');
         Route::get('analytics/workforce', [WorkforceAnalyticsController::class, 'platform'])
             ->middleware('can:reports.view')->name('analytics.workforce');
         Route::get('analytics/employer-trust', [AdminAnalyticsController::class, 'employerTrust'])
@@ -1148,6 +1180,11 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
                 Route::post('{review}/history', 'history')->name('history');
                 Route::patch('{review}', 'decide')->name('decide');
             });
+        Route::middleware(['can:employers.view', 'can:employers.update', 'can:users.view', 'can:users.moderate'])
+            ->prefix('disputes/hiring-ratings')->name('disputes.ratings.')->controller(HiringReviewCaseController::class)->group(function () {
+                Route::get('/', 'queue')->name('index');
+                Route::patch('{id}', 'resolve')->whereNumber('id')->middleware('throttle:30,1,hiring-decision-')->name('resolve');
+            });
         Route::middleware(['can:users.view', 'can:users.moderate'])->prefix('disputes')->name('disputes.')
             ->controller(ContentDisputeController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
@@ -1177,6 +1214,10 @@ Route::domain($domain ? 'admin.'.$domain : null)->prefix($domain ? '' : 'admin')
 
         Route::middleware('can:employers.view')->group(function () {
             Route::get('companies', 'companies')->name('companies.index');
+            Route::get('companies/reputations', [EmployerReputationController::class, 'index'])
+                ->middleware('can:employers.update')->name('companies.reputations.index');
+            Route::post('companies/reputations/{id}', [EmployerReputationController::class, 'decide'])
+                ->whereNumber('id')->middleware(['can:employers.update', 'throttle:30,1,reputation-'])->name('companies.reputations.decide');
             Route::get('companies/{company}', 'company')->name('companies.show');
             Route::get('companies/{company}/career-photos/{photo}', [CareerPageController::class, 'reviewPhoto'])
                 ->whereUuid('photo')->name('companies.photo');
