@@ -100,6 +100,6 @@ final class ReputationAnalyticsController
         $benchmarks = $analytics->benchmarks();
 
         return response()->view('admin.reputation-analytics', compact('days', 'start', 'end', 'current', 'previous', 'benchmarks') + $analytics->overview())
-            ->header('Cache-Control','private, no-store');
+            ->header('Cache-Control', 'private, no-store');
     }
 }

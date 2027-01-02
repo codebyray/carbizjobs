@@ -126,6 +126,6 @@ test('ownership, identity, moderation and report permissions gate private analyt
     $this->profile->forceFill(['on_hold' => false])->save();
     $this->company->forceFill(['user_id' => $other->id])->save();
     $this->actingAs($other)->get($this->url)->assertDontSee($this->plan['plan']);
-    $this->patch($finish,['status' => 'completed'])->assertNotFound();
+    $this->patch($finish, ['status' => 'completed'])->assertNotFound();
     expect(ReputationImprovement::sole()->status)->toBe('active');
 });
