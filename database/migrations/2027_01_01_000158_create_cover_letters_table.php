@@ -1,0 +1,27 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('cover_letters', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->text('label');
+            $table->mediumText('content');
+            $table->text('target')->nullable();
+            $table->uuid('revision');
+            $table->timestamps();
+            $table->index(['user_id', 'updated_at']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('cover_letters');
+    }
+};

@@ -15,12 +15,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 final class ApplicationSubmission extends Model
 {
-    protected $hidden = ['applicant', 'owner_id'];
+    protected $hidden = ['applicant', 'owner_id', 'private_materials'];
 
     protected function casts(): array
     {
         return [
-            'share_with_recruiter' => 'boolean', 'applicant' => 'encrypted:array',
+            'share_with_recruiter' => 'boolean', 'applicant' => 'encrypted:array', 'private_materials' => 'encrypted:array',
             'hired_at' => 'immutable_datetime', 'reviewed_at' => 'datetime', 'withdrawn_at' => 'datetime',
             'invited_at' => 'datetime', 'invitation' => ApplicationTemplate::class,
             'replied_at' => 'datetime', 'rejected_at' => 'datetime',

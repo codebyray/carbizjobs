@@ -4,7 +4,7 @@
 <form class="em-fields resume-form" method="POST" enctype="multipart/form-data"
       action="{{ $current ? route('candidate.resumes.update', $current) : route('candidate.resumes.store') }}"
       x-data="{ selected: '' }"
-      @if ($current) data-confirm="Update {{ $current->label }}? A replacement file will permanently replace the original." @endif>
+      @if ($current) data-confirm="Update {{ $current->label }}? A replacement file will permanently replace the original.{{ $current->resume_draft_id ? ' Replacing it will also disconnect this file from the editable version.' : '' }}" @endif>
     @csrf
     @if ($current)
         @method('PUT')

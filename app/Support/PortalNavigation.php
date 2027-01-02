@@ -49,6 +49,7 @@ final class PortalNavigation
             'alerts' => $candidate && $user->can('job-alerts.own.view') ? ['candidate.alerts.index', 'Job alerts', 'bell-alert'] : null,
             'workspace' => $applied ? ['candidate.applications.board', 'Job workspace', 'view-columns'] : null,
             'insights' => $applied ? ['candidate.insights.index', 'Job search insights', 'chart-bar'] : null,
+            'readiness' => $applied && $profile ? ['candidate.applications.readiness', 'Application readiness', 'clipboard-document-check'] : null,
             'hiring-feedback' => $applied && $user->can('applications.own.update') ? ['candidate.hiring-feedback.index', 'Hiring feedback', 'star'] : null,
             'tracker' => $applied ? ['candidate.applications.index', 'Private tracker', 'clipboard-document-list'] : null,
             'interviews' => $user->can('use-interviews') ? ['interviews.index', 'Interviews', 'calendar-days'] : null,

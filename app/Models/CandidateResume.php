@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
 
 final class CandidateResume extends Model
 {
@@ -11,7 +12,7 @@ final class CandidateResume extends Model
 
     public const MAX_MB = 5;
 
-    protected $hidden = ['label', 'filename', 'path', 'preview_text'];
+    protected $hidden = ['label', 'filename', 'path', 'preview_text', 'resume_draft_id', 'draft_revision'];
 
     protected function casts(): array
     {
@@ -28,6 +29,12 @@ final class CandidateResume extends Model
     public function selectionKey(): string
     {
         return hash('sha256', $this->path);
+    }
+
+    public function hasNewerDraft(Collection $revisions): bool
+    {
+        return $this->resume_draft_id && $revisions->has($this->resume_draft_id)
+            && $revisions->get($this->resume_draft_id) !== $this->draft_revision;
     }
 
     public function user(): BelongsTo

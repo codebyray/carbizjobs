@@ -16,6 +16,14 @@
                     <strong>Listing unavailable</strong>
                     <p>This job is no longer on the board.</p>
                 @endif
+                @if ($job && ! ($compact ?? false) && ! $job->previewOnly() && auth()->user()->can(['jobs.view', 'profile.own.view']))
+                    <div class="em-row text-sm">
+                        <a class="em-link" href="{{ route('candidate.resumes.match', ['job' => $kind.'-'.$id]) }}">Match my resume →</a>
+                        @can('profile.own.update')
+                            <a class="em-link" href="{{ route('candidate.letters.create', ['job' => $kind.'-'.$id]) }}">Write cover letter →</a>
+                        @endcan
+                    </div>
+                @endif
                 <small>Saved {{ $item->created_at->format('M j, Y') }}</small>
             </div>
             @if ($job && ! ($compact ?? false) && auth()->user()->can('jobs.view'))

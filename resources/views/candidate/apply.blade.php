@@ -9,9 +9,10 @@
     $previous = $retry && is_array(old('projects')) ? old('projects') : [];
     $work = $projects->map(fn ($project) => $project->selectionKey())
         ->filter(fn ($key) => in_array($key, $previous, true))->values()->all();
+    $matchFiles = $resumes->mapWithKeys(fn ($item) => [$item->selectionKey() => $item->id]);
 @endphp
 <x-employer.layout title="Quick Apply">
-    <div class="em-editor quick-apply" x-data="{ reviewing: false, resume: @js($selected), work: @js($work) }">
+    <div class="em-editor quick-apply" x-data="applicationReadiness(@js($selected), @js($work), @js($outdated))">
         <a class="em-link" href="{{ $job->publicUrl() }}">← Back to listing</a>
         <div class="em-heading">
             <div>
@@ -24,6 +25,8 @@
             <p class="message">Sample job. This application goes to the test employer’s inbox. Use fictional information and a test resume.</p>
         @endif
         <form method="POST" action="{{ route('candidate.submissions.store', $job->id) }}"
+              x-ref="application" x-init="$nextTick(() => checkMaterials())"
+              @input="checkMaterials()" @change="checkMaterials()"
               @submit="if (!reviewing) { $event.preventDefault(); reviewing = true; $nextTick(() => $refs.review.focus()) }">
             @csrf
             <input type="hidden" name="published_at" value="{{ $job->published_at->timestamp }}">
@@ -48,6 +51,15 @@
                         <a x-show="!reviewing" class="em-link" href="{{ route('candidate.resumes.index') }}">My resumes →</a>
                     @endcan
                 </div>
+                @if ($user->can(['profile.own.view', 'jobs.view']))
+                    <div x-show="!reviewing">
+                        <a class="em-link" target="_blank" rel="noopener"
+                           href="{{ route('candidate.resumes.match', ['job' => 'direct-'.$job->id]) }}"
+                           x-data="{ files: @js($matchFiles) }"
+                           :href="$el.getAttribute('data-base') + (files[resume] ? '&resume=file-' + files[resume] : '')"
+                           data-base="{{ route('candidate.resumes.match', ['job' => 'direct-'.$job->id]) }}">Match my resume ↗</a>
+                    </div>
+                @endif
                 @if ($resumes->isNotEmpty())
                     <div class="apply-options" role="radiogroup" aria-labelledby="resume-choice">
                         @foreach ($resumes as $resume)
@@ -78,6 +90,14 @@
                               placeholder="Describe your experience, skills or certifications.">{{ $field('experience') }}</textarea>
                     <small>Up to 2,000 characters. Leave out sensitive personal information.</small>
                 </label>
+                @can('profile.own.view')
+                    <div class="em-row" x-cloak x-show="!reviewing">
+                        <button type="button" class="em-btn compact" @click="$dispatch('pick-letter')">Choose saved letter</button>
+                        @if ($user->can(['profile.own.update', 'jobs.view']))
+                            <a class="em-link" href="{{ route('candidate.letters.create', ['job' => 'direct-'.$job->id]) }}" target="_blank" rel="noopener">Write cover letter ↗</a>
+                        @endif
+                    </div>
+                @endcan
                 <label x-show="!reviewing">Cover letter (optional)
                     <textarea name="cover_letter" rows="4" maxlength="4000" x-ref="letter"
                               placeholder="Tell the employer why you’re interested in this role.">{{ $field('cover_letter') }}</textarea>
@@ -145,6 +165,7 @@
                     @endforeach
                 </section>
             @endif
+            @include('candidate.application-checks')
             <div x-cloak x-show="reviewing" class="em-card em-fields">
                 <p>You can apply once to this listing. Your professional profile, saved jobs and private tracker notes are not included.</p>
                 <p>Readers who can see your shared certification badges can also see them alongside this application. You can hide badges at any time in Certifications.</p>
@@ -163,6 +184,9 @@
                 <a href="{{ $job->publicUrl() }}" class="em-btn">Cancel</a>
             </div>
         </form>
+        @can('profile.own.view')
+            @include('candidate.letter-picker', ['reuse' => false])
+        @endcan
         @include('support.preview', ['previewId' => 'application-preview', 'previewTitle' => 'Resume preview'])
     </div>
 </x-employer.layout>

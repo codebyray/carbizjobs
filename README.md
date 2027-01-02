@@ -1213,6 +1213,53 @@ Staff with `certifications.review` and admin access use **Moderation → Certifi
 
 Open **Analytics → Verification** on the admin host for [verification analytics](docs/candidate-profiles.md#verification-analytics). Staff with `reports.view` can compare review volume, decisions, turnaround, participation and employer engagement. Run `php artisan migrate` before deploying. Employer activity measurement starts with the migration.
 
+## Professional resume builder
+
+After updating, run `php artisan migrate`, `npm ci` and `npm run build`. Verified candidates can use **Profile & resumes → Resume builder** at `/resumes/builder` for free.
+
+- Start from a blank draft or use **Import from profile**. Review each item before copying. Choices include private work history, school details, skills, current certifications and saved accomplishments. Importing copies text once. Future profile changes and certification expirations do not update a draft. Evidence, STAR answers and private notes stay out of the import.
+- Add contact information, a summary, experience, qualifications, education and accomplishments. Each of the three repeatable sections supports 12 entries. **Save draft** keeps the selected version encrypted. A stale tab cannot overwrite or delete a newer save.
+- Choose Modern, Classic or Compact and check the live preview. On narrow screens use **Preview** to switch views. **Download PDF** renders the current editor contents locally in the browser using pdfmake and its bundled fonts. Final pagination appears in the PDF.
+- Choose **Save to library** to make a PDF available for applications. **Download PDF** saves a copy on your device.
+
+## Resume management and customization
+
+Run `php artisan migrate` and rebuild assets. Earlier drafts open as **My resume** with the original section order.
+
+- **Profile & resumes → My resumes** lists up to ten editable versions separately from the five application files. Choose **New version** or **Duplicate** a saved version, then change the version name to match the role. Copies include hidden entries and layout choices. Each copy starts without a linked PDF.
+- Choose **Sections** to move a section up or down, hide it without losing text, or restore the original layout. Your name and contact details stay at the top. The preview, download and library PDF use the same visible sections and order.
+- **Save to library** saves the version and adds its PDF to your private files. The first file becomes the default. Choose **Make this my default resume** when saving another PDF or **Make default** on a saved file. Quick Apply preselects the default and lets you change it before submitting.
+- Draft edits leave the saved file alone until you confirm **Update library PDF**. Replacing the file ends access through existing general applications. Quick Apply retains the submitted copy. Deleting the draft keeps its PDF. Deleting or manually replacing the PDF leaves the draft available. Uploaded Word and PDF files stay file-based and can be renamed or replaced.
+
+## Job-specific resume matching
+
+Open **Profile & resumes → Resume match** or choose **Match a job** beside a version or file in **My resumes**. Search direct or partner openings and optionally limit results to saved jobs. **Match my resume** on a listing or saved job starts with that opening. Quick Apply opens the comparison in a new tab with the selected file.
+
+- Compare the visible sections of an editable version, a library PDF linked to its unchanged version, or the available text preview of a Word document. For other files, including a PDF whose draft has since changed, paste up to 50,000 characters for a one-time comparison. The app does not save pasted text.
+- Review required and preferred qualifications separately. A mention means the phrase appears in the resume. Check alternate wording, dates and qualifications yourself. The additional terms come from the job description, shop specialties and vehicle brands. The comparison is private and has no effect on hiring decisions or application answers.
+- Suggestions draw on profile skills, current certifications enabled for matching and up to three relevant accomplishments from the candidate’s library. Each suggestion explains the connection to the role. STAR answers, private reference notes and evidence files stay out of suggestions.
+- For an editable version, choose **Edit for this job → Review suggestions** to preview and copy selected entries. Check hidden sections before importing. **Save draft** and **Check saved version** refresh the comparison. Updating a library PDF remains a separate step.
+
+## Cover letter builder
+
+Run `php artisan migrate` and rebuild assets. Open **Profile & resumes → Cover letters → New cover letter**, or choose **Write cover letter** on a listing, saved job, Resume match or Quick Apply. Starting from a listing fills in the job title and public employer name. A confidential listing leaves the company field blank.
+
+- Start from scratch or choose service technician, service advisor, vehicle sales, parts and inventory, collision repair or apprentice. Templates fill empty openings and closings. Use the prompt to describe your own experience and check the live preview.
+- **Save draft** stores up to 30 private letters per candidate. Labels, job links and content are encrypted. Stale tabs cannot overwrite or delete newer revisions. Closing a listing leaves existing drafts available.
+- **Make a copy** starts a separate letter without a listing link. **Reuse a paragraph** lets you preview and append an individual paragraph or a whole section from another draft. Review names and job details after copying.
+- **Download PDF** creates a file in your browser with a dated heading. It uses current edits without saving the draft. Add your name and relevant experience before exporting or using a saved letter in Quick Apply.
+- In Quick Apply, **Write cover letter** opens a new tab. Save the letter and return to the application. **Choose saved letter** refreshes the list, previews your selection and warns when job details differ. Confirm the text you want to copy, edit it if needed and review the application before consenting to submit. Quick Apply accepts up to 4,000 characters and retains its own encrypted copy. The PDF, private draft name and other drafts stay out of the application.
+
+## Application readiness and performance insights
+
+Run `php artisan migrate` and rebuild assets. Candidates can open **Applications → Application readiness** at `/applications/readiness` or follow the link from Job search insights or Submitted applications.
+
+- Quick Apply checks for a selected resume or experience summary and complete required screening answers. Jump to missing details before review. A newer editable draft triggers a reminder to check the selected PDF. Cover letters and qualification answers remain optional. Review and consent are still required to submit.
+- Choose the past 7, 30 or 90 calendar days in Eastern time, including today. Results cover the signed-in candidate’s Quick Apply submissions during that period. External applications, general applications and tracker entries are excluded.
+- An employer update, interview invitation, offer or decision counts as a response. Views are excluded. Applications withdrawn before a response leave the response denominator. Interview invitation, booking and cover letter rates use all submissions. Each outcome counts once per application through withdrawal or the present. Bookings count a shared confirmation even if later canceled and say nothing about attendance.
+- New submissions keep encrypted, candidate-only details about the submitted file version, letter use and self-reported qualification gaps. Changing a label keeps the same version and the report uses its most recent submitted label in the period. Replacing a file starts a new version. Removing it from the library preserves submitted history. Older files without a version appear under **Earlier attachments**. Summary-only submissions have a separate row.
+- Compare counts alongside percentages, especially for small samples. Jobs and timing also affect results. Any nonblank letter counts, whether typed or copied. Recommendations link to resume tools, career development, interview practice or cover letters. A blank qualification answer never counts as a skill gap.
+
 ## Candidate resumes
 
 Run `php artisan migrate` and rebuild assets. Enable PHP ZIP and XMLReader for Word uploads. Set PHP and web server upload limits to allow a 5 MB file plus form data. Verified candidates can store up to five resumes at `/resumes` on the app host. The first upload becomes the default. Deleting the default promotes the most recently uploaded remaining document.

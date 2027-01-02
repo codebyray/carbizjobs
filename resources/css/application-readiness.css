@@ -1,0 +1,47 @@
+.application-checks, .materials-library, .materials-guide {
+    padding: clamp(1rem, 2vw, 1.5rem);
+}
+.application-checks ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .75rem;
+    margin-top: 1rem;
+}
+.application-checks li {
+    display: grid;
+    align-content: start;
+    gap: .25rem;
+    padding: .875rem;
+    border-radius: .625rem;
+    background: var(--soft);
+    font-size: .875rem;
+}
+.application-checks li span, .materials-report p, .materials-results small {
+    color: var(--muted);
+    font-weight: 500;
+}
+.application-checks :is(button, .message) { margin-top: .875rem }
+.materials-report .em-card { margin-bottom: 1.25rem; overflow-wrap: anywhere }
+.materials-library { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap }
+.materials-report p { margin-top: .35rem; font-size: .9rem }
+.materials-guide summary { font-weight: 700; cursor: pointer }
+.materials-results h2, .materials-actions h2, .materials-actions > div, .materials-results p {
+    padding: 1rem 1.25rem;
+}
+.materials-results p, .materials-results tr, .materials-actions > div { border-top: 1px solid var(--line) }
+.materials-results table { width: 100%; font-size: .9rem; border-collapse: collapse }
+.materials-results thead { background: var(--soft); color: var(--muted) }
+.materials-results :is(th, td) { text-align: right; padding: .875rem 1.25rem; font-variant-numeric: tabular-nums }
+.materials-results th:first-child { text-align: left; width: 30% }
+.materials-results td { font-weight: 700 }
+.materials-results :is(small, a) { display: block; margin-top: .2rem; font-size: .8125rem }
+.materials-results { container-type: inline-size }
+@container (max-width: 53rem) {
+    .materials-results thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+    .materials-results :is(table, tbody) { display: block }
+    .materials-results tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); padding: .75rem; gap: .5rem }
+    .materials-results th:first-child { grid-column: 1 / -1; width: 100%; padding: .5rem }
+    .materials-results td { text-align: left; background: var(--soft); padding: .625rem; border-radius: .5rem }
+    .materials-results td:nth-child(2) { grid-column: 1 / -1; display: flex; gap: .5rem; align-items: center }
+    .materials-results td::before { content: attr(data-label); display: block; font-size: .8125rem; color: var(--muted) }
+}

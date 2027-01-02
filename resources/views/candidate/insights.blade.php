@@ -13,6 +13,7 @@
                     <a class="em-link text-sm me-3" href="{{ route('interviews.readiness', ['days' => $days]) }}">Interview readiness →</a>
                 @endcan
                 @can('profile.own.view')
+                    <a class="em-link text-sm me-3" href="{{ route('candidate.applications.readiness', ['days' => $days]) }}">Application readiness →</a>
                     <a class="em-link text-sm" href="{{ route('candidate.portfolio.analytics', ['days' => $days]) }}">Portfolio insights →</a>
                 @endcan
                 <p>{{ $start->format('M j, Y') }} – {{ $end->format('M j, Y') }} Eastern · Only visible to you</p>

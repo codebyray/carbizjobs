@@ -176,18 +176,21 @@
                                 <flux:sidebar.item :href="route('candidate.actions.index')" :current="request()->routeIs('candidate.actions.*')">{{ $employer ? 'Candidate actions' : 'Action center' }}</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.applications.board')" :current="request()->routeIs('candidate.applications.board')">Job workspace</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.insights.index')" :current="request()->routeIs('candidate.insights.*')">Job search insights</flux:sidebar.item>
+                                @can('profile.own.view')
+                                    <flux:sidebar.item :href="route('candidate.applications.readiness')" :current="request()->routeIs('candidate.applications.readiness')">Application readiness</flux:sidebar.item>
+                                @endcan
                                 <flux:sidebar.item :href="route('candidate.submissions.index')" :current="request()->routeIs('candidate.submissions.*')">Submitted applications</flux:sidebar.item>
                                 @can('applications.own.update')
                                     <flux:sidebar.item :href="route('candidate.hiring-feedback.index')" :current="request()->routeIs('candidate.hiring-feedback.*')">Hiring feedback</flux:sidebar.item>
                                 @endcan
                                 <flux:sidebar.item :href="route('candidate.general.index')" :current="request()->routeIs('candidate.general.*')">General applications</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.interests.index')" :current="request()->routeIs('candidate.interests.*')">My interests</flux:sidebar.item>
-                                <flux:sidebar.item :href="route('candidate.applications.index')" :current="request()->routeIs('candidate.applications.*') && ! request()->routeIs('candidate.applications.board')">Private tracker</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('candidate.applications.index')" :current="request()->routeIs('candidate.applications.*') && ! request()->routeIs('candidate.applications.board', 'candidate.applications.readiness')">Private tracker</flux:sidebar.item>
                                 @include('layouts.app.interview-links')
                             </x-portal.nav-section>
                         @endcan
                         @can('profile.own.view')
-                            <x-portal.nav-section label="Profile & resumes" icon="identification" :expanded="request()->routeIs('candidate.profile.*', 'candidate.privacy.*', 'candidate.portfolio.*', 'candidate.endorsements.*', 'candidate.references.*', 'candidate.resumes.*', 'candidate.certifications.*', 'candidate.development.*')">
+                            <x-portal.nav-section label="Profile & resumes" icon="identification" :expanded="request()->routeIs('candidate.profile.*', 'candidate.privacy.*', 'candidate.portfolio.*', 'candidate.endorsements.*', 'candidate.references.*', 'candidate.resumes.*', 'candidate.letters.*', 'candidate.certifications.*', 'candidate.development.*')">
                                 <flux:sidebar.item :href="route('candidate.profile.edit')" :current="request()->routeIs('candidate.profile.*')">Professional profile</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.privacy.index')" :current="request()->routeIs('candidate.privacy.*')">Privacy center</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.portfolio.index')" :current="request()->routeIs('candidate.portfolio.*')">Project portfolio</flux:sidebar.item>
@@ -195,7 +198,14 @@
                                 <flux:sidebar.item :href="route('candidate.references.index')" :current="request()->routeIs('candidate.references.*')">Professional references</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.development.index')" :current="request()->routeIs('candidate.development.*')">Career development</flux:sidebar.item>
                                 <flux:sidebar.item :href="route('candidate.certifications.index')" :current="request()->routeIs('candidate.certifications.*')">Certifications</flux:sidebar.item>
-                                <flux:sidebar.item :href="route('candidate.resumes.index')" :current="request()->routeIs('candidate.resumes.*')">My resumes</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('candidate.resumes.index')" :current="request()->routeIs('candidate.resumes.index')">My resumes</flux:sidebar.item>
+                                <flux:sidebar.item :href="route('candidate.letters.index')" :current="request()->routeIs('candidate.letters.*')">Cover letters</flux:sidebar.item>
+                                @can('jobs.view')
+                                    <flux:sidebar.item :href="route('candidate.resumes.match')" :current="request()->routeIs('candidate.resumes.match')">Resume match</flux:sidebar.item>
+                                @endcan
+                                @can('profile.own.update')
+                                    <flux:sidebar.item :href="route('candidate.resumes.builder')" :current="request()->routeIs('candidate.resumes.builder')">Resume builder</flux:sidebar.item>
+                                @endcan
                             </x-portal.nav-section>
                         @endcan
                     </div>

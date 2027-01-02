@@ -210,3 +210,13 @@ Start with private, voluntary feedback from verified recruiting interactions. Ke
 | 48.3 | Complete | [Professional accomplishments and answer library](../README.md#professional-accomplishments-and-answer-library) with private STAR answers organized by role and competency, portfolio, skill and certification links, and reuse in practice and interview preparation |
 | 48.4 | Complete | [Interview questions and follow-up](../README.md#interview-questions-and-follow-up) with questions to ask employers, private reflections, editable thank-you templates and personal reminders |
 | 48.5 | Complete | [Interview readiness](../README.md#interview-readiness) with checklist progress, confidence trends, practice history, outcomes by round and personal development recommendations |
+
+## Phase 49 · Resume builder and application optimization
+
+| Phase | Status | Scope |
+| --- | --- | --- |
+| 49.1 | Complete | [Professional resume builder](../README.md#professional-resume-builder) with guided automotive content, selective profile imports, encrypted draft, live preview, three templates and free PDF export |
+| 49.2 | Complete | [Resume management and customization](../README.md#resume-management-and-customization) with multiple versions, duplication, section ordering and visibility, default selection and resume library integration |
+| 49.3 | Complete | [Job-specific resume matching](../README.md#job-specific-resume-matching) with private qualification comparisons, saved skill and certification suggestions, and selective accomplishment imports |
+| 49.4 | Complete | [Cover letter builder](../README.md#cover-letter-builder) with six automotive templates, job and employer details, reusable paragraphs, encrypted drafts, PDF export and Quick Apply integration |
+| 49.5 | Complete | [Application readiness and performance insights](../README.md#application-readiness-and-performance-insights) with live Quick Apply checks, response and interview rates by resume version, cover letter use and private development recommendations |

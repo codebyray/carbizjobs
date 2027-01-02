@@ -44,6 +44,7 @@ use App\Http\Controllers\CompanyDirectoryController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\ContactRequestController;
 use App\Http\Controllers\ContentDisputeController;
+use App\Http\Controllers\CoverLetterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EarlyAccessController;
 use App\Http\Controllers\Employer\ActionCenterController;
@@ -141,6 +142,8 @@ use App\Http\Controllers\ReferenceResponseController;
 use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\ReputationAnalyticsController;
 use App\Http\Controllers\ResponsivenessController;
+use App\Http\Controllers\ResumeBuilderController;
+use App\Http\Controllers\ResumeMatchController;
 use App\Http\Controllers\SalaryController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SkillEndorsementController;
@@ -659,12 +662,35 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                     Route::delete('{id}', 'destroy')->name('destroy');
                 });
             });
+        Route::prefix('cover-letters')->controller(CoverLetterController::class)->name('letters.')
+            ->middleware('can:profile.own.view')->where(['id' => '[1-9][0-9]*'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('library', 'library')->middleware('throttle:60,1,letters-library-')->name('library');
+                Route::get('{id}/content', 'content')->middleware('throttle:60,1,letters-read-')->name('content');
+                Route::middleware('can:profile.own.update')->group(function () {
+                    Route::get('create', 'edit')->name('create');
+                    Route::get('{id}/edit', 'edit')->name('edit');
+                    Route::put('{id?}', 'save')->middleware('throttle:40,1,letters-save-')->name('save');
+                    Route::delete('{id}', 'destroy')->middleware('throttle:10,1,letters-delete-')->name('destroy');
+                });
+            });
+        Route::match(['get', 'post'], 'resumes/match', ResumeMatchController::class)
+            ->middleware(['can:profile.own.view', 'can:jobs.view', 'throttle:60,1,resume-match-'])->name('resumes.match');
+        Route::prefix('resumes/builder')->controller(ResumeBuilderController::class)->name('resumes.')
+            ->middleware(['can:profile.own.view', 'can:profile.own.update'])->group(function () {
+                Route::get('/', 'edit')->name('builder');
+                Route::get('sources', 'sources')->middleware('throttle:30,1,resume-sources-')->name('sources');
+                Route::put('/', 'save')->middleware('throttle:40,1,resume-draft-')->name('save');
+                Route::post('duplicate', 'duplicate')->middleware('throttle:20,1,resume-copy-')->name('duplicate');
+                Route::delete('/', 'destroy')->middleware('throttle:10,1,resume-delete-')->name('discard');
+            });
         Route::prefix('resumes')->controller(CandidateResumeController::class)->name('resumes.')
             ->middleware('can:profile.own.view')->where(['id' => '[1-9][0-9]*'])->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('{id}/file', 'file')->middleware('throttle:60,1,resume-file-')->name('file');
                 Route::middleware(['can:profile.own.update', 'throttle:20,1,resume-edit-'])->group(function () {
                     Route::post('/', 'save')->name('store');
+                    Route::post('builder/library', 'publish')->name('publish');
                     Route::put('{id}', 'save')->name('update');
                     Route::patch('{id}/default', 'makeDefault')->name('default');
                     Route::delete('{id}', 'destroy')->name('destroy');
@@ -677,6 +703,8 @@ Route::domain(config('fortify.domain'))->group(function () use ($domain) {
                 Route::get('{listing}', 'show')->name('show');
                 Route::post('{listing}', 'store')->middleware('throttle:10,1,hiring-feedback-')->name('store');
             });
+        Route::get('applications/readiness', [CandidateController::class, 'readiness'])
+            ->middleware(['can:applications.own.view', 'can:profile.own.view'])->name('applications.readiness');
         Route::get('applications/insights', [CandidateController::class, 'insights'])
             ->middleware('can:applications.own.view')->name('insights.index');
         Route::get('applications/actions', [CandidateController::class, 'actions'])

@@ -8,6 +8,7 @@ use App\Models\JobApplication;
 use App\Models\JobListing;
 use App\Models\SavedJob;
 use App\Models\User;
+use App\Services\ApplicationPerformance;
 use App\Services\CandidateActions;
 use App\Services\CandidateDashboard;
 use App\Services\CandidateInsights;
@@ -38,6 +39,13 @@ final class CandidateController
         $setup = NoticeTopic::Onboarding->allowed($user) ? CandidateOnboarding::forUser($user) : null;
 
         return view('candidate.dashboard', compact('setup', 'recommendations', 'preview', 'nextGoal', 'user', 'saved', 'alerts', 'follows', 'activity', 'facets'));
+    }
+
+    public function readiness(Request $request, ApplicationPerformance $performance): View
+    {
+        $request->validate(['days' => 'sometimes|required|integer|in:7,30,90']);
+
+        return view('candidate.application-readiness', $performance->report($request->user(), $request->integer('days', 30)));
     }
 
     public function insights(Request $request): View

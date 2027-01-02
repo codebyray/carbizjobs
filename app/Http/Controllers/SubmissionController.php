@@ -14,6 +14,7 @@ use App\Models\ListingView;
 use App\Models\PortfolioProject;
 use App\Models\User;
 use App\Services\ApplicationNotices;
+use App\Services\ApplicationPerformance;
 use App\Services\ApplicationTimeline;
 use App\Services\HiringFeedback;
 use App\Services\InterviewManagement;
@@ -57,12 +58,14 @@ final class SubmissionController
         }
 
         $resumes = $user->can('profile.own.view')
-            ? $user->resumes()->orderByDesc('is_default')->latest('uploaded_at')->get(['id', 'label', 'filename', 'format', 'size', 'is_default', 'path'])
+            ? $user->resumes()->orderByDesc('is_default')->latest('uploaded_at')->get(['id', 'label', 'filename', 'format', 'size', 'is_default', 'path', 'resume_draft_id', 'draft_revision'])
             : collect();
 
+        $revisions = $resumes->isEmpty() ? collect() : $user->resumeDrafts()->pluck('revision', 'id');
+        $outdated = $resumes->filter(fn ($file) => $file->hasNewerDraft($revisions))->map->selectionKey()->values();
         $projects = PortfolioProject::choices($user);
 
-        return view('candidate.apply', compact('job', 'user', 'resumes', 'projects'));
+        return view('candidate.apply', compact('job', 'user', 'resumes', 'projects', 'outdated'));
     }
 
     public function store(Request $request, int $listing): RedirectResponse
@@ -128,6 +131,7 @@ final class SubmissionController
                 $submission->company_name = $job->publicCompanyName();
                 $submission->share_with_recruiter = $request->boolean('share_with_recruiter');
                 $submission->has_screening = $job->hasScreening();
+                $submission->private_materials = ApplicationPerformance::materials($applicant, $resume ?? null);
                 $submission->applicant = $applicant;
                 $submission->save();
                 if (! empty($data['projects'])) {

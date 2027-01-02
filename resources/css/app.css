@@ -30,6 +30,10 @@
 @import "./applicant-comparison.css";
 @import "./candidate-record.css";
 @import "./resumes.css";
+@import "./resume-builder.css";
+@import "./resume-match.css";
+@import "./cover-letters.css";
+@import "./application-readiness.css";
 @import "./shortlists.css";
 @import "./talent.css";
 @import "./pipeline.css";

@@ -5,6 +5,9 @@
             <p>Open an application to see its timeline and next steps. Organize all your jobs in your <a class="em-link" href="{{ route('candidate.applications.board') }}">job workspace</a>. For applications without a job listing, visit <a class="em-link" href="{{ route('candidate.general.index') }}">General applications</a>.</p>
         </div>
         <div class="em-row">
+            @can('profile.own.view')
+                <a class="em-btn" href="{{ route('candidate.applications.readiness') }}"><flux:icon.chart-bar class="size-4"/> Application readiness</a>
+            @endcan
             @can('applications.own.update')
                 <a class="em-btn" href="{{ route('candidate.hiring-feedback.index') }}"><flux:icon.star class="size-4"/> Hiring feedback</a>
             @endcan

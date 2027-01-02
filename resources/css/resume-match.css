@@ -1,0 +1,19 @@
+.resume-match .match-controls {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+.match-controls label:not(.em-check) { flex: 2 1 230px }
+.match-controls label:has([name=kind]) { flex: 1 1 165px }
+.match-controls .em-check { min-height: 44px }
+.resume-match-grid { display: grid; align-items: start; gap: 20px; grid-template-columns: minmax(0, 1fr) }
+.match-intro { margin-bottom: 18px }
+.match-row { padding: 16px 21px }
+.match-row + .match-row { border-top: 1px solid var(--line) }
+.match-row > div:first-child { min-width: 0; flex: 1 1 185px }
+.match-row p, .match-intro p { font-size: 14px; margin-top: 4px }
+.resume-match-grid aside .match-row:last-child { background: var(--soft); border-radius: 0 0 15px 15px }
+@media (min-width: 1150px) {
+    .resume-match-grid { grid-template-columns: minmax(0, 2fr) minmax(310px, 1fr) }
+}

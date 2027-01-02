@@ -108,6 +108,16 @@
                     <flux:icon.clipboard-document-list class="size-4"/> Track application
                 </a>
             @endif
+            @if (! $demo && in_array($kind, ['direct', 'partner'], true) && auth()->user()?->can(['candidate-portal', 'jobs.view', 'profile.own.view']))
+                <a class="job-action" href="{{ route('candidate.resumes.match', ['job' => $kind.'-'.$job->id]) }}" rel="nofollow">
+                    <flux:icon.document-text class="size-4"/> Match my resume
+                </a>
+                @can('profile.own.update')
+                    <a class="job-action" href="{{ route('candidate.letters.create', ['job' => $kind.'-'.$job->id]) }}" rel="nofollow">
+                        <flux:icon.pencil-square class="size-4"/> Write cover letter
+                    </a>
+                @endcan
+            @endif
             <x-board.compare-button :job="$job" :kind="$kind" class="job-action"/>
             <div class="listing-share">
                 <a class="job-action" href="{{ $job->publicUrl() }}" data-copy-job><flux:icon.link class="size-4"/> Copy link</a>
