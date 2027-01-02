@@ -4,7 +4,7 @@ use App\Enums\NoticeTopic;
 use App\Models\User;
 use App\Services\NoticeCenter;
 
-test('portal menus keep the page in place through mouse and keyboard navigation', function () {
+test('portal menus keep the page in place during :dataset navigation', function (bool $keyboard) {
     $user = User::factory()->create()->assignRole('admin');
     $this->actingAs($user);
     NoticeCenter::send($user, NoticeTopic::Support, 'Support request updated', 'Your request has a new reply.', 'notifications.index');
@@ -15,22 +15,24 @@ test('portal menus keep the page in place through mouse and keyboard navigation'
     $page->script('window.scrollTo(0, 400)');
     $page->assertScript('window.scrollY === 400');
 
+    // Flux finishes closing a menu asynchronously. Start each input method on a fresh page.
     foreach (['notification-bell', 'appearance-menu-button', 'user-menu-button'] as $button) {
         $trigger = '[data-test="'.$button.'"]';
-        $page->click($trigger)
-            ->assertScript('document.querySelector("[data-flux-menu]:popover-open:focus-within") !== null')
-            ->assertScript('window.scrollY === 400')
-            ->keys(':focus', 'Escape')
-            ->assertScript('!document.querySelector("[data-flux-menu]:popover-open")')
-            ->assertScript('window.scrollY === 400')
-            ->keys($trigger, 'ArrowDown')
-            ->assertScript('document.querySelector("[data-flux-menu]:popover-open :focus") !== null')
-            ->assertScript('window.scrollY === 400')
+
+        if ($keyboard) {
+            $page->keys($trigger, 'ArrowDown')
+                ->assertScript('document.querySelector("[data-flux-menu]:popover-open :focus") !== null');
+        } else {
+            $page->click($trigger)
+                ->assertScript('document.querySelector("[data-flux-menu]:popover-open:focus-within") !== null');
+        }
+
+        $page->assertScript('window.scrollY === 400')
             ->keys(':focus', 'Escape')
             ->assertScript('!document.querySelector("[data-flux-menu]:popover-open")')
             ->assertScript('window.scrollY === 400');
     }
-});
+})->with(['mouse' => [false], 'keyboard' => [true]]);
 
 test('portal menus follow the active appearance with a distinct notification header', function () {
     $user = User::factory()->create()->assignRole('employer');
